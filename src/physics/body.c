@@ -8,9 +8,6 @@
 
 #define GRAVITY 9.81f /* m/s^2 */
 
-/* Used when pc_step_body gets no ground; only slide and damping matter here. */
-static const PC_TERRAIN asphalt = {1.0f, 1.0f, 0.0f, 0.0f, 0.6f, 0.0f};
-
 void pc_init_body(PC_BODY *body, PC_BODY_TYPE type, const PC_POLYGON *shape,
                   float mass)
 {
@@ -93,7 +90,7 @@ void pc_step_body(PC_BODY *body, const PC_TERRAIN *ground,
         return;
     }
     if (body->type == PC_BODY_DYNAMIC) {
-        apply_forces(body, ground ? ground : &asphalt, pixels_per_meter, dt);
+        apply_forces(body, ground ? ground : pc_get_terrain(PC_TERRAIN_ASPHALT), pixels_per_meter, dt);
     }
 
     offset[0] = body->velocity[0] * dt;
