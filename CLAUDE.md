@@ -57,7 +57,7 @@ emcmake cmake -S . -B build-web && cmake --build build-web   # WASM, needs emsdk
 - **Window size:** `draw_world.c` scales the camera's zoom by `min(width / 640, height / 480)`, so a bigger window shows the same area, larger. `window.c` makes the window resizable (on the web it fills the tab, and F11 is kept from SDL so the browser handles it); fullscreen keys are in `app_events.c`, and do nothing on the web.
 - There are no mipmaps: `pc_create_reduced_image` halves the car's picture at load, weighting colour by alpha, and gives the transparent pixels beside visible ones their colour, so linear filtering leaves no dark fringe. `SDL_LoadPNG` needs SDL 3.4 or newer; there is no SDL_image.
 - **Car atlas:** `car_atlas.c` draws the car from `sprites/sedan.png`, one cell per heading, if the file exists (format in `DESIGN.md`).
-- **Camera:** `src/game/camera.c` is updated once per fixed step. It stays on the car, looks ahead along the velocity, zooms out with speed (times the player's zoom: mouse wheel as `PC_EVENT_ZOOM`, keys and stick as `PC_CONTROLS.zoom`) and rotates in fixed steps so the direction of travel points up. `draw_world.c` turns it into the view transform.
+- **Camera:** `src/game/camera.c` is updated once per fixed step. It keeps the car horizontally centred, looks ahead along the screen's up, zooms out with speed (times the player's zoom: mouse wheel as `PC_EVENT_ZOOM`, keys and stick as `PC_CONTROLS.zoom`) and eases its rotation so the direction of travel points up. `draw_world.c` turns it into the view transform.
 
 ### Level and ground
 

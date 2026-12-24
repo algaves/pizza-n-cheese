@@ -306,17 +306,15 @@ static void test_camera_rotation(void)
     run_camera(&c, &car, 600);
     CLOSE(c.angle, -90.0, 0.01);
 
-    /* It turns at a constant rate and takes the short way past the wrap. */
+    /* It eases into a turn and takes the short way past the wrap. */
     car = new_car();
     pc_init_camera(&c, &car);
     car.chassis.angle = -100.0;
     car.velocity[0] = 5.0f;
     run_camera(&c, &car, 1);
-    CLOSE(c.heading, -91.5, 0.01);
-    CLOSE(c.angle, -90.0, 0.01); /* not yet a step away */
+    CHECK(c.angle < -90.0f && c.angle > -90.5f);
     run_camera(&c, &car, 1200);
-    CLOSE(c.heading, -190.0, 0.01);
-    CLOSE(c.angle, -34 * PC_CAMERA_ANGLE_STEP, 0.01);
+    CLOSE(c.angle, -190.0, 0.01);
 }
 
 static void test_camera(void)
@@ -367,32 +365,37 @@ static void test_camera_zoom(void)
     /* Fully zoomed in at top speed, the car stays near the center. */
     car.velocity[0] = 40.0f;
     run_camera(&c, &car, 1200);
-    CHECK(hypotf(c.offset[0], c.offset[1]) * c.zoom < 120.5f);
+    CHECK(fabsf(c.ahead) * c.zoom < 120.5f);
 
     pc_zoom_camera(&c, -100.0f);
     CLOSE(c.zoom_factor, 0.6, 1e-4);
 }
 
-/* In a steady turn the car neither shakes nor twitches on screen. */
-static void test_camera_steady_car(void)
+/*
+ * Through turns, a handbrake and reversing, the view never jerks and the car
+ * stays horizontally centred.
+ */
+static void test_camera_smooth(void)
 {
     PC_WORLD w;
-    PC_CONTROLS input = {1.0f, 1.0f, false, 0};
-    float angle = 0.0f, turned = 0.0f, x = 0.0f, y = 0.0f, worst = 0.0f;
-    int step, i, undone = 0;
+    PC_CONTROLS input = {1.0f, 0.0f, false, 0};
+    float angle, spin = 0.0f, x = 0.0f, y = 0.0f;
+    float jerk = 0.0f, side = 0.0f, moved = 0.0f;
+    int step, i;
 
     pc_init_world(&w);
     for (i = 0; i < PC_WORLD_BODY_COUNT; i++) {
         w.bodies[i].shape.center[1] += 100000.0f; /* out of the way */
     }
-    for (step = 0; step < 1200; step++) {
+    angle = w.view.angle;
+    for (step = 0; step < 2400; step++) {
         const float *car = w.car.collider.center;
-        float now, turn, c, s, sx, sy;
+        float turn, c, s, sx, sy;
 
-        input.throttle = step < 240 ? 1.0f : 0.5f;
+        input.steering = (float)((step / 200) % 3 - 1);
+        input.handbrake = step % 600 > 540;
+        input.throttle = step < 1500 ? 1.0f : -1.0f;
         pc_step_world(&w, &input);
-        now = pc_step_camera_angle(&w.view, w.car.collider.angle) +
-              w.view.angle;
         turn = w.view.angle * 3.14159265f / 180.0f;
         c = cosf(turn);
         s = sinf(turn);
@@ -402,23 +405,23 @@ static void test_camera_steady_car(void)
         sy = ((car[0] - w.view.position[0]) * s +
               (car[1] - w.view.position[1]) * c) *
              w.view.zoom;
-        if (step > 360) {
-            if (now != angle) {
-                undone += (now - angle) * turned < 0.0f;
-                turned = now - angle;
-            }
-            worst = fmaxf(worst, hypotf(sx - x, sy - y));
+        side = fmaxf(side, fabsf(sx));
+        if (step > 0) {
+            moved = fmaxf(moved, hypotf(sx - x, sy - y));
+            jerk = fmaxf(jerk, fabsf(w.view.angle - angle - spin));
         }
-        angle = now;
+        spin = w.view.angle - angle;
+        angle = w.view.angle;
         x = sx;
         y = sy;
     }
-    CHECK(undone <= 3);
-    CHECK(worst < 2.0f);
+    CHECK(side < 0.5f);
+    CHECK(moved < 2.0f);
+    CHECK(jerk < 0.2f); /* degrees per step, per step */
 }
 
-/* Zoomed in off the axes, the look ahead stays in the direction of travel. */
-static void test_camera_offset_direction(void)
+/* The look ahead is ahead of the car, and each heading has its frame. */
+static void test_camera_look_ahead(void)
 {
     PC_VEHICLE car = new_car();
     PC_CAMERA c;
@@ -428,7 +431,10 @@ static void test_camera_offset_direction(void)
     car.chassis.angle = -20.0;
     car.velocity[0] = 40.0f;
     run_camera(&c, &car, 2400);
-    CLOSE(atan2f(c.offset[1], c.offset[0]) * 180.0f / 3.14159265f, 20.0, 0.1);
+    CLOSE(atan2f(c.position[1] - car.collider.center[1],
+                 c.position[0] - car.collider.center[0]) *
+              180.0f / 3.14159265f,
+          20.0, 0.1);
 
     CHECK(pc_get_heading_frame(0.0f) == 0);
     CHECK(pc_get_heading_frame(90.0f) == 16);
@@ -692,8 +698,8 @@ int main(void)
     test_camera();
     test_camera_rotation();
     test_camera_zoom();
-    test_camera_steady_car();
-    test_camera_offset_direction();
+    test_camera_smooth();
+    test_camera_look_ahead();
     test_camera_keeps_car_visible();
     test_world_random_drive();
     test_world_boulder_shoves_parked_car();

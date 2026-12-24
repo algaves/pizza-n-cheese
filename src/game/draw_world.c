@@ -62,8 +62,7 @@ static void draw_body(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, int body,
 }
 
 static void draw_node(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
-                      const PC_CAMERA *camera, const PC_NODE *node,
-                      float alpha, float zoom)
+                      const PC_NODE *node, float alpha, float zoom)
 {
     static const PC_COLOR green = {0, 255, 0, 255};
     static const PC_COLOR cyan = {0, 255, 255, 255};
@@ -72,9 +71,6 @@ static void draw_node(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     PC_POSE pose;
 
     pc_mix_pose(&node->previous, &node->world, alpha, &pose);
-    if (node->kind == _PC_DRIVE_CAR || node->kind == _PC_DRIVE_SPRITE) {
-        pose.angle = pc_step_camera_angle(camera, pose.angle);
-    }
     switch (node->kind) {
     case _PC_DRIVE_BODY:
         draw_body(g, scene, node->link, &pose);
@@ -140,7 +136,7 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
                                    radius, zoom);
             }
         } else {
-            draw_node(g, scene, &camera, node, alpha, zoom);
+            draw_node(g, scene, node, alpha, zoom);
         }
     }
     pc_set_graphics_view(g, NULL);

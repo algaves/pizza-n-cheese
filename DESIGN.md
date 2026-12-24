@@ -17,8 +17,8 @@ copy, trace or sample them. Photo scans used for grain are Poly Haven's
 
 - 9 px = 1 m (`pc_init_handling`). The car's collider is 40 * 15 px.
 - The window is 640 * 480 by default. The camera zooms from 1.6 (still) to 1.0
-  (fast) screen pixels per px, times the player's zoom (0.6 to 2), and turns in
-  steps of 5.625 degrees so the direction of travel points up.
+  (fast) screen pixels per px, times the player's zoom (0.6 to 2), and turns
+  smoothly so the direction of travel points up.
 - The ground is baked at 1.6 texels per px (64 texels per 40 px).
 
 ## Light

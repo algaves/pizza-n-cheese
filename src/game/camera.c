@@ -9,22 +9,19 @@
 #define MAX_REVERSING_SPEED 3.0f /* faster backwards is a spin */
 
 /* Screen pixels the car may sit from the center, at any zoom. */
-#define MAX_OFFSET_ON_SCREEN 120.0f
+#define MAX_AHEAD_ON_SCREEN 120.0f
 
 /* Each wheel notch multiplies the manual zoom by this. */
 #define ZOOM_NOTCH 1.15f
 #define MIN_ZOOM_FACTOR 0.6f
 #define MAX_ZOOM_FACTOR 2.0f
 
-/* A shown angle changes once the heading is this many steps away from it. */
-#define ANGLE_HYSTERESIS 0.6f
-
 #define DEG_TO_RAD (3.14159265358979323846 / 180.0)
 
-/* Moves value toward target by at most step. */
-static float approach(float value, float target, float step)
+/* Fraction of the remaining distance to cover, independent of the step size. */
+static float blend(float rate, float dt)
 {
-    return value + fmaxf(-step, fminf(target - value, step));
+    return 1.0f - expf(-rate * dt);
 }
 
 static float mix(float from, float to, float alpha)
@@ -32,101 +29,57 @@ static float mix(float from, float to, float alpha)
     return from + (to - from) * alpha;
 }
 
-/*
- * The offset as it lies in the world: turned by what the view's step leaves
- * out, so the car keeps its place on screen while the view steps.
- */
-static void place_offset(const PC_CAMERA *c, float *x, float *y)
-{
-    const float turn = (float)((c->heading - c->angle) * DEG_TO_RAD);
-    const float cosine = cosf(turn);
-    const float sine = sinf(turn);
-
-    *x = c->offset[0] * cosine - c->offset[1] * sine;
-    *y = c->offset[0] * sine + c->offset[1] * cosine;
-}
-
 void pc_mix_camera(const PC_CAMERA *from, const PC_CAMERA *to, float alpha,
                    PC_CAMERA *out)
 {
-    float from_x, from_y, to_x, to_y, x, y;
-    int i;
-
-    place_offset(from, &from_x, &from_y);
-    place_offset(to, &to_x, &to_y);
     *out = *to;
+    out->position[0] = mix(from->position[0], to->position[0], alpha);
+    out->position[1] = mix(from->position[1], to->position[1], alpha);
+    out->angle = mix(from->angle, to->angle, alpha); /* never wrapped */
     out->zoom = mix(from->zoom, to->zoom, alpha);
-    out->heading = mix(from->heading, to->heading, alpha);
-    for (i = 0; i < 2; i++) {
-        out->offset[i] = mix(from->offset[i], to->offset[i], alpha);
-    }
-    place_offset(out, &x, &y);
-    /* The car's part of the position moves smoothly; the offset follows. */
-    out->position[0] =
-        mix(from->position[0] - from_x, to->position[0] - to_x, alpha) + x;
-    out->position[1] =
-        mix(from->position[1] - from_y, to->position[1] - to_y, alpha) + y;
-}
-
-float pc_step_camera_angle(const PC_CAMERA *c, float angle)
-{
-    /* Up on screen is -90. */
-    const float from_up = remainderf(angle + c->heading + 90.0f, 360.0f);
-    /* Rounds up past ANGLE_HYSTERESIS of a step, as the view does. */
-    const float steps = floorf(fabsf(from_up) / PC_CAMERA_ANGLE_STEP + 1.0f -
-                               ANGLE_HYSTERESIS);
-
-    return copysignf(steps * PC_CAMERA_ANGLE_STEP, from_up) - 90.0f - c->angle;
 }
 
 int pc_get_heading_frame(float angle)
 {
     const int step = (int)lroundf(remainderf(angle, 360.0f) /
-                                  PC_CAMERA_ANGLE_STEP);
+                                  (360.0f / PC_HEADING_FRAMES));
 
     return (step + PC_HEADING_FRAMES) % PC_HEADING_FRAMES;
 }
 
 /*
- * Turns at a constant rate toward the direction (dx, dy), which should end up
+ * Critically damped turn toward the direction (dx, dy), which should end up
  * pointing up on screen, taking the shortest way around.
  */
 static void turn_toward(PC_CAMERA *c, float dx, float dy, float dt)
 {
     const float target = -90.0f - (float)(atan2f(dy, dx) / DEG_TO_RAD);
-    const float error = remainderf(target - c->heading, 360.0f);
+    const float error = remainderf(target - c->angle, 360.0f);
+    const float w = c->turn_stiffness;
 
-    c->heading = approach(c->heading, c->heading + error, c->turn_rate * dt);
-}
-
-static void shorten(float *x, float *y, float limit)
-{
-    const float length = hypotf(*x, *y);
-
-    if (length > limit) {
-        *x *= limit / length;
-        *y *= limit / length;
-    }
+    c->spin += (w * w * error - 2.0f * w * c->spin) * dt;
+    c->spin = fmaxf(-c->max_spin, fminf(c->spin, c->max_spin));
+    c->angle += c->spin * dt;
 }
 
 void pc_init_camera(PC_CAMERA *c, const PC_VEHICLE *car)
 {
-    c->turn_rate = 180.0f;
+    c->turn_stiffness = 5.0f;
+    c->max_spin = 150.0f;
     c->look_ahead = 0.35f;
-    c->offset_speed = 180.0f;
+    c->ahead_rate = 3.0f;
     c->zoom_still = 1.6f;
     c->zoom_fast = 1.0f;
     c->fast_speed = 10.0f;
-    c->zoom_speed = 2.0f;
+    c->zoom_rate = 4.0f;
 
     c->position[0] = car->collider.center[0];
     c->position[1] = car->collider.center[1];
-    c->offset[0] = 0.0f;
-    c->offset[1] = 0.0f;
+    c->ahead = 0.0f;
     c->zoom = c->zoom_still;
     c->zoom_factor = 1.0f;
-    c->heading = (float)(car->chassis.angle - 90.0); /* the car points up */
-    c->angle = c->heading;
+    c->angle = (float)(car->chassis.angle - 90.0); /* the car points up */
+    c->spin = 0.0f;
 }
 
 void pc_zoom_camera(PC_CAMERA *c, float notches)
@@ -145,40 +98,36 @@ void pc_update_camera(PC_CAMERA *c, const PC_VEHICLE *car, float dt)
     const float sine = sinf(heading);
     const float vx = car->velocity[0] * cosine - car->velocity[1] * sine;
     const float vy = car->velocity[0] * sine + car->velocity[1] * cosine;
-    const float ahead = c->look_ahead * car->ppu;
     const float speed = hypotf(vx, vy);
     const float fraction = fminf(speed / c->fast_speed, 1.0f);
     const float zoom =
         (c->zoom_still + (c->zoom_fast - c->zoom_still) * fraction) *
         c->zoom_factor;
-    float target_x = vx * ahead, target_y = vy * ahead;
-    float limit, x, y;
+    float up_x, up_y, limit, ahead;
 
-    c->zoom = approach(c->zoom, zoom, c->zoom_speed * dt);
-    limit = MAX_OFFSET_ON_SCREEN / c->zoom;
+    c->zoom += (zoom - c->zoom) * blend(c->zoom_rate, dt);
+
+    if (speed < STOPPED_SPEED) {
+        /* No direction to follow: let any remaining turn die out. */
+        c->spin *= 1.0f - blend(c->turn_stiffness, dt);
+        c->angle += c->spin * dt;
+    } else if (car->velocity[0] < 0.0f && speed < MAX_REVERSING_SPEED) {
+        turn_toward(c, cosine, sine, dt);
+    } else {
+        turn_toward(c, vx, vy, dt);
+    }
 
     /*
-     * Only the look ahead moves gradually: the car itself never lags. The
-     * target is shortened first, or the offset would drift to a diagonal.
+     * Only the look ahead moves gradually, and only along the screen's up:
+     * the car never lags nor swings sideways.
      */
-    shorten(&target_x, &target_y, limit);
-    c->offset[0] = approach(c->offset[0], target_x, c->offset_speed * dt);
-    c->offset[1] = approach(c->offset[1], target_y, c->offset_speed * dt);
-    shorten(&c->offset[0], &c->offset[1], limit); /* after zooming in */
-
-    /* Stopped, there is no direction to follow. */
-    if (speed >= STOPPED_SPEED) {
-        if (car->velocity[0] < 0.0f && speed < MAX_REVERSING_SPEED) {
-            turn_toward(c, cosine, sine, dt);
-        } else {
-            turn_toward(c, vx, vy, dt);
-        }
-    }
-    if (fabsf(c->heading - c->angle) > ANGLE_HYSTERESIS * PC_CAMERA_ANGLE_STEP) {
-        c->angle = PC_CAMERA_ANGLE_STEP *
-                   roundf(c->heading / PC_CAMERA_ANGLE_STEP);
-    }
-    place_offset(c, &x, &y);
-    c->position[0] = car->collider.center[0] + x;
-    c->position[1] = car->collider.center[1] + y;
+    up_x = -sinf((float)(c->angle * DEG_TO_RAD));
+    up_y = -cosf((float)(c->angle * DEG_TO_RAD));
+    limit = MAX_AHEAD_ON_SCREEN / c->zoom;
+    ahead = (vx * up_x + vy * up_y) * c->look_ahead * car->ppu;
+    ahead = fmaxf(-limit, fminf(ahead, limit));
+    c->ahead += (ahead - c->ahead) * blend(c->ahead_rate, dt);
+    c->ahead = fmaxf(-limit, fminf(c->ahead, limit)); /* after zooming in */
+    c->position[0] = car->collider.center[0] + up_x * c->ahead;
+    c->position[1] = car->collider.center[1] + up_y * c->ahead;
 }

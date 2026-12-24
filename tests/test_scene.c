@@ -199,7 +199,6 @@ static void test_car_atlas(PC_GRAPHICS *g, const PC_IMAGE *target)
     }
     CHECK(pc_set_drive_car_atlas(&state, g, atlas));
     car->world.angle = car->previous.angle = 90.0f;
-    state.world.view.heading = 0.0f;
     CHECK(pixel_at(g, target, car->world.position[0],
                    car->world.position[1]).r == 16 * 4);
     pc_destroy_image(atlas);

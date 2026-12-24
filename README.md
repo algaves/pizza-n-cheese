@@ -23,7 +23,7 @@ of its own.
 - A city read from a text file, with streets, avenues, boulevards, parks and buildings, and a 1990s-style ground
   composed from it at load.
 - Buildings with up to 4 floors that lean away from the car.
-- A retro camera that stays on the car, turns in steps and zooms with speed,
+- A smooth camera fixed on the car, which turns with it and zooms with speed,
   with manual zoom.
 - Drawing on the CPU or the GPU, chosen at start.
 - Keyboard and gamepads, with hot-plug.
@@ -230,10 +230,10 @@ ahead of the car reports whether anything is in front of it.
 
 ## Camera
 
-The camera stays on the car, looks ahead along its velocity and zooms out with
-speed. It rotates so the direction of travel points up, at a constant rate and
-in 64 steps to the turn, follows the heading when reversing and holds still
-when stopped. Tune it in `pc_init_camera` (`src/game/camera.c`).
+The camera keeps the car horizontally centred, slides up or down to look ahead
+and zooms out with speed. It rotates so the direction of travel points up,
+easing in and out of each turn, follows the heading when reversing and holds
+still when stopped. Tune it in `pc_init_camera` (`src/game/camera.c`).
 
 Zoom in and out, from 0.6 to 2 times the speed's zoom, with the mouse wheel,
 <kbd>E</kbd> and <kbd>Q</kbd> (or the keypad's <kbd>+</kbd> and <kbd>-</kbd>),
