@@ -1,4 +1,266 @@
+/* Draws into images with the CPU renderer: no window, no video. */
+#include "check.h"
+#include "pc/graphics.h"
+#include "pc/image.h"
+#include "pc/shape.h"
+#include "pc/sprite.h"
+#include "pc/texture.h"
+
+#define QUARTER 1.57079632679f
+#define CHECK_PIXEL(image, x, y, color) \
+    check_pixel((image), (x), (y), (color), __LINE__)
+
+static const PC_COLOR black = {0, 0, 0, 255};
+static const PC_COLOR white = {255, 255, 255, 255};
+static const PC_COLOR red = {255, 0, 0, 255};
+static const PC_COLOR green = {0, 255, 0, 255};
+static const PC_COLOR blue = {0, 0, 255, 255};
+
+/* Blending rounds differently between SDL's paths. */
+static void check_pixel(const PC_IMAGE *image, int x, int y, PC_COLOR want,
+                        int line)
+{
+    const PC_COLOR got = pc_get_image_pixel(image, x, y);
+
+    if (abs(got.r - want.r) > 2 || abs(got.g - want.g) > 2 ||
+        abs(got.b - want.b) > 2 || abs(got.a - want.a) > 2) {
+        printf("line %d: pixel %d,%d is %d %d %d %d, not %d %d %d %d\n", line,
+               x, y, got.r, got.g, got.b, got.a, want.r, want.g, want.b,
+               want.a);
+        failures++;
+    }
+}
+
+static void test_shapes(PC_GRAPHICS *g, const PC_IMAGE *target)
+{
+    const float x[3] = {10, 30, 10};
+    const float y[3] = {10, 10, 30};
+    const float reverse_x[3] = {10, 10, 30};
+    const float reverse_y[3] = {10, 30, 10};
+    const PC_COLOR half_red = {255, 0, 0, 128};
+    const PC_COLOR mixed = {128, 0, 127, 255};
+    PC_TRANSFORM view;
+    int width = 0, height = 0, i;
+
+    pc_get_graphics_size(g, &width, &height);
+    CHECK(width == 64 && height == 64);
+
+    pc_clear_graphics(g, blue);
+    CHECK_PIXEL(target, 0, 0, blue);
+    CHECK_PIXEL(target, 63, 63, blue);
+
+    pc_draw_filled_polygon(g, x, y, 3, red);
+    CHECK_PIXEL(target, 12, 12, red);
+    CHECK_PIXEL(target, 28, 28, blue);
+    pc_clear_graphics(g, black);
+    pc_draw_filled_polygon(g, reverse_x, reverse_y, 3, green);
+    CHECK_PIXEL(target, 12, 12, green);
+    CHECK_PIXEL(target, 28, 28, black);
+
+    /* Adjacent rectangles at fractional positions leave no seam. */
+    pc_clear_graphics(g, black);
+    for (i = 0; i < 5; i++) {
+        pc_draw_filled_rectangle(g, 0.6f + i * 10.6f, 2.0f,
+                                 0.6f + (i + 1) * 10.6f, 8.0f, white);
+    }
+    for (i = 1; i < 52; i++) {
+        CHECK_PIXEL(target, i, 4, white);
+    }
+
+    pc_clear_graphics(g, black);
+    pc_draw_filled_rectangle(g, 4, 4, 12, 8, red);
+    CHECK_PIXEL(target, 4, 4, red);
+    CHECK_PIXEL(target, 11, 7, red);
+    CHECK_PIXEL(target, 12, 7, black);
+    CHECK_PIXEL(target, 11, 8, black);
+    pc_draw_line(g, 0, 20.5f, 64, 20.5f, green, 1.0f);
+    CHECK_PIXEL(target, 32, 20, green);
+    CHECK_PIXEL(target, 32, 19, black);
+    CHECK_PIXEL(target, 32, 21, black);
+
+    pc_clear_graphics(g, blue);
+    pc_draw_filled_rectangle(g, 0, 0, 32, 32, half_red);
+    CHECK_PIXEL(target, 16, 16, mixed);
+    CHECK_PIXEL(target, 40, 40, blue);
+
+    pc_identity_transform(&view);
+    pc_scale_transform(&view, 2, 2);
+    pc_translate_transform(&view, 20, 30);
+    pc_set_graphics_view(g, &view);
+    pc_clear_graphics(g, black);
+    pc_draw_filled_rectangle(g, 0, 0, 5, 5, red);
+    CHECK_PIXEL(target, 21, 31, red);
+    CHECK_PIXEL(target, 29, 39, red);
+    CHECK_PIXEL(target, 19, 31, black);
+    CHECK_PIXEL(target, 31, 41, black);
+    pc_set_graphics_view(g, NULL);
+    pc_draw_filled_rectangle(g, 0, 0, 5, 5, green);
+    CHECK_PIXEL(target, 2, 2, green);
+}
+
+/* Quadrants: red, green / blue, transparent. */
+static void test_sprite(PC_GRAPHICS *g, const PC_IMAGE *target)
+{
+    const PC_COLOR clear = {255, 255, 255, 0};
+    PC_IMAGE *image = pc_create_image(16, 16);
+    PC_TEXTURE *texture;
+    PC_SPRITE sprite;
+    int x, y;
+
+    for (y = 0; y < 16; y++) {
+        for (x = 0; x < 16; x++) {
+            pc_put_image_pixel(image, x, y,
+                               y < 8 ? (x < 8 ? red : green)
+                                     : (x < 8 ? blue : clear));
+        }
+    }
+    texture = pc_create_texture(g, image);
+    CHECK(texture != NULL);
+    if (texture == NULL) {
+        pc_destroy_image(image);
+        return;
+    }
+    CHECK(pc_get_texture_width(texture) == 16);
+    CHECK(pc_get_texture_height(texture) == 16);
+    pc_init_sprite(&sprite, texture, 32);
+    CLOSE(sprite.height, 32, 1e-6);
+
+    pc_clear_graphics(g, black);
+    pc_draw_sprite(g, &sprite, 32, 32, 0.0f);
+    CHECK_PIXEL(target, 24, 24, red);
+    CHECK_PIXEL(target, 40, 24, green);
+    CHECK_PIXEL(target, 24, 40, blue);
+    CHECK_PIXEL(target, 40, 40, black); /* transparent texels */
+    CHECK_PIXEL(target, 12, 12, black);
+
+    /* A quarter turn, clockwise on screen. */
+    pc_clear_graphics(g, black);
+    pc_draw_sprite(g, &sprite, 32, 32, QUARTER);
+    CHECK_PIXEL(target, 40, 24, red);
+    CHECK_PIXEL(target, 40, 40, green);
+    CHECK_PIXEL(target, 24, 24, blue);
+    CHECK_PIXEL(target, 24, 40, black);
+
+    pc_clear_graphics(g, black);
+    pc_draw_sprite(g, &sprite, 32, 32, 2 * QUARTER);
+    CHECK_PIXEL(target, 40, 40, red);
+    CHECK_PIXEL(target, 24, 40, green);
+
+    /*
+     * The same quarter turn, split along the other diagonal: SDL's software
+     * renderer would take these two triangles for an unrotated rectangle.
+     */
+    {
+        const PC_VERTEX quad[4] = {
+            {48, 16, 0, 0, {255, 255, 255, 255}},
+            {48, 48, 1, 0, {255, 255, 255, 255}},
+            {16, 48, 1, 1, {255, 255, 255, 255}},
+            {16, 16, 0, 1, {255, 255, 255, 255}},
+        };
+        const int indices[6] = {1, 2, 3, 1, 3, 0};
+
+        pc_clear_graphics(g, black);
+        pc_draw_geometry(g, texture, quad, 4, indices, 6);
+        CHECK_PIXEL(target, 40, 24, red);
+        CHECK_PIXEL(target, 40, 40, green);
+        CHECK_PIXEL(target, 24, 24, blue);
+        CHECK_PIXEL(target, 24, 40, black);
+    }
+
+    pc_destroy_texture(texture);
+
+    /* Half transparent texels blend. */
+    for (y = 0; y < 16; y++) {
+        for (x = 0; x < 16; x++) {
+            const PC_COLOR half_red = {255, 0, 0, 128};
+
+            pc_put_image_pixel(image, x, y, half_red);
+        }
+    }
+    texture = pc_create_texture(g, image);
+    CHECK(texture != NULL);
+    if (texture != NULL) {
+        const PC_COLOR mixed = {128, 0, 127, 255};
+
+        sprite.texture = texture;
+        pc_clear_graphics(g, blue);
+        pc_draw_sprite(g, &sprite, 32, 32, 0.0f);
+        CHECK_PIXEL(target, 32, 30, mixed);
+        pc_destroy_texture(texture);
+    }
+    pc_destroy_image(image);
+}
+
+static void test_reduced(void)
+{
+    const PC_COLOR hidden = {0, 255, 0, 0};
+    const PC_COLOR quarter_red = {255, 0, 0, 64};
+    PC_IMAGE *image = pc_create_image(8, 4);
+    PC_IMAGE *small;
+
+    pc_put_image_pixel(image, 0, 0, red);
+    pc_put_image_pixel(image, 1, 0, hidden);
+    small = pc_create_reduced_image(image, 4);
+    CHECK(small != NULL);
+    CHECK(pc_get_image_width(small) == 4 && pc_get_image_height(small) == 2);
+    CHECK_PIXEL(small, 0, 0, quarter_red);
+    pc_destroy_image(small);
+
+    small = pc_create_reduced_image(image, 5);
+    CHECK(pc_get_image_width(small) == 8);
+    CHECK_PIXEL(small, 0, 0, red);
+    pc_destroy_image(small);
+    pc_destroy_image(image);
+}
+
+static void test_png(void)
+{
+    const char *path = "test_draw.png"; /* in CTest's working directory */
+    const PC_COLOR color = {10, 20, 30, 40};
+    PC_IMAGE *image = pc_create_image(3, 2);
+    PC_IMAGE *loaded;
+
+    pc_put_image_pixel(image, 2, 1, color);
+    CHECK(pc_save_image(image, path));
+    loaded = pc_load_image(path);
+    CHECK(loaded != NULL);
+    if (loaded != NULL) {
+        const PC_COLOR got = pc_get_image_pixel(loaded, 2, 1);
+
+        CHECK(pc_get_image_width(loaded) == 3);
+        CHECK(pc_get_image_height(loaded) == 2);
+        CHECK(got.r == 10 && got.g == 20 && got.b == 30 && got.a == 40);
+        CHECK(pc_get_image_pixel(loaded, 3, 1).a == 0);
+    }
+    pc_destroy_image(loaded);
+    pc_destroy_image(image);
+    remove(path);
+    CHECK(pc_load_image(path) == NULL);
+}
+
 int main(void)
 {
-    return 0;
+    PC_IMAGE *target = pc_create_image(64, 64);
+    PC_GRAPHICS *g = pc_create_image_graphics(target);
+    PC_IMAGE *shot;
+
+    CHECK(g != NULL);
+    if (g != NULL) {
+        test_shapes(g, target);
+        test_sprite(g, target);
+        pc_clear_graphics(g, red);
+        pc_present_graphics(g);
+        shot = pc_read_graphics(g);
+        CHECK(shot != NULL);
+        if (shot != NULL) {
+            CHECK_PIXEL(shot, 5, 5, red);
+            pc_destroy_image(shot);
+        }
+        pc_destroy_graphics(g);
+    }
+    pc_destroy_image(target);
+    test_reduced();
+    test_png();
+
+    return report();
 }
