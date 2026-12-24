@@ -1,5 +1,7 @@
 #include "pc/vehicle_body.h"
 
+#include <math.h>
+
 #include <cglm/vec2.h>
 
 #include "pc/body.h"
@@ -7,6 +9,7 @@
 #include "pc/vehicle.h"
 
 #define KNOCK_TIME 0.5f /* s */
+#define KNOCK_SPEED 0.25f /* m/s or rad/s: leaning on a box stays below */
 
 void pc_load_vehicle_body(PC_BODY *body, const PC_VEHICLE *v,
                           const PC_HANDLING *h)
@@ -34,8 +37,6 @@ void pc_store_vehicle_body(const PC_BODY *solved, const PC_BODY *loaded,
                      solved->velocity[1] != loaded->velocity[1] ||
                      solved->angular_velocity != loaded->angular_velocity;
 
-    (void)h;
-
     /* Guarded: even a null rotation or translation can change some bits. */
     if (turned) {
         /* chassis.angle grows to the left, the body's to the right. */
@@ -58,6 +59,12 @@ void pc_store_vehicle_body(const PC_BODY *solved, const PC_BODY *loaded,
     }
     if (hit) {
         v->angular_velocity = solved->angular_velocity;
-        v->knock = KNOCK_TIME;
+        if (hypotf(solved->velocity[0] - loaded->velocity[0],
+                   solved->velocity[1] - loaded->velocity[1]) >
+                KNOCK_SPEED * h->pixels_per_meter ||
+            fabsf(solved->angular_velocity - loaded->angular_velocity) >
+                KNOCK_SPEED) {
+            v->knock = KNOCK_TIME;
+        }
     }
 }
