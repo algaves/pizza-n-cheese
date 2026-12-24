@@ -112,6 +112,7 @@ Name branches `<type>/<short-topic>` with the types in `CONTRIBUTING.md` (`devel
   - `build-verifier`: builds and runs the tests with and without SIMD, and reports warnings and errors (read-only).
   - `vehicle-designer`: studies vehicle style and makes original, reflective vehicle sprites with Sculta.
   - `building-planner`: plans building types, their look and how the engine draws them (writes plans, not code).
+  - `damage-planner`, `effects-planner`, `traffic-planner`: plan those systems in `docs/plans/` (`README.md` there holds the joint roadmap).
 - After changing physics or collision code, use `physics-reviewer`; before declaring a change done, use `build-verifier`. Orchestrate them from the main session.
 - Model policy for subagents. Always pass the model explicitly:
   - Haiku: the default, and for docs and reading.
