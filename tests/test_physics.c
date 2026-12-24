@@ -5,6 +5,8 @@
 
 #include "pc/world.h"
 #include "pc/collision.h"
+#include "pc/contact.h"
+#include "pc/vehicle_body.h"
 #include "pc/handling.h"
 #include "pc/response.h"
 #include "pc/timestep.h"
@@ -370,6 +372,180 @@ static void test_camera_keeps_car_visible(void)
     CHECK(worst < 200.0f); /* the screen is 480 pixels tall */
 }
 
+static bool finite_body(const PC_BODY *b)
+{
+    return isfinite(b->shape.center[0]) && isfinite(b->shape.center[1]) &&
+           isfinite(b->shape.angle) && isfinite(b->velocity[0]) &&
+           isfinite(b->velocity[1]) && isfinite(b->angular_velocity);
+}
+
+static float random_axis(void)
+{
+    return (float)(rand() % 201 - 100) / 100.0f;
+}
+
+/* A minute of random driving: nothing blows up or sinks into anything. */
+static void test_world_random_drive(void)
+{
+    PC_WORLD w;
+    PC_CONTROLS input = {0.0f, 0.0f, false};
+    float worst = 0.0f, travelled = 0.0f;
+    int step, i, car_hits = 0;
+
+    srand(1);
+    pc_init_world(&w);
+    for (step = 0; step <= 7200; step++) {
+        PC_BODY bodies[PC_WORLD_BODY_COUNT + 1];
+        PC_CONTACT contacts[PC_MAX_CONTACTS];
+        const float *car = w.car.collider.center;
+        bool finite = true;
+        int count;
+
+        for (i = 0; i < PC_WORLD_BODY_COUNT; i++) {
+            bodies[i] = w.bodies[i];
+        }
+        pc_load_vehicle_body(&bodies[PC_WORLD_BODY_COUNT], &w.car,
+                             &w.handling);
+        for (i = 0; i <= PC_WORLD_BODY_COUNT; i++) {
+            finite = finite && finite_body(&bodies[i]);
+        }
+        CHECK(finite);
+        if (!finite) {
+            break;
+        }
+        count = pc_find_contacts(bodies, PC_WORLD_BODY_COUNT + 1, contacts,
+                                 PC_MAX_CONTACTS);
+        for (i = 0; i < count; i++) {
+            const PC_CONTACT *c = &contacts[i];
+
+            worst = fmaxf(worst, fmaxf(c->depth[0],
+                                       c->count > 1 ? c->depth[1] : 0.0f));
+            car_hits += c->b == PC_WORLD_BODY_COUNT;
+        }
+
+        if (step % 60 == 0) {
+            input.throttle = fabsf(random_axis());
+            input.steering = random_axis();
+            input.handbrake = rand() % 10 == 0;
+            /* Stay where the things are: head back when far from them. */
+            if (hypotf(car[0], car[1]) > 250.0f) {
+                const double angle = w.car.collider.angle * 3.14159265 / 180.0;
+                const double side = cos(angle) * -car[1] +
+                                    sin(angle) * car[0];
+
+                input.throttle = 0.4f;
+                input.steering = side > 0.0 ? 1.0f : -1.0f;
+            }
+        }
+        travelled = fmaxf(travelled, hypotf(car[0], car[1]));
+        pc_step_world(&w, &input);
+    }
+    printf("random drive: overlap %.2f px, %d car contacts, %.0f px away\n",
+           worst, car_hits, travelled);
+    CHECK(worst < 4.0f);
+    CHECK(car_hits > 0);
+    CHECK(travelled > 200.0f);
+}
+
+static void place_car(PC_WORLD *w, float x, float y)
+{
+    PC_VEC2 position = {x, y};
+
+    w->car.chassis.position[0] = x / w->car.ppu;
+    w->car.chassis.position[1] = y / w->car.ppu;
+    pc_set_polygon_position(&w->car.collider, position);
+}
+
+static void test_world_boulder_shoves_parked_car(void)
+{
+    const PC_CONTROLS idle = {0.0f, 0.0f, false};
+    PC_WORLD w;
+    int step;
+
+    pc_init_world(&w);
+    place_car(&w, 100.0f, 200.0f); /* in the boulder's way */
+    for (step = 0; step < 360; step++) {
+        pc_step_world(&w, &idle);
+    }
+    CHECK(hypotf(w.car.collider.center[0] - 100.0f,
+                 w.car.collider.center[1] - 200.0f) > 40.0f);
+}
+
+/* The kinematic wall pushes a parked car out of its way and never moves. */
+static void test_world_wall_pushes_car(void)
+{
+    const PC_CONTROLS idle = {0.0f, 0.0f, false};
+    PC_WORLD w;
+    float worst = 0.0f;
+    int step;
+
+    pc_init_world(&w);
+    place_car(&w, 560.0f, -420.0f); /* inside the circle the wall sweeps */
+    for (step = 0; step < 1200; step++) {
+        PC_BODY car;
+        PC_CONTACT contact;
+
+        pc_step_world(&w, &idle);
+        pc_load_vehicle_body(&car, &w.car, &w.handling);
+        if (pc_collide_bodies(&w.bodies[PC_WORLD_WALL], &car, &contact)) {
+            worst = fmaxf(worst, contact.depth[0]);
+        }
+    }
+    CHECK(worst < 4.0f);
+    CHECK(hypotf(w.car.collider.center[0] - 560.0f,
+                 w.car.collider.center[1] + 420.0f) > 20.0f);
+    CLOSE(w.bodies[PC_WORLD_WALL].shape.center[0], 560.0, 1e-2);
+    CLOSE(w.bodies[PC_WORLD_WALL].shape.center[1], -560.0, 1e-2);
+}
+
+/* Speed left 1 s after coasting at 10 m/s into a body. */
+static float speed_after_hitting(int target)
+{
+    const PC_CONTROLS idle = {0.0f, 0.0f, false};
+    PC_WORLD w;
+    PC_VEC2 position = {60.0f, 0.0f};
+    int step;
+
+    pc_init_world(&w);
+    pc_set_polygon_position(&w.bodies[target].shape, position);
+    w.car.velocity[0] = 10.0f * w.handling.pixels_per_meter / w.car.ppu;
+    for (step = 0; step < 120; step++) {
+        pc_step_world(&w, &idle);
+    }
+    CHECK(w.bodies[target].shape.center[0] != position[0]);
+
+    return speed_of(&w.car, &w.handling);
+}
+
+static void test_world_heavy_things_hit_harder(void)
+{
+    const float cone = speed_after_hitting(PC_WORLD_CONE);
+    const float crate = speed_after_hitting(PC_WORLD_HEAVY_CRATE);
+
+    CHECK(cone > 8.0f);
+    CHECK(crate < cone - 4.0f);
+}
+
+/* Analog throttle reaches the car unrounded, and copies share nothing. */
+static void test_world_analog_and_copies(void)
+{
+    const PC_CONTROLS half = {0.3f, 0.0f, false};
+    const PC_CONTROLS full = {1.0f, 0.0f, false};
+    PC_WORLD a, b;
+    int step;
+
+    pc_init_world(&a);
+    b = a;
+    CHECK(pc_get_world_map(&b).tiles == b.tiles);
+    for (step = 0; step < 120; step++) {
+        pc_step_world(&a, &half);
+        pc_step_world(&b, &full);
+    }
+    CHECK(a.car.velocity[0] < 0.7f * b.car.velocity[0]);
+    /* The wall keeps its old spin, 25 degrees/s. */
+    CLOSE(a.bodies[PC_WORLD_WALL].shape.angle, -25.0, 0.01);
+}
+
 /* Runs the scene at a given frame rate until it has simulated "steps". */
 static PC_WORLD simulate(double fps, int steps)
 {
@@ -404,6 +580,8 @@ static void test_frame_rate_independence(void)
         CLOSE(w.car.chassis.position[0], reference.car.chassis.position[0], 0);
         CLOSE(w.car.chassis.position[1], reference.car.chassis.position[1], 0);
         CLOSE(w.car.chassis.angle, reference.car.chassis.angle, 0);
+        CLOSE(w.bodies[PC_WORLD_BOULDER].shape.center[0],
+              reference.bodies[PC_WORLD_BOULDER].shape.center[0], 0);
     }
 
     /* One second of frames is one second of physics. */
@@ -426,6 +604,11 @@ int main(void)
     test_camera();
     test_camera_rotation();
     test_camera_keeps_car_visible();
+    test_world_random_drive();
+    test_world_boulder_shoves_parked_car();
+    test_world_heavy_things_hit_harder();
+    test_world_analog_and_copies();
+    test_world_wall_pushes_car();
     test_frame_rate_independence();
 
     if (failures != 0) {
