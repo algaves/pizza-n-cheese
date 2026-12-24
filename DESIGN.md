@@ -6,7 +6,8 @@ otherwise.
 ## Look
 
 A 1990s top-down city-driving game: saturated colours, chunky grain, hard
-highlights and dark outlines, seen straight from above.
+highlights and dark outlines, seen from above. Buildings lean with volume, and
+vehicles are glossy and reflective (see "Vehicles").
 
 All art is original. Screenshots of other games are for looking at only: never
 copy, trace or sample them. Photo scans used for grain are Poly Haven's
@@ -16,7 +17,8 @@ copy, trace or sample them. Photo scans used for grain are Poly Haven's
 
 - 9 px = 1 m (`pc_init_handling`). The car's collider is 40 * 15 px.
 - The window is 640 * 480 by default. The camera zooms from 1.6 (still) to 1.0
-  (fast) screen pixels per px, and turns so the direction of travel points up.
+  (fast) screen pixels per px, times the player's zoom (0.6 to 2), and turns in
+  steps of 5.625 degrees so the direction of travel points up.
 - The ground is baked at 1.6 texels per px (64 texels per 40 px).
 
 ## Light
@@ -25,6 +27,8 @@ The sun is in the north-west of the world (north is the top of a PNG), about 40
 degrees from straight overhead. The screen turns; the light stays with the world.
 
 - Ground pictures are never rotated or flipped.
+- A vehicle atlas has the sun and reflections fixed to the world: one picture
+  per heading.
 - Bodies turn, so sprites are lit from overhead or symmetrically. Only the cone
   and the boulder have a slight north-west touch.
 
@@ -107,9 +111,74 @@ stays inside.
 
 ## Buildings
 
-Flat roofs seen from above: a ground material with a tint (grey, brick, slate
-or green), a stone parapet of 5 px with a dark outline, a grey roof unit, and a
-shadow 12 px to the south east. They are solid.
+Up to 4 floors of 27 px (3 m). The roof is the footprint scaled away from the
+car, seen from a height of 540 px; the walls between show on the sides facing
+it, in flat colour with a window per floor every 26 px. Walls carry no texture:
+SDL_Renderer would bend it.
+
+The roof is painted into the ground (`src/game/bake_roof.c`): a material and
+tint by kind, a stone parapet of 5 px with a dark outline and a grey roof unit.
+North and west walls are lighter than east and south ones. A shadow 12 px falls
+to the south east. They are solid.
+
+## Vehicles
+
+Hyperrealistic, seen from straight above: glossy paint, clear coat, glass and
+chrome that reflect their surroundings; no dark outline. The ground shadow is a
+separate picture, never part of the vehicle's.
+Every design is original: no real makes, badges or lookalikes. The one
+exception is the player's sedan, which follows the previous `car_image.png` by
+choice; it carries no makes or badges.
+
+The player's sedan (`art/render_vehicle.py` has the exact values) sets the style:
+
+| Part | Look |
+|---|---|
+| body | one smooth surface with rounded shoulders and soft creases; never flat facets |
+| paint | saturated metallic (sedan: red) under a clear coat |
+| glass | neutral tint, see-through, with a moving reflection |
+| cabin | modelled and dim: dashboard, instruments, steering wheel, seats, parcel shelf; no bright accents |
+| details | shut lines, hood vents and duct, wipers, mirrors, antenna, lamps with lenses, spoiler |
+| sky | dark horizon, a low bright band, a soft box around the sun and a long cloud near the zenith |
+
+The same sky and sun light the whole fleet. Details under about 14 cm (1.3 px)
+do not read in the game, so keep the strong shapes large.
+
+Every vehicle has its own headlamp design: no two share a lamp shape.
+
+A vehicle is modelled in Sculta (`art/vehicles/<name>.sculta`, evaluated after
+`common.sculta`; 1 unit = 1 m, nose to +x) and exported to
+`art/vehicles/<name>.obj`. Sculta cannot turn the light or render with alpha, so
+Blender (Cycles, orthographic, no numpy) renders it:
+
+    blender -b --factory-startup -P art/render_vehicle.py -- <name>
+    blender -b --factory-startup -P art/tint_vehicle.py -- <name> intact OUT.png
+
+Sizes, colour and lettering are in `FLEET` in `render_vehicle.py`, and a part's
+material comes from its name (`paint_`, `glass`, `chrome_`, `trim_`, `white_`,
+`beacon_`...). Lettering is in English.
+
+The atlases go to `art/atlas/`, which is not committed:
+
+- **Colour:** `<name>_<state>.png` is the vehicle with black paint and
+  `<name>_<state>_paint.png` what the colour adds. The result is
+  `base + colour * paint` in linear light, so glass, chrome and liveries are
+  not tinted.
+- **Damage:** `intact`, `dented` and `wrecked` atlases, damaged in four zones:
+  front, rear, left and right. A cell can be assembled from any mix of them:
+  the deformation fades to nothing at the cuts (front and rear beyond about a
+  third of the half length from the middle, left and right split on the axis).
+- **Shadow:** `<name>_shadow.png`, to the south east, drawn under the vehicle;
+  its cells are larger than the vehicle's, at 2 texels per px (sedan: 72 * 48
+  px). The three states share it.
+
+The player's car is `assets/sprites/sedan.png`, an 8 * 8 atlas of 2:1 cells
+with straight alpha, row by row. A cell covers 48 * 24 px, centred on the
+40 * 15 collider, with a transparent margin and no ground shadow; 256 * 128
+texels. The car faces right in every cell: frame `i` is lit and reflects as
+when it heads `i * 5.625` degrees clockwise of east, so the light turns
+counter-clockwise by that angle, from the top left in frame 0 and the bottom
+left in frame 16.
 
 ## Sprites
 
@@ -126,7 +195,7 @@ The collider spans 15/16 of a body's canvas, centred, so the picture is drawn
 | boulder | 34 px | 256 * 256 | `art/render_tiles.py` |
 | heavy crate | 56 px | 256 * 256 | `art/render_tiles.py` |
 
-The car is the exception: `car_image.png` (996 * 522) is drawn at 1/24 of its
+Without the atlas the car is `car_image.png` (996 * 522), drawn at 1/24 of its
 size, about 41.5 px wide. Pictures are reduced at load; there are no mipmaps.
 
 ## Level file
@@ -138,7 +207,7 @@ size, about 41.5 px wide. Pictures are reduced at load; there are no mipmaps.
 
 The game ships and loads only `assets/`: `car_image.png`, `level.txt`,
 `sprites/*.png` and `ground/*.png`. Generators and their working pictures stay
-in `art/`.
+in `art/` (vehicles: see "Vehicles").
 
     python3 -I art/render_tiles.py SCAN_DIR     # download the scans
     python3 -B art/render_ground.py SCAN_DIR    # write assets/ground/
