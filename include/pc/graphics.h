@@ -1,0 +1,62 @@
+/*
+ * The renderer. Everything is drawn as triangles, through the view transform,
+ * with alpha blending (textured or not). CPU and GPU pictures differ only in
+ * filtering and edge pixels.
+ */
+#ifndef PC_GRAPHICS_H
+#define PC_GRAPHICS_H
+
+#include <stdbool.h>
+
+#include "pc/color.h"
+#include "pc/transform.h"
+
+struct PC_IMAGE;
+struct PC_TEXTURE;
+struct PC_WINDOW;
+
+typedef enum PC_RENDERER_TYPE {
+    PC_RENDERER_CPU, /* SDL's software renderer */
+    PC_RENDERER_GPU  /* SDL's accelerated renderer, software if none */
+} PC_RENDERER_TYPE;
+
+typedef struct PC_GRAPHICS PC_GRAPHICS;
+
+/* NULL on failure. */
+PC_GRAPHICS *pc_create_graphics(struct PC_WINDOW *window,
+                                PC_RENDERER_TYPE type);
+/*
+ * Draws into an image with the CPU, without a window and without
+ * pc_install_system. The image must outlive the graphics.
+ */
+PC_GRAPHICS *pc_create_image_graphics(struct PC_IMAGE *target);
+void pc_destroy_graphics(PC_GRAPHICS *g);
+
+/* SDL's renderer name, such as "software" or "opengl". */
+const char *pc_get_graphics_name(const PC_GRAPHICS *g);
+void pc_get_graphics_size(const PC_GRAPHICS *g, int *width, int *height);
+
+/* Applied to every vertex from now on. NULL restores the identity. */
+void pc_set_graphics_view(PC_GRAPHICS *g, const PC_TRANSFORM *view);
+
+void pc_clear_graphics(PC_GRAPHICS *g, PC_COLOR color);
+
+/*
+ * Draws index_count / 3 triangles. texture may be NULL. indices may be NULL:
+ * then index_count is ignored and each three vertices are one triangle. With
+ * more than PC_MAX_DRAW_VERTICES vertices nothing is drawn: split the call.
+ */
+#define PC_MAX_DRAW_VERTICES 256
+void pc_draw_geometry(PC_GRAPHICS *g, const struct PC_TEXTURE *texture,
+                      const PC_VERTEX *vertices, int vertex_count,
+                      const int *indices, int index_count);
+
+void pc_present_graphics(PC_GRAPHICS *g);
+
+/*
+ * A copy of what has been drawn (call before presenting), for screenshots.
+ * NULL on failure; destroy it with pc_destroy_image.
+ */
+struct PC_IMAGE *pc_read_graphics(PC_GRAPHICS *g);
+
+#endif
