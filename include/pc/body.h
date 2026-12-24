@@ -33,7 +33,7 @@ struct PC_BODY {
     float mass;
     float inverse_mass;    /* 0 unless dynamic */
     float inverse_inertia; /* 0 unless dynamic; units 1/(kg px^2) */
-    float restitution;     /* 0 to 1 */
+    float restitution;     /* 0 to 0.7; higher can add energy in the solver */
     float friction;        /* against other bodies */
     float ground_friction; /* scales the terrain's slide; 0 glides */
 };

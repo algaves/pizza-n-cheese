@@ -12,8 +12,9 @@ typedef struct PC_CONTACT {
     int a; /* indices into the body array */
     int b;
     /*
-     * Unit, from a toward b: opposite to the vector pc_collide_polygons(a, b)
-     * returns, which is -normal times the depth.
+     * Unit, from a toward b. Usually opposite to the vector
+     * pc_collide_polygons(a, b) returns; on some deep overlaps that vector
+     * points the long way out, and the sign is corrected here.
      */
     PC_VEC2 normal;
     int count;      /* 1 or 2 points */
@@ -39,7 +40,7 @@ int pc_find_contacts(const PC_BODY *bodies, int count, PC_CONTACT *contacts,
  * closing speed of 0.5 m/s, hence pixels_per_meter) and Coulomb friction
  * sqrt(fa * fb), then a correction of the overlap split by inverse_mass.
  * Static and kinematic bodies never move, but a kinematic body's velocity
- * counts. Changes velocities, angular velocities and positions.
+ * counts. Contacts past PC_MAX_CONTACTS are ignored. Changes velocities, angular velocities and positions.
  */
 void pc_solve_contacts(PC_BODY *bodies, const PC_CONTACT *contacts, int count,
                        float pixels_per_meter);
