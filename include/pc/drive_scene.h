@@ -16,6 +16,15 @@
 #include "pc/texture.h"
 #include "pc/world.h"
 
+/* The loose bodies' pictures. */
+enum {
+    PC_DRIVE_CONE,
+    PC_DRIVE_CRATE,
+    PC_DRIVE_HEAVY_CRATE,
+    PC_DRIVE_BOULDER,
+    PC_DRIVE_PICTURES
+};
+
 /* The scene's state. Zero it once before loading (static storage is enough). */
 typedef struct PC_DRIVE_SCENE {
     PC_WORLD world;
@@ -26,6 +35,9 @@ typedef struct PC_DRIVE_SCENE {
     /* Loaded; they outlive a restart of the scene */
     PC_TEXTURE *car_texture;
     PC_SPRITE car_sprite;
+    PC_TEXTURE *tile_atlas;
+    PC_TEXTURE *body_textures[PC_DRIVE_PICTURES];
+    PC_SPRITE body_sprites[PC_DRIVE_PICTURES];
     PC_AUDIO *audio; /* not owned; it and the next two may be NULL */
     PC_SAMPLE *boulder_sample;
     PC_VOICE *boulder_voice;

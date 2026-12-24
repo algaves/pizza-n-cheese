@@ -62,7 +62,6 @@ static bool init_scene(PC_STAGE *s)
     scene->previous_view = scene->world.view;
 
     add_node(s, _PC_DRIVE_TERRAIN, 0);
-    add_node(s, _PC_DRIVE_GRID, 0);
     for (i = 0; i < PC_WORLD_BODY_COUNT; i++) {
         scene->bodies[i] = add_node(s, _PC_DRIVE_BODY, i);
     }

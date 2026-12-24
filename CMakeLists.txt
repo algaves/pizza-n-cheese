@@ -189,6 +189,7 @@ add_library(pc_demo STATIC
     src/game/draw_world.c
     src/game/drive_scene.c
     src/game/drive_scene_load.c
+    src/game/street_map.c
 )
 target_link_libraries(pc_demo PUBLIC pc_game pc_entity pc_hardware)
 set_project_warnings(pc_demo)
@@ -260,5 +261,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     set_project_warnings(test_arguments)
     add_test(NAME arguments COMMAND test_arguments)
     add_project_test(scene pc_demo)
-    add_dependencies(test_scene assets) # it loads the car's picture
+    add_dependencies(test_scene assets) # it loads the pictures
+    add_project_test(street pc_demo)
+    target_include_directories(test_street PRIVATE src/game)
 endif()

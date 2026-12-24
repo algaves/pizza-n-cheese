@@ -3,7 +3,7 @@
 #include "world_internal.h"
 
 #define MAP_ORIGIN (-PC_MAP_SIDE / 2 * PC_TILE_SIZE)
-#define PATCH_SIDE 10  /* tiles */
+#define PATCH_SIDE 9   /* tiles, leaving streets 5 wide */
 #define PATCH_PITCH 14 /* tiles between patches; asphalt fills the gaps */
 
 /*

@@ -1,0 +1,45 @@
+{
+  "skills": {
+    "lighting": {
+      "commit": "7b6c2b12b00c9774d4e504f785db32ce9761f250",
+      "computedHash": "b868f9cea192b69189c8672db6a2ab02fdcb481f7ada0c1af699d7170f1cea60",
+      "installMode": "copy",
+      "skillPath": ".claude/skills/lighting/SKILL.md",
+      "source": "arjun988/blender-skills",
+      "sourceType": "github"
+    },
+    "materials": {
+      "commit": "7b6c2b12b00c9774d4e504f785db32ce9761f250",
+      "computedHash": "4574cdd5e559b9dd99a0e600e750b96967d683b30fd46e4915105ec19ac056ef",
+      "installMode": "copy",
+      "skillPath": ".claude/skills/materials/SKILL.md",
+      "source": "arjun988/blender-skills",
+      "sourceType": "github"
+    },
+    "rendering": {
+      "commit": "7b6c2b12b00c9774d4e504f785db32ce9761f250",
+      "computedHash": "c9d4a1d6942b547be04490fb25460abf694750b5d56b84ebb6a3ac07dd988026",
+      "installMode": "copy",
+      "skillPath": ".claude/skills/rendering/SKILL.md",
+      "source": "arjun988/blender-skills",
+      "sourceType": "github"
+    },
+    "texture-workflow": {
+      "commit": "7b6c2b12b00c9774d4e504f785db32ce9761f250",
+      "computedHash": "fd84bd343b7fb6a3d738414ebe492dd790820c3cfad381212fd435f4454f2500",
+      "installMode": "copy",
+      "skillPath": ".claude/skills/texture-workflow/SKILL.md",
+      "source": "arjun988/blender-skills",
+      "sourceType": "github"
+    },
+    "uv-workflow": {
+      "commit": "7b6c2b12b00c9774d4e504f785db32ce9761f250",
+      "computedHash": "a0500863c3facece670c80883cff314332ae187e0ca040eae0e918fd457e91ca",
+      "installMode": "copy",
+      "skillPath": ".claude/skills/uv-workflow/SKILL.md",
+      "source": "arjun988/blender-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

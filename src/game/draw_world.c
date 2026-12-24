@@ -34,26 +34,32 @@ static void draw_polygon(PC_GRAPHICS *g, const PC_POLYGON *shape,
     pc_draw_filled_polygon(g, x, y, shape->count, color);
 }
 
-static PC_COLOR body_color(int body)
+/* The wall has no picture. */
+static void draw_body(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, int body,
+                      const PC_POSE *pose)
 {
     static const PC_COLOR wall = {200, 40, 40, 255};
-    static const PC_COLOR cone = {255, 90, 0, 255};
-    static const PC_COLOR crate = {225, 150, 50, 255};
-    static const PC_COLOR heavy_crate = {40, 50, 160, 255};
-    static const PC_COLOR boulder = {55, 55, 55, 255};
+    int picture;
 
     switch (body) {
     case PC_WORLD_WALL:
-        return wall;
+        draw_polygon(g, &scene->world.bodies[body].shape, pose, wall);
+        return;
     case PC_WORLD_CRATE:
-        return crate;
+        picture = PC_DRIVE_CRATE;
+        break;
     case PC_WORLD_HEAVY_CRATE:
-        return heavy_crate;
+        picture = PC_DRIVE_HEAVY_CRATE;
+        break;
     case PC_WORLD_BOULDER:
-        return boulder;
+        picture = PC_DRIVE_BOULDER;
+        break;
     default:
-        return cone;
+        picture = PC_DRIVE_CONE;
+        break;
     }
+    pc_draw_sprite(g, &scene->body_sprites[picture], pose->position[0],
+                   pose->position[1], pose->angle * DEG_TO_RAD);
 }
 
 static void draw_node(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
@@ -68,8 +74,7 @@ static void draw_node(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     pc_mix_pose(&node->previous, &node->world, alpha, &pose);
     switch (node->kind) {
     case _PC_DRIVE_BODY:
-        draw_polygon(g, &w->bodies[node->link].shape, &pose,
-                     body_color(node->link));
+        draw_body(g, scene, node->link, &pose);
         break;
     case _PC_DRIVE_CAR:
         draw_polygon(g, &w->car.collider, &pose, green);
@@ -117,9 +122,7 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
         const PC_NODE *node = &s->nodes.nodes[order[i]];
 
         if (node->kind == _PC_DRIVE_TERRAIN) {
-            _pc_draw_terrain(g, &scene->world, cx, cy, radius);
-        } else if (node->kind == _PC_DRIVE_GRID) {
-            _pc_draw_grid(g, cx, cy, radius, 1.0f / zoom);
+            _pc_draw_terrain(g, scene, &view, cx, cy, radius);
         } else {
             draw_node(g, scene, node, alpha);
         }

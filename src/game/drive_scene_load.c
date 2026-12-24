@@ -38,6 +38,56 @@ static bool load_car(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
     return scene->car_texture != NULL;
 }
 
+/* NULL on failure. A picture wider than max_width is reduced for zoom 1. */
+static PC_TEXTURE *load_texture(PC_GRAPHICS *g, const char *name,
+                                int max_width)
+{
+    char path[1024];
+    PC_IMAGE *image, *reduced = NULL;
+    PC_TEXTURE *texture;
+
+    if (!pc_get_asset_path(path, sizeof(path), name)) {
+        return NULL;
+    }
+    image = pc_load_image(path);
+    if (image != NULL && max_width > 0) {
+        reduced = pc_create_reduced_image(image, max_width);
+        pc_destroy_image(image);
+        image = reduced;
+    }
+    texture = pc_create_texture(g, image);
+    pc_destroy_image(image);
+
+    return texture;
+}
+
+/* A sprite's collider fills all but 1/16 of its picture. */
+static bool load_bodies(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
+{
+    static const struct {
+        const char *name;
+        float collider; /* width, world pixels; see pc_init_world */
+    } art[PC_DRIVE_PICTURES] = {
+        [PC_DRIVE_CONE] = {"sprites/cone.png", 10.0f},
+        [PC_DRIVE_CRATE] = {"sprites/crate.png", 32.0f},
+        [PC_DRIVE_HEAVY_CRATE] = {"sprites/heavy_crate.png", 56.0f},
+        [PC_DRIVE_BOULDER] = {"sprites/boulder.png", 34.0f},
+    };
+    int i;
+
+    for (i = 0; i < PC_DRIVE_PICTURES; i++) {
+        const float width = art[i].collider * 16.0f / 15.0f;
+
+        scene->body_textures[i] = load_texture(g, art[i].name, (int)width);
+        if (scene->body_textures[i] == NULL) {
+            return false;
+        }
+        pc_init_sprite(&scene->body_sprites[i], scene->body_textures[i],
+                       width);
+    }
+    return true;
+}
+
 bool pc_load_drive_scene(void *state, PC_GRAPHICS *g, PC_AUDIO *audio)
 {
     PC_DRIVE_SCENE *scene = state;
@@ -50,16 +100,26 @@ bool pc_load_drive_scene(void *state, PC_GRAPHICS *g, PC_AUDIO *audio)
     /* For a reload mid-scene; the scene's init plays it at every start. */
     pc_play_voice(scene->boulder_voice, scene->boulder_sample, true);
 
-    return load_car(scene, g);
+    scene->tile_atlas = load_texture(g, "tiles.png", 0);
+
+    return scene->tile_atlas != NULL && load_bodies(scene, g) &&
+           load_car(scene, g);
 }
 
 void pc_unload_drive_scene(void *state)
 {
     PC_DRIVE_SCENE *scene = state;
+    int i;
 
     pc_destroy_voice(scene->boulder_voice);
     pc_destroy_sample(scene->boulder_sample);
     pc_destroy_texture(scene->car_texture);
+    pc_destroy_texture(scene->tile_atlas);
+    scene->tile_atlas = NULL;
+    for (i = 0; i < PC_DRIVE_PICTURES; i++) {
+        pc_destroy_texture(scene->body_textures[i]);
+        scene->body_textures[i] = NULL;
+    }
     scene->boulder_voice = NULL;
     scene->boulder_sample = NULL;
     scene->car_texture = NULL;

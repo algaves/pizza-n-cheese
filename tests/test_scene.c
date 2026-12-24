@@ -34,20 +34,6 @@ static void check_node(PC_NODE_ID id, const PC_POLYGON *shape)
     }
 }
 
-static void check_pixel(const PC_IMAGE *image, int x, int y, int r, int g,
-                        int b, int line)
-{
-    const PC_COLOR c = pc_get_image_pixel(image, x, y);
-
-    if (abs(c.r - r) > 2 || abs(c.g - g) > 2 || abs(c.b - b) > 2) {
-        printf("line %d: pixel %d,%d is %d %d %d, not %d %d %d\n", line, x, y,
-               c.r, c.g, c.b, r, g, b);
-        failures++;
-    }
-}
-#define CHECK_PIXEL(image, x, y, r, g, b) \
-    check_pixel((image), (x), (y), (r), (g), (b), __LINE__)
-
 /* Puts (x, y) at the center of the picture, unrotated. */
 static void look_at(float x, float y)
 {
@@ -80,28 +66,34 @@ static void test_mirror(void)
     check_node(state.sensor, &expected.sensor);
 }
 
+static PC_COLOR pixel_at(PC_GRAPHICS *g, const PC_IMAGE *target, float x,
+                         float y)
+{
+    look_at(x, y);
+    pc_draw_stage(&stage, 1.0f, g);
+    return pc_get_image_pixel(target, WIDTH / 2, HEIGHT / 2);
+}
+
+/* The colours are the art's, so only their leaning is checked. */
 static void test_picture(PC_GRAPHICS *g, const PC_IMAGE *target)
 {
     const PC_WORLD *w = &state.world;
     const PC_TERRAIN_MAP map = pc_get_world_map(w);
-    const float *heavy = w->bodies[PC_WORLD_HEAVY_CRATE].shape.center;
-    const float *boulder = w->bodies[PC_WORLD_BOULDER].shape.center;
+    const float *crate = w->bodies[PC_WORLD_CRATE].shape.center;
+    PC_COLOR c;
 
-    look_at(heavy[0], heavy[1]);
-    pc_draw_stage(&stage, 1.0f, g);
-    CHECK_PIXEL(target, WIDTH / 2, HEIGHT / 2, 40, 50, 160);
-
-    look_at(boulder[0] + 50.0f, boulder[1]);
-    pc_draw_stage(&stage, 1.0f, g);
-    CHECK_PIXEL(target, WIDTH / 2 - 50, HEIGHT / 2, 55, 55, 55);
+    c = pixel_at(g, target, crate[0], crate[1]); /* wood */
+    CHECK(c.r > c.g && c.g > c.b);
 
     /* The corner of the water, which starts at tile 2, 2. */
     CHECK(map.tiles[2 * map.columns + 2] == PC_TERRAIN_WATER);
-    look_at(map.origin_x + 2.0f * map.tile_size,
-            map.origin_y + 2.0f * map.tile_size);
-    pc_draw_stage(&stage, 1.0f, g);
-    CHECK_PIXEL(target, WIDTH / 2 + 20, HEIGHT / 2 + 20, 80, 140, 215);
-    CHECK_PIXEL(target, WIDTH / 2 - 20, HEIGHT / 2 - 20, 150, 150, 150);
+    c = pixel_at(g, target, map.origin_x + 2.5f * map.tile_size,
+                 map.origin_y + 2.5f * map.tile_size);
+    CHECK(c.b > c.r);
+
+    /* Past the map the ground goes on as asphalt, which is bluish. */
+    c = pixel_at(g, target, map.origin_x - 500.0f, map.origin_y - 500.0f);
+    CHECK(c.a == 255 && c.b > c.g);
 }
 
 /* Drawing a step at alpha 0 repeats the end of the step before it. */
