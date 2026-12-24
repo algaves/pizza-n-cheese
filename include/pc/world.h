@@ -1,4 +1,4 @@
-/* Demo scene, grown from pycarphysics (examples/demo_0.py). No Allegro. */
+/* Demo scene, grown from pycarphysics (examples/demo_0.py). No SDL. */
 #ifndef PC_WORLD_H
 #define PC_WORLD_H
 

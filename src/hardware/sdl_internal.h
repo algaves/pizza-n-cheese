@@ -2,8 +2,8 @@
  * What the hardware and drawable sources share of each other's opaque types.
  * The only header of the engine that includes SDL.
  */
-#ifndef PC_PRIVATE_H
-#define PC_PRIVATE_H
+#ifndef _PC_SDL_INTERNAL_H
+#define _PC_SDL_INTERNAL_H
 
 #include <SDL3/SDL.h>
 

@@ -1,6 +1,6 @@
 /* What input.c shares with keyboard.c and gamepad.c. */
-#ifndef PC_INPUT_PRIVATE_H
-#define PC_INPUT_PRIVATE_H
+#ifndef _PC_INPUT_INTERNAL_H
+#define _PC_INPUT_INTERNAL_H
 
 #include "pc/controls.h"
 

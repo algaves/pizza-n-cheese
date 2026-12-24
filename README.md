@@ -22,9 +22,7 @@ they are golden-tested but the demo does not use them.
 
 ## Requirements
 
-Git, a C compiler and CMake. The project declares CMake 3.22, but it declares
-its dependencies with an option added in 3.25, and versions below that have not
-been tried with this code.
+Git, a C compiler and CMake 3.22 or newer.
 
 CMake downloads SDL 3.4.22, SDL_mixer 3.2.6, cglm v0.9.7 and
 SDL_GameControllerDB and builds them with the game, linked statically, so none
@@ -40,7 +38,8 @@ Wayland, OpenGL/EGL, ALSA, PulseAudio, PipeWire, udev, D-Bus):
 The script supports Fedora, Debian, Ubuntu, Arch Linux and Void Linux; read it
 for the package names. Its lists have not yet been verified with a build. Run it
 before configuring, or delete `build/` afterwards: CMake remembers what it did
-not find. Without the X11 extension headers the configure step fails. Without
+not find. Without the X11 extension headers the configure step fails, except for
+XScreenSaver's, without which the game is built without that support. Without
 the audio headers it succeeds and the game has no sound.
 
 ### Windows 7 or newer (configured, not verified)
@@ -73,8 +72,7 @@ not built, and there are no command line arguments: choose the renderer with
 | Windows 7+ | configured, not verified                                      |
 | Web        | configured, not verified                                      |
 
-The Fedora build was made without the XScreenSaver and audio headers, with
-`-DSDL_X11_XSCRNSAVER=OFF`.
+The Fedora build was made without the XScreenSaver and audio headers.
 
 ## Build and run
 
@@ -82,8 +80,8 @@ The Fedora build was made without the XScreenSaver and audio headers, with
     cmake --build build -j
     ./build/pizza-n-cheese [fps] [--renderer=cpu|gpu]
 
-The frame rate defaults to 60 and must be between 10 and 1000; any other
-argument prints the usage and exits. The physics runs at a fixed 120 Hz
+The frame rate is from 10 to 1000; without one, or with any other value, it is
+60. An unknown `--` option prints the usage and exits. The physics runs at a fixed 120 Hz
 regardless of the frame rate.
 
 `--renderer=cpu` draws with SDL's software renderer. `--renderer=gpu`, the
@@ -162,7 +160,8 @@ The framework follows Allegro's conventions with the `pc` prefix.
     src/drawable/    shapes, images, textures and sprites (SDL)
     src/entity/      nodes, events and scenes
     src/physics/     vehicle, collision and rigid body simulation
-    src/game/        the demo: controls, world, camera and its scene
+    src/input/       device independent controls
+    src/game/        the demo: world, camera and its scene
     src/main.c       tells the app which scene to run
     scripts/         dependency installation
     cmake/           toolchain files

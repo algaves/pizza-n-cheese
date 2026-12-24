@@ -3,7 +3,8 @@
 # X11, Wayland (libdecor), OpenGL/EGL, ALSA, PulseAudio, PipeWire, udev and
 # D-Bus. SDL3, SDL_mixer and cglm themselves are downloaded by CMake. The lists
 # follow SDL's docs/README-linux.md. A missing X11 extension stops the
-# configure step; a missing audio library builds a game without that backend.
+# configure step (XScreenSaver is just left out); a missing audio library
+# builds a game without that backend.
 #
 # Not yet used for a full build on any distribution: the package names were
 # looked up, the lists as a whole are unverified.

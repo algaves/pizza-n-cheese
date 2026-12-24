@@ -28,10 +28,10 @@ static bool load_car(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
     }
     reduced = pc_create_reduced_image(image, CAR_TEXTURE_WIDTH);
     scene->car_texture = pc_create_texture(g, reduced);
-    /* Sized from the whole image: halving rounds the proportions. */
-    scene->car_sprite.texture = scene->car_texture;
-    scene->car_sprite.width = (float)pc_get_image_width(image) * CAR_SCALE;
-    scene->car_sprite.height = (float)pc_get_image_height(image) * CAR_SCALE;
+    if (scene->car_texture != NULL) {
+        pc_init_sprite(&scene->car_sprite, scene->car_texture,
+                       (float)pc_get_image_width(image) * CAR_SCALE);
+    }
     pc_destroy_image(reduced);
     pc_destroy_image(image);
 
@@ -47,6 +47,8 @@ bool pc_load_drive_scene(void *state, PC_GRAPHICS *g, PC_AUDIO *audio)
         pc_create_tone_sample(audio, BOULDER_HERTZ, BOULDER_AMPLITUDE);
     scene->boulder_voice = pc_create_voice(audio);
     pc_set_voice_gain(scene->boulder_voice, BOULDER_GAIN);
+    /* For a reload mid-scene; the scene's init plays it at every start. */
+    pc_play_voice(scene->boulder_voice, scene->boulder_sample, true);
 
     return load_car(scene, g);
 }

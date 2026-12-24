@@ -1,4 +1,4 @@
-#include "pc_private.h"
+#include "sdl_internal.h"
 
 #include <stdio.h>
 

@@ -1,4 +1,4 @@
-#include "pc_private.h"
+#include "sdl_internal.h"
 
 struct PC_IMAGE {
     SDL_Surface *surface; /* RGBA32: bytes are r, g, b, a */

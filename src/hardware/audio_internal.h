@@ -2,8 +2,8 @@
  * What audio.c shares with voice.c: the insides of the audio types. SDL_mixer
  * types are named by their struct tags, so no SDL header is needed here.
  */
-#ifndef PC_AUDIO_PRIVATE_H
-#define PC_AUDIO_PRIVATE_H
+#ifndef _PC_AUDIO_INTERNAL_H
+#define _PC_AUDIO_INTERNAL_H
 
 #include "pc/audio.h"
 

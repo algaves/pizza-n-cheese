@@ -4,11 +4,12 @@
 #include <SDL3/SDL.h>
 
 #include "pc/system.h"
-#include "input_private.h"
+#include "input_internal.h"
 
 /*
  * Buttons of a joystick without a gamepad mapping. Their positions differ
- * between devices: add the device to assets/gamecontrollerdb.txt to choose.
+ * between devices: give the device a mapping in SDL_GAMECONTROLLERCONFIG to
+ * choose.
  */
 enum {
     FALLBACK_ACCELERATE,
@@ -114,7 +115,7 @@ void _pc_read_gamepad(PC_GAMEPAD_STATE *pad)
     } else if (joystick != NULL) {
         /*
          * shortcut: only axis 0 and buttons, as the rest position of other
-         * axes is unknown; map pedals and wheels in gamecontrollerdb.txt.
+         * axes is unknown; map pedals and wheels with SDL_GAMECONTROLLERCONFIG.
          */
         pad->steer = normalize_axis(SDL_GetJoystickAxis(joystick, 0));
         pad->accelerator =

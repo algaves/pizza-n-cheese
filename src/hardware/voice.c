@@ -4,7 +4,7 @@
 #include <SDL3/SDL.h>
 #include <SDL3_mixer/SDL_mixer.h>
 
-#include "audio_private.h"
+#include "audio_internal.h"
 
 PC_VOICE *pc_create_voice(PC_AUDIO *audio)
 {

@@ -1,6 +1,6 @@
 /*
  * Device independent driving controls: what the keyboard, a gamepad or a test
- * ask of the car. No Allegro.
+ * ask of the car. No SDL.
  */
 #ifndef PC_CONTROLS_H
 #define PC_CONTROLS_H

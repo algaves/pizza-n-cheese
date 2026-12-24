@@ -1,4 +1,4 @@
-#include "pc_private.h"
+#include "sdl_internal.h"
 
 struct PC_TEXTURE {
     SDL_Texture *handle;

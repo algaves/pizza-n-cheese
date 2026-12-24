@@ -27,7 +27,9 @@ void pc_put_image_pixel(PC_IMAGE *image, int x, int y, PC_COLOR color);
 /*
  * A copy halved, averaging 2x2 pixels weighted by alpha, while it is at least
  * twice as wide as max_width: it stands in for mipmaps when a large picture
- * is drawn small. The result has straight alpha too. NULL on failure.
+ * is drawn small. The result has straight alpha too, and its transparent
+ * pixels next to visible ones carry their colour, so that filtering does not
+ * darken the edges. NULL on failure.
  */
 PC_IMAGE *pc_create_reduced_image(const PC_IMAGE *image, int max_width);
 

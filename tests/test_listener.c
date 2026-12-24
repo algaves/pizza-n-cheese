@@ -1,11 +1,7 @@
+#include <SDL3/SDL_hints.h>
+
 #include "check.h"
 #include "pc/audio.h"
-
-/*
- * The test links SDL (through pc_hardware) but does not see its headers, so
- * the one function it needs is declared here.
- */
-bool SDL_SetHint(const char *name, const char *value);
 
 static void check_position(float x, float y, float angle, float ppu,
                            float want_x, float want_z)

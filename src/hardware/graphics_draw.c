@@ -1,7 +1,7 @@
 /* The view, clearing, triangles and the CPU's thin lines. */
 #include <math.h>
 
-#include "pc_graphics.h"
+#include "graphics_internal.h"
 
 static void flush_image(PC_GRAPHICS *g)
 {
@@ -57,8 +57,10 @@ void pc_draw_geometry(PC_GRAPHICS *g, const PC_TEXTURE *texture,
     }
 
     if (!g->software) {
-        SDL_RenderGeometry(g->renderer, handle, buffer, vertex_count, indices,
-                           count);
+        /* Without indices SDL wants a whole number of triangles. */
+        SDL_RenderGeometry(g->renderer, handle, buffer,
+                           indices != NULL ? vertex_count : count, indices,
+                           indices != NULL ? count : 0);
     } else {
         /*
          * One triangle per call: given more, SDL's software renderer turns

@@ -1,6 +1,6 @@
 #include <SDL3/SDL.h>
 
-#include "input_private.h"
+#include "input_internal.h"
 
 /* By scancode: the keys keep their place on any layout. */
 void _pc_read_keyboard(PC_CONTROLS *controls)

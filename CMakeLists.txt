@@ -17,6 +17,20 @@ include(FetchContent)
 set(SDL_SHARED OFF CACHE BOOL "" FORCE)
 set(SDL_STATIC ON CACHE BOOL "" FORCE)
 set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
+# SDL stops configuring without this X11 extension's headers: do without it.
+if(UNIX AND NOT APPLE AND NOT ANDROID AND NOT EMSCRIPTEN
+   AND NOT DEFINED SDL_X11_XSCRNSAVER)
+    include(CheckIncludeFiles)
+    check_include_files("X11/Xlib.h;X11/extensions/scrnsaver.h"
+        PC_HAVE_SCRNSAVER_H)
+    if(NOT PC_HAVE_SCRNSAVER_H)
+        message(STATUS "No X11/extensions/scrnsaver.h: building without "
+            "XScreenSaver support. Install libXScrnSaver-devel (Fedora, Void), "
+            "libxss-dev (Debian, Ubuntu) or libxss (Arch) and delete the build "
+            "directory to have it.")
+        set(SDL_X11_XSCRNSAVER OFF CACHE BOOL "")
+    endif()
+endif()
 FetchContent_Declare(SDL3
     GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
     GIT_TAG        release-3.4.22
@@ -35,8 +49,8 @@ endforeach()
 FetchContent_Declare(SDL3_mixer
     GIT_REPOSITORY https://github.com/libsdl-org/SDL_mixer.git
     GIT_TAG        release-3.2.6
+    GIT_SUBMODULES "" # not last: CMake < 3.25 would take SYSTEM for a submodule
     GIT_SHALLOW    TRUE
-    GIT_SUBMODULES ""
     SYSTEM
 )
 FetchContent_MakeAvailable(SDL3_mixer)
@@ -110,7 +124,7 @@ endif()
 set_project_warnings(pc_physics)
 
 # Device-independent controls, used by the game and by SDL input
-add_library(pc_controls STATIC src/game/controls.c)
+add_library(pc_controls STATIC src/input/controls.c)
 target_include_directories(pc_controls PUBLIC include)
 if(UNIX)
     target_link_libraries(pc_controls PUBLIC m)
@@ -129,10 +143,11 @@ target_include_directories(pc_entity PUBLIC include)
 if(UNIX)
     target_link_libraries(pc_entity PUBLIC m)
 endif()
+target_link_libraries(pc_entity PUBLIC pc_controls) # stage.h uses controls.h
 set_project_warnings(pc_entity)
 
 # Hardware and drawable layers: everything that talks to SDL. One library, as
-# the two share each other's opaque types (src/hardware/pc_private.h).
+# the two share each other's opaque types (src/hardware/sdl_internal.h).
 add_library(pc_hardware STATIC
     src/drawable/image.c
     src/drawable/image_reduce.c
@@ -178,13 +193,15 @@ add_library(pc_demo STATIC
 target_link_libraries(pc_demo PUBLIC pc_game pc_entity pc_hardware)
 set_project_warnings(pc_demo)
 
-# Game. app.c holds main (SDL's main callbacks), so it is not in a library.
+# Game. app*.c hold main (SDL's main callbacks), so they are not in a library.
 set(PC_DEFAULT_RENDERER gpu CACHE STRING "Renderer when not asked: cpu or gpu")
 set_property(CACHE PC_DEFAULT_RENDERER PROPERTY STRINGS cpu gpu)
 string(TOUPPER "${PC_DEFAULT_RENDERER}" default_renderer)
 
 add_executable(${PROJECT_NAME}
     src/hardware/app.c
+    src/hardware/app_arguments.c
+    src/hardware/app_events.c
     src/main.c
 )
 set_project_warnings(${PROJECT_NAME})
@@ -236,6 +253,12 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     foreach(name transform listener draw)
         add_project_test(${name} pc_hardware)
     endforeach()
+    target_link_libraries(test_listener PRIVATE SDL3::Headers)
+    add_executable(test_arguments
+        tests/test_arguments.c src/hardware/app_arguments.c)
+    target_include_directories(test_arguments PRIVATE include src/hardware)
+    set_project_warnings(test_arguments)
+    add_test(NAME arguments COMMAND test_arguments)
     add_project_test(scene pc_demo)
     add_dependencies(test_scene assets) # it loads the car's picture
 endif()

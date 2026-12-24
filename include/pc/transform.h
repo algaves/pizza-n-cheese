@@ -1,6 +1,6 @@
 /*
- * 2D affine transform, built like Allegro's: each call applies after the ones
- * before it. Pure math, no SDL.
+ * 2D affine transform: each call applies after the ones before it. Pure math,
+ * no SDL.
  */
 #ifndef PC_TRANSFORM_H
 #define PC_TRANSFORM_H

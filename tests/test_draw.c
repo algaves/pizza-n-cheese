@@ -98,6 +98,21 @@ static void test_shapes(PC_GRAPHICS *g, const PC_IMAGE *target)
     CHECK_PIXEL(target, 2, 2, green);
 }
 
+/* Without indices, the vertices after the last whole triangle are left out. */
+static void test_leftover_vertices(PC_GRAPHICS *g, const PC_IMAGE *target)
+{
+    const PC_VERTEX vertices[5] = {
+        {10, 10, 0, 0, {255, 0, 0, 255}}, {30, 10, 0, 0, {255, 0, 0, 255}},
+        {10, 30, 0, 0, {255, 0, 0, 255}}, {60, 60, 0, 0, {255, 0, 0, 255}},
+        {60, 40, 0, 0, {255, 0, 0, 255}},
+    };
+
+    pc_clear_graphics(g, black);
+    pc_draw_geometry(g, NULL, vertices, 5, NULL, 0);
+    CHECK_PIXEL(target, 12, 12, red);
+    CHECK_PIXEL(target, 55, 50, black);
+}
+
 /* At any slope and offset, a line one pixel thick has no gaps. */
 static void test_thin_lines(PC_GRAPHICS *g, const PC_IMAGE *target)
 {
@@ -225,6 +240,8 @@ static void test_reduced(void)
 {
     const PC_COLOR hidden = {0, 255, 0, 0};
     const PC_COLOR quarter_red = {255, 0, 0, 64};
+    const PC_COLOR clear_red = {255, 0, 0, 0};
+    const PC_COLOR nothing = {0, 0, 0, 0};
     PC_IMAGE *image = pc_create_image(8, 4);
     PC_IMAGE *small;
 
@@ -234,11 +251,14 @@ static void test_reduced(void)
     CHECK(small != NULL);
     CHECK(pc_get_image_width(small) == 4 && pc_get_image_height(small) == 2);
     CHECK_PIXEL(small, 0, 0, quarter_red);
+    CHECK_PIXEL(small, 1, 1, clear_red); /* next to it */
+    CHECK_PIXEL(small, 3, 0, nothing);
     pc_destroy_image(small);
 
     small = pc_create_reduced_image(image, 5);
     CHECK(pc_get_image_width(small) == 8);
     CHECK_PIXEL(small, 0, 0, red);
+    CHECK_PIXEL(small, 1, 0, clear_red); /* was a hidden green */
     pc_destroy_image(small);
     pc_destroy_image(image);
 }
@@ -277,6 +297,7 @@ int main(void)
     CHECK(g != NULL);
     if (g != NULL) {
         test_shapes(g, target);
+        test_leftover_vertices(g, target);
         test_thin_lines(g, target);
         test_sprite(g, target);
         pc_clear_graphics(g, red);

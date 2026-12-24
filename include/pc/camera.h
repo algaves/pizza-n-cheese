@@ -2,7 +2,7 @@
  * Camera that trails the car, looks ahead of it and zooms out with speed. It
  * turns so that the direction of travel points up: a sliding car therefore
  * shows at an angle. While reversing it follows the car's heading, and when
- * stopped it holds still. No Allegro.
+ * stopped it holds still. No SDL.
  */
 #ifndef PC_CAMERA_H
 #define PC_CAMERA_H

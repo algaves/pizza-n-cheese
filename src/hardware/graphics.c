@@ -1,5 +1,5 @@
 /* Creating renderers, presenting and reading back. */
-#include "pc_graphics.h"
+#include "graphics_internal.h"
 
 /* Takes ownership of the renderer (NULL allowed). */
 static PC_GRAPHICS *wrap_renderer(SDL_Renderer *renderer, bool to_image)
@@ -34,7 +34,12 @@ PC_GRAPHICS *pc_create_graphics(PC_WINDOW *window, PC_RENDERER_TYPE type)
         false);
 
     if (g != NULL) {
+#ifdef __EMSCRIPTEN__
+        /* 0 would replace requestAnimationFrame with a timer. */
+        SDL_SetRenderVSync(g->renderer, 1);
+#else
         SDL_SetRenderVSync(g->renderer, 0); /* the caller paces frames */
+#endif
     }
 
     return g;

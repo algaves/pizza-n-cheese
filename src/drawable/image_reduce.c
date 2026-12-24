@@ -2,6 +2,8 @@
 
 #include <stddef.h>
 
+#include "sdl_internal.h"
+
 /*
  * A 2x2 box filter. Colours are weighted by alpha, so that the colour hidden
  * in transparent pixels does not bleed into the edges. An odd last row or
@@ -47,27 +49,46 @@ static PC_IMAGE *halve(const PC_IMAGE *image)
     return half;
 }
 
-static PC_IMAGE *copy(const PC_IMAGE *image)
+/*
+ * Linear filtering of a texture mixes in the colour of transparent pixels.
+ * Gives those next to visible ones their neighbours' colour, weighted by
+ * alpha; their alpha stays 0, so they do not count for one another.
+ */
+static void bleed(PC_IMAGE *image)
 {
-    PC_IMAGE *out = pc_create_image(pc_get_image_width(image),
-                                    pc_get_image_height(image));
-    int x, y;
+    int x, y, i;
 
-    if (out == NULL) {
-        return NULL;
-    }
     for (y = 0; y < pc_get_image_height(image); y++) {
         for (x = 0; x < pc_get_image_width(image); x++) {
-            pc_put_image_pixel(out, x, y, pc_get_image_pixel(image, x, y));
+            unsigned r = 0, g = 0, b = 0, a = 0;
+            PC_COLOR out = {0, 0, 0, 0};
+
+            if (pc_get_image_pixel(image, x, y).a != 0) {
+                continue;
+            }
+            for (i = 0; i < 9; i++) {
+                const PC_COLOR c = pc_get_image_pixel(image, x + i % 3 - 1,
+                                                      y + i / 3 - 1);
+
+                r += (unsigned)c.r * c.a;
+                g += (unsigned)c.g * c.a;
+                b += (unsigned)c.b * c.a;
+                a += c.a;
+            }
+            if (a > 0) {
+                out.r = (uint8_t)((r + a / 2) / a);
+                out.g = (uint8_t)((g + a / 2) / a);
+                out.b = (uint8_t)((b + a / 2) / a);
+                pc_put_image_pixel(image, x, y, out);
+            }
         }
     }
-
-    return out;
 }
 
 PC_IMAGE *pc_create_reduced_image(const PC_IMAGE *image, int max_width)
 {
-    PC_IMAGE *result = copy(image);
+    PC_IMAGE *result = _pc_wrap_surface(
+        SDL_DuplicateSurface(_pc_get_image_surface(image)));
 
     while (result != NULL && max_width > 0 &&
            pc_get_image_width(result) / 2 >= max_width) {
@@ -75,6 +96,9 @@ PC_IMAGE *pc_create_reduced_image(const PC_IMAGE *image, int max_width)
 
         pc_destroy_image(result);
         result = half;
+    }
+    if (result != NULL) {
+        bleed(result);
     }
 
     return result;

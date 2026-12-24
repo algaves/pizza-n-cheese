@@ -1,7 +1,7 @@
 #include <SDL3/SDL.h>
 
 #include "pc/input.h"
-#include "input_private.h"
+#include "input_internal.h"
 
 void pc_install_input(void)
 {

@@ -3,7 +3,7 @@
 #include <math.h>
 #include <stddef.h>
 
-#include "pc_private.h"
+#include "sdl_internal.h"
 
 void pc_draw_filled_polygon(PC_GRAPHICS *g, const float *x, const float *y,
                             int count, PC_COLOR color)

@@ -11,7 +11,7 @@ Pizza n' Cheese is a C99 game built with CMake, SDL3, SDL_mixer and cglm, on a s
 ```bash
 cmake -S . -B build                 # first run downloads SDL3, SDL_mixer, cglm (needs network)
 cmake --build build -j
-./build/pizza-n-cheese [fps] [--renderer=cpu|gpu]   # fps 10..1000, default 60; Esc quits
+./build/pizza-n-cheese [fps] [--renderer=cpu|gpu]   # fps 10..1000, else 60; Esc quits
 ctest --test-dir build --output-on-failure
 cmake -S . -B build-scalar -DPC_SIMD=OFF && cmake --build build-scalar -j
 emcmake cmake -S . -B build-web && cmake --build build-web   # WASM: configured, never compiled
@@ -21,7 +21,7 @@ emcmake cmake -S . -B build-web && cmake --build build-web   # WASM: configured,
 - `-DPC_DEFAULT_RENDERER=cpu|gpu` (default `gpu`) is used when `--renderer` is absent; the web build has no arguments.
 - Each test is a binary `build/test_<name>` (for example `build/test_physics`); CTest runs it as `<name>`.
 - Check for a change: the build must show no warnings from `src/`, `include/` or `tests/`. GCC and Clang build the project targets with `-Wall -Wextra -pedantic`.
-- System packages needed to build are installed by `scripts/install-deps.sh` (Fedora, Debian, Ubuntu, Arch, Void). After installing a missing one, delete `build/` and reconfigure: CMake caches the failed lookup. SDL stops configuring without an X11 extension's headers, but silently builds without an audio backend whose headers are missing.
+- System packages needed to build are installed by `scripts/install-deps.sh` (Fedora, Debian, Ubuntu, Arch, Void). After installing a missing one, delete `build/` and reconfigure: CMake caches the failed lookup. SDL stops configuring without an X11 extension's headers (except XScreenSaver's, which `CMakeLists.txt` turns off when missing), but silently builds without an audio backend whose headers are missing.
 
 ## Architecture
 
@@ -33,16 +33,17 @@ emcmake cmake -S . -B build-web && cmake --build build-web   # WASM: configured,
 | Drawables: shape, image, texture, sprite | `src/drawable/` | `pc_hardware` | yes |
 | Entities: node, event, stage | `src/entity/` | `pc_entity` | no |
 | Physics | `src/physics/` | `pc_physics` | no |
-| Game | `src/game/` | `pc_controls`, `pc_game`, `pc_demo` | no |
+| Controls | `src/input/` | `pc_controls` | no |
+| Game | `src/game/` | `pc_game`, `pc_demo` | no |
 
-- **SDL only in `src/hardware/` and `src/drawable/`** (check with `grep`). Public headers in `include/pc/` use opaque types and include neither SDL nor cglm; `pc/input.h` only forward-declares `union SDL_Event`. `src/hardware/pc_private.h` is the one engine header that includes SDL. Hardware and drawables are one library because they share each other's opaque types through it.
-- **Targets:** `pc_controls` is `controls.c` alone, `pc_game` the simulation and camera (no SDL), `pc_demo` the scene and its drawing. The executable is `src/main.c` plus `src/hardware/app.c`. New source files must be listed in `CMakeLists.txt` under the right target.
+- **SDL only in `src/hardware/` and `src/drawable/`** (check with `grep`). Public headers in `include/pc/` use opaque types and include neither SDL nor cglm; `pc/input.h` only forward-declares `union SDL_Event`. `src/hardware/sdl_internal.h` is the one engine header that includes SDL. Hardware and drawables are one library because they share each other's opaque types through it.
+- **Targets:** `pc_controls` is `src/input/controls.c` alone (`pc_entity` and `pc_hardware` link it), `pc_game` the simulation and camera (no SDL), `pc_demo` the scene and its drawing. The executable is `src/main.c` plus `src/hardware/app*.c`. New source files must be listed in `CMakeLists.txt` under the right target.
 - **Small modules:** one `.c` per responsibility, about 150 lines at most. What files share goes in a private header in `src/<layer>/`, with the `_pc_` prefix.
 - **Naming** follows Allegro's conventions with the `pc` prefix (table in `README.md`): public functions `pc_<verb>_<object>` (`pc_init_vehicle`, `pc_set_polygon_angle`), types and constants `PC_UPPER_CASE` (`PC_VEHICLE`, `PC_STEP_MS`), members and variables snake_case, `static` functions unprefixed, cross-file internals `_pc_`. Apply it to all new code.
 
 ### Program and scenes
 
-- `src/hardware/app.c` owns `main` through SDL's main callbacks. The game only defines `pc_configure_app` (`src/main.c`, no SDL); the start and frame order is in `include/pc/app.h`. Esc and closing the window never reach the scene. Only keycodes below 128, without repeats, become events.
+- `src/hardware/app.c` owns `main` through SDL's main callbacks (events in `app_events.c`, arguments in `app_arguments.c`). A graphics device reset runs the app's `unload` and `load` again; a lost device ends the program. The game only defines `pc_configure_app` (`src/main.c`, no SDL); the start and frame order is in `include/pc/app.h`. Esc and closing the window never reach the scene. Only keycodes below 128, without repeats, become events.
 - A `PC_STAGE` runs one `PC_SCENE` over a fixed pool of 512 nodes and a queue of 128 events; step order is in `include/pc/stage.h`. Node handles go stale when freed; do not keep a `PC_NODE *` across a step.
 - The demo (`src/game/drive_scene.c`): `PC_WORLD` is the simulation and the nodes only mirror its poses, for ordering and interpolation. A node's `kind` is also its layer.
 - **Fixed timestep:** the world advances only in `PC_STEP_MS` (1000/120 ms) steps, driven by `pc/timestep.h`, so the demo behaves the same at any frame rate. Drawing blends each node's `previous` and `world` pose, and the camera from `previous_view`, by `pc_get_timestep_alpha`. Never pass a variable frame time to `pc_process_vehicle`, whose `dt` must always be the step length.
@@ -52,7 +53,7 @@ emcmake cmake -S . -B build-web && cmake --build build-web   # WASM: configured,
 - `--renderer=cpu` is SDL's `software` renderer, `gpu` whatever accelerated one SDL picks (it warns if that is software).
 - SDL_Renderer has no view matrix: `pc_transform_coordinates` applies `pc_set_graphics_view` to every vertex, and everything goes through `pc_draw_geometry`.
 - **Software renderer workarounds** (`src/hardware/graphics_draw.c`), keep them: one triangle per `SDL_RenderGeometry` call (given more, SDL turns pairs into rectangle copies, wrong for a sprite turned 90 degrees and seamed between tiles); vertices rounded to whole pixels (SDL truncates); lines thinner than 1.5 screen pixels use `SDL_RenderLine`; drawing into an image flushes after each call.
-- There are no mipmaps: `pc_create_reduced_image` halves the car's picture at load, weighting colour by alpha. `SDL_LoadPNG` needs SDL 3.4 or newer; there is no SDL_image.
+- There are no mipmaps: `pc_create_reduced_image` halves the car's picture at load, weighting colour by alpha, and gives the transparent pixels beside visible ones their colour, so linear filtering leaves no dark fringe. `SDL_LoadPNG` needs SDL 3.4 or newer; there is no SDL_image.
 - **Camera:** `src/game/camera.c` is updated once per fixed step. It follows the car with inertia, looks ahead along the velocity and zooms out with speed; rotates so the direction of travel points up. `draw_world.c` turns it into the view transform.
 
 ### Input and audio
@@ -74,7 +75,7 @@ emcmake cmake -S . -B build-web && cmake --build build-web   # WASM: configured,
 ### Build
 
 - **Dependencies** come from `FetchContent`, not the system, pinned in `CMakeLists.txt`: SDL `release-3.4.22` and SDL_mixer `release-3.2.6` (both static), cglm `v0.9.7` (headers only, private to `src/physics`) and a commit of SDL_GameControllerDB. Sources land in `build/_deps/`. They are declared before the C99 settings, which must not apply to them.
-- **Platforms:** CMake 3.22+ is declared, but `FetchContent`'s `SYSTEM` keyword is from 3.25 and older versions are untested. Windows 7+ (`cmake/mingw-w64.cmake`) and WASM are configured but not verified. `_WIN32_WINNT` is set only for project targets. On the web the assets are preloaded at link time, SIMD is scalar and tests are off.
+- **Platforms:** CMake 3.22+. `FetchContent`'s `SYSTEM` keyword is from 3.25; older versions read it as one more value of the option before it. That is harmless after `GIT_SHALLOW TRUE` and breaks the fetch after `GIT_SUBMODULES ""`, so keep that order. Windows 7+ (`cmake/mingw-w64.cmake`) and WASM are configured but not verified. `_WIN32_WINNT` is set only for project targets. On the web the assets are preloaded at link time, SIMD is scalar and tests are off.
 
 ## Tests
 
@@ -83,6 +84,7 @@ emcmake cmake -S . -B build-web && cmake --build build-web   # WASM: configured,
   - `pc_entity`: `node`, `event`, `stage`.
   - `pc_hardware`: `transform`, `listener`, `draw` (software renderer into an image, no window).
   - `pc_demo`: `scene` (the demo without window or audio; needs the `assets` target).
+  - No library: `arguments` compiles `src/hardware/app_arguments.c` itself.
 - `tests/drive_trace.h` is a recorded reference trace used by `test_trace`. Never regenerate it to make a test pass.
 - `tests/golden.h` is generated by `tests/gen_golden.py` from a checkout of pycarphysics: `python tests/gen_golden.py /path/to/pycarphysics > tests/golden.h` (needs numpy). Do not edit it by hand.
 

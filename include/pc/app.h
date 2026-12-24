@@ -1,5 +1,5 @@
 /*
- * The program: src/hardware/app.c has SDL's main callbacks, which create the
+ * The program: src/hardware/app*.c have SDL's main callbacks, which create the
  * window, graphics, audio and input and run one stage. The game only defines
  * pc_configure_app.
  *
@@ -29,7 +29,9 @@ typedef struct PC_APP {
     void *state;
     /*
      * Loads what needs the devices, before the scene's init. audio may be
-     * NULL. unload runs after the scene's quit, even if load failed.
+     * NULL. unload runs after the scene's quit, even if load failed. When the
+     * graphics device is reset both run again, unload first, with the scene
+     * running: load must leave it as it was.
      */
     bool (*load)(void *state, PC_GRAPHICS *g, struct PC_AUDIO *audio);
     void (*unload)(void *state);
@@ -41,6 +43,6 @@ typedef struct PC_APP {
  * to change. Returning false ends with failure. The scene's draw receives the
  * PC_GRAPHICS as its context.
  */
-bool pc_configure_app(PC_APP *app, int argc, char **argv);
+bool pc_configure_app(PC_APP *app);
 
 #endif

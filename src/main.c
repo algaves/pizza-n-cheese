@@ -2,12 +2,10 @@
 #include "pc/app.h"
 #include "pc/drive_scene.h"
 
-bool pc_configure_app(PC_APP *app, int argc, char **argv)
+bool pc_configure_app(PC_APP *app)
 {
     static PC_DRIVE_SCENE scene;
 
-    (void)argc; /* src/hardware/app.c reads them */
-    (void)argv;
     app->title = "Pizza n' Cheese";
     app->scene = &pc_drive_scene;
     app->state = &scene;
