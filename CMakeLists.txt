@@ -57,6 +57,14 @@ FetchContent_Declare(cglm
 )
 FetchContent_MakeAvailable(cglm)
 
+# --- Gamepad mappings (zlib license), so pads have analog triggers ---
+FetchContent_Declare(gamepad_db
+    GIT_REPOSITORY https://github.com/mdqinc/SDL_GameControllerDB.git
+    GIT_TAG        3fcd764d7663159540146fc2840e044938581c1e
+    SOURCE_SUBDIR  data-only # does not exist: nothing to build
+)
+FetchContent_MakeAvailable(gamepad_db)
+
 # --- Project code: C99, no GNU extensions ---
 # Set after the dependencies so these do not apply to their sources.
 set(CMAKE_C_STANDARD 99)
@@ -152,6 +160,23 @@ endif()
 add_custom_target(assets ALL
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         ${PROJECT_SOURCE_DIR}/assets $<TARGET_FILE_DIR:${PROJECT_NAME}>/assets
+)
+
+# Triggers that share one axis (+a2/-a2) stick in Allegro 5.2.11: leave those
+# mappings out. Comments and blank lines go too: a blank CRLF line stops
+# Allegro's parser.
+file(STRINGS ${gamepad_db_SOURCE_DIR}/gamecontrollerdb.txt pad_mappings
+     REGEX "^[0-9a-fA-F]")
+list(FILTER pad_mappings EXCLUDE REGEX "trigger:[+-]a")
+list(JOIN pad_mappings "\n" pad_mappings)
+file(WRITE ${CMAKE_BINARY_DIR}/gamecontrollerdb.txt "${pad_mappings}\n")
+configure_file(${gamepad_db_SOURCE_DIR}/LICENSE
+    ${CMAKE_BINARY_DIR}/gamecontrollerdb.LICENSE COPYONLY)
+add_custom_command(TARGET assets POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        ${CMAKE_BINARY_DIR}/gamecontrollerdb.txt
+        ${CMAKE_BINARY_DIR}/gamecontrollerdb.LICENSE
+        $<TARGET_FILE_DIR:${PROJECT_NAME}>/assets
 )
 
 # --- Tests ---

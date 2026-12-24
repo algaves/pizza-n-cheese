@@ -17,7 +17,10 @@ enum {
     FALLBACK_HANDBRAKE
 };
 
-/* Without the file only the devices Allegro knows itself are gamepads. */
+/*
+ * The build downloads the file. Without it only the devices Allegro knows
+ * itself (XInput) are gamepads.
+ */
 static void load_gamepad_mappings(void)
 {
     ALLEGRO_PATH *path = al_get_standard_path(ALLEGRO_RESOURCES_PATH);
