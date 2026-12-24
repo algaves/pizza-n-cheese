@@ -33,7 +33,9 @@ void pc_sample_ground(PC_GROUND *ground, const PC_VEHICLE *v,
  * scales engine and brake force; its sign is used as before. Per axle: the
  * friction limit is scaled by grip[i], the cornering stiffness by
  * stiffness[i], and resistance grows by rolling[i] times the axle's load.
- * drag adds to h->drag. While v->knock > 0 the low speed blend is skipped and
+ * drag adds to h->drag. Extra rolling is capped at 60% of the rear axle's
+ * traction, so the car can always start; weight transfer scales with the mean
+ * grip; steering exactly 0 returns at steer_return. While v->knock > 0 the low speed blend is skipped and
  * knock counts down by dt.
  *
  * With ground NULL and controls of exactly -1, 0 or 1 it matches the previous
