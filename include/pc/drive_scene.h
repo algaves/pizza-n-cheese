@@ -1,0 +1,42 @@
+/*
+ * The driving demo as a scene: PC_WORLD simulates, nodes mirror its poses to
+ * blend and order the drawing. No SDL.
+ */
+#ifndef PC_DRIVE_SCENE_H
+#define PC_DRIVE_SCENE_H
+
+#include <stdbool.h>
+
+#include "pc/audio.h"
+#include "pc/camera.h"
+#include "pc/graphics.h"
+#include "pc/node.h"
+#include "pc/sprite.h"
+#include "pc/stage.h"
+#include "pc/texture.h"
+#include "pc/world.h"
+
+/* The scene's state. Zero it once before loading (static storage is enough). */
+typedef struct PC_DRIVE_SCENE {
+    PC_WORLD world;
+    PC_CAMERA previous_view; /* world.view one step ago */
+    PC_NODE_ID bodies[PC_WORLD_BODY_COUNT];
+    PC_NODE_ID car, sensor, sprite;
+
+    /* Loaded; they outlive a restart of the scene */
+    PC_TEXTURE *car_texture;
+    PC_SPRITE car_sprite;
+    PC_AUDIO *audio; /* not owned; it and the next two may be NULL */
+    PC_SAMPLE *boulder_sample;
+    PC_VOICE *boulder_voice;
+    bool muted;
+} PC_DRIVE_SCENE;
+
+/* The M key mutes. PC_EVENT_SENSOR is pushed when world.sensor_hit changes. */
+extern const PC_SCENE pc_drive_scene;
+
+/* For PC_APP.load and unload; state is a PC_DRIVE_SCENE. */
+bool pc_load_drive_scene(void *state, PC_GRAPHICS *g, PC_AUDIO *audio);
+void pc_unload_drive_scene(void *state);
+
+#endif

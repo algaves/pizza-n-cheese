@@ -1,0 +1,117 @@
+#include "pc/drive_scene.h"
+
+#include <stddef.h>
+
+#include "drive_scene_internal.h"
+
+/* Full volume within this distance, then falling as its inverse. */
+#define PIXELS_PER_UNIT 80.0f
+
+static PC_NODE_ID add_node(PC_STAGE *s, int kind, int link)
+{
+    const PC_NODE_ID id = pc_create_node(&s->nodes, PC_NO_NODE, kind);
+    PC_NODE *node = pc_get_node(&s->nodes, id);
+
+    if (node != NULL) {
+        node->layer = (uint8_t)kind;
+        node->link = (int16_t)link;
+    }
+    return id;
+}
+
+static void mirror_polygon(PC_NODES *nodes, PC_NODE_ID id,
+                           const PC_POLYGON *shape)
+{
+    PC_NODE *node = pc_get_node(nodes, id);
+
+    if (node != NULL) {
+        node->local.position[0] = shape->center[0];
+        node->local.position[1] = shape->center[1];
+        node->local.angle = shape->angle;
+    }
+}
+
+/* Every node is a root: the world already has them all in world space. */
+static void mirror_world(PC_STAGE *s)
+{
+    const PC_DRIVE_SCENE *scene = s->state;
+    const PC_WORLD *w = &scene->world;
+    float position[3];
+    int i;
+
+    for (i = 0; i < PC_WORLD_BODY_COUNT; i++) {
+        mirror_polygon(&s->nodes, scene->bodies[i], &w->bodies[i].shape);
+    }
+    mirror_polygon(&s->nodes, scene->car, &w->car.collider);
+    mirror_polygon(&s->nodes, scene->sensor, &w->sensor);
+    mirror_polygon(&s->nodes, scene->sprite, &w->car.collider);
+
+    pc_get_listener_position(position,
+                             w->bodies[PC_WORLD_BOULDER].shape.center,
+                             w->view.position, w->view.angle,
+                             PIXELS_PER_UNIT);
+    pc_set_voice_position(scene->boulder_voice, position);
+}
+
+static bool init_scene(PC_STAGE *s)
+{
+    PC_DRIVE_SCENE *scene = s->state;
+    int i;
+
+    pc_init_world(&scene->world);
+    scene->previous_view = scene->world.view;
+
+    add_node(s, _PC_DRIVE_TERRAIN, 0);
+    add_node(s, _PC_DRIVE_GRID, 0);
+    for (i = 0; i < PC_WORLD_BODY_COUNT; i++) {
+        scene->bodies[i] = add_node(s, _PC_DRIVE_BODY, i);
+    }
+    scene->car = add_node(s, _PC_DRIVE_CAR, 0);
+    scene->sensor = add_node(s, _PC_DRIVE_SENSOR, 0);
+    scene->sprite = add_node(s, _PC_DRIVE_SPRITE, 0);
+
+    mirror_world(s);
+    pc_play_voice(scene->boulder_voice, scene->boulder_sample, true);
+
+    return true;
+}
+
+static void step_scene(PC_STAGE *s, const PC_CONTROLS *input, float dt)
+{
+    PC_DRIVE_SCENE *scene = s->state;
+    const bool was_hit = scene->world.sensor_hit;
+
+    (void)dt; /* always PC_STEP_MS, as pc_step_world's */
+    scene->previous_view = scene->world.view;
+    pc_step_world(&scene->world, input);
+    mirror_world(s);
+
+    if (scene->world.sensor_hit != was_hit) {
+        PC_EVENT event = {0};
+
+        event.type = PC_EVENT_SENSOR;
+        event.node = scene->sensor;
+        event.code = scene->world.sensor_hit;
+        pc_push_event(&s->events, &event);
+    }
+}
+
+static void handle_event(PC_STAGE *s, const PC_EVENT *event)
+{
+    PC_DRIVE_SCENE *scene = s->state;
+
+    if (event->type == PC_EVENT_KEY_DOWN && event->code == 'm') {
+        scene->muted = !scene->muted;
+        pc_set_audio_muted(scene->audio, scene->muted);
+    }
+}
+
+static void quit_scene(PC_STAGE *s)
+{
+    const PC_DRIVE_SCENE *scene = s->state;
+
+    pc_stop_voice(scene->boulder_voice);
+}
+
+const PC_SCENE pc_drive_scene = {init_scene, step_scene, handle_event,
+                                 _pc_draw_drive_scene, quit_scene};

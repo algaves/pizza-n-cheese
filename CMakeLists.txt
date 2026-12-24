@@ -168,6 +168,16 @@ add_library(pc_game STATIC
 target_link_libraries(pc_game PUBLIC pc_physics pc_controls)
 set_project_warnings(pc_game)
 
+# The demo as a scene: ties the simulation to the drawable and entity layers
+add_library(pc_demo STATIC
+    src/game/draw_terrain.c
+    src/game/draw_world.c
+    src/game/drive_scene.c
+    src/game/drive_scene_load.c
+)
+target_link_libraries(pc_demo PUBLIC pc_game pc_entity pc_hardware)
+set_project_warnings(pc_demo)
+
 # Game. app.c holds main (SDL's main callbacks), so it is not in a library.
 set(PC_DEFAULT_RENDERER gpu CACHE STRING "Renderer when not asked: cpu or gpu")
 set_property(CACHE PC_DEFAULT_RENDERER PROPERTY STRINGS cpu gpu)
@@ -181,7 +191,7 @@ set_project_warnings(${PROJECT_NAME})
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     PC_DEFAULT_RENDERER=PC_RENDERER_${default_renderer})
 target_link_libraries(${PROJECT_NAME} PRIVATE
-    pc_game pc_entity pc_hardware SDL3::SDL3)
+    pc_demo SDL3::SDL3)
 
 if(EMSCRIPTEN)
     # A .html page; the assets are packed into it at link time, at /assets.
@@ -226,4 +236,6 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     foreach(name transform listener draw)
         add_project_test(${name} pc_hardware)
     endforeach()
+    add_project_test(scene pc_demo)
+    add_dependencies(test_scene assets) # it loads the car's picture
 endif()
