@@ -351,7 +351,7 @@ static void test_camera(void)
 static void test_camera_keeps_car_visible(void)
 {
     PC_WORLD w;
-    PC_WORLD_INPUT input = {1, 0, false};
+    PC_CONTROLS input = {1, 0, false};
     float worst = 0.0f;
     int step;
 
@@ -373,7 +373,7 @@ static void test_camera_keeps_car_visible(void)
 /* Runs the scene at a given frame rate until it has simulated "steps". */
 static PC_WORLD simulate(double fps, int steps)
 {
-    const PC_WORLD_INPUT input = {1, 1, false};
+    const PC_CONTROLS input = {1, 1, false};
     PC_TIMESTEP timestep = {0.0};
     PC_WORLD w;
     int done = 0;

@@ -1,0 +1,47 @@
+/* Contact points between bodies and the impulse solver. */
+#ifndef PC_CONTACT_H
+#define PC_CONTACT_H
+
+#include <stdbool.h>
+
+#include "pc/types.h"
+
+#define PC_MAX_CONTACTS 64
+
+typedef struct PC_CONTACT {
+    int a; /* indices into the body array */
+    int b;
+    /*
+     * Unit, from a toward b: opposite to the vector pc_collide_polygons(a, b)
+     * returns, which is -normal times the depth.
+     */
+    PC_VEC2 normal;
+    int count;      /* 1 or 2 points */
+    PC_VEC2 points[2]; /* world pixels, on b's surface */
+    float depth[2]; /* pixels of overlap */
+} PC_CONTACT;
+
+/*
+ * Fills everything but a and b (left 0 and 1). Returns false without overlap.
+ */
+bool pc_collide_bodies(const PC_BODY *a, const PC_BODY *b,
+                       PC_CONTACT *contact);
+
+/*
+ * All touching pairs with at least one dynamic body, in index order with
+ * a < b, up to max. Returns how many.
+ */
+int pc_find_contacts(const PC_BODY *bodies, int count, PC_CONTACT *contacts,
+                     int max);
+
+/*
+ * Impulses with restitution (the larger of both bodies', applied only above a
+ * closing speed of 0.5 m/s, hence pixels_per_meter) and Coulomb friction
+ * sqrt(fa * fb), then a correction of the overlap split by inverse_mass.
+ * Static and kinematic bodies never move, but a kinematic body's velocity
+ * counts. Changes velocities, angular velocities and positions.
+ */
+void pc_solve_contacts(PC_BODY *bodies, const PC_CONTACT *contacts, int count,
+                       float pixels_per_meter);
+
+#endif

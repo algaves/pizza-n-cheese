@@ -12,13 +12,14 @@
 
 #include "pc/types.h"
 
-typedef struct PC_HANDLING {
+struct PC_HANDLING {
     float pixels_per_meter; /* scale of the car on screen */
 
     float mass;           /* kg */
     float inertia;        /* kg m^2, resistance to turning */
     float front_axle;     /* m from the center of mass */
     float rear_axle;      /* m from the center of mass */
+    float track;          /* m between the two wheels of an axle */
     float center_height;  /* m, drives weight transfer */
 
     float friction;       /* tire friction coefficient */
@@ -38,7 +39,7 @@ typedef struct PC_HANDLING {
     float steer_falloff;   /* m/s at which the wheel angle is halved */
     float steer_rate;      /* degrees/s while a key is held */
     float steer_return;    /* degrees/s back to center */
-} PC_HANDLING;
+};
 
 void pc_init_handling(PC_HANDLING *h);
 

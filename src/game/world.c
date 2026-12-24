@@ -36,7 +36,7 @@ void pc_init_world(PC_WORLD *w)
     pc_init_camera(&w->view, &w->car);
 }
 
-void pc_step_world(PC_WORLD *w, const PC_WORLD_INPUT *input)
+void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
 {
     PC_POLYGON *car = &w->car.collider;
     PC_VEC2 moved, move;
@@ -44,8 +44,11 @@ void pc_step_world(PC_WORLD *w, const PC_WORLD_INPUT *input)
     moved[0] = -car->center[0];
     moved[1] = -car->center[1];
 
-    pc_drive_vehicle(&w->car, &w->handling, input->throttle, input->handbrake,
-              input->steering, (float)(PC_STEP_MS / 1000.0));
+    pc_drive_vehicle(&w->car, &w->handling,
+                     (input->throttle > 0.0f) - (input->throttle < 0.0f),
+                     input->handbrake,
+                     (input->steering > 0.0f) - (input->steering < 0.0f),
+                     (float)(PC_STEP_MS / 1000.0));
     pc_rotate_polygon(&w->wall, (float)(0.025 * PC_STEP_MS), NULL);
 
     if (pc_collide_polygons(car, &w->obstacle, move)) {

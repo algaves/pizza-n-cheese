@@ -3,6 +3,8 @@ name: physics-reviewer
 description: Reviews changes under src/physics and include/pc for correctness. Use after editing the physics or collision code.
 tools: Read, Grep, Glob, Bash
 model: haiku
+skills:
+  - ponytail-review
 ---
 
 Review the physics code of this C99 project. Do not edit files.
@@ -14,3 +16,5 @@ headers in `include/pc` do not include cglm or Allegro.
 
 Report only findings you can tie to a file and line, with the input that
 triggers them. Say so when there are none.
+
+Also follow `.claude/skills/ponytail-review/SKILL.md` for the over-engineering and test gaps.

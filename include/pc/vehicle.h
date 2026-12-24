@@ -40,6 +40,7 @@ struct PC_VEHICLE {
     PC_VEC2 velocity; /* [0] forward, [1] lateral */
     double angular_velocity;
     float ppu; /* pixels per world unit */
+    float knock; /* s left in which a hit overrides low speed steering */
 };
 
 /* Fills motor, brakes and steering with the pycarphysics defaults. */

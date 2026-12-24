@@ -69,12 +69,18 @@ endif()
 option(PC_SIMD "Use SSE2 in the collision code when available" ON)
 
 add_library(pc_physics STATIC
+    src/physics/body.c
     src/physics/collision.c
+    src/physics/contact.c
+    src/physics/ground.c
     src/physics/handling.c
     src/physics/polygon.c
     src/physics/response.c
+    src/physics/solver.c
+    src/physics/terrain.c
     src/physics/timestep.c
     src/physics/vehicle.c
+    src/physics/vehicle_body.c
 )
 target_include_directories(pc_physics PUBLIC include)
 target_include_directories(pc_physics SYSTEM PRIVATE ${cglm_SOURCE_DIR}/include)
@@ -89,6 +95,7 @@ set_project_warnings(pc_physics)
 # Game logic without Allegro, shared with the tests
 add_library(pc_game STATIC
     src/game/camera.c
+    src/game/controls.c
     src/game/world.c
 )
 target_link_libraries(pc_game PUBLIC pc_physics)
@@ -96,6 +103,7 @@ set_project_warnings(pc_game)
 
 # Game
 add_executable(${PROJECT_NAME}
+    src/game/input.c
     src/game/render.c
     src/main.c
 )
@@ -139,8 +147,11 @@ add_custom_target(assets ALL
 # --- Tests ---
 include(CTest)
 if(BUILD_TESTING)
-    add_executable(test_physics tests/test_physics.c)
-    target_link_libraries(test_physics PRIVATE pc_game)
-    set_project_warnings(test_physics)
-    add_test(NAME physics COMMAND test_physics)
+    foreach(name physics trace controls terrain bodies contacts ground
+                 vehicle_body)
+        add_executable(test_${name} tests/test_${name}.c)
+        target_link_libraries(test_${name} PRIVATE pc_game)
+        set_project_warnings(test_${name})
+        add_test(NAME ${name} COMMAND test_${name})
+    endforeach()
 endif()

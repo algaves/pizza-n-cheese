@@ -3,14 +3,9 @@
 #define PC_WORLD_H
 
 #include "pc/camera.h"
+#include "pc/controls.h"
 #include "pc/handling.h"
 #include "pc/vehicle.h"
-
-typedef struct PC_WORLD_INPUT {
-    int throttle; /* -1, 0, 1 */
-    int steering; /* -1, 0, 1 */
-    bool handbrake;
-} PC_WORLD_INPUT;
 
 typedef struct PC_WORLD {
     PC_VEHICLE car;
@@ -26,6 +21,6 @@ typedef struct PC_WORLD {
 void pc_init_world(PC_WORLD *w);
 
 /* Advances one fixed step of PC_STEP_MS. */
-void pc_step_world(PC_WORLD *w, const PC_WORLD_INPUT *input);
+void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input);
 
 #endif

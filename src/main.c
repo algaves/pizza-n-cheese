@@ -29,10 +29,10 @@ static double parse_fps(int argc, char **argv)
     return fps >= 10.0 && fps <= 1000.0 ? fps : DEFAULT_FPS;
 }
 
-static PC_WORLD_INPUT read_input(void)
+static PC_CONTROLS read_input(void)
 {
     ALLEGRO_KEYBOARD_STATE keys;
-    PC_WORLD_INPUT input;
+    PC_CONTROLS input;
 
     al_get_keyboard_state(&keys);
     input.throttle = al_key_down(&keys, ALLEGRO_KEY_W) -
@@ -105,7 +105,7 @@ int main(int argc, char **argv)
         switch (event.type) {
         case ALLEGRO_EVENT_TIMER: {
             const double now = al_get_time();
-            const PC_WORLD_INPUT input = read_input();
+            const PC_CONTROLS input = read_input();
             int steps = pc_advance_timestep(&timestep,
                                              (now - last_time) * 1000.0);
 

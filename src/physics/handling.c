@@ -18,6 +18,7 @@ void pc_init_handling(PC_HANDLING *h)
     h->inertia = 1800.0f;
     h->front_axle = 1.2f;
     h->rear_axle = 1.4f;
+    h->track = 1.5f;
     h->center_height = 0.5f;
 
     h->friction = 1.0f;
