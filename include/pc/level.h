@@ -12,6 +12,9 @@
  *       the ground is paving, which grips as asphalt. Edges are ragged,
  *       except with square (and for paving): exact, with a stone border
  *       around a square terrain, as around a park.
+ *   parked <sedan|delivery_a|delivery_b|delivery_c> <x> <y> <degrees>
+ *       A vehicle left standing, which can be pushed. The angle is clockwise
+ *       on screen from east.
  *   building <left> <top> <width> <height> [floors <1-4>]
  *            [home|shop|office|warehouse|clock|market]
  *       A solid block, 1 floor unless said, with a flat roof, walls seen as
@@ -38,12 +41,14 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#include "pc/fleet.h"
 #include "pc/terrain.h"
 #include "pc/types.h"
 
 #define PC_MAX_ZONES 64
 #define PC_MAX_ROADS 24
 #define PC_MAX_BUILDINGS 64
+#define PC_MAX_PARKED 16
 #define PC_ROAD_RUN 32 /* segments that share a bounding box */
 #define PC_SHADOW 12.0f /* pixels a building's shadow reaches */
 #define PC_MAX_ROAD_POINTS 64
@@ -83,6 +88,12 @@ typedef struct PC_BUILDING {
     PC_BUILDING_KIND kind;
 } PC_BUILDING;
 
+typedef struct PC_PARKED {
+    float x, y;  /* its centre */
+    float angle; /* degrees clockwise on screen from east */
+    PC_FLEET_KIND kind;
+} PC_PARKED;
+
 typedef struct PC_ZONE {
     PC_TERRAIN_TYPE terrain;
     float left, top, width, height;
@@ -106,6 +117,8 @@ typedef struct PC_LEVEL {
     PC_ZONE zones[PC_MAX_ZONES];
     int building_count;
     PC_BUILDING buildings[PC_MAX_BUILDINGS];
+    int parked_count;
+    PC_PARKED parked[PC_MAX_PARKED];
     PC_ROAD roads[PC_MAX_ROADS];
 } PC_LEVEL;
 

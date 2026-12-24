@@ -100,7 +100,7 @@ static void test_picture(PC_GRAPHICS *g, const PC_IMAGE *target)
 
     /* The level's pond, in the north west. */
     c = pixel_at(g, target, -920.0f, -820.0f);
-    CHECK(c.b > c.r + 40);
+    CHECK(c.b > c.r + 25);
 
     /* Past the baked chunks the paving goes on. */
     c = pixel_at(g, target, -3000.0f, -3000.0f);

@@ -10,6 +10,7 @@
 
 #define _PC_BOULDER_LANE 200.0f /* y it patrols along */
 
+void _pc_add_parked_bodies(PC_WORLD *w, const PC_LEVEL *level);
 void _pc_add_buildings(PC_WORLD *w, const PC_LEVEL *level);
 
 /*

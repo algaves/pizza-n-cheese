@@ -35,6 +35,8 @@ typedef struct PC_WORLD {
     /* Static; only those near something that moves reach the solver. */
     int building_count;
     PC_BODY buildings[PC_MAX_BUILDINGS];
+    int parked_count;
+    PC_BODY parked[PC_MAX_PARKED];
     float patrol;      /* the boulder's direction along x, 1 or -1 */
     PC_POLYGON sensor; /* follows the car and detects what is ahead */
     bool sensor_hit;
@@ -46,7 +48,7 @@ void pc_init_world(PC_WORLD *w);
 
 /*
  * Replaces the terrain with the level's: each tile gets what
- * pc_get_level_spot gives at its center, and adds its buildings' bodies.
+ * pc_get_level_spot gives at its center, and adds its buildings' and parked vehicles' bodies.
  */
 void pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
                     const PC_ROAD_NETWORK *network);

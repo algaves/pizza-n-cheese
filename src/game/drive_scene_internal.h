@@ -4,11 +4,14 @@
 /* Shared by the files that make up the driving scene. */
 
 #include "pc/drive_scene.h"
+#include "pc/image.h"
 
 /* A node's kind is also its layer: drawn in this order. */
 enum {
     _PC_DRIVE_TERRAIN,
-    _PC_DRIVE_BODY, /* link: index into PC_WORLD.bodies */
+    _PC_DRIVE_SHADOWS, /* all of them, under everything that casts one */
+    _PC_DRIVE_BODY,    /* link: index into PC_WORLD.bodies */
+    _PC_DRIVE_PARKED,  /* link: index into PC_WORLD.parked */
     _PC_DRIVE_CAR,
     _PC_DRIVE_SENSOR,
     _PC_DRIVE_SPRITE, /* the car's picture, over the sensor's near end */
@@ -39,10 +42,17 @@ void _pc_draw_buildings(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                         const PC_VEC2 center, float cx, float cy, float radius,
                         float scale);
 
-/* The car at pose, zoom screen pixels per world pixel. */
-void _pc_draw_car(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
-                  const PC_POSE *pose, float zoom);
-void _pc_unload_car_atlas(PC_DRIVE_SCENE *scene);
+/* The atlas's reduced copies and cell size; false on failure. */
+bool _pc_set_body_atlas(PC_VEHICLE_ART *art, PC_GRAPHICS *g,
+                        const PC_IMAGE *atlas);
+bool _pc_set_shadow_atlas(PC_VEHICLE_ART *art, PC_GRAPHICS *g,
+                          const PC_IMAGE *atlas);
+void _pc_unload_vehicle_art(PC_DRIVE_SCENE *scene);
+/* A vehicle at pose, zoom screen pixels per world pixel, and its shadow. */
+void _pc_draw_vehicle(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                      PC_FLEET_KIND kind, const PC_POSE *pose, float zoom);
+void _pc_draw_vehicle_shadow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                             PC_FLEET_KIND kind, const PC_POSE *pose);
 
 /* The scene's draw callback; context is the PC_GRAPHICS. */
 void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context);

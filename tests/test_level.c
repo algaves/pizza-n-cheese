@@ -264,6 +264,86 @@ static bool is_clear(const PC_BUILDING *b)
              b->top < 230.0f && b->top + b->height > -180.0f);
 }
 
+/*
+ * Parked vehicles parse, stand still when left alone and are pushed when
+ * rammed.
+ */
+static void test_parked(void)
+{
+    static const char *const bad[] = {
+        "parked", "parked tank 0 0 0", "parked sedan 0 0",
+        "parked sedan 0 0 north", "road 80\n0 0\nparked sedan 0 0 0"};
+    PC_CONTROLS input = {0.0f, 0.0f, false, 0};
+    char error[128];
+    PC_BODY *body;
+    size_t k;
+    int i;
+
+    for (k = 0; k < sizeof(bad) / sizeof(bad[0]); k++) {
+        CHECK(!pc_parse_level(&level, bad[k], error, sizeof(error)));
+    }
+    {
+        char many[32 * (PC_MAX_PARKED + 1)] = "";
+
+        for (i = 0; i <= PC_MAX_PARKED; i++) {
+            strcat(many, "parked sedan 0 0 0\n");
+        }
+        CHECK(!pc_parse_level(&level, many, error, sizeof(error)));
+    }
+    CHECK(pc_parse_level(&level, "parked delivery_a 100 0 45", error,
+                         sizeof(error)));
+    CHECK(level.parked_count == 1 &&
+          level.parked[0].kind == PC_FLEET_DELIVERY_A);
+    pc_build_road_network(&network, &level);
+    pc_init_world(&world);
+    CHECK(world.parked_count == 0);
+    pc_apply_level(&world, &level, &network);
+    body = &world.parked[0];
+    CHECK(world.parked_count == 1);
+    CLOSE(body->shape.angle, 45.0, 1e-4);
+    /* The inertia of the box, whichever way it is turned. */
+    CLOSE(body->inverse_inertia,
+          12.0 / (1200.0 * (41.0 * 41.0 + 16.0 * 16.0)), 1e-9);
+    for (i = 1; i < PC_WORLD_BODY_COUNT; i++) {
+        PC_VEC2 away = {0.0f, 100000.0f}; /* out of the way */
+
+        pc_translate_polygon(&world.bodies[i].shape, away);
+    }
+    for (i = 0; i < 600; i++) {
+        pc_step_world(&world, &input);
+    }
+    CLOSE(body->shape.center[0], 100.0, 0.01);
+    CLOSE(body->shape.center[1], 0.0, 0.01);
+
+    input.throttle = 1.0f; /* the car starts west of it, facing east */
+    for (i = 0; i < 240; i++) {
+        pc_step_world(&world, &input);
+    }
+    CHECK(body->shape.center[0] > 101.0f);
+    CHECK(world.car.collider.center[0] < body->shape.center[0]);
+}
+
+/* No parked vehicle touches a building, another one or the car's start. */
+static void check_parked_room(void)
+{
+    static PC_CONTROLS still;
+    PC_VEC2 at[PC_MAX_PARKED];
+    int i;
+
+    CHECK(level.parked_count >= 3);
+    for (i = 0; i < world.parked_count; i++) {
+        at[i][0] = world.parked[i].shape.center[0];
+        at[i][1] = world.parked[i].shape.center[1];
+    }
+    for (i = 0; i < 600; i++) {
+        pc_step_world(&world, &still);
+    }
+    for (i = 0; i < world.parked_count; i++) {
+        CHECK(hypotf(world.parked[i].shape.center[0] - at[i][0],
+                     world.parked[i].shape.center[1] - at[i][1]) < 0.1f);
+    }
+}
+
 /* The shipped level. */
 static void test_file(void)
 {
@@ -327,6 +407,7 @@ static void test_file(void)
     }
     CHECK(junctions > 0 && medians > 0);
     CHECK(wrong == 0);
+    check_parked_room();
 }
 
 int main(void)
@@ -336,6 +417,7 @@ int main(void)
     test_spots();
     test_streets();
     test_buildings();
+    test_parked();
     test_file();
 
     return report();

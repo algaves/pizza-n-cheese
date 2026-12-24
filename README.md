@@ -20,9 +20,10 @@ of its own.
   transfer, friction limit, engine power, drag and speed-sensitive steering.
 - Eight terrains, and loose rigid bodies that collide with each other and with
   the car.
-- A city read from a text file, with streets, avenues, boulevards, parks and buildings, and a 1990s-style ground
+- A city read from a text file, with streets, avenues, boulevards, parks and buildings, and a ground
   composed from it at load.
 - Buildings with up to 4 floors that lean away from the car.
+- Parked vehicles that can be pushed, and shadows under vehicles and props.
 - A smooth camera fixed on the car, which turns with it and zooms with speed,
   with manual zoom.
 - Drawing on the CPU or the GPU, chosen at start.
@@ -225,7 +226,8 @@ the art style, see [DESIGN.md](DESIGN.md).
 
 Besides the car, the demo has a kinematic wall that spins, four cones, a light
 crate (200 kg), a heavy crate (3000 kg) and a boulder (4000 kg) that patrols
-back and forth. The bodies collide with each other and with the car. A sensor
+back and forth, and the level's parked vehicles (1200 kg). The bodies collide
+with each other and with the car. A sensor
 ahead of the car reports whether anything is in front of it.
 
 ## Camera

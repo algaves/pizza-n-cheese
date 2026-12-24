@@ -42,6 +42,9 @@ static void mirror_world(PC_STAGE *s)
     for (i = 0; i < PC_WORLD_BODY_COUNT; i++) {
         mirror_polygon(&s->nodes, scene->bodies[i], &w->bodies[i].shape);
     }
+    for (i = 0; i < w->parked_count; i++) {
+        mirror_polygon(&s->nodes, scene->parked[i], &w->parked[i].shape);
+    }
     mirror_polygon(&s->nodes, scene->car, &w->car.collider);
     mirror_polygon(&s->nodes, scene->sensor, &w->sensor);
     mirror_polygon(&s->nodes, scene->sprite, &w->car.collider);
@@ -59,14 +62,19 @@ static bool init_scene(PC_STAGE *s)
     int i;
 
     pc_init_world(&scene->world);
-    if (scene->level.zone_count > 0 || scene->level.road_count > 0) {
+    if (scene->level.zone_count > 0 || scene->level.road_count > 0 ||
+        scene->level.building_count > 0 || scene->level.parked_count > 0) {
         pc_apply_level(&scene->world, &scene->level, &scene->roads);
     }
     scene->previous_view = scene->world.view;
 
     add_node(s, _PC_DRIVE_TERRAIN, 0);
+    add_node(s, _PC_DRIVE_SHADOWS, 0);
     for (i = 0; i < PC_WORLD_BODY_COUNT; i++) {
         scene->bodies[i] = add_node(s, _PC_DRIVE_BODY, i);
+    }
+    for (i = 0; i < scene->world.parked_count; i++) {
+        scene->parked[i] = add_node(s, _PC_DRIVE_PARKED, i);
     }
     scene->car = add_node(s, _PC_DRIVE_CAR, 0);
     scene->sensor = add_node(s, _PC_DRIVE_SENSOR, 0);

@@ -11,6 +11,7 @@ void pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
     int column, row;
 
     _pc_add_buildings(w, level);
+    _pc_add_parked_bodies(w, level);
     for (row = 0; row < map.rows; row++) {
         for (column = 0; column < map.columns; column++) {
             pc_get_level_spot(&spot, level, network,

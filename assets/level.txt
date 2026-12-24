@@ -138,3 +138,15 @@ building -545  935 130  60 floors 1 home
 building -265  935 255  60 floors 2 home
 building   20  935 250  60 floors 1 warehouse
 building  690  935 280  50 floors 2 home
+
+# --- Parked vehicles ------------------------------------------------------
+
+# The delivery fleet, on the south side of the square
+parked delivery_a -130 110 90
+parked delivery_b  -90 110 90
+parked delivery_c  -50 110 90
+parked sedan        60 110 90
+
+# In the parking bays of the western one way street
+parked delivery_b -383 -150 270
+parked delivery_c -297  -90  90

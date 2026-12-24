@@ -29,21 +29,28 @@ enum {
 /* Baked ground chunks along each side of the map. */
 #define PC_GROUND_CHUNKS 7
 
-/* The car atlas's copies, each half of the one before, and a cell's size. */
+/* A body atlas's copies, each half of the one before. */
 #define PC_CAR_LEVELS 4
-#define PC_CAR_CELL_WIDTH 48.0f /* world pixels */
+
+/* A kind of vehicle's atlases; a cell's size is in world pixels. */
+typedef struct PC_VEHICLE_ART {
+    PC_TEXTURE *levels[PC_CAR_LEVELS]; /* NULL without an atlas */
+    PC_TEXTURE *shadow;                /* or NULL */
+    float width, height, shadow_width, shadow_height;
+} PC_VEHICLE_ART;
 
 /* The scene's state. Zero it once before loading (static storage is enough). */
 typedef struct PC_DRIVE_SCENE {
     PC_WORLD world;
     PC_CAMERA previous_view; /* world.view one step ago */
     PC_NODE_ID bodies[PC_WORLD_BODY_COUNT];
+    PC_NODE_ID parked[PC_MAX_PARKED];
     PC_NODE_ID car, sensor, sprite;
 
     /* Loaded; they outlive a restart of the scene */
     PC_TEXTURE *car_texture;
     PC_SPRITE car_sprite;
-    PC_TEXTURE *car_levels[PC_CAR_LEVELS]; /* NULL without an atlas */
+    PC_VEHICLE_ART fleet[PC_FLEET_KINDS];
     PC_LEVEL level; /* no zones or roads until loaded */
     PC_ROAD_NETWORK roads;
     PC_TEXTURE *chunks[PC_GROUND_CHUNKS * PC_GROUND_CHUNKS + 1];

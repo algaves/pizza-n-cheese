@@ -5,9 +5,10 @@ otherwise.
 
 ## Look
 
-A 1990s top-down city-driving game: saturated colours, chunky grain, hard
-highlights and dark outlines, seen from above. Buildings lean with volume, and
-vehicles are glossy and reflective (see "Vehicles").
+A top-down city-driving game with realistic ground, props and vehicles, seen
+from above, under one sun from the north west. Buildings lean with volume, and
+vehicles are glossy and reflective (see "Vehicles"). Road paint and roofs still
+use the flat 1990s colours below.
 
 All art is original. Screenshots of other games are for looking at only: never
 copy, trace or sample them. Photo scans used for grain are Poly Haven's
@@ -181,18 +182,19 @@ left in frame 16.
 
 ## Sprites
 
-Flat bold shapes, grain, and a dark outline about 1 px wide inside the
-silhouette, on a transparent background.
+Realistic, rendered from above by `art/render_props_real.py`, on a transparent
+background. The game casts a flat shadow of each body's outline 5 px to the
+south east.
 
 The collider spans 15/16 of a body's canvas, centred, so the picture is drawn
 16/15 as wide as the collider:
 
 | Body | Collider | PNG | Made by |
 |---|---|---|---|
-| cone | 10 px | 64 * 64 | `art/render_tiles.py` |
-| crate | 32 px | 256 * 256 | `art/render_textures.py` |
-| boulder | 34 px | 256 * 256 | `art/render_tiles.py` |
-| heavy crate | 56 px | 256 * 256 | `art/render_tiles.py` |
+| cone | 10 px | 64 * 64 | `art/render_props_real.py` |
+| crate | 32 px | 256 * 256 | `art/render_props_real.py` |
+| boulder | 34 px | 256 * 256 | `art/render_props_real.py` |
+| heavy crate | 56 px | 256 * 256 | `art/render_props_real.py` |
 
 Without the atlas the car is `car_image.png` (996 * 522), drawn at 1/24 of its
 size, about 41.5 px wide. Pictures are reduced at load; there are no mipmaps.
@@ -209,7 +211,9 @@ The game ships and loads only `assets/`: `car_image.png`, `level.txt`,
 in `art/` (vehicles: see "Vehicles").
 
     python3 -I art/render_tiles.py SCAN_DIR     # download the scans
-    python3 -B art/render_ground.py SCAN_DIR    # write assets/ground/
+    python3 -B art/render_ground.py SCAN_DIR    # the previous, flat ground
+
+The shipped ground comes from `art/render_ground_real.py` (Blender).
 
 `SCAN_DIR` is outside the repository. `render_ground.py` needs numpy and Pillow.
 The sprite generators need Blender; see their docstrings. `render_tiles.py` also

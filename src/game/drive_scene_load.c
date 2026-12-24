@@ -41,27 +41,56 @@ static bool load_car(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
     return scene->car_texture != NULL;
 }
 
-/* The atlas is optional: without the file the car keeps its one picture. */
-static bool load_atlas(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
+/* NULL if the asset is not there; *broken if it is but cannot be read. */
+static PC_IMAGE *load_optional(const char *kind, const char *suffix,
+                               bool *broken)
 {
-    char path[1024];
+    char name[64], path[1024];
     PC_IMAGE *image;
     FILE *file;
-    bool loaded;
 
-    if (!pc_get_asset_path(path, sizeof(path), "sprites/sedan.png")) {
-        return false;
+    snprintf(name, sizeof(name), "sprites/%s%s.png", kind, suffix);
+    if (!pc_get_asset_path(path, sizeof(path), name)) {
+        *broken = true;
+        return NULL;
     }
     file = fopen(path, "rb");
     if (file == NULL) {
-        return true;
+        return NULL;
     }
     fclose(file);
     image = pc_load_image(path);
-    loaded = image != NULL && pc_set_drive_car_atlas(scene, g, image);
-    pc_destroy_image(image);
+    *broken = *broken || image == NULL;
 
-    return loaded;
+    return image;
+}
+
+/*
+ * Every atlas is optional: without them the player's car keeps its one
+ * picture, and a parked kind looks like the sedan.
+ */
+static bool load_fleet(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
+{
+    bool broken = false;
+    int kind;
+
+    for (kind = 0; kind < PC_FLEET_KINDS && !broken; kind++) {
+        PC_IMAGE *body = load_optional(pc_fleet[kind].name, "", &broken);
+        PC_IMAGE *shadow =
+            load_optional(pc_fleet[kind].name, "_shadow", &broken);
+
+        if (body != NULL) {
+            broken = !_pc_set_body_atlas(&scene->fleet[kind], g, body) ||
+                     broken;
+        }
+        if (shadow != NULL) {
+            broken = !_pc_set_shadow_atlas(&scene->fleet[kind], g, shadow) ||
+                     broken;
+        }
+        pc_destroy_image(body);
+        pc_destroy_image(shadow);
+    }
+    return !broken;
 }
 
 /* NULL on failure. A picture wider than max_width is reduced for zoom 1. */
@@ -127,7 +156,7 @@ bool pc_load_drive_scene(void *state, PC_GRAPHICS *g, PC_AUDIO *audio)
     pc_play_voice(scene->boulder_voice, scene->boulder_sample, true);
 
     return _pc_load_ground(scene, g) && load_bodies(scene, g) &&
-           load_car(scene, g) && load_atlas(scene, g);
+           load_car(scene, g) && load_fleet(scene, g);
 }
 
 void pc_unload_drive_scene(void *state)
@@ -138,7 +167,7 @@ void pc_unload_drive_scene(void *state)
     pc_destroy_voice(scene->boulder_voice);
     pc_destroy_sample(scene->boulder_sample);
     pc_destroy_texture(scene->car_texture);
-    _pc_unload_car_atlas(scene);
+    _pc_unload_vehicle_art(scene);
     _pc_unload_ground(scene);
     for (i = 0; i < PC_DRIVE_PICTURES; i++) {
         pc_destroy_texture(scene->body_textures[i]);

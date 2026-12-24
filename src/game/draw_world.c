@@ -61,6 +61,45 @@ static void draw_body(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, int body,
                    pose->position[1], pose->angle * DEG_TO_RAD);
 }
 
+/*
+ * The vehicles' shadows, and a plain one under each loose body: its outline
+ * cast to the south east.
+ */
+static void draw_shadows(PC_GRAPHICS *g, const PC_STAGE *s, float alpha)
+{
+    static const PC_COLOR shade = {0, 0, 0, 80};
+    const PC_DRIVE_SCENE *scene = s->state;
+    const PC_NODE *node = pc_get_node((PC_NODES *)&s->nodes, scene->sprite);
+    PC_POSE pose;
+    int i;
+
+    for (i = PC_WORLD_CONE; i < PC_WORLD_BODY_COUNT; i++) {
+        const PC_NODE *body =
+            pc_get_node((PC_NODES *)&s->nodes, scene->bodies[i]);
+
+        if (body != NULL) {
+            pc_mix_pose(&body->previous, &body->world, alpha, &pose);
+            pose.position[0] += 5.0f;
+            pose.position[1] += 5.0f;
+            draw_polygon(g, &scene->world.bodies[i].shape, &pose, shade);
+        }
+    }
+    for (i = 0; i < scene->world.parked_count; i++) {
+        const PC_NODE *parked =
+            pc_get_node((PC_NODES *)&s->nodes, scene->parked[i]);
+
+        if (parked != NULL) {
+            pc_mix_pose(&parked->previous, &parked->world, alpha, &pose);
+            _pc_draw_vehicle_shadow(g, scene, scene->level.parked[i].kind,
+                                    &pose);
+        }
+    }
+    if (node != NULL) {
+        pc_mix_pose(&node->previous, &node->world, alpha, &pose);
+        _pc_draw_vehicle_shadow(g, scene, PC_FLEET_SEDAN, &pose);
+    }
+}
+
 static void draw_node(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                       const PC_NODE *node, float alpha, float zoom)
 {
@@ -71,8 +110,12 @@ static void draw_node(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     case _PC_DRIVE_BODY:
         draw_body(g, scene, node->link, &pose);
         break;
+    case _PC_DRIVE_PARKED:
+        _pc_draw_vehicle(g, scene, scene->level.parked[node->link].kind, &pose,
+                         zoom);
+        break;
     case _PC_DRIVE_SPRITE:
-        _pc_draw_car(g, scene, &pose, zoom);
+        _pc_draw_vehicle(g, scene, PC_FLEET_SEDAN, &pose, zoom);
         break;
     default:
         break;
@@ -113,6 +156,8 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
         if (node->kind == _PC_DRIVE_TERRAIN) {
             _pc_draw_terrain(g, scene, &view, camera.position[0],
                              camera.position[1], radius);
+        } else if (node->kind == _PC_DRIVE_SHADOWS) {
+            draw_shadows(g, s, alpha);
         } else if (node->kind == _PC_DRIVE_BUILDINGS) {
             /* Walls lean away from where the car is drawn: never over it. */
             const PC_NODE *car = pc_get_node(

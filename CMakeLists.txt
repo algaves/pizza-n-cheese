@@ -187,6 +187,7 @@ add_library(pc_game STATIC
     src/game/ground_at.c
     src/game/level_parse.c
     src/game/level_statement.c
+    src/game/level_parked.c
     src/game/level_kind.c
     src/game/noise.c
     src/game/road_bounds.c
@@ -194,6 +195,7 @@ add_library(pc_game STATIC
     src/game/road_find.c
     src/game/world_level.c
     src/game/world_buildings.c
+    src/game/world_parked.c
     src/game/world_init.c
     src/game/world_map.c
     src/game/world_step.c
@@ -212,7 +214,7 @@ endif()
 
 # The demo as a scene: ties the simulation to the drawable and entity layers
 add_library(pc_demo STATIC
-    src/game/car_atlas.c
+    src/game/vehicle_art.c
     src/game/draw_buildings.c
     src/game/draw_terrain.c
     src/game/draw_world.c

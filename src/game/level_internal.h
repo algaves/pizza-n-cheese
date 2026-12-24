@@ -16,6 +16,9 @@ typedef struct _PC_PARSER {
 void _pc_set_road_bounds(PC_ROAD_PATH *path);
 
 const char *_pc_add_building(PC_LEVEL *level, char *const *words, int count);
+/* Reads count finite numbers. */
+bool _pc_to_numbers(char *const *words, float *numbers, int count);
+const char *_pc_add_parked(PC_LEVEL *level, char *const *words, int count);
 const char *_pc_add_zone(PC_LEVEL *level, char *const *words, int count);
 const char *_pc_start_road(_PC_PARSER *p, char *const *words, int count,
                            int line);

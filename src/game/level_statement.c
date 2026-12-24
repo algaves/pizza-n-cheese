@@ -6,7 +6,7 @@
 #include "level_internal.h"
 
 /* Reads count finite numbers. */
-static bool to_numbers(char *const *words, float *numbers, int count)
+bool _pc_to_numbers(char *const *words, float *numbers, int count)
 {
     int i;
 
@@ -31,7 +31,7 @@ static bool set_building_look(PC_BUILDING *b, char *const *words, int count)
     int i = 0, k;
 
     if (i < count && strcmp(words[i], "floors") == 0) {
-        if (i + 1 >= count || !to_numbers(words + i + 1, &floors, 1) ||
+        if (i + 1 >= count || !_pc_to_numbers(words + i + 1, &floors, 1) ||
             !(floors >= 1.0f && floors <= PC_MAX_FLOORS) ||
             floors != floorf(floors)) {
             return false;
@@ -59,7 +59,7 @@ const char *_pc_add_building(PC_LEVEL *level, char *const *words, int count)
     PC_BUILDING building = {0.0f, 0.0f, 0.0f, 0.0f, 1, PC_BUILDING_PLAIN};
     float n[4];
 
-    if (count < 5 || !to_numbers(words + 1, n, 4) ||
+    if (count < 5 || !_pc_to_numbers(words + 1, n, 4) ||
         !set_building_look(&building, words + 5, count - 5)) {
         return usage;
     }
@@ -87,7 +87,7 @@ const char *_pc_add_zone(PC_LEVEL *level, char *const *words, int count)
     int type = 0;
     bool paved;
 
-    if (count < 6 || count > 7 || !to_numbers(words + 2, n, 4) ||
+    if (count < 6 || count > 7 || !_pc_to_numbers(words + 2, n, 4) ||
         (count == 7 && strcmp(words[6], "square") != 0)) {
         return "expected: zone <terrain> <left> <top> <width> <height> "
                "[square]";
@@ -126,7 +126,7 @@ const char *_pc_start_road(_PC_PARSER *p, char *const *words, int count,
     float width;
     const char *problem;
 
-    if (count < 2 || !to_numbers(words + 1, &width, 1)) {
+    if (count < 2 || !_pc_to_numbers(words + 1, &width, 1)) {
         return "expected: road <width>";
     }
     if (!(width > 0.0f)) {
@@ -150,7 +150,8 @@ const char *_pc_continue_road(_PC_PARSER *p, char *const *words, int count)
     float n[2];
 
     if (strcmp(words[0], "zone") == 0 || strcmp(words[0], "road") == 0 ||
-        strcmp(words[0], "building") == 0) {
+        strcmp(words[0], "building") == 0 ||
+        strcmp(words[0], "parked") == 0) {
         return "unterminated road: expected a point, close or end";
     }
     if (count == 1 && (strcmp(words[0], "close") == 0 ||
@@ -162,7 +163,7 @@ const char *_pc_continue_road(_PC_PARSER *p, char *const *words, int count)
         p->road = NULL;
         return NULL;
     }
-    if (count != 2 || !to_numbers(words, n, 2)) {
+    if (count != 2 || !_pc_to_numbers(words, n, 2)) {
         return "expected: <x> <y>, close or end";
     }
     if (road->count == PC_MAX_ROAD_POINTS) {

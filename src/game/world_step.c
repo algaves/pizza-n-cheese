@@ -19,8 +19,10 @@ static void step_bodies(PC_WORLD *w, const PC_TERRAIN_MAP *map, float dt)
 {
     const float ppm = w->handling.pixels_per_meter;
     PC_BODY *boulder = &w->bodies[PC_WORLD_BOULDER];
-    /* The loose bodies, the buildings near them, and the car last */
-    PC_BODY scratch[PC_WORLD_BODY_COUNT + PC_MAX_BUILDINGS + 1];
+    /* The loose bodies and parked vehicles, buildings near them, the car */
+    PC_BODY scratch[PC_WORLD_BODY_COUNT + PC_MAX_PARKED + PC_MAX_BUILDINGS +
+                    1];
+    const int loose = PC_WORLD_BODY_COUNT + w->parked_count;
     PC_BODY loaded;
     PC_CONTACT contacts[PC_MAX_CONTACTS];
     int i, count, near, total;
@@ -32,8 +34,10 @@ static void step_bodies(PC_WORLD *w, const PC_TERRAIN_MAP *map, float dt)
     boulder->velocity[0] = w->patrol * BOULDER_SPEED;
     boulder->velocity[1] = _PC_BOULDER_LANE - boulder->shape.center[1];
 
-    for (i = 0; i < PC_WORLD_BODY_COUNT; i++) {
-        PC_BODY *b = &w->bodies[i];
+    for (i = 0; i < loose; i++) {
+        PC_BODY *b = i < PC_WORLD_BODY_COUNT
+                         ? &w->bodies[i]
+                         : &w->parked[i - PC_WORLD_BODY_COUNT];
 
         pc_step_body(b,
                      pc_get_terrain(pc_get_terrain_at(map, b->shape.center[0],
@@ -43,17 +47,19 @@ static void step_bodies(PC_WORLD *w, const PC_TERRAIN_MAP *map, float dt)
     }
 
     pc_load_vehicle_body(&loaded, &w->car, &w->handling);
-    scratch[PC_WORLD_BODY_COUNT] = loaded; /* to seek buildings around it */
-    near = _pc_find_near_buildings(w, scratch, PC_WORLD_BODY_COUNT + 1,
-                                   scratch + PC_WORLD_BODY_COUNT + 1);
+    scratch[loose] = loaded; /* to seek buildings around it */
+    near = _pc_find_near_buildings(w, scratch, loose + 1, scratch + loose + 1);
     /* The last building takes the car's place, and the car goes past them. */
-    scratch[PC_WORLD_BODY_COUNT] = scratch[PC_WORLD_BODY_COUNT + near];
-    total = PC_WORLD_BODY_COUNT + near + 1;
+    scratch[loose] = scratch[loose + near];
+    total = loose + near + 1;
     scratch[total - 1] = loaded;
     count = pc_find_contacts(scratch, total, contacts, PC_MAX_CONTACTS);
     pc_solve_contacts(scratch, contacts, count, ppm);
     for (i = 0; i < PC_WORLD_BODY_COUNT; i++) {
         w->bodies[i] = scratch[i];
+    }
+    for (i = 0; i < w->parked_count; i++) {
+        w->parked[i] = scratch[PC_WORLD_BODY_COUNT + i];
     }
     pc_store_vehicle_body(&scratch[total - 1], &loaded, &w->car,
                           &w->handling);
@@ -84,6 +90,11 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
     for (i = 0; i < PC_WORLD_BODY_COUNT; i++) {
         w->sensor_hit = w->sensor_hit ||
                         pc_collide_polygons(&w->sensor, &w->bodies[i].shape,
+                                            move);
+    }
+    for (i = 0; i < w->parked_count; i++) {
+        w->sensor_hit = w->sensor_hit ||
+                        pc_collide_polygons(&w->sensor, &w->parked[i].shape,
                                             move);
     }
     for (i = 0; i < w->building_count; i++) {
