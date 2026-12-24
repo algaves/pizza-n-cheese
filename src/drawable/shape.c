@@ -3,7 +3,7 @@
 #include <math.h>
 #include <stddef.h>
 
-#include "pc/graphics.h"
+#include "pc_private.h"
 
 void pc_draw_filled_polygon(PC_GRAPHICS *g, const float *x, const float *y,
                             int count, PC_COLOR color)
@@ -46,7 +46,8 @@ void pc_draw_line(PC_GRAPHICS *g, float x1, float y1, float x2, float y2,
     const float length = hypotf(x2 - x1, y2 - y1);
     float nx, ny;
 
-    if (length <= 0.0f) {
+    if (length <= 0.0f ||
+        _pc_draw_thin_line(g, x1, y1, x2, y2, color, thickness)) {
         return;
     }
     nx = (y1 - y2) / length * thickness / 2.0f;

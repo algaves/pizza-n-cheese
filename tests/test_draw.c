@@ -98,6 +98,36 @@ static void test_shapes(PC_GRAPHICS *g, const PC_IMAGE *target)
     CHECK_PIXEL(target, 2, 2, green);
 }
 
+/* At any slope and offset, a line one pixel thick has no gaps. */
+static void test_thin_lines(PC_GRAPHICS *g, const PC_IMAGE *target)
+{
+    int i, x, y;
+
+    for (i = 0; i < 40; i++) {
+        const float start = 5.0f + 0.13f * i;
+        int gaps = 0;
+
+        pc_clear_graphics(g, black);
+        pc_draw_line(g, -10, start, 74, start + i, white, 1.0f);
+        for (x = 0; x < 64; x++) {
+            int painted = 0;
+
+            for (y = 0; y < 64; y++) {
+                painted += pc_get_image_pixel(target, x, y).r == 255;
+            }
+            gaps += painted == 0;
+        }
+        CHECK(gaps == 0);
+    }
+
+    /* Triangles round to the nearest pixel. */
+    pc_clear_graphics(g, black);
+    pc_draw_filled_rectangle(g, 3.7f, 3.7f, 8.7f, 8.7f, white);
+    CHECK_PIXEL(target, 3, 3, black);
+    CHECK_PIXEL(target, 4, 4, white);
+    CHECK_PIXEL(target, 8, 8, white);
+}
+
 /* Quadrants: red, green / blue, transparent. */
 static void test_sprite(PC_GRAPHICS *g, const PC_IMAGE *target)
 {
@@ -247,6 +277,7 @@ int main(void)
     CHECK(g != NULL);
     if (g != NULL) {
         test_shapes(g, target);
+        test_thin_lines(g, target);
         test_sprite(g, target);
         pc_clear_graphics(g, red);
         pc_present_graphics(g);

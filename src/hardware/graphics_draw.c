@@ -1,4 +1,6 @@
-/* The view, clearing and triangles. */
+/* The view, clearing, triangles and the CPU's thin lines. */
+#include <math.h>
+
 #include "pc_graphics.h"
 
 static void flush_image(PC_GRAPHICS *g)
@@ -74,9 +76,30 @@ void pc_draw_geometry(PC_GRAPHICS *g, const PC_TEXTURE *texture,
                     return;
                 }
                 triangle[k] = buffer[index];
+                /* SDL would truncate, which moves the picture up and left. */
+                triangle[k].position.x = floorf(triangle[k].position.x + 0.5f);
+                triangle[k].position.y = floorf(triangle[k].position.y + 0.5f);
             }
             SDL_RenderGeometry(g->renderer, handle, triangle, 3, NULL, 0);
         }
     }
     flush_image(g);
+}
+
+bool _pc_draw_thin_line(PC_GRAPHICS *g, float x1, float y1, float x2,
+                        float y2, PC_COLOR color, float thickness)
+{
+    const PC_TRANSFORM *t = &g->view;
+    const float scale = sqrtf(fabsf(t->a * t->d - t->b * t->c));
+
+    if (!g->software || thickness * scale >= 1.5f) {
+        return false;
+    }
+    pc_transform_coordinates(t, &x1, &y1);
+    pc_transform_coordinates(t, &x2, &y2);
+    SDL_SetRenderDrawColor(g->renderer, color.r, color.g, color.b, color.a);
+    SDL_RenderLine(g->renderer, x1, y1, x2, y2);
+    flush_image(g);
+
+    return true;
 }

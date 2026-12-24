@@ -16,6 +16,14 @@
 SDL_Window *_pc_get_window_handle(PC_WINDOW *window);
 /* graphics.c */
 SDL_Renderer *_pc_get_graphics_renderer(PC_GRAPHICS *g);
+/*
+ * graphics_draw.c: draws a line up to about a pixel thick with SDL's own
+ * lines, or returns false. Software renderer only: it rounds vertices to whole
+ * pixels, so a thin line made of triangles would have gaps, and it visits the
+ * whole bounding box of each triangle, which is slow for a long line.
+ */
+bool _pc_draw_thin_line(PC_GRAPHICS *g, float x1, float y1, float x2,
+                        float y2, PC_COLOR color, float thickness);
 /* image.c: the surface is SDL_PIXELFORMAT_RGBA32, straight alpha. */
 SDL_Surface *_pc_get_image_surface(const PC_IMAGE *image);
 /*

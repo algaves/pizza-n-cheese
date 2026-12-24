@@ -1,7 +1,7 @@
 /*
- * The renderer. Everything is drawn as triangles, through the view transform,
- * with alpha blending (textured or not). CPU and GPU pictures differ only in
- * filtering and edge pixels.
+ * The renderer. Everything is drawn as triangles (but thin lines on the CPU),
+ * through the view transform, with alpha blending (textured or not). CPU and
+ * GPU pictures differ only in filtering and edge pixels.
  */
 #ifndef PC_GRAPHICS_H
 #define PC_GRAPHICS_H
