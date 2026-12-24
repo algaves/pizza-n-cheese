@@ -90,13 +90,19 @@ add_library(pc_physics STATIC
     src/physics/body.c
     src/physics/collision.c
     src/physics/contact.c
+    src/physics/drive.c
     src/physics/ground.c
     src/physics/handling.c
+    src/physics/integrate.c
+    src/physics/manifold.c
+    src/physics/pedals.c
     src/physics/polygon.c
     src/physics/response.c
     src/physics/solver.c
+    src/physics/solver_point.c
     src/physics/terrain.c
     src/physics/timestep.c
+    src/physics/tire.c
     src/physics/vehicle.c
     src/physics/vehicle_body.c
 )
@@ -114,7 +120,9 @@ set_project_warnings(pc_physics)
 add_library(pc_game STATIC
     src/game/camera.c
     src/game/controls.c
-    src/game/world.c
+    src/game/world_init.c
+    src/game/world_map.c
+    src/game/world_step.c
 )
 target_link_libraries(pc_game PUBLIC pc_physics)
 set_project_warnings(pc_game)

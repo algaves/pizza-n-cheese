@@ -1,0 +1,67 @@
+#include "pc/world.h"
+
+#include "world_internal.h"
+
+#define WALL_SPIN (-0.436332313f) /* rad/s: 25 degrees/s */
+
+static void init_box(PC_BODY *body, PC_BODY_TYPE type, float side, float mass,
+                     float x, float y)
+{
+    PC_POLYGON shape;
+    PC_VEC2 position = {x, y};
+
+    pc_init_rectangle_polygon(&shape, side, side);
+    pc_set_polygon_position(&shape, position);
+    pc_init_body(body, type, &shape, mass);
+}
+
+static void init_boulder(PC_BODY *body)
+{
+    PC_VEC2 points[8] = {{10, 0},  {24, 0},  {34, 10}, {34, 24},
+                         {24, 34}, {10, 34}, {0, 24},  {0, 10}};
+    PC_VEC2 center = {17, 17};
+    PC_VEC2 position = {0.0f, _PC_BOULDER_LANE};
+    PC_POLYGON shape;
+
+    pc_init_polygon(&shape, points, 8, center);
+    pc_set_polygon_position(&shape, position);
+    pc_init_body(body, PC_BODY_DYNAMIC, &shape, 4000.0f);
+}
+
+void pc_init_world(PC_WORLD *w)
+{
+    static const float cones[PC_WORLD_CONES][2] = {
+        {110.0f, -45.0f}, {160.0f, 45.0f}, {210.0f, -45.0f}, {260.0f, 45.0f}};
+    PC_POLYGON body;
+    PC_VEC2 sensor_position = {50.0f, 0.0f};
+    PC_VEC2 origin = {0.0f, 0.0f};
+    int i;
+
+    pc_init_rectangle_polygon(&body, 40.0f, 15.0f);
+    pc_init_vehicle(&w->car, 1.2, 15.0, &body);
+    pc_init_handling(&w->handling);
+    /* The car starts at the origin, where chassis.position is. */
+    pc_set_polygon_position(&w->car.collider, origin);
+
+    /* In the north east asphalt patch. */
+    init_box(&w->bodies[PC_WORLD_WALL], PC_BODY_KINEMATIC, 240.0f, 0.0f,
+             560.0f, -560.0f);
+    w->bodies[PC_WORLD_WALL].angular_velocity = WALL_SPIN;
+    for (i = 0; i < PC_WORLD_CONES; i++) {
+        init_box(&w->bodies[PC_WORLD_CONE + i], PC_BODY_DYNAMIC, 10.0f, 50.0f,
+                 cones[i][0], cones[i][1]);
+    }
+    init_box(&w->bodies[PC_WORLD_CRATE], PC_BODY_DYNAMIC, 32.0f, 200.0f,
+             -120.0f, -100.0f);
+    init_box(&w->bodies[PC_WORLD_HEAVY_CRATE], PC_BODY_DYNAMIC, 56.0f,
+             3000.0f, 120.0f, -130.0f);
+    init_boulder(&w->bodies[PC_WORLD_BOULDER]);
+    w->patrol = 1.0f;
+
+    pc_init_rectangle_polygon(&w->sensor, 60.0f, 15.0f);
+    pc_set_polygon_position(&w->sensor, sensor_position);
+    w->sensor_hit = false;
+
+    _pc_init_tiles(w->tiles);
+    pc_init_camera(&w->view, &w->car);
+}
