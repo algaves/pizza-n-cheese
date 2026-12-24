@@ -12,8 +12,11 @@
  *       the ground is paving, which grips as asphalt. Edges are ragged,
  *       except with square (and for paving): exact, with a stone border
  *       around a square terrain, as around a park.
- *   building <left> <top> <width> <height>
- *       A solid block with a flat roof and a shadow to the south east. Keep
+ *   building <left> <top> <width> <height> [floors <1-4>]
+ *            [home|shop|office|warehouse|clock|market]
+ *       A solid block, 1 floor unless said, with a flat roof, walls seen as
+ *       the car passes and a shadow to the south east. Keep it within
+ *       1120 of the origin, where the ground is baked, and keep
  *       it clear of roads: it covers whatever is under it. In the demo, keep
  *       the boulder's way clear too: y 200, x -270 to 270.
  *   road <width> [street|avenue|boulevard] [lanes <n>] [oneway]
@@ -61,8 +64,23 @@ typedef enum PC_ROAD_TYPE {
     PC_ROAD_BOULEVARD
 } PC_ROAD_TYPE;
 
+#define PC_MAX_FLOORS 4
+
+typedef enum PC_BUILDING_KIND {
+    PC_BUILDING_PLAIN, /* none named */
+    PC_BUILDING_HOME,
+    PC_BUILDING_SHOP,
+    PC_BUILDING_OFFICE,
+    PC_BUILDING_WAREHOUSE,
+    PC_BUILDING_CLOCK,
+    PC_BUILDING_MARKET,
+    PC_BUILDING_KINDS
+} PC_BUILDING_KIND;
+
 typedef struct PC_BUILDING {
-    float left, top, width, height;
+    float left, top, width, height; /* the footprint */
+    int floors;                     /* 1 to PC_MAX_FLOORS */
+    PC_BUILDING_KIND kind;
 } PC_BUILDING;
 
 typedef struct PC_ZONE {

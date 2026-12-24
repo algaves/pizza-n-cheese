@@ -15,6 +15,7 @@ typedef enum PC_EVENT_TYPE {
     PC_EVENT_KEY_DOWN,
     PC_EVENT_KEY_UP,
     PC_EVENT_SENSOR,   /* node: the sensor; code: 1 entered, 0 left */
+    PC_EVENT_ZOOM,     /* value: mouse wheel notches, positive away */
     PC_EVENT_USER = 64 /* the game's own types start here */
 } PC_EVENT_TYPE;
 

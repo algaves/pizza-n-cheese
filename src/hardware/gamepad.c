@@ -107,6 +107,8 @@ void _pc_read_gamepad(PC_GAMEPAD_STATE *pad)
 
     if (gamepad != NULL) {
         pad->steer = gamepad_axis(SDL_GAMEPAD_AXIS_LEFTX);
+        /* Up is negative, and zooms in. */
+        pad->zoom = -gamepad_axis(SDL_GAMEPAD_AXIS_RIGHTY);
         pad->accelerator = gamepad_axis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER);
         pad->brake = gamepad_axis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER);
         pad->handbrake =
@@ -114,7 +116,7 @@ void _pc_read_gamepad(PC_GAMEPAD_STATE *pad)
             SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
     } else if (joystick != NULL) {
         /*
-         * shortcut: only axis 0 and buttons, as the rest position of other
+         * shortcut: only axis 0, buttons and the hat (zoom), as the rest position of other
          * axes is unknown; map pedals and wheels with SDL_GAMECONTROLLERCONFIG.
          */
         pad->steer = normalize_axis(SDL_GetJoystickAxis(joystick, 0));
@@ -123,5 +125,10 @@ void _pc_read_gamepad(PC_GAMEPAD_STATE *pad)
         pad->brake =
             SDL_GetJoystickButton(joystick, FALLBACK_BRAKE) ? 1.0f : 0.0f;
         pad->handbrake = SDL_GetJoystickButton(joystick, FALLBACK_HANDBRAKE);
+        {
+            const Uint8 hat = SDL_GetJoystickHat(joystick, 0);
+
+            pad->zoom = ((hat & SDL_HAT_UP) != 0) - ((hat & SDL_HAT_DOWN) != 0);
+        }
     }
 }

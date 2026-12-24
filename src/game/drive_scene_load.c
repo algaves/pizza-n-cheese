@@ -2,6 +2,7 @@
 #include "pc/drive_scene.h"
 
 #include <stddef.h>
+#include <stdio.h>
 
 #include "pc/image.h"
 #include "pc/system.h"
@@ -38,6 +39,29 @@ static bool load_car(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
     pc_destroy_image(image);
 
     return scene->car_texture != NULL;
+}
+
+/* The atlas is optional: without the file the car keeps its one picture. */
+static bool load_atlas(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
+{
+    char path[1024];
+    PC_IMAGE *image;
+    FILE *file;
+    bool loaded;
+
+    if (!pc_get_asset_path(path, sizeof(path), "sprites/sedan.png")) {
+        return false;
+    }
+    file = fopen(path, "rb");
+    if (file == NULL) {
+        return true;
+    }
+    fclose(file);
+    image = pc_load_image(path);
+    loaded = image != NULL && pc_set_drive_car_atlas(scene, g, image);
+    pc_destroy_image(image);
+
+    return loaded;
 }
 
 /* NULL on failure. A picture wider than max_width is reduced for zoom 1. */
@@ -103,7 +127,7 @@ bool pc_load_drive_scene(void *state, PC_GRAPHICS *g, PC_AUDIO *audio)
     pc_play_voice(scene->boulder_voice, scene->boulder_sample, true);
 
     return _pc_load_ground(scene, g) && load_bodies(scene, g) &&
-           load_car(scene, g);
+           load_car(scene, g) && load_atlas(scene, g);
 }
 
 void pc_unload_drive_scene(void *state)
@@ -114,6 +138,7 @@ void pc_unload_drive_scene(void *state)
     pc_destroy_voice(scene->boulder_voice);
     pc_destroy_sample(scene->boulder_sample);
     pc_destroy_texture(scene->car_texture);
+    _pc_unload_car_atlas(scene);
     _pc_unload_ground(scene);
     for (i = 0; i < PC_DRIVE_PICTURES; i++) {
         pc_destroy_texture(scene->body_textures[i]);

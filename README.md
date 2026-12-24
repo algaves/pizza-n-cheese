@@ -22,7 +22,9 @@ of its own.
   the car.
 - A city read from a text file, with streets, avenues, boulevards, parks and buildings, and a 1990s-style ground
   composed from it at load.
-- A camera that follows, turns and zooms with the car.
+- Buildings with up to 4 floors that lean away from the car.
+- A retro camera that stays on the car, turns in steps and zooms with speed,
+  with manual zoom.
 - Drawing on the CPU or the GPU, chosen at start.
 - Keyboard and gamepads, with hot-plug.
 - Sound placed in space around the listener.
@@ -112,7 +114,7 @@ software. The program prints which one it got. Change the default with
 
 ## Controls
 
-Keyboard: W throttle, S brake/reverse, A/D steer, Space handbrake, M mute, F11 or
+Keyboard: W throttle, S brake/reverse, A/D steer, Space handbrake, Q/E or the mouse wheel zoom, M mute, F11 or
 Alt+Enter fullscreen, Esc quit. WASD and Space are read by position, so they stay in place on any layout.
 
 The window can be resized: the view scales with it, so the same area is seen,
@@ -124,10 +126,10 @@ on screen.
 
 Gamepad: left stick steers, right trigger accelerates, left trigger brakes and
 reverses, the bottom face button (A) or the right shoulder button is the
-handbrake. The keyboard and the gamepad are combined: on each axis the larger
+handbrake, and the right stick zooms. The keyboard and the gamepad are combined: on each axis the larger
 input wins, and either handbrake counts. The first gamepad is used; without one,
 the first joystick, read raw: axis 0 steers, buttons 0, 1 and 2 accelerate,
-brake and handbrake. No gamepad has been tested with this version on real
+brake and handbrake, and the hat zooms. No gamepad has been tested with this version on real
 hardware.
 
 ### Gamepad mappings
@@ -228,10 +230,17 @@ ahead of the car reports whether anything is in front of it.
 
 ## Camera
 
-The camera follows the car with inertia, looks ahead along its velocity and
-zooms out with speed. It rotates so the direction of travel points up, follows
-the heading when reversing and holds still when stopped. Tune it in `pc_init_camera`
-(`src/game/camera.c`).
+The camera stays on the car, looks ahead along its velocity and zooms out with
+speed. It rotates so the direction of travel points up, at a constant rate and
+in 64 steps to the turn, follows the heading when reversing and holds still
+when stopped. Tune it in `pc_init_camera` (`src/game/camera.c`).
+
+Zoom in and out, from 0.6 to 2 times the speed's zoom, with the mouse wheel,
+<kbd>E</kbd> and <kbd>Q</kbd> (or the keypad's <kbd>+</kbd> and <kbd>-</kbd>),
+or a gamepad's right stick.
+
+The demo's car has an arcade tuning over `pc_init_handling`'s realistic one:
+see `src/game/world_init.c`.
 
 ## Tooling
 

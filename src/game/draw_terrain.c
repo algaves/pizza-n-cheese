@@ -1,6 +1,8 @@
 /* The ground: the baked chunks in sight, as opaque squares. */
 #include <math.h>
 
+#include "pc/building_view.h"
+
 #include "drive_scene_internal.h"
 
 /*
@@ -86,6 +88,82 @@ void _pc_draw_terrain(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                            scene->chunks[baked ? row * PC_GROUND_CHUNKS + column
                                                : _PC_OUTER_CHUNK],
                            x, y, scale);
+            }
+        }
+    }
+}
+
+/*
+ * The piece of one chunk under (left, top, right, bottom), drawn moved away
+ * from center by k. scale: screen pixels per world pixel before k.
+ */
+static void draw_raised_piece(PC_GRAPHICS *g, const PC_TEXTURE *chunk,
+                              const float area[4], float chunk_x,
+                              float chunk_y, const PC_VEC2 center, float k,
+                              float scale)
+{
+    static const int indices[6] = {0, 1, 2, 0, 2, 3};
+    static const PC_COLOR white = {255, 255, 255, 255};
+    const float side = fmaxf(area[2] - area[0], area[3] - area[1]);
+    const float texel = PC_TEXELS_PER_PIXEL / PC_CHUNK_IMAGE;
+    /*
+     * Half a texel inside the footprint: the CPU renderer cuts coordinates
+     * down to whole texels, and would take the paving's beside the roof.
+     */
+    const float inset = 0.5f / PC_TEXELS_PER_PIXEL;
+    int parts = 1, column, row, i;
+
+    while (side * scale * k / parts > MAX_ON_SCREEN) {
+        parts *= 2;
+    }
+    for (row = 0; row < parts; row++) {
+        for (column = 0; column < parts; column++) {
+            PC_VERTEX vertices[4];
+
+            for (i = 0; i < 4; i++) {
+                const int right = i == 1 || i == 2, bottom = i >= 2;
+                const PC_VEC2 ground = {
+                    area[0] + (area[2] - area[0]) * (column + right) / parts,
+                    area[1] + (area[3] - area[1]) * (row + bottom) / parts};
+                PC_VEC2 raised;
+
+                pc_project_point(raised, ground, center, k);
+                vertices[i].x = raised[0];
+                vertices[i].y = raised[1];
+                vertices[i].u = (float)PC_CHUNK_BORDER / PC_CHUNK_IMAGE +
+                                (fminf(fmaxf(ground[0], area[0] + inset),
+                                       area[2] - inset) - chunk_x) * texel;
+                vertices[i].v = (float)PC_CHUNK_BORDER / PC_CHUNK_IMAGE +
+                                (fminf(fmaxf(ground[1], area[1] + inset),
+                                       area[3] - inset) - chunk_y) * texel;
+                vertices[i].color = white;
+            }
+            pc_draw_geometry(g, chunk, vertices, 4, indices, 6);
+        }
+    }
+}
+
+void _pc_draw_raised_ground(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                            const PC_BUILDING *b, const PC_VEC2 center,
+                            float k, float scale)
+{
+    const float side = PC_CHUNK_PIXELS;
+    const float origin = _PC_GROUND_ORIGIN;
+    int column, row;
+
+    for (row = 0; row < PC_GROUND_CHUNKS; row++) {
+        for (column = 0; column < PC_GROUND_CHUNKS; column++) {
+            const float x = origin + column * side;
+            const float y = origin + row * side;
+            const float area[4] = {
+                fmaxf(b->left, x), fmaxf(b->top, y),
+                fminf(b->left + b->width, x + side),
+                fminf(b->top + b->height, y + side)};
+
+            if (area[0] < area[2] && area[1] < area[3]) {
+                draw_raised_piece(
+                    g, scene->chunks[row * PC_GROUND_CHUNKS + column], area, x,
+                    y, center, k, scale);
             }
         }
     }

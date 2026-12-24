@@ -12,6 +12,7 @@
 
 #define BOULDER_SPEED 60.0f /* pixels/s */
 #define BOULDER_REACH 250.0f /* turns around at x = +-this */
+#define ZOOM_NOTCHES_PER_S 6.0f /* with the key or stick held */
 
 /* Steps the loose bodies, then collides them and the car. */
 static void step_bodies(PC_WORLD *w, const PC_TERRAIN_MAP *map, float dt)
@@ -91,5 +92,6 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
                                             move);
     }
 
+    pc_zoom_camera(&w->view, input->zoom * ZOOM_NOTCHES_PER_S * dt);
     pc_update_camera(&w->view, &w->car, dt);
 }

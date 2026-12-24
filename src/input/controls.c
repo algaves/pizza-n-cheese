@@ -36,6 +36,7 @@ void pc_combine_controls(PC_CONTROLS *out, const PC_CONTROLS *a,
     combined.steering = fabsf(a->steering) >= fabsf(b->steering) ? a->steering
                                                                  : b->steering;
     combined.handbrake = a->handbrake || b->handbrake;
+    combined.zoom = fabsf(a->zoom) >= fabsf(b->zoom) ? a->zoom : b->zoom;
     *out = combined;
 }
 
@@ -48,6 +49,7 @@ void pc_map_gamepad(PC_CONTROLS *out, const PC_GAMEPAD_STATE *pad)
     float steering = pc_apply_response_curve(
         pc_apply_dead_zone(pad->steer, PC_STICK_DEAD_ZONE), PC_STEERING_EXPO);
     bool handbrake = pad->handbrake;
+    float zoom = pc_apply_dead_zone(pad->zoom, PC_STICK_DEAD_ZONE);
 
     /* A negative trigger reading is out of spec; keep throttle in range. */
     if (throttle > 1.0f)
@@ -58,4 +60,5 @@ void pc_map_gamepad(PC_CONTROLS *out, const PC_GAMEPAD_STATE *pad)
     out->throttle = throttle;
     out->steering = steering;
     out->handbrake = handbrake;
+    out->zoom = zoom;
 }

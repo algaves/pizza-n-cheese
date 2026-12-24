@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "check.h"
+#include "pc/building_view.h"
 #include "pc/drive_scene.h"
 #include "pc/image.h"
 
@@ -46,7 +47,7 @@ static void look_at(float x, float y)
 
 static void test_mirror(void)
 {
-    const PC_CONTROLS input = {1.0f, 0.3f, false};
+    const PC_CONTROLS input = {1.0f, 0.3f, false, 0};
     static PC_WORLD expected;
     int i;
 
@@ -65,6 +66,19 @@ static void test_mirror(void)
     check_node(state.car, &expected.car.collider);
     check_node(state.sprite, &expected.car.collider);
     check_node(state.sensor, &expected.sensor);
+}
+
+/* The mouse wheel's event reaches the camera. */
+static void test_zoom_event(void)
+{
+    const PC_CONTROLS input = {0.0f, 0.0f, false, 0};
+    PC_EVENT event = {0};
+
+    event.type = PC_EVENT_ZOOM;
+    event.value = -1.0f;
+    CHECK(pc_push_event(&stage.events, &event));
+    pc_step_stage(&stage, &input);
+    CHECK(state.world.view.zoom_factor < 1.0f);
 }
 
 static PC_COLOR pixel_at(PC_GRAPHICS *g, const PC_IMAGE *target, float x,
@@ -133,7 +147,7 @@ static void test_large(int width, int height)
 /* Drawing a step at alpha 0 repeats the end of the step before it. */
 static void test_blending(PC_GRAPHICS *g, const PC_IMAGE *target)
 {
-    const PC_CONTROLS input = {0.0f, 0.0f, false};
+    const PC_CONTROLS input = {0.0f, 0.0f, false, 0};
     PC_BODY *crate = &state.world.bodies[PC_WORLD_CRATE];
     static PC_COLOR before[HEIGHT][WIDTH];
     int x, y, moved = 0, wrong = 0;
@@ -167,9 +181,55 @@ static void test_blending(PC_GRAPHICS *g, const PC_IMAGE *target)
     CHECK(moved > 50);
 }
 
+/* With an atlas, the car shows the cell of its heading. */
+static void test_car_atlas(PC_GRAPHICS *g, const PC_IMAGE *target)
+{
+    PC_IMAGE *atlas = pc_create_image(512, 256);
+    PC_NODE *car = pc_get_node(&stage.nodes, state.sprite);
+    int x, y;
+
+    CHECK(atlas != NULL && car != NULL);
+    for (y = 0; y < 256; y++) {
+        for (x = 0; x < 512; x++) {
+            const PC_COLOR cell = {(uint8_t)((y / 32 * 8 + x / 64) * 4), 0, 255,
+                                   255};
+
+            pc_put_image_pixel(atlas, x, y, cell);
+        }
+    }
+    CHECK(pc_set_drive_car_atlas(&state, g, atlas));
+    car->world.angle = car->previous.angle = 90.0f;
+    state.world.view.heading = 0.0f;
+    CHECK(pixel_at(g, target, car->world.position[0],
+                   car->world.position[1]).r == 16 * 4);
+    pc_destroy_image(atlas);
+}
+
+/* A raised roof starts with its own outline, not the paving beside it. */
+static void test_roof_edge(PC_GRAPHICS *g, const PC_IMAGE *target)
+{
+    PC_NODE *car = pc_get_node(&stage.nodes, state.sprite);
+    const PC_BUILDING *b = &state.level.buildings[1];
+    /* West of the building: that wall shows and the roof leans east. */
+    const PC_VEC2 eye = {b->left - 100.0f, b->top + b->height / 2.0f};
+    const PC_VEC2 inside = {b->left + 0.2f, eye[1]};
+    PC_VEC2 raised;
+
+    CHECK(car != NULL);
+    car->world.position[0] = car->previous.position[0] = eye[0];
+    car->world.position[1] = car->previous.position[1] = eye[1];
+    pc_project_point(raised, inside, eye,
+                     pc_get_height_scale(b->floors * PC_FLOOR_HEIGHT));
+    look_at(raised[0], raised[1]);
+    state.world.view.zoom = 16.0f;
+    state.previous_view = state.world.view;
+    pc_draw_stage(&stage, 1.0f, g);
+    CHECK(pc_get_image_pixel(target, WIDTH / 2, HEIGHT / 2).r < 90);
+}
+
 static void test_events(void)
 {
-    const PC_CONTROLS input = {0.0f, 0.0f, false};
+    const PC_CONTROLS input = {0.0f, 0.0f, false, 0};
     PC_BODY *cone = &state.world.bodies[PC_WORLD_CONE];
     PC_EVENT key = {0};
     PC_VEC2 ahead, away = {-600.0f, 600.0f};
@@ -211,9 +271,12 @@ int main(void)
     CHECK(pc_start_stage(&stage, &scene, &state));
     if (failures == 0) {
         test_mirror();
+        test_zoom_event();
         test_picture(g, target);
         test_blending(g, target);
         test_events();
+        test_car_atlas(g, target);
+        test_roof_edge(g, target);
         test_large(1920, 1080);
         test_large(3840, 2160);
     }

@@ -182,6 +182,7 @@ add_library(pc_game STATIC
     src/game/bake_roof.c
     src/game/bake_tiling.c
     src/game/bake_weather.c
+    src/game/building_view.c
     src/game/camera.c
     src/game/ground_at.c
     src/game/level_parse.c
@@ -211,6 +212,8 @@ endif()
 
 # The demo as a scene: ties the simulation to the drawable and entity layers
 add_library(pc_demo STATIC
+    src/game/car_atlas.c
+    src/game/draw_buildings.c
     src/game/draw_terrain.c
     src/game/draw_world.c
     src/game/drive_scene.c
@@ -275,7 +278,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     endfunction()
 
     foreach(name physics trace controls terrain bodies contacts ground
-                 vehicle_body)
+                 vehicle_body buildings)
         add_project_test(${name} pc_game)
     endforeach()
     foreach(name node event stage)

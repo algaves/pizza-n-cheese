@@ -28,6 +28,21 @@ static void init_boulder(PC_BODY *body)
     pc_init_body(body, PC_BODY_DYNAMIC, &shape, 4000.0f);
 }
 
+/*
+ * The demo's arcade feel over the realistic defaults: sharper steering, more
+ * push, and a handbrake that slides sooner.
+ */
+static void init_arcade_handling(PC_HANDLING *h)
+{
+    pc_init_handling(h);
+    h->steer_rate = 220.0f;
+    h->steer_return = 400.0f;
+    h->steer_falloff = 18.0f;
+    h->engine_force = 6000.0f; /* more spins the car in any turn */
+    h->engine_power = 110000.0f;
+    h->handbrake_grip = 0.4f;
+}
+
 void pc_init_world(PC_WORLD *w)
 {
     static const float cones[PC_WORLD_CONES][2] = {
@@ -39,7 +54,7 @@ void pc_init_world(PC_WORLD *w)
 
     pc_init_rectangle_polygon(&body, 40.0f, 15.0f);
     pc_init_vehicle(&w->car, 1.2, 15.0, &body);
-    pc_init_handling(&w->handling);
+    init_arcade_handling(&w->handling);
     /* The car starts at the origin, where chassis.position is. */
     pc_set_polygon_position(&w->car.collider, origin);
 

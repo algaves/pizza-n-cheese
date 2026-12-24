@@ -13,11 +13,6 @@
 #define VIEW_WIDTH 640.0f
 #define VIEW_HEIGHT 480.0f
 
-static float mix(float from, float to, float alpha)
-{
-    return from + (to - from) * alpha;
-}
-
 /* Turns and moves the polygon from its own pose to the given one. */
 static void draw_polygon(PC_GRAPHICS *g, const PC_POLYGON *shape,
                          const PC_POSE *pose, PC_COLOR color)
@@ -67,7 +62,8 @@ static void draw_body(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, int body,
 }
 
 static void draw_node(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
-                      const PC_NODE *node, float alpha)
+                      const PC_CAMERA *camera, const PC_NODE *node,
+                      float alpha, float zoom)
 {
     static const PC_COLOR green = {0, 255, 0, 255};
     static const PC_COLOR cyan = {0, 255, 255, 255};
@@ -76,6 +72,9 @@ static void draw_node(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     PC_POSE pose;
 
     pc_mix_pose(&node->previous, &node->world, alpha, &pose);
+    if (node->kind == _PC_DRIVE_CAR || node->kind == _PC_DRIVE_SPRITE) {
+        pose.angle = pc_step_camera_angle(camera, pose.angle);
+    }
     switch (node->kind) {
     case _PC_DRIVE_BODY:
         draw_body(g, scene, node->link, &pose);
@@ -87,8 +86,7 @@ static void draw_node(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         draw_polygon(g, &w->sensor, &pose, w->sensor_hit ? cyan : magenta);
         break;
     case _PC_DRIVE_SPRITE:
-        pc_draw_sprite(g, &scene->car_sprite, pose.position[0],
-                       pose.position[1], pose.angle * DEG_TO_RAD);
+        _pc_draw_car(g, scene, &pose, zoom);
         break;
     default:
         break;
@@ -99,10 +97,7 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
 {
     PC_GRAPHICS *g = context;
     const PC_DRIVE_SCENE *scene = s->state;
-    const PC_CAMERA *from = &scene->previous_view;
-    const PC_CAMERA *to = &scene->world.view;
-    const float cx = mix(from->position[0], to->position[0], alpha);
-    const float cy = mix(from->position[1], to->position[1], alpha);
+    PC_CAMERA camera;
     uint16_t order[PC_MAX_NODES];
     PC_TRANSFORM view;
     float radius, zoom;
@@ -112,15 +107,15 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
     if (width <= 0 || height <= 0) {
         return;
     }
-    zoom = mix(from->zoom, to->zoom, alpha) *
+    pc_mix_camera(&scene->previous_view, &scene->world.view, alpha, &camera);
+    zoom = camera.zoom *
            fminf(width / VIEW_WIDTH, height / VIEW_HEIGHT);
     /* Half the screen diagonal covers every rotation. */
     radius = hypotf((float)width, (float)height) / 2.0f / zoom;
 
     pc_identity_transform(&view);
-    pc_translate_transform(&view, -cx, -cy);
-    pc_rotate_transform(&view, mix(from->angle, to->angle, alpha) *
-                                   DEG_TO_RAD);
+    pc_translate_transform(&view, -camera.position[0], -camera.position[1]);
+    pc_rotate_transform(&view, camera.angle * DEG_TO_RAD);
     pc_scale_transform(&view, zoom, zoom);
     pc_translate_transform(&view, width / 2.0f, height / 2.0f);
     pc_set_graphics_view(g, &view);
@@ -130,9 +125,22 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
         const PC_NODE *node = &s->nodes.nodes[order[i]];
 
         if (node->kind == _PC_DRIVE_TERRAIN) {
-            _pc_draw_terrain(g, scene, &view, cx, cy, radius);
+            _pc_draw_terrain(g, scene, &view, camera.position[0],
+                             camera.position[1], radius);
+        } else if (node->kind == _PC_DRIVE_BUILDINGS) {
+            /* Walls lean away from where the car is drawn: never over it. */
+            const PC_NODE *car = pc_get_node(
+                (PC_NODES *)&s->nodes, scene->sprite);
+            PC_POSE pose;
+
+            if (car != NULL) {
+                pc_mix_pose(&car->previous, &car->world, alpha, &pose);
+                _pc_draw_buildings(g, scene, pose.position,
+                                   camera.position[0], camera.position[1],
+                                   radius, zoom);
+            }
         } else {
-            draw_node(g, scene, node, alpha);
+            draw_node(g, scene, &camera, node, alpha, zoom);
         }
     }
     pc_set_graphics_view(g, NULL);

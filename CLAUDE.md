@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Pizza n' Cheese is a C99 game built with CMake, SDL3, SDL_mixer and cglm, on a small engine of its own in layers. The demo's car is driven by `pc_drive_vehicle_on`, a realistic two-axle tire model in SI units (tune it in `pc_init_handling`), on eight terrains. Loose rigid bodies are solved by the impulse solver and collide with the car through the car adapter. `pc_slide_vehicle`, `pc_bounce_vehicle`, `pc_push_vehicle` and `pc_process_vehicle` are a pycarphysics (GPL-3.0) port, golden-tested but not used by the demo. Write code, comments, messages and documentation in English. Follow `DESIGN.md` for any art. Use the Sculta MCP server for 3D modeling and pre-rendering.
+Pizza n' Cheese is a C99 game built with CMake, SDL3, SDL_mixer and cglm, on a small engine of its own in layers. The demo's car is driven by `pc_drive_vehicle_on`, a realistic two-axle tire model in SI units (tune it in `pc_init_handling`; the demo's arcade overrides are in `world_init.c`), on eight terrains. Loose rigid bodies are solved by the impulse solver and collide with the car through the car adapter. `pc_slide_vehicle`, `pc_bounce_vehicle`, `pc_push_vehicle` and `pc_process_vehicle` are a pycarphysics (GPL-3.0) port, golden-tested but not used by the demo. Write code, comments, messages and documentation in English. Follow `DESIGN.md` for any art. Use the Sculta MCP server for 3D modeling and pre-rendering.
 
 ## Commands
 
@@ -56,11 +56,12 @@ emcmake cmake -S . -B build-web && cmake --build build-web   # WASM, needs emsdk
 - **Opaque textures** (`pc_create_opaque_texture`) are drawn without blending, for large pictures. On the software renderer they are copied fast only with white vertex colours, and one too large on screen is not drawn (limit in `texture.h`, so `draw_terrain.c` cuts chunks into parts); the one-triangle rule above still applies.
 - **Window size:** `draw_world.c` scales the camera's zoom by `min(width / 640, height / 480)`, so a bigger window shows the same area, larger. `window.c` makes the window resizable (on the web it fills the tab, and F11 is kept from SDL so the browser handles it); fullscreen keys are in `app_events.c`, and do nothing on the web.
 - There are no mipmaps: `pc_create_reduced_image` halves the car's picture at load, weighting colour by alpha, and gives the transparent pixels beside visible ones their colour, so linear filtering leaves no dark fringe. `SDL_LoadPNG` needs SDL 3.4 or newer; there is no SDL_image.
-- **Camera:** `src/game/camera.c` is updated once per fixed step. It follows the car with inertia, looks ahead along the velocity and zooms out with speed; rotates so the direction of travel points up. `draw_world.c` turns it into the view transform.
+- **Car atlas:** `car_atlas.c` draws the car from `sprites/sedan.png`, one cell per heading, if the file exists (format in `DESIGN.md`).
+- **Camera:** `src/game/camera.c` is updated once per fixed step. It stays on the car, looks ahead along the velocity, zooms out with speed (times the player's zoom: mouse wheel as `PC_EVENT_ZOOM`, keys and stick as `PC_CONTROLS.zoom`) and rotates in fixed steps so the direction of travel points up. `draw_world.c` turns it into the view transform.
 
 ### Level and ground
 
-- `assets/level.txt` (a city) holds `building` blocks (static bodies in `PC_WORLD.buildings`; only those near a moving body reach the solver, see `world_buildings.c`; roofs in `bake_roof.c`), terrain zones and roads: street, avenue or boulevard (grass median), with `lanes`, `oneway` and `parking`; zones can be `square` (parks) or `paving` (format in `include/pc/level.h`, road words read in `level_kind.c`, lane markings in `bake_lanes.c`). `pc_get_level_spot` (`ground_at.c`) says what is at a point, for both the grip and the picture, so they agree. Outside every zone and road the ground is paving, which grips as asphalt.
+- `assets/level.txt` (a city) holds `building` blocks, with `floors` and a kind (static bodies in `PC_WORLD.buildings`; only those near a moving body reach the solver, see `world_buildings.c`; roofs baked in `bake_roof.c`; volume projected and ordered in `building_view.c` and drawn by `draw_buildings.c`, leaning away from the car), terrain zones and roads: street, avenue or boulevard (grass median), with `lanes`, `oneway` and `parking`; zones can be `square` (parks) or `paving` (format in `include/pc/level.h`, road words read in `level_kind.c`, lane markings in `bake_lanes.c`). `pc_get_level_spot` (`ground_at.c`) says what is at a point, for both the grip and the picture, so they agree. Outside every zone and road the ground is paving, which grips as asphalt.
 - Parsing (`level_parse.c`, `level_statement.c`), roads (`road_curve.c`: Catmull-Rom polylines; `road_find.c`: nearest road), `noise.c` and the bake (`bake_*.c`, `include/pc/bake.h`) are in `pc_game`, without SDL. The bake files, `road_find.c`, `ground_at.c` and `noise.c` are compiled `-O2` even in Debug (GCC, Clang).
 - `drive_scene_ground.c` (`pc_demo`) reads the level and the pictures in `assets/ground/` at load, and bakes 7 x 7 chunks of 320 px plus one of paving for everything outside; `draw_terrain.c` draws those in sight as opaque textures.
 - The grid spans -1120..1120 and the chunks, centred on it, -1120..1120: a zone past the grid is drawn but grips as asphalt.
@@ -90,7 +91,7 @@ emcmake cmake -S . -B build-web && cmake --build build-web   # WASM, needs emsdk
 ## Tests
 
 - One binary per module; they use `CHECK` (`tests/check.h`) rather than `assert`, so they also run in release builds. By the library they link:
-  - `pc_game`: `physics` (golden collision results, a golden `pc_process_vehicle` trace, zero `dt`, `pc_drive_vehicle` handling, frame rate independence), `trace`, `controls`, `terrain`, `bodies`, `contacts`, `ground`, `vehicle_body`, `level`, `road`, `bake`. `level` also checks the shipped `assets/level.txt` (every road kind, one-way, 1, 4 and 8 lanes, a junction, a median, a closed ring, buildings clear of roads and of the central square, and roads clear of the spinning wall), so a redesigned level may need that test changed.
+  - `pc_game`: `physics` (golden collision results, a golden `pc_process_vehicle` trace, zero `dt`, `pc_drive_vehicle` handling, frame rate independence), `trace`, `controls`, `terrain`, `bodies`, `contacts`, `ground`, `vehicle_body`, `level`, `road`, `bake`, `buildings`. `level` also checks the shipped `assets/level.txt` (every road kind, one-way, 1, 4 and 8 lanes, a junction, a median, a closed ring, buildings clear of roads and of the central square, and roads clear of the spinning wall), so a redesigned level may need that test changed.
   - `pc_entity`: `node`, `event`, `stage`.
   - `pc_hardware`: `transform`, `listener`, `draw` (software renderer into an image, no window).
   - `pc_demo`: `scene` (the demo without window or audio; needs the `assets` target).
@@ -108,6 +109,8 @@ Name branches `<type>/<short-topic>` with the types in `CONTRIBUTING.md` (`devel
 - Project agents in `.claude/agents/`:
   - `physics-reviewer`: reviews changes under `src/physics` and `include/pc` (read-only).
   - `build-verifier`: builds and runs the tests with and without SIMD, and reports warnings and errors (read-only).
+  - `vehicle-designer`: studies vehicle style and makes original, reflective vehicle sprites with Sculta.
+  - `building-planner`: plans building types, their look and how the engine draws them (writes plans, not code).
 - After changing physics or collision code, use `physics-reviewer`; before declaring a change done, use `build-verifier`. Orchestrate them from the main session.
 - Model policy for subagents. Always pass the model explicitly:
   - Haiku: the default, and for docs and reading.

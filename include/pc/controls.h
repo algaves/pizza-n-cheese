@@ -11,6 +11,7 @@ typedef struct PC_CONTROLS {
     float throttle; /* -1 (brake, reverse) to 1 (accelerate) */
     float steering; /* -1 (left) to 1 (right) */
     bool handbrake;
+    float zoom; /* -1 (out) to 1 (in) */
 } PC_CONTROLS;
 
 /*
@@ -38,11 +39,12 @@ typedef struct PC_GAMEPAD_STATE {
     float accelerator; /* 0 to 1 */
     float brake;       /* 0 to 1 */
     bool handbrake;
+    float zoom; /* -1 (out) to 1 (in) */
 } PC_GAMEPAD_STATE;
 
 /*
  * Applies dead zones (0.15 on the stick, 0.05 on the triggers) and a 0.35
- * steering curve, dead zone first. throttle is accelerator minus brake.
+ * steering curve, dead zone first; zoom has the stick's dead zone. throttle is accelerator minus brake.
  */
 void pc_map_gamepad(PC_CONTROLS *out, const PC_GAMEPAD_STATE *pad);
 

@@ -42,6 +42,15 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event)
         fprintf(stderr, "Cannot reload after the graphics device reset.\n");
         return SDL_APP_FAILURE;
     }
+    if (event->type == SDL_EVENT_MOUSE_WHEEL) {
+        PC_EVENT pushed = {0};
+
+        pushed.type = PC_EVENT_ZOOM;
+        pushed.value = event->wheel.direction == SDL_MOUSEWHEEL_FLIPPED
+                           ? -event->wheel.y
+                           : event->wheel.y;
+        pc_push_event(&_pc_program.stage.events, &pushed);
+    }
     if (event->type == SDL_EVENT_KEY_DOWN || event->type == SDL_EVENT_KEY_UP) {
         const SDL_Keycode key = event->key.key;
 

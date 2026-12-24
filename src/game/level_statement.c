@@ -21,13 +21,47 @@ static bool to_numbers(char *const *words, float *numbers, int count)
     return true;
 }
 
+/* The words after a building's size; false if any is unknown. */
+static bool set_building_look(PC_BUILDING *b, char *const *words, int count)
+{
+    static const char *const kinds[PC_BUILDING_KINDS] = {
+        "",       "home",      "shop",  "office",
+        "warehouse", "clock", "market"};
+    float floors;
+    int i = 0, k;
+
+    if (i < count && strcmp(words[i], "floors") == 0) {
+        if (i + 1 >= count || !to_numbers(words + i + 1, &floors, 1) ||
+            !(floors >= 1.0f && floors <= PC_MAX_FLOORS) ||
+            floors != floorf(floors)) {
+            return false;
+        }
+        b->floors = (int)floors;
+        i += 2;
+    }
+    if (i < count) {
+        for (k = 1; k < PC_BUILDING_KINDS; k++) {
+            if (strcmp(words[i], kinds[k]) == 0) {
+                b->kind = (PC_BUILDING_KIND)k;
+                i++;
+                break;
+            }
+        }
+    }
+    return i == count;
+}
+
 const char *_pc_add_building(PC_LEVEL *level, char *const *words, int count)
 {
+    static const char *const usage =
+        "expected: building <left> <top> <width> <height> [floors <1-4>] "
+        "[kind]";
+    PC_BUILDING building = {0.0f, 0.0f, 0.0f, 0.0f, 1, PC_BUILDING_PLAIN};
     float n[4];
-    PC_BUILDING *b;
 
-    if (count != 5 || !to_numbers(words + 1, n, 4)) {
-        return "expected: building <left> <top> <width> <height>";
+    if (count < 5 || !to_numbers(words + 1, n, 4) ||
+        !set_building_look(&building, words + 5, count - 5)) {
+        return usage;
     }
     if (!(n[2] > 0.0f && n[3] > 0.0f)) {
         return "a building's width and height must be positive";
@@ -35,11 +69,11 @@ const char *_pc_add_building(PC_LEVEL *level, char *const *words, int count)
     if (level->building_count == PC_MAX_BUILDINGS) {
         return "too many buildings";
     }
-    b = &level->buildings[level->building_count++];
-    b->left = n[0];
-    b->top = n[1];
-    b->width = n[2];
-    b->height = n[3];
+    building.left = n[0];
+    building.top = n[1];
+    building.width = n[2];
+    building.height = n[3];
+    level->buildings[level->building_count++] = building;
 
     return NULL;
 }

@@ -67,6 +67,22 @@ static void test_parser(void)
     snprintf(line, sizeof(line), "line %d:", PC_MAX_BUILDINGS + 1);
     rejects(many, line);
     rejects("building 0 0 1", "line 1:");
+    rejects("building 0 0 1 1 floors 0", "line 1:");
+    rejects("building 0 0 1 1 floors 5", "line 1:");
+    rejects("building 0 0 1 1 floors 1.5", "line 1:");
+    rejects("building 0 0 1 1 floors", "line 1:");
+    rejects("building 0 0 1 1 castle", "line 1:");
+    rejects("building 0 0 1 1 home floors 2", "line 1:");
+    CHECK(pc_parse_level(&level,
+                         "building 0 0 1 1\nbuilding 0 0 1 1 floors 3 shop\n"
+                         "building 0 0 1 1 market",
+                         error, sizeof(error)));
+    CHECK(level.buildings[0].floors == 1 &&
+          level.buildings[0].kind == PC_BUILDING_PLAIN);
+    CHECK(level.buildings[1].floors == 3 &&
+          level.buildings[1].kind == PC_BUILDING_SHOP);
+    CHECK(level.buildings[2].floors == 1 &&
+          level.buildings[2].kind == PC_BUILDING_MARKET);
     rejects("building 0 0 0 1", "line 1:");
     rejects("road 9\n0 0\n1 1\nbuilding 0 0 1 1", "line 4:");
     strcpy(many, "road 9\n");
@@ -181,7 +197,7 @@ static void test_streets(void)
 /* A building is a roof in the picture and a wall to the car. */
 static void test_buildings(void)
 {
-    const PC_CONTROLS throttle = {1.0f, 0.0f, false};
+    const PC_CONTROLS throttle = {1.0f, 0.0f, false, 0};
     char error[128];
     PC_SPOT spot;
     float farthest = 0.0f;
@@ -210,10 +226,12 @@ static void test_buildings(void)
     level.building_count = 0;
     for (i = 0; i < 30; i++) { /* posts by the cones */
         level.buildings[level.building_count++] =
-            (PC_BUILDING){100.0f + (float)i * 6.0f, 75.0f, 4.0f, 4.0f};
+            (PC_BUILDING){100.0f + (float)i * 6.0f, 75.0f, 4.0f, 4.0f, 1,
+                           PC_BUILDING_PLAIN};
     }
     level.buildings[level.building_count++] =
-        (PC_BUILDING){60.0f, -20.0f, 20.0f, 40.0f};
+        (PC_BUILDING){60.0f, -20.0f, 20.0f, 40.0f, 1,
+                       PC_BUILDING_PLAIN};
     pc_init_world(&world);
     pc_apply_level(&world, &level, &network);
     for (i = 0; i < 360; i++) {

@@ -29,6 +29,10 @@ enum {
 /* Baked ground chunks along each side of the map. */
 #define PC_GROUND_CHUNKS 7
 
+/* The car atlas's copies, each half of the one before, and a cell's size. */
+#define PC_CAR_LEVELS 4
+#define PC_CAR_CELL_WIDTH 48.0f /* world pixels */
+
 /* The scene's state. Zero it once before loading (static storage is enough). */
 typedef struct PC_DRIVE_SCENE {
     PC_WORLD world;
@@ -39,6 +43,7 @@ typedef struct PC_DRIVE_SCENE {
     /* Loaded; they outlive a restart of the scene */
     PC_TEXTURE *car_texture;
     PC_SPRITE car_sprite;
+    PC_TEXTURE *car_levels[PC_CAR_LEVELS]; /* NULL without an atlas */
     PC_LEVEL level; /* no zones or roads until loaded */
     PC_ROAD_NETWORK roads;
     PC_TEXTURE *chunks[PC_GROUND_CHUNKS * PC_GROUND_CHUNKS + 1];
@@ -52,6 +57,16 @@ typedef struct PC_DRIVE_SCENE {
 
 /* The M key mutes. PC_EVENT_SENSOR is pushed when world.sensor_hit changes. */
 extern const PC_SCENE pc_drive_scene;
+
+struct PC_IMAGE;
+
+/*
+ * Draws the car from an 8 x 8 atlas of its 64 headings (see DESIGN.md) instead
+ * of its one picture. Loading does this with assets/sprites/sedan.png, if
+ * there is one.
+ */
+bool pc_set_drive_car_atlas(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g,
+                            const struct PC_IMAGE *atlas);
 
 /* For PC_APP.load and unload; state is a PC_DRIVE_SCENE. */
 bool pc_load_drive_scene(void *state, PC_GRAPHICS *g, PC_AUDIO *audio);

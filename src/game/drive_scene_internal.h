@@ -11,7 +11,8 @@ enum {
     _PC_DRIVE_BODY, /* link: index into PC_WORLD.bodies */
     _PC_DRIVE_CAR,
     _PC_DRIVE_SENSOR,
-    _PC_DRIVE_SPRITE /* the car's picture, over the sensor's near end */
+    _PC_DRIVE_SPRITE, /* the car's picture, over the sensor's near end */
+    _PC_DRIVE_BUILDINGS /* over everything: they are tall */
 };
 
 /*
@@ -28,6 +29,20 @@ void _pc_unload_ground(PC_DRIVE_SCENE *scene);
 void _pc_draw_terrain(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                       const PC_TRANSFORM *view, float cx, float cy,
                       float radius);
+
+/* A building's footprint of the ground's picture, moved from center by k. */
+void _pc_draw_raised_ground(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                            const PC_BUILDING *b, const PC_VEC2 center,
+                            float k, float scale);
+/* The buildings within radius of (cx, cy), leaning away from center. */
+void _pc_draw_buildings(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                        const PC_VEC2 center, float cx, float cy, float radius,
+                        float scale);
+
+/* The car at pose, zoom screen pixels per world pixel. */
+void _pc_draw_car(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                  const PC_POSE *pose, float zoom);
+void _pc_unload_car_atlas(PC_DRIVE_SCENE *scene);
 
 /* The scene's draw callback; context is the PC_GRAPHICS. */
 void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context);

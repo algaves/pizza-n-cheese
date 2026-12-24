@@ -106,35 +106,35 @@ zone paving  -265 -495 250  20
 # --- Buildings ------------------------------------------------------------
 
 # North
-building -545 -975 130 320
-building   70 -975 200 320
-building  400 -975 250 150
-building  690 -975 300 250
-building -995 -545 140 130
-building -545 -545 130 130
-building   20 -545 115 125
-building  150 -545 120 125
-building  790 -545 200 130
+building -545 -975 130 320 floors 2 warehouse
+building   70 -975 200 320 floors 2 warehouse
+building  400 -975 250 150 floors 3 office
+building  690 -975 300 250 floors 2 warehouse
+building -995 -545 140 130 floors 2 home
+building -545 -545 130 130 floors 1 home
+building   20 -545 115 125 floors 1 shop
+building  150 -545 120 125 floors 1 shop
+building  790 -545 200 130 floors 4 office
 
 # Middle
-building -995 -185 140 190
-building -545 -185 130 190
-building  400 -185 140 120
-building  400  100 130 120
-building  770 -185 225 190
-building  770   30 225 195
+building -995 -185 140 190 floors 2 home
+building -545 -185 130 190 floors 1 home
+building  400 -185 140 120 floors 1 shop
+building  400  100 130 120 floors 4 clock
+building  770 -185 225 190 floors 4 office
+building  770   30 225 195 floors 2 market
 
 # Between the boulevard and the one way avenue
-building -995  655 140  50
-building -545  655 130  50
-building -265  655 255  50
-building   20  655 250  50
-building  400  655 250  50
-building  690  655 300  50
+building -995  655 140  50 floors 1 shop
+building -545  655 130  50 floors 1 shop
+building -265  655 255  50 floors 1 shop
+building   20  655 250  50 floors 1 shop
+building  400  655 250  50 floors 1 shop
+building  690  655 300  50 floors 1 shop
 
 # South
-building -975  935 120  50
-building -545  935 130  60
-building -265  935 255  60
-building   20  935 250  60
-building  690  935 280  50
+building -975  935 120  50 floors 2 home
+building -545  935 130  60 floors 1 home
+building -265  935 255  60 floors 2 home
+building   20  935 250  60 floors 1 warehouse
+building  690  935 280  50 floors 2 home
