@@ -64,22 +64,12 @@ static void draw_body(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, int body,
 static void draw_node(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                       const PC_NODE *node, float alpha, float zoom)
 {
-    static const PC_COLOR green = {0, 255, 0, 255};
-    static const PC_COLOR cyan = {0, 255, 255, 255};
-    static const PC_COLOR magenta = {255, 0, 255, 255};
-    const PC_WORLD *w = &scene->world;
     PC_POSE pose;
 
     pc_mix_pose(&node->previous, &node->world, alpha, &pose);
     switch (node->kind) {
     case _PC_DRIVE_BODY:
         draw_body(g, scene, node->link, &pose);
-        break;
-    case _PC_DRIVE_CAR:
-        draw_polygon(g, &w->car.collider, &pose, green);
-        break;
-    case _PC_DRIVE_SENSOR:
-        draw_polygon(g, &w->sensor, &pose, w->sensor_hit ? cyan : magenta);
         break;
     case _PC_DRIVE_SPRITE:
         _pc_draw_car(g, scene, &pose, zoom);
