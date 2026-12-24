@@ -59,6 +59,9 @@ static bool init_scene(PC_STAGE *s)
     int i;
 
     pc_init_world(&scene->world);
+    if (scene->level.zone_count > 0 || scene->level.road_count > 0) {
+        pc_apply_level(&scene->world, &scene->level, &scene->roads);
+    }
     scene->previous_view = scene->world.view;
 
     add_node(s, _PC_DRIVE_TERRAIN, 0);

@@ -1,0 +1,103 @@
+/* Pictures repeated over the world without a visible repetition. */
+#include <math.h>
+
+#include "bake_internal.h"
+
+#define HEX_SIDE 112.0f /* texels between the centers of two patches */
+
+/* Low and high bits are both well mixed. */
+static uint32_t hash_cell(int x, int y, uint32_t seed)
+{
+    uint32_t h = (uint32_t)x * 0x8da6b343u ^ (uint32_t)y * 0xd8163841u ^ seed;
+
+    h = (h ^ (h >> 15)) * 0x2c1b3c6du;
+    h = (h ^ (h >> 12)) * 0x297a2d39u;
+
+    return h ^ (h >> 15);
+}
+
+/* Floors, also below zero. */
+static int get_cell(int g)
+{
+    return (g - (g & (PC_PIECE_SIDE - 1))) / PC_PIECE_SIDE;
+}
+
+/*
+ * Hex-tiling: three patches of the picture meet at each point, one per corner
+ * of a triangle grid, each moved by its own random offset. Never rotated, as
+ * the light in the pictures comes from the north west. A brighter texel weighs
+ * more and the weights are sharpened, so the seams follow the grain and few
+ * texels are a mix, which would look muddy.
+ */
+static void sample_natural(float color[3], const PC_SOURCE *source, int gx,
+                           int gy)
+{
+    const float v = (float)gy * (1.1547005f / HEX_SIDE);
+    const float u = (float)gx * (1.0f / HEX_SIDE) - v * 0.5f;
+    const int column = (int)floorf(u), row = (int)floorf(v);
+    const float fu = u - (float)column, fv = v - (float)row;
+    const int far = fu + fv > 1.0f;
+    const float weights[3] = {far ? fu + fv - 1.0f : 1.0f - fu - fv,
+                              far ? 1.0f - fv : fu, far ? 1.0f - fu : fv};
+    const int corners[3][2] = {{far, far}, {1, 0}, {0, 1}};
+    float total = 0.0f;
+    int i;
+
+    color[0] = color[1] = color[2] = 0.0f;
+    for (i = 0; i < 3; i++) {
+        const uint32_t h =
+            hash_cell(column + corners[i][0], row + corners[i][1], 0x51u);
+        const uint8_t *p = _pc_get_texel(source, PC_SOURCE_SIDE,
+                                         gx + (int)(h & 0xffff),
+                                         gy + (int)(h >> 16));
+        float w = weights[i] * (float)(p[0] + 2 * p[1] + p[2] + 4096);
+
+        w *= w;
+        w *= w;
+        w *= w;
+        color[0] += w * p[0];
+        color[1] += w * p[1];
+        color[2] += w * p[2];
+        total += w;
+    }
+    for (i = 0; i < 3; i++) {
+        color[i] /= total;
+    }
+}
+
+/* The piece whose edge colours are those hashed for the cell's four edges. */
+static int choose_wang_piece(int column, int row)
+{
+    const uint32_t north = hash_cell(column, row, 0x4eu) & 1;
+    const uint32_t south = hash_cell(column, row + 1, 0x4eu) & 1;
+    const uint32_t west = hash_cell(column, row, 0x57u) & 1;
+    const uint32_t east = hash_cell(column + 1, row, 0x57u) & 1;
+
+    return (int)(north | east << 1 | south << 2 | west << 3);
+}
+
+void _pc_sample_ground(float color[3], const PC_GROUND_ART *art,
+                       PC_TERRAIN_TYPE terrain, bool paved, int gx, int gy)
+{
+    const int column = get_cell(gx), row = get_cell(gy);
+    const int x = gx & (PC_PIECE_SIDE - 1), y = gy & (PC_PIECE_SIDE - 1);
+    const uint8_t *p;
+    int piece;
+
+    if (paved) {
+        piece = (int)(hash_cell(column, row, 0x50u) & 3);
+        p = art->paving.pixels + y * art->paving.pitch +
+            (piece * PC_PIECE_SIDE + x) * 4;
+    } else if (terrain == PC_TERRAIN_ASPHALT) {
+        piece = choose_wang_piece(column, row);
+        p = art->wang.pixels +
+            (piece / 4 * PC_PIECE_SIDE + y) * art->wang.pitch +
+            (piece % 4 * PC_PIECE_SIDE + x) * 4;
+    } else {
+        sample_natural(color, &art->terrain[terrain], gx, gy);
+        return;
+    }
+    color[0] = p[0];
+    color[1] = p[1];
+    color[2] = p[2];
+}

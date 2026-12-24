@@ -1,88 +1,92 @@
-/* The ground: one textured square per map cell in sight, from one atlas. */
+/* The ground: the baked chunks in sight, as opaque squares. */
 #include <math.h>
 
 #include "drive_scene_internal.h"
 
-#define MAX_TILES (PC_MAX_DRAW_VERTICES / 4) /* per draw call */
+/*
+ * The longest side a quad may have on screen: past about 1000 pixels the CPU
+ * renderer draws nothing (see pc_create_opaque_texture).
+ */
+#define MAX_ON_SCREEN 900.0f
 
-typedef struct TILE_BATCH {
-    PC_VERTEX vertices[MAX_TILES * 4];
-    int indices[MAX_TILES * 6];
-    int count; /* tiles */
-} TILE_BATCH;
-
-static void flush_tiles(PC_GRAPHICS *g, const PC_TEXTURE *atlas,
-                        TILE_BATCH *batch)
+/* The part of a chunk between two of its parts x parts grid lines. */
+static void draw_part(PC_GRAPHICS *g, const PC_TEXTURE *chunk, float x,
+                      float y, int column, int row, int parts)
 {
-    pc_draw_geometry(g, atlas, batch->vertices, batch->count * 4,
-                     batch->indices, batch->count * 6);
-    batch->count = 0;
-}
-
-static void add_tile(PC_GRAPHICS *g, const PC_TEXTURE *atlas,
-                     TILE_BATCH *batch, float x, float y, float size, int tile)
-{
-    static const int corners[6] = {0, 1, 2, 0, 2, 3};
+    static const int indices[6] = {0, 1, 2, 0, 2, 3};
     static const PC_COLOR white = {255, 255, 255, 255};
-    const float width = (float)pc_get_texture_width(atlas);
-    const float height = (float)pc_get_texture_height(atlas);
-    const float left = (float)(tile % _PC_ATLAS_COLUMNS * _PC_ATLAS_CELL +
-                               _PC_ATLAS_BORDER);
-    const float top = (float)(tile / _PC_ATLAS_COLUMNS * _PC_ATLAS_CELL +
-                              _PC_ATLAS_BORDER);
-    const int first = batch->count * 4;
+    const float near = (float)PC_CHUNK_BORDER / PC_CHUNK_IMAGE;
+    const float inner = 1.0f - 2.0f * near;
+    PC_VERTEX vertices[4];
     int i;
 
     for (i = 0; i < 4; i++) {
-        PC_VERTEX *v = &batch->vertices[first + i];
+        PC_VERTEX *v = &vertices[i];
         const bool right = i == 1 || i == 2;
         const bool bottom = i >= 2;
 
-        v->x = right ? x + size : x;
-        v->y = bottom ? y + size : y;
-        v->u = (left + (right ? _PC_ATLAS_TILE : 0)) / width;
-        v->v = (top + (bottom ? _PC_ATLAS_TILE : 0)) / height;
+        const float across = (float)(column + right) / parts;
+        const float down = (float)(row + bottom) / parts;
+
+        v->x = x + across * PC_CHUNK_PIXELS;
+        v->y = y + down * PC_CHUNK_PIXELS;
+        v->u = near + across * inner;
+        v->v = near + down * inner;
         v->color = white;
     }
-    for (i = 0; i < 6; i++) {
-        batch->indices[batch->count * 6 + i] = first + corners[i];
+    pc_draw_geometry(g, chunk, vertices, 4, indices, 6);
+}
+
+/* Cells past the baked chunks show the outer one, so there is no edge. */
+static void draw_chunk(PC_GRAPHICS *g, const PC_TEXTURE *chunk, float x,
+                       float y, float scale)
+{
+    int parts = 1, column, row;
+
+    /* Powers of two, so the cuts fall on whole texels. */
+    while (PC_CHUNK_PIXELS * scale / parts > MAX_ON_SCREEN) {
+        parts *= 2;
     }
-    if (++batch->count == MAX_TILES) {
-        flush_tiles(g, atlas, batch);
+    for (row = 0; row < parts; row++) {
+        for (column = 0; column < parts; column++) {
+            draw_part(g, chunk, x, y, column, row, parts);
+        }
     }
 }
 
-/* Cells past the map are asphalt too, so the ground has no edge. */
 void _pc_draw_terrain(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                       const PC_TRANSFORM *view, float cx, float cy,
                       float radius)
 {
-    const PC_TERRAIN_MAP map = pc_get_world_map(&scene->world);
-    const float size = map.tile_size;
-    const int left = (int)floorf((cx - radius - map.origin_x) / size);
-    const int top = (int)floorf((cy - radius - map.origin_y) / size);
-    const int right = (int)floorf((cx + radius - map.origin_x) / size);
-    const int bottom = (int)floorf((cy + radius - map.origin_y) / size);
-    /* A tile's half diagonal on screen: the view only turns and scales. */
-    const float margin = size * 0.75f * hypotf(view->a, view->b);
-    TILE_BATCH batch;
+    const float side = PC_CHUNK_PIXELS;
+    const float origin = _PC_GROUND_ORIGIN;
+    const int left = (int)floorf((cx - radius - origin) / side);
+    const int top = (int)floorf((cy - radius - origin) / side);
+    const int right = (int)floorf((cx + radius - origin) / side);
+    const int bottom = (int)floorf((cy + radius - origin) / side);
+    /* A chunk's half diagonal on screen: the view only turns and scales. */
+    const float scale = hypotf(view->a, view->b);
+    const float margin = side * 0.75f * scale;
     int width, height, column, row;
 
     pc_get_graphics_size(g, &width, &height);
-    batch.count = 0;
     for (row = top; row <= bottom; row++) {
         for (column = left; column <= right; column++) {
-            const float x = map.origin_x + column * size;
-            const float y = map.origin_y + row * size;
-            float sx = x + size / 2.0f, sy = y + size / 2.0f;
+            const float x = origin + column * side;
+            const float y = origin + row * side;
+            const bool baked = column >= 0 && row >= 0 &&
+                               column < PC_GROUND_CHUNKS &&
+                               row < PC_GROUND_CHUNKS;
+            float sx = x + side / 2.0f, sy = y + side / 2.0f;
 
             pc_transform_coordinates(view, &sx, &sy);
             if (sx > -margin && sy > -margin && sx < width + margin &&
                 sy < height + margin) {
-                add_tile(g, scene->tile_atlas, &batch, x, y, size,
-                         _pc_get_ground_tile(&map, column, row));
+                draw_chunk(g,
+                           scene->chunks[baked ? row * PC_GROUND_CHUNKS + column
+                                               : _PC_OUTER_CHUNK],
+                           x, y, scale);
             }
         }
     }
-    flush_tiles(g, scene->tile_atlas, &batch);
 }

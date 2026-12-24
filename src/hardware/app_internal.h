@@ -28,7 +28,8 @@ struct _PC_PROGRAM {
 extern struct _PC_PROGRAM _pc_program; /* app.c */
 
 /*
- * app_arguments.c: applies [fps] and [--renderer=cpu|gpu] to the app. An fps
+ * app_arguments.c: applies [fps], [--renderer=cpu|gpu] and
+ * [--fullscreen] to the app. An fps
  * outside 10..1000, or not a number, gives 60. Prints the usage and returns
  * false on an unknown --option.
  */

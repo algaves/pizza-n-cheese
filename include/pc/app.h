@@ -8,7 +8,9 @@
  * that many pc_step_stage, view reset to identity, pc_draw_stage,
  * pc_present_graphics (the scene clears, the app presents). Keys go to
  * stage.events. Esc, closing the window or a stage that stops running end the
- * program; Esc is not sent to the scene.
+ * program; F11 and Alt+Enter switch fullscreen (not on the web, where F11 is the
+ * browser's). Neither Esc nor those keys are
+ * sent to the scene.
  */
 #ifndef PC_APP_H
 #define PC_APP_H
@@ -25,6 +27,7 @@ typedef struct PC_APP {
     int width, height;
     double fps; /* frames drawn per second */
     PC_RENDERER_TYPE renderer;
+    bool fullscreen; /* start that way */
     const PC_SCENE *scene;
     void *state;
     /*
@@ -40,7 +43,7 @@ typedef struct PC_APP {
 /*
  * The fields arrive filled with defaults (640x480, 60 fps,
  * PC_DEFAULT_RENDERER); the game sets the title, the scene and what it wants
- * to change. Returning false ends with failure. The scene's draw receives the
+ * to change. The window can be resized. Returning false ends with failure. The scene's draw receives the
  * PC_GRAPHICS as its context.
  */
 bool pc_configure_app(PC_APP *app);

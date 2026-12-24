@@ -77,6 +77,13 @@ int pc_get_image_height(const PC_IMAGE *image)
     return image->surface->h;
 }
 
+uint8_t *pc_get_image_pixels(PC_IMAGE *image, int *pitch)
+{
+    *pitch = image->surface->pitch;
+
+    return image->surface->pixels;
+}
+
 /* The pixel's four bytes, or NULL outside the image. */
 static Uint8 *pixel_at(const PC_IMAGE *image, int x, int y)
 {

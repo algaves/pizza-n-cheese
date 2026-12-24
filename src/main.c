@@ -1,4 +1,4 @@
-/* Driving demo. Usage: pizza-n-cheese [fps] [--renderer=cpu|gpu] */
+/* Driving demo. Usage: pizza-n-cheese [fps] [--renderer=cpu|gpu] [--fullscreen] */
 #include "pc/app.h"
 #include "pc/drive_scene.h"
 

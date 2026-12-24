@@ -9,6 +9,10 @@
 
 #define DEG_TO_RAD (3.14159265358979323846f / 180.0f)
 
+/* The camera's zoom is for this size; other sizes scale the whole view. */
+#define VIEW_WIDTH 640.0f
+#define VIEW_HEIGHT 480.0f
+
 static float mix(float from, float to, float alpha)
 {
     return from + (to - from) * alpha;
@@ -99,13 +103,17 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
     const PC_CAMERA *to = &scene->world.view;
     const float cx = mix(from->position[0], to->position[0], alpha);
     const float cy = mix(from->position[1], to->position[1], alpha);
-    const float zoom = mix(from->zoom, to->zoom, alpha);
     uint16_t order[PC_MAX_NODES];
     PC_TRANSFORM view;
-    float radius;
+    float radius, zoom;
     int width, height, count, i;
 
     pc_get_graphics_size(g, &width, &height);
+    if (width <= 0 || height <= 0) {
+        return;
+    }
+    zoom = mix(from->zoom, to->zoom, alpha) *
+           fminf(width / VIEW_WIDTH, height / VIEW_HEIGHT);
     /* Half the screen diagonal covers every rotation. */
     radius = hypotf((float)width, (float)height) / 2.0f / zoom;
 

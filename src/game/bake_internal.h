@@ -1,0 +1,93 @@
+/* What the ground's bake shares between its files. */
+#ifndef PC_BAKE_INTERNAL_H
+#define PC_BAKE_INTERNAL_H
+
+#include "pc/bake.h"
+
+/* The parking depth of one side of a road, 0 without bays there. */
+static inline float _pc_get_bay_depth(const PC_ROAD_HIT *road, int side)
+{
+    return road->parking & side ? PC_PARKING_DEPTH : 0.0f;
+}
+
+/* World pixels the curb reaches outside a road, and a border inside a zone. */
+#define _PC_CURB_REACH 5.0f
+
+/*
+ * Positions in the bake are whole texels of the world (gx, gy), so every chunk
+ * computes the same colour for the same texel. Colours are 0 to 255.
+ */
+
+/* Wraps negative positions too, as side is a power of two. */
+static inline const uint8_t *_pc_get_texel(const PC_SOURCE *source, int side,
+                                           int x, int y)
+{
+    return source->pixels + (y & (side - 1)) * source->pitch +
+           (x & (side - 1)) * 4;
+}
+
+/* The world position of a texel's center. */
+static inline float _pc_to_world(int g)
+{
+    return ((float)g + 0.5f) / PC_TEXELS_PER_PIXEL;
+}
+
+/* World-space noise at a point; the bake interpolates it over a block. */
+typedef struct _PC_WEATHER {
+    float red, green, blue; /* scale the colour: large, soft stains */
+    float wear;             /* 0 to 1 */
+} _PC_WEATHER;
+
+_PC_WEATHER _pc_get_weather(int gx, int gy);
+
+static inline _PC_WEATHER _pc_mix_weather(const _PC_WEATHER *a,
+                                          const _PC_WEATHER *b, float t)
+{
+    const _PC_WEATHER w = {a->red + (b->red - a->red) * t,
+                       a->green + (b->green - a->green) * t,
+                       a->blue + (b->blue - a->blue) * t,
+                       a->wear + (b->wear - a->wear) * t};
+
+    return w;
+}
+
+/* The ground's own colour, before wear and detail. */
+void _pc_sample_ground(float color[3], const PC_GROUND_ART *art,
+                       PC_TERRAIN_TYPE terrain, bool paved, int gx, int gy);
+
+/* A building's roof: a tinted material, a parapet and a unit on top. */
+void _pc_paint_roof(float color[3], const PC_GROUND_ART *art,
+                    const PC_LEVEL *level, const PC_SPOT *spot, int gx,
+                    int gy);
+
+/* How a block of texels is baked, told from the spots at its corners. */
+typedef enum _PC_BLOCK {
+    _PC_BLOCK_PLAIN,   /* one material, nothing painted */
+    _PC_BLOCK_LANE,    /* inside one road: only its distances vary */
+    _PC_BLOCK_DETAILED /* each texel needs its own spot */
+} _PC_BLOCK;
+
+/* reach: pixels from a corner that the block's texels may be. */
+_PC_BLOCK _pc_classify_block(const PC_SPOT corners[4], float reach);
+
+/*
+ * The road hit at (tx, ty), 0 to 1 across the block, from the corners': top
+ * left, top right, bottom left, bottom right.
+ */
+void _pc_mix_road(PC_ROAD_HIT *road, const PC_SPOT corners[4], float tx,
+                  float ty);
+
+/* The line along the curb, junctions too; paint is 0 to 1. */
+void _pc_paint_edge(float color[3], const PC_ROAD_HIT *road, float paint);
+
+/* A road's lane lines, bays and arrows, outside junctions. */
+void _pc_paint_lanes(float color[3], const PC_ROAD_HIT *road, float paint);
+
+/* How much of a texel at x lies between low and high, 0 to 1. */
+float _pc_cover(float x, float low, float high);
+void _pc_mix_color(float color[3], const float paint[3], float amount);
+
+/* Curbs, borders and lines over the ground; wear, 0 to 1, fades the paint. */
+void _pc_paint_road(float color[3], const PC_SPOT *spot, float wear);
+
+#endif

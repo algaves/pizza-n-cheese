@@ -236,6 +236,43 @@ static void test_sprite(PC_GRAPHICS *g, const PC_IMAGE *target)
     pc_destroy_image(image);
 }
 
+/* Written as they are, alpha and all: no blending. */
+static void test_opaque(PC_GRAPHICS *g, const PC_IMAGE *target)
+{
+    const PC_COLOR clear_red = {255, 0, 0, 0};
+    const PC_VERTEX quad[4] = {
+        {8, 8, 0, 0, {255, 255, 255, 255}},
+        {40, 8, 1, 0, {255, 255, 255, 255}},
+        {40, 40, 1, 1, {255, 255, 255, 255}},
+        {8, 40, 0, 1, {255, 255, 255, 255}},
+    };
+    const int indices[6] = {0, 1, 2, 0, 2, 3};
+    PC_IMAGE *image = pc_create_image(16, 16);
+    PC_TEXTURE *texture;
+    uint8_t *pixels;
+    int pitch = 0, x, y;
+
+    pixels = pc_get_image_pixels(image, &pitch);
+    CHECK(pitch >= 16 * 4);
+    for (y = 0; y < 16; y++) {
+        for (x = 0; x < 16; x++) {
+            pixels[y * pitch + 4 * x] = 255; /* red, alpha 0 */
+        }
+    }
+    CHECK_PIXEL(image, 15, 15, clear_red);
+    texture = pc_create_opaque_texture(g, image);
+    CHECK(texture != NULL);
+    if (texture != NULL) {
+        pc_clear_graphics(g, blue);
+        pc_draw_geometry(g, texture, quad, 4, indices, 6);
+        CHECK_PIXEL(target, 20, 30, clear_red);
+        CHECK_PIXEL(target, 30, 20, clear_red);
+        CHECK_PIXEL(target, 4, 4, blue);
+        pc_destroy_texture(texture);
+    }
+    pc_destroy_image(image);
+}
+
 static void test_reduced(void)
 {
     const PC_COLOR hidden = {0, 255, 0, 0};
@@ -300,6 +337,7 @@ int main(void)
         test_leftover_vertices(g, target);
         test_thin_lines(g, target);
         test_sprite(g, target);
+        test_opaque(g, target);
         pc_clear_graphics(g, red);
         pc_present_graphics(g);
         shot = pc_read_graphics(g);

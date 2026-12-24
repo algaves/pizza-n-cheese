@@ -175,13 +175,39 @@ set_project_warnings(pc_hardware)
 
 # Demo simulation without SDL, shared with the tests
 add_library(pc_game STATIC
+    src/game/bake_blocks.c
+    src/game/bake_ground.c
+    src/game/bake_paint.c
+    src/game/bake_lanes.c
+    src/game/bake_roof.c
+    src/game/bake_tiling.c
+    src/game/bake_weather.c
     src/game/camera.c
+    src/game/ground_at.c
+    src/game/level_parse.c
+    src/game/level_statement.c
+    src/game/level_kind.c
+    src/game/noise.c
+    src/game/road_bounds.c
+    src/game/road_curve.c
+    src/game/road_find.c
+    src/game/world_level.c
+    src/game/world_buildings.c
     src/game/world_init.c
     src/game/world_map.c
     src/game/world_step.c
 )
 target_link_libraries(pc_game PUBLIC pc_physics pc_controls)
 set_project_warnings(pc_game)
+# The ground's bake runs per texel at load: too slow without optimization.
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    set_source_files_properties(
+        src/game/bake_ground.c src/game/bake_paint.c src/game/bake_tiling.c
+        src/game/bake_weather.c src/game/road_find.c src/game/ground_at.c
+        src/game/noise.c src/game/bake_lanes.c src/game/bake_roof.c
+        src/game/bake_blocks.c
+        PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O2>")
+endif()
 
 # The demo as a scene: ties the simulation to the drawable and entity layers
 add_library(pc_demo STATIC
@@ -189,7 +215,7 @@ add_library(pc_demo STATIC
     src/game/draw_world.c
     src/game/drive_scene.c
     src/game/drive_scene_load.c
-    src/game/street_map.c
+    src/game/drive_scene_ground.c
 )
 target_link_libraries(pc_demo PUBLIC pc_game pc_entity pc_hardware)
 set_project_warnings(pc_demo)
@@ -216,6 +242,10 @@ if(EMSCRIPTEN)
     set_target_properties(${PROJECT_NAME} PROPERTIES SUFFIX .html)
     target_link_options(${PROJECT_NAME} PRIVATE
         -sALLOW_MEMORY_GROWTH
+        # The ground takes some 100 MB, and a step of the world more stack
+        # than the 64 KB Emscripten gives.
+        -sINITIAL_MEMORY=256MB
+        -sSTACK_SIZE=1MB
         "SHELL:--preload-file ${PROJECT_SOURCE_DIR}/assets@/assets"
         "SHELL:--preload-file ${gamepad_db_SOURCE_DIR}/gamecontrollerdb.txt@/assets/gamecontrollerdb.txt"
         "SHELL:--preload-file ${gamepad_db_SOURCE_DIR}/LICENSE@/assets/gamecontrollerdb.LICENSE"
@@ -262,6 +292,9 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_test(NAME arguments COMMAND test_arguments)
     add_project_test(scene pc_demo)
     add_dependencies(test_scene assets) # it loads the pictures
-    add_project_test(street pc_demo)
-    target_include_directories(test_street PRIVATE src/game)
+    add_project_test(level pc_game)
+    target_compile_definitions(test_level PRIVATE
+        PC_LEVEL_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
+    add_project_test(road pc_game)
+    add_project_test(bake pc_game)
 endif()

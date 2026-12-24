@@ -4,17 +4,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Pizza n' Cheese is a C99 game built with CMake, SDL3, SDL_mixer and cglm, on a small engine of its own in layers. The demo's car is driven by `pc_drive_vehicle_on`, a realistic two-axle tire model in SI units (tune it in `pc_init_handling`), on eight terrains. Loose rigid bodies are solved by the impulse solver and collide with the car through the car adapter. `pc_slide_vehicle`, `pc_bounce_vehicle`, `pc_push_vehicle` and `pc_process_vehicle` are a pycarphysics (GPL-3.0) port, golden-tested but not used by the demo. Write code, comments, messages and documentation in English. Use the Sculta MCP server for 3D modeling and pre-rendering.
+Pizza n' Cheese is a C99 game built with CMake, SDL3, SDL_mixer and cglm, on a small engine of its own in layers. The demo's car is driven by `pc_drive_vehicle_on`, a realistic two-axle tire model in SI units (tune it in `pc_init_handling`), on eight terrains. Loose rigid bodies are solved by the impulse solver and collide with the car through the car adapter. `pc_slide_vehicle`, `pc_bounce_vehicle`, `pc_push_vehicle` and `pc_process_vehicle` are a pycarphysics (GPL-3.0) port, golden-tested but not used by the demo. Write code, comments, messages and documentation in English. Follow `DESIGN.md` for any art. Use the Sculta MCP server for 3D modeling and pre-rendering.
 
 ## Commands
 
 ```bash
 cmake -S . -B build                 # first run downloads SDL3, SDL_mixer, cglm (needs network)
 cmake --build build -j
-./build/pizza-n-cheese [fps] [--renderer=cpu|gpu]   # fps 10..1000, else 60; Esc quits
+./build/pizza-n-cheese [fps] [--renderer=cpu|gpu] [--fullscreen]   # fps 10..1000, else 60; Esc quits
 ctest --test-dir build --output-on-failure
 cmake -S . -B build-scalar -DPC_SIMD=OFF && cmake --build build-scalar -j
-emcmake cmake -S . -B build-web && cmake --build build-web   # WASM: configured, never compiled
+emcmake cmake -S . -B build-web && cmake --build build-web   # WASM, needs emsdk (~/emsdk/emsdk_env.sh)
 ```
 
 - Release build: add `-DCMAKE_BUILD_TYPE=Release` when configuring (default is Debug).
@@ -43,7 +43,7 @@ emcmake cmake -S . -B build-web && cmake --build build-web   # WASM: configured,
 
 ### Program and scenes
 
-- `src/hardware/app.c` owns `main` through SDL's main callbacks (events in `app_events.c`, arguments in `app_arguments.c`). A graphics device reset runs the app's `unload` and `load` again; a lost device ends the program. The game only defines `pc_configure_app` (`src/main.c`, no SDL); the start and frame order is in `include/pc/app.h`. Esc and closing the window never reach the scene. Only keycodes below 128, without repeats, become events.
+- `src/hardware/app.c` owns `main` through SDL's main callbacks (events in `app_events.c`, arguments in `app_arguments.c`). A graphics device reset runs the app's `unload` and `load` again; a lost device ends the program. The game only defines `pc_configure_app` (`src/main.c`, no SDL); the start and frame order is in `include/pc/app.h`. Esc, F11, Alt+Enter and closing the window never reach the scene. Only keycodes below 128, without repeats, become events.
 - A `PC_STAGE` runs one `PC_SCENE` over a fixed pool of 512 nodes and a queue of 128 events; step order is in `include/pc/stage.h`. Node handles go stale when freed; do not keep a `PC_NODE *` across a step.
 - The demo (`src/game/drive_scene.c`): `PC_WORLD` is the simulation and the nodes only mirror its poses, for ordering and interpolation. A node's `kind` is also its layer.
 - **Fixed timestep:** the world advances only in `PC_STEP_MS` (1000/120 ms) steps, driven by `pc/timestep.h`, so the demo behaves the same at any frame rate. Drawing blends each node's `previous` and `world` pose, and the camera from `previous_view`, by `pc_get_timestep_alpha`. Never pass a variable frame time to `pc_process_vehicle`, whose `dt` must always be the step length.
@@ -53,8 +53,18 @@ emcmake cmake -S . -B build-web && cmake --build build-web   # WASM: configured,
 - `--renderer=cpu` is SDL's `software` renderer, `gpu` whatever accelerated one SDL picks (it warns if that is software).
 - SDL_Renderer has no view matrix: `pc_transform_coordinates` applies `pc_set_graphics_view` to every vertex, and everything goes through `pc_draw_geometry`.
 - **Software renderer workarounds** (`src/hardware/graphics_draw.c`), keep them: one triangle per `SDL_RenderGeometry` call (given more, SDL turns pairs into rectangle copies, wrong for a sprite turned 90 degrees and seamed between tiles); vertices rounded to whole pixels (SDL truncates); lines thinner than 1.5 screen pixels use `SDL_RenderLine`; drawing into an image flushes after each call.
+- **Opaque textures** (`pc_create_opaque_texture`) are drawn without blending, for large pictures. On the software renderer they are copied fast only with white vertex colours, and one too large on screen is not drawn (limit in `texture.h`, so `draw_terrain.c` cuts chunks into parts); the one-triangle rule above still applies.
+- **Window size:** `draw_world.c` scales the camera's zoom by `min(width / 640, height / 480)`, so a bigger window shows the same area, larger. `window.c` makes the window resizable (on the web it fills the tab, and F11 is kept from SDL so the browser handles it); fullscreen keys are in `app_events.c`, and do nothing on the web.
 - There are no mipmaps: `pc_create_reduced_image` halves the car's picture at load, weighting colour by alpha, and gives the transparent pixels beside visible ones their colour, so linear filtering leaves no dark fringe. `SDL_LoadPNG` needs SDL 3.4 or newer; there is no SDL_image.
 - **Camera:** `src/game/camera.c` is updated once per fixed step. It follows the car with inertia, looks ahead along the velocity and zooms out with speed; rotates so the direction of travel points up. `draw_world.c` turns it into the view transform.
+
+### Level and ground
+
+- `assets/level.txt` (a city) holds `building` blocks (static bodies in `PC_WORLD.buildings`; only those near a moving body reach the solver, see `world_buildings.c`; roofs in `bake_roof.c`), terrain zones and roads: street, avenue or boulevard (grass median), with `lanes`, `oneway` and `parking`; zones can be `square` (parks) or `paving` (format in `include/pc/level.h`, road words read in `level_kind.c`, lane markings in `bake_lanes.c`). `pc_get_level_spot` (`ground_at.c`) says what is at a point, for both the grip and the picture, so they agree. Outside every zone and road the ground is paving, which grips as asphalt.
+- Parsing (`level_parse.c`, `level_statement.c`), roads (`road_curve.c`: Catmull-Rom polylines; `road_find.c`: nearest road), `noise.c` and the bake (`bake_*.c`, `include/pc/bake.h`) are in `pc_game`, without SDL. The bake files, `road_find.c`, `ground_at.c` and `noise.c` are compiled `-O2` even in Debug (GCC, Clang).
+- `drive_scene_ground.c` (`pc_demo`) reads the level and the pictures in `assets/ground/` at load, and bakes 7 x 7 chunks of 320 px plus one of paving for everything outside; `draw_terrain.c` draws those in sight as opaque textures.
+- The grid spans -1120..1120 and the chunks, centred on it, -1120..1120: a zone past the grid is drawn but grips as asphalt.
+- Most 8 x 8 texel blocks of the bake are told from their corners (`bake_blocks.c`): plain ones, and lanes, whose road distances are interpolated. Anything new that is painted or changes the ground must be reflected in `_pc_classify_block`.
 
 ### Input and audio
 
@@ -65,7 +75,7 @@ emcmake cmake -S . -B build-web && cmake --build build-web   # WASM: configured,
 
 ### Physics and game
 
-- **Terrain:** `include/pc/terrain.h` defines the eight `PC_TERRAIN_TYPE`s (asphalt is the identity). Each sets tire effects (grip, stiffness, rolling, drag) and loose-body effects (slide, damping). `PC_TERRAIN_MAP` is a tile grid; `pc_get_terrain_at` gives asphalt outside it or for NULL. `pc_sample_ground` (`ground.h`) averages the terrain under each axle's two wheels, and `pc_drive_vehicle_on` applies the result. The demo's map is built in `src/game/world_map.c`.
+- **Terrain:** `include/pc/terrain.h` defines the eight `PC_TERRAIN_TYPE`s (asphalt is the identity). Each sets tire effects (grip, stiffness, rolling, drag) and loose-body effects (slide, damping). `PC_TERRAIN_MAP` is a tile grid; `pc_get_terrain_at` gives asphalt outside it or for NULL. `pc_sample_ground` (`ground.h`) averages the terrain under each axle's two wheels, and `pc_drive_vehicle_on` applies the result. The demo's grid is 224 x 224 tiles of `PC_TILE_SIZE` (10 px): `pc_init_world` sets fallback patches (`world_map.c`) and the scene replaces them from the level file with `pc_apply_level` (`world_level.c`).
 - **Bodies and solver:** `body.h` holds rigid bodies, static, kinematic or dynamic. `contact.h`: `pc_find_contacts` gathers touching pairs with at least one dynamic body; `pc_solve_contacts` applies restitution and Coulomb friction impulses, then corrects the overlap. `pc_step_world` steps the bodies, then solves them together with the car, which goes last. Rotate a body's shape only with `pc_set_polygon_angle`, never `pc_rotate_polygon` (see `body.h`).
 - **Car adapter:** `vehicle_body.h`. `pc_load_vehicle_body` makes a dynamic body view of the car for one step, and `pc_store_vehicle_body` writes the solved change back to it. `PC_VEHICLE` stays the owner of the car's state. A real hit (over 0.25 m/s or rad/s) sets `v->knock = 0.5`, which makes `pc_drive_vehicle_on` skip its low-speed blend while it counts down.
 - **Units:** bodies and the solver use pixels, pixels/s, kg and radians/s, in screen axes (y down); `pixels_per_meter` in `PC_HANDLING` converts from SI. The car's `velocity` is (forward, right) in world units/s (pixels = units * `ppu`); `pc_load_vehicle_body` turns it into world pixels/s. Shape angles are in degrees, and the car's collider angle is `-chassis.angle`.
@@ -75,12 +85,12 @@ emcmake cmake -S . -B build-web && cmake --build build-web   # WASM: configured,
 ### Build
 
 - **Dependencies** come from `FetchContent`, not the system, pinned in `CMakeLists.txt`: SDL `release-3.4.22` and SDL_mixer `release-3.2.6` (both static), cglm `v0.9.7` (headers only, private to `src/physics`) and a commit of SDL_GameControllerDB. Sources land in `build/_deps/`. They are declared before the C99 settings, which must not apply to them.
-- **Platforms:** CMake 3.22+. `FetchContent`'s `SYSTEM` keyword is from 3.25; older versions read it as one more value of the option before it. That is harmless after `GIT_SHALLOW TRUE` and breaks the fetch after `GIT_SUBMODULES ""`, so keep that order. Windows 7+ (`cmake/mingw-w64.cmake`) and WASM are configured but not verified. `_WIN32_WINNT` is set only for project targets. On the web the assets are preloaded at link time, SIMD is scalar and tests are off.
+- **Platforms:** CMake 3.22+. `FetchContent`'s `SYSTEM` keyword is from 3.25; older versions read it as one more value of the option before it. That is harmless after `GIT_SHALLOW TRUE` and breaks the fetch after `GIT_SUBMODULES ""`, so keep that order. Windows 7+ (`cmake/mingw-w64.cmake`) is configured but not verified; WASM builds with Emscripten 7.0.5 and runs in Chrome. `_WIN32_WINNT` is set only for project targets. On the web the assets are preloaded at link time, SIMD is scalar and tests are off.
 
 ## Tests
 
 - One binary per module; they use `CHECK` (`tests/check.h`) rather than `assert`, so they also run in release builds. By the library they link:
-  - `pc_game`: `physics` (golden collision results, a golden `pc_process_vehicle` trace, zero `dt`, `pc_drive_vehicle` handling, frame rate independence), `trace`, `controls`, `terrain`, `bodies`, `contacts`, `ground`, `vehicle_body`.
+  - `pc_game`: `physics` (golden collision results, a golden `pc_process_vehicle` trace, zero `dt`, `pc_drive_vehicle` handling, frame rate independence), `trace`, `controls`, `terrain`, `bodies`, `contacts`, `ground`, `vehicle_body`, `level`, `road`, `bake`. `level` also checks the shipped `assets/level.txt` (every road kind, one-way, 1, 4 and 8 lanes, a junction, a median, a closed ring, buildings clear of roads and of the central square, and roads clear of the spinning wall), so a redesigned level may need that test changed.
   - `pc_entity`: `node`, `event`, `stage`.
   - `pc_hardware`: `transform`, `listener`, `draw` (software renderer into an image, no window).
   - `pc_demo`: `scene` (the demo without window or audio; needs the `assets` target).
@@ -90,7 +100,7 @@ emcmake cmake -S . -B build-web && cmake --build build-web   # WASM: configured,
 
 ## Commits, pull requests and issues
 
-End commit messages with the `Co-Authored-By` line only. Do not add links to the chat session or "Generated with Claude" lines to commits, pull requests or issues.
+Name branches `<type>/<short-topic>` with the types in `CONTRIBUTING.md` (`development/`, `fixing/`, `refactoring/`, `documenting/`, `testing/`, `designing/`). Use the templates in `.github/` for pull requests and issues. End commit messages with the `Co-Authored-By` line only. Do not add links to the chat session or "Generated with Claude" lines to commits, pull requests or issues.
 
 ## Subagents
 

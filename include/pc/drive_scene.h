@@ -8,6 +8,7 @@
 #include <stdbool.h>
 
 #include "pc/audio.h"
+#include "pc/bake.h"
 #include "pc/camera.h"
 #include "pc/graphics.h"
 #include "pc/node.h"
@@ -25,6 +26,9 @@ enum {
     PC_DRIVE_PICTURES
 };
 
+/* Baked ground chunks along each side of the map. */
+#define PC_GROUND_CHUNKS 7
+
 /* The scene's state. Zero it once before loading (static storage is enough). */
 typedef struct PC_DRIVE_SCENE {
     PC_WORLD world;
@@ -35,7 +39,9 @@ typedef struct PC_DRIVE_SCENE {
     /* Loaded; they outlive a restart of the scene */
     PC_TEXTURE *car_texture;
     PC_SPRITE car_sprite;
-    PC_TEXTURE *tile_atlas;
+    PC_LEVEL level; /* no zones or roads until loaded */
+    PC_ROAD_NETWORK roads;
+    PC_TEXTURE *chunks[PC_GROUND_CHUNKS * PC_GROUND_CHUNKS + 1];
     PC_TEXTURE *body_textures[PC_DRIVE_PICTURES];
     PC_SPRITE body_sprites[PC_DRIVE_PICTURES];
     PC_AUDIO *audio; /* not owned; it and the next two may be NULL */

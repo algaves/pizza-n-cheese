@@ -6,6 +6,7 @@
 #define PC_IMAGE_H
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #include "pc/color.h"
 
@@ -23,6 +24,11 @@ int pc_get_image_height(const PC_IMAGE *image);
 /* Transparent black outside the image. */
 PC_COLOR pc_get_image_pixel(const PC_IMAGE *image, int x, int y);
 void pc_put_image_pixel(PC_IMAGE *image, int x, int y, PC_COLOR color);
+/*
+ * The pixels themselves, four bytes each (r, g, b, a), top row first; rows are
+ * *pitch bytes apart. Valid until the image is destroyed.
+ */
+uint8_t *pc_get_image_pixels(PC_IMAGE *image, int *pitch);
 
 /*
  * A copy halved, averaging 2x2 pixels weighted by alpha, while it is at least

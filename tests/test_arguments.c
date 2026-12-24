@@ -17,6 +17,8 @@ int main(void)
     char good[] = "144", low[] = "5", high[] = "5000", negative[] = "-5";
     char word[] = "abc", nan_text[] = "nan", name[] = "game";
     char cpu[] = "--renderer=cpu", unknown[] = "--renderer=foo";
+    char full[] = "--fullscreen";
+    char *screen[] = {name, full};
     char *renderer[] = {name, cpu}, *wrong[] = {name, unknown};
     PC_APP app = {0};
 
@@ -30,6 +32,8 @@ int main(void)
     CHECK(_pc_parse_arguments(&app, 2, renderer));
     CHECK(app.renderer == PC_RENDERER_CPU);
     CHECK(!_pc_parse_arguments(&app, 2, wrong));
+    CHECK(!app.fullscreen);
+    CHECK(_pc_parse_arguments(&app, 2, screen) && app.fullscreen);
 
     return report();
 }

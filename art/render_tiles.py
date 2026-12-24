@@ -1,9 +1,10 @@
-"""Generates the game's tile atlas and sprites in a 1990s style.
+"""Paints the game's sprites and renders ground tiles in a 1990s style.
 
-Writes art/tiles/*.png, packs them into assets/tiles.png, and paints
-assets/sprites/{cone,boulder,heavy_crate}.png.
+Paints assets/sprites/{cone,boulder,heavy_crate}.png and renders
+art/tiles/*.png. The game does not load the tiles: it bakes its ground from
+assets/ground/ (see render_ground.py, which uses the scans downloaded here).
 
-One tile is one map cell, 40 world px (PC_TILE_SIZE), saved as 64 * 64 px.
+One tile is 40 world px, saved as 64 * 64 px.
 The designs are original. Grain comes from Poly Haven scans, licence CC0 1.0
 (https://polyhaven.com/a/<id>), downloaded at 1k outside the repository:
 
@@ -15,12 +16,7 @@ Rendering needs Blender 5.x (Cycles) and only touches a scene of its own,
     g = {"__file__": "<repo>/art/render_tiles.py", "CACHE": "CACHE_DIR"}
     exec(open(g["__file__"]).read(), g)
     g["tile"]("curb_n")          # or g["render"](g["NAMES"])
-    g["atlas"]()
     g["sprite"]("cone")          # or "boulder", "heavy_crate"
-
-The atlas has 8 columns of 68 * 68 cells, row by row in the order of NAMES:
-the 64 * 64 tile at (2, 2), its border pixels repeated 2 px outwards. Unused
-cells are transparent.
 
 Names. "North" is the top of the PNG. A suffix names the side or corner where
 the road is (road_edge: where the line is; grass_dirt: where the dirt is).
@@ -55,7 +51,6 @@ _spec.loader.exec_module(rt)
 
 CACHE = globals().get("CACHE", "/tmp/pc_tiles_cache")
 OUT = globals().get("OUT", os.path.join(HERE, "tiles"))
-ATLAS = globals().get("ATLAS", os.path.join(ROOT, "assets", "tiles.png"))
 SPRITE_OUT = globals().get("SPRITE_OUT",
                            os.path.join(ROOT, "assets", "sprites"))
 rt.CACHE = CACHE
@@ -619,30 +614,6 @@ def sprite(name):
     rt.bleed(path)  # no dark fringe under the transparent pixels
 
 
-# -------------------------------------------------------------- atlas
-
-CELL, PAD, COLUMNS = 68, 2, 8
-
-
-def atlas():
-    """Packs OUT/*.png into ATLAS in the order of NAMES, row by row."""
-    rows = (len(NAMES) + COLUMNS - 1) // COLUMNS
-    # Blender's rows run bottom up, so the first row of tiles goes last.
-    sheet = np.zeros((rows * CELL, COLUMNS * CELL, 4), np.float32)
-    for index, name in enumerate(NAMES):
-        img = bpy.data.images.load(os.path.join(OUT, name + ".png"),
-                                   check_existing=False)
-        pixels = np.empty(64 * 64 * 4, np.float32)
-        img.pixels.foreach_get(pixels)
-        bpy.data.images.remove(img)
-        cell = np.pad(pixels.reshape(64, 64, 4), ((PAD, PAD), (PAD, PAD),
-                                                  (0, 0)), mode="edge")
-        row, column = divmod(index, COLUMNS)
-        top = (rows - 1 - row) * CELL
-        sheet[top:top + CELL, column * CELL:(column + 1) * CELL] = cell
-    save(ATLAS, sheet)
-
-
 # -------------------------------------------------------------- Blender
 
 def paint(scene, name, verts, faces, colours, mat):
@@ -750,6 +721,5 @@ if __name__ == "__main__":
     elif "--" in sys.argv:
         CACHE = rt.CACHE = sys.argv[sys.argv.index("--") + 1]
         render(NAMES)
-        atlas()
         for name in SPRITES:
             sprite(name)

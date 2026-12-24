@@ -1,5 +1,16 @@
 # Pizza n' Cheese
 
+![C99](https://img.shields.io/badge/C-99-A8B9CC?logo=c&logoColor=white)
+[![CMake 3.22+](https://img.shields.io/badge/CMake-3.22%2B-064F8C?logo=cmake&logoColor=white)](https://cmake.org)
+[![SDL 3.4.22](https://img.shields.io/badge/SDL-3.4.22-173C66)](https://libsdl.org)
+[![SDL_mixer 3.2.6](https://img.shields.io/badge/SDL__mixer-3.2.6-173C66)](https://github.com/libsdl-org/SDL_mixer)
+[![cglm 0.9.7](https://img.shields.io/badge/cglm-0.9.7-555555)](https://github.com/recp/cglm)
+[![WebAssembly](https://img.shields.io/badge/WebAssembly-Emscripten-654FF0?logo=webassembly&logoColor=white)](https://emscripten.org)
+
+![Platforms: Linux and web](https://img.shields.io/badge/platform-Linux%20%7C%20Web-2E7D32)
+[![License: WTFPL](https://img.shields.io/badge/license-WTFPL-lightgrey)](LICENSE.md)
+[![Built with Claude Code](https://img.shields.io/badge/Built%20with-Claude%20Code-D97757?logo=claude&logoColor=white)](https://claude.com/claude-code)
+
 A driving demo written in C99 with SDL3, SDL_mixer and cglm, on a small engine
 of its own.
 
@@ -9,6 +20,8 @@ of its own.
   transfer, friction limit, engine power, drag and speed-sensitive steering.
 - Eight terrains, and loose rigid bodies that collide with each other and with
   the car.
+- A city read from a text file, with streets, avenues, boulevards, parks and buildings, and a 1990s-style ground
+  composed from it at load.
 - A camera that follows, turns and zooms with the car.
 - Drawing on the CPU or the GPU, chosen at start.
 - Keyboard and gamepads, with hot-plug.
@@ -52,16 +65,24 @@ the audio headers it succeeds and the game has no sound.
       cmake -S . -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64.cmake
       cmake --build build-win -j
 
-### Web (configured, not verified)
+### Web (WASM)
 
-With [Emscripten](https://emscripten.org) installed:
+Install [Emscripten](https://emscripten.org), for example with its SDK:
 
-    emcmake cmake -S . -B build-web && cmake --build build-web
+    git clone https://github.com/emscripten-core/emsdk.git
+    cd emsdk && ./emsdk install latest && ./emsdk activate latest
+    source ./emsdk_env.sh
 
-This should produce `build-web/pizza-n-cheese.html`, to be served over HTTP. It
-has never been compiled. The assets are packed in at link time, the tests are
-not built, and there are no command line arguments: choose the renderer with
-`-DPC_DEFAULT_RENDERER=cpu` or `gpu` when configuring.
+Then, from the project:
+
+    emcmake cmake -S . -B build-web -DCMAKE_BUILD_TYPE=Release
+    cmake --build build-web -j
+    python3 -m http.server --directory build-web    # http://localhost:8000/pizza-n-cheese.html
+
+The page must be served over HTTP, not opened as a file. The assets are packed
+in at link time, the tests are not built, and there are no command line
+arguments: choose the renderer with `-DPC_DEFAULT_RENDERER=cpu` or `gpu` when
+configuring. Built with Emscripten 7.0.5 and tried in Chrome, keyboard only.
 
 ### Platform status
 
@@ -70,7 +91,7 @@ not built, and there are no command line arguments: choose the renderer with
 | Fedora 45  | builds and tests pass; window, sound and gamepad not verified |
 | Debian, Ubuntu, Arch, Void | not verified since the move to SDL3           |
 | Windows 7+ | configured, not verified                                      |
-| Web        | configured, not verified                                      |
+| Web        | built, tried in Chrome                                        |
 
 The Fedora build was made without the XScreenSaver and audio headers.
 
@@ -78,7 +99,7 @@ The Fedora build was made without the XScreenSaver and audio headers.
 
     cmake -S . -B build
     cmake --build build -j
-    ./build/pizza-n-cheese [fps] [--renderer=cpu|gpu]
+    ./build/pizza-n-cheese [fps] [--renderer=cpu|gpu] [--fullscreen]
 
 The frame rate is from 10 to 1000; without one, or with any other value, it is
 60. An unknown `--` option prints the usage and exits. The physics runs at a fixed 120 Hz
@@ -91,8 +112,12 @@ software. The program prints which one it got. Change the default with
 
 ## Controls
 
-Keyboard: W throttle, S brake/reverse, A/D steer, Space handbrake, M mute, Esc
-quit. WASD and Space are read by position, so they stay in place on any layout.
+Keyboard: W throttle, S brake/reverse, A/D steer, Space handbrake, M mute, F11 or
+Alt+Enter fullscreen, Esc quit. WASD and Space are read by position, so they stay in place on any layout.
+
+The window can be resized: the view scales with it, so the same area is seen,
+larger, and a wider window sees more to the sides. In a browser the game
+fills the tab and F11 is the browser's own fullscreen (Alt+Enter does nothing there).
 
 The only sound is a hum from the patrolling boulder, placed where the boulder is
 on screen.
@@ -152,6 +177,8 @@ The framework follows Allegro's conventions with the `pc` prefix.
 | File-private (`static`) functions | no prefix | `update_acceleration` |
 | Internal symbols shared between files | `_pc_` | `_pc_draw_terrain` |
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) before sending a change.
+
 ## Project layout
 
     CMakeLists.txt   build configuration and dependency download
@@ -166,7 +193,9 @@ The framework follows Allegro's conventions with the `pc` prefix.
     scripts/         dependency installation
     cmake/           toolchain files
     tests/           tests and the golden data they use
-    assets/          images copied next to the executable
+    art/             art generators, not needed to build
+    assets/          images and the level, copied next to the executable
+    DESIGN.md        the art style
 
 Only `src/hardware` and `src/drawable` use SDL. Headers are kept small: shared
 typedefs are in `include/pc/types.h`, and public headers include neither cglm
@@ -181,12 +210,16 @@ Do not edit `tests/golden.h` by hand.
 
 ## Terrain and bodies
 
-The demo world is a 42 by 42 grid of 40 px tiles. It is asphalt, except for
-seven 10 by 10 tile patches around the start: dirt, gravel, grass, sand, mud,
-shallow water and ice. The center and the north east patch stay asphalt, and
-tiles outside the grid are asphalt. Each terrain sets the car's grip, stiffness,
-rolling resistance and drag, and the loose bodies' sliding and damping; see
-`include/pc/terrain.h`.
+The demo's level is `assets/level.txt`, a small city: solid `building`s, terrain zones (asphalt, dirt, gravel,
+grass, sand, mud, shallow water, ice and paving), with ragged or `square` edges,
+and roads through a list of points. A road is a `street`, `avenue` or
+`boulevard` with a grass median, with 1 to 8 `lanes`, and may be `oneway` or
+have `parking` on either side. The format is described in `include/pc/level.h`.
+Outside every zone and road the
+ground is paving, which grips as asphalt. Physics uses it as a 224 by 224 grid of
+10 px tiles. Each terrain sets the car's grip, stiffness, rolling resistance and
+drag, and the loose bodies' sliding and damping; see `include/pc/terrain.h`. For
+the art style, see [DESIGN.md](DESIGN.md).
 
 Besides the car, the demo has a kinematic wall that spins, four cones, a light
 crate (200 kg), a heavy crate (3000 kg) and a boulder (4000 kg) that patrols

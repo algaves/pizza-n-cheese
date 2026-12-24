@@ -31,6 +31,9 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char **argv)
     if (_pc_program.window == NULL) {
         return SDL_APP_FAILURE;
     }
+    if (app->fullscreen) {
+        pc_set_window_fullscreen(_pc_program.window, true);
+    }
     _pc_program.graphics =
         pc_create_graphics(_pc_program.window, app->renderer);
     if (_pc_program.graphics == NULL) {

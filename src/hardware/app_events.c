@@ -48,6 +48,17 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event)
         if (key == SDLK_ESCAPE) {
             return SDL_APP_SUCCESS;
         }
+        if (key == SDLK_F11 ||
+            (key == SDLK_RETURN && (event->key.mod & SDL_KMOD_ALT) != 0)) {
+#ifndef __EMSCRIPTEN__ /* a refused request leaves the page's canvas stuck */
+            if (event->type == SDL_EVENT_KEY_DOWN && !event->key.repeat) {
+                pc_set_window_fullscreen(
+                    _pc_program.window,
+                    !pc_is_window_fullscreen(_pc_program.window));
+            }
+#endif
+            return SDL_APP_CONTINUE;
+        }
         if (!event->key.repeat && key != SDLK_UNKNOWN && key < 128) {
             PC_EVENT pushed = {0};
 

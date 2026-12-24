@@ -18,10 +18,11 @@ static void step_bodies(PC_WORLD *w, const PC_TERRAIN_MAP *map, float dt)
 {
     const float ppm = w->handling.pixels_per_meter;
     PC_BODY *boulder = &w->bodies[PC_WORLD_BOULDER];
-    PC_BODY scratch[PC_WORLD_BODY_COUNT + 1]; /* the car goes last */
+    /* The loose bodies, the buildings near them, and the car last */
+    PC_BODY scratch[PC_WORLD_BODY_COUNT + PC_MAX_BUILDINGS + 1];
     PC_BODY loaded;
     PC_CONTACT contacts[PC_MAX_CONTACTS];
-    int i, count;
+    int i, count, near, total;
 
     if (boulder->shape.center[0] * w->patrol > BOULDER_REACH) {
         w->patrol = -w->patrol;
@@ -41,14 +42,19 @@ static void step_bodies(PC_WORLD *w, const PC_TERRAIN_MAP *map, float dt)
     }
 
     pc_load_vehicle_body(&loaded, &w->car, &w->handling);
-    scratch[PC_WORLD_BODY_COUNT] = loaded;
-    count = pc_find_contacts(scratch, PC_WORLD_BODY_COUNT + 1, contacts,
-                             PC_MAX_CONTACTS);
+    scratch[PC_WORLD_BODY_COUNT] = loaded; /* to seek buildings around it */
+    near = _pc_find_near_buildings(w, scratch, PC_WORLD_BODY_COUNT + 1,
+                                   scratch + PC_WORLD_BODY_COUNT + 1);
+    /* The last building takes the car's place, and the car goes past them. */
+    scratch[PC_WORLD_BODY_COUNT] = scratch[PC_WORLD_BODY_COUNT + near];
+    total = PC_WORLD_BODY_COUNT + near + 1;
+    scratch[total - 1] = loaded;
+    count = pc_find_contacts(scratch, total, contacts, PC_MAX_CONTACTS);
     pc_solve_contacts(scratch, contacts, count, ppm);
     for (i = 0; i < PC_WORLD_BODY_COUNT; i++) {
         w->bodies[i] = scratch[i];
     }
-    pc_store_vehicle_body(&scratch[PC_WORLD_BODY_COUNT], &loaded, &w->car,
+    pc_store_vehicle_body(&scratch[total - 1], &loaded, &w->car,
                           &w->handling);
 }
 
@@ -77,6 +83,11 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
     for (i = 0; i < PC_WORLD_BODY_COUNT; i++) {
         w->sensor_hit = w->sensor_hit ||
                         pc_collide_polygons(&w->sensor, &w->bodies[i].shape,
+                                            move);
+    }
+    for (i = 0; i < w->building_count; i++) {
+        w->sensor_hit = w->sensor_hit ||
+                        pc_collide_polygons(&w->sensor, &w->buildings[i].shape,
                                             move);
     }
 

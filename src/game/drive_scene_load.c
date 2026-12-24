@@ -6,6 +6,8 @@
 #include "pc/image.h"
 #include "pc/system.h"
 
+#include "drive_scene_internal.h"
+
 #define CAR_SCALE (1.0f / 24.0f)
 /* The car's width on screen at zoom 1; the texture is up to twice as wide. */
 #define CAR_TEXTURE_WIDTH 42
@@ -43,14 +45,14 @@ static PC_TEXTURE *load_texture(PC_GRAPHICS *g, const char *name,
                                 int max_width)
 {
     char path[1024];
-    PC_IMAGE *image, *reduced = NULL;
+    PC_IMAGE *image, *reduced;
     PC_TEXTURE *texture;
 
     if (!pc_get_asset_path(path, sizeof(path), name)) {
         return NULL;
     }
     image = pc_load_image(path);
-    if (image != NULL && max_width > 0) {
+    if (image != NULL) {
         reduced = pc_create_reduced_image(image, max_width);
         pc_destroy_image(image);
         image = reduced;
@@ -100,9 +102,7 @@ bool pc_load_drive_scene(void *state, PC_GRAPHICS *g, PC_AUDIO *audio)
     /* For a reload mid-scene; the scene's init plays it at every start. */
     pc_play_voice(scene->boulder_voice, scene->boulder_sample, true);
 
-    scene->tile_atlas = load_texture(g, "tiles.png", 0);
-
-    return scene->tile_atlas != NULL && load_bodies(scene, g) &&
+    return _pc_load_ground(scene, g) && load_bodies(scene, g) &&
            load_car(scene, g);
 }
 
@@ -114,8 +114,7 @@ void pc_unload_drive_scene(void *state)
     pc_destroy_voice(scene->boulder_voice);
     pc_destroy_sample(scene->boulder_sample);
     pc_destroy_texture(scene->car_texture);
-    pc_destroy_texture(scene->tile_atlas);
-    scene->tile_atlas = NULL;
+    _pc_unload_ground(scene);
     for (i = 0; i < PC_DRIVE_PICTURES; i++) {
         pc_destroy_texture(scene->body_textures[i]);
         scene->body_textures[i] = NULL;

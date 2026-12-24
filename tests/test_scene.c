@@ -51,6 +51,7 @@ static void test_mirror(void)
     int i;
 
     pc_init_world(&expected);
+    pc_apply_level(&expected, &state.level, &state.roads);
     for (i = 0; i < 240; i++) {
         pc_step_stage(&stage, &input);
         pc_step_world(&expected, &input);
@@ -77,23 +78,56 @@ static PC_COLOR pixel_at(PC_GRAPHICS *g, const PC_IMAGE *target, float x,
 /* The colours are the art's, so only their leaning is checked. */
 static void test_picture(PC_GRAPHICS *g, const PC_IMAGE *target)
 {
-    const PC_WORLD *w = &state.world;
-    const PC_TERRAIN_MAP map = pc_get_world_map(w);
-    const float *crate = w->bodies[PC_WORLD_CRATE].shape.center;
+    const float *crate = state.world.bodies[PC_WORLD_CRATE].shape.center;
     PC_COLOR c;
 
     c = pixel_at(g, target, crate[0], crate[1]); /* wood */
     CHECK(c.r > c.g && c.g > c.b);
 
-    /* The corner of the water, which starts at tile 2, 2. */
-    CHECK(map.tiles[2 * map.columns + 2] == PC_TERRAIN_WATER);
-    c = pixel_at(g, target, map.origin_x + 2.5f * map.tile_size,
-                 map.origin_y + 2.5f * map.tile_size);
-    CHECK(c.b > c.r);
+    /* The level's pond, in the north west. */
+    c = pixel_at(g, target, -920.0f, -820.0f);
+    CHECK(c.b > c.r + 40);
 
-    /* Past the map the ground goes on as asphalt, which is bluish. */
-    c = pixel_at(g, target, map.origin_x - 500.0f, map.origin_y - 500.0f);
-    CHECK(c.a == 255 && c.b > c.g);
+    /* Past the baked chunks the paving goes on. */
+    c = pixel_at(g, target, -3000.0f, -3000.0f);
+    CHECK(c.r > c.b);
+}
+
+/* Big windows: the ground is still there on the CPU renderer. */
+static void test_large(int width, int height)
+{
+    PC_IMAGE *target = pc_create_image(width, height);
+    PC_GRAPHICS *g = pc_create_image_graphics(target);
+    static PC_DRIVE_SCENE large;
+    PC_STAGE *s = &stage;
+    void *small = s->state;
+    int i, j;
+
+    CHECK(g != NULL && pc_load_drive_scene(&large, g, NULL));
+    if (failures == 0) {
+        /* The same nodes, drawn with textures made for this renderer. */
+        large.world = state.world;
+        large.world.view.position[0] = -920.0f; /* the pond */
+        large.world.view.position[1] = -820.0f;
+        large.world.view.angle = 30.0f;
+        large.world.view.zoom = 1.6f;
+        large.previous_view = large.world.view;
+        s->state = &large;
+        pc_draw_stage(s, 1.0f, g);
+        s->state = small;
+        for (i = 1; i < 6; i++) {
+            for (j = 1; j < 6; j++) {
+                const PC_COLOR c = pc_get_image_pixel(target, width * i / 6,
+                                                      height * j / 6);
+
+                /* Nothing drawn would leave the picture black. */
+                CHECK(c.r + c.g + c.b > 30);
+            }
+        }
+    }
+    pc_unload_drive_scene(&large);
+    pc_destroy_graphics(g);
+    pc_destroy_image(target);
 }
 
 /* Drawing a step at alpha 0 repeats the end of the step before it. */
@@ -180,6 +214,8 @@ int main(void)
         test_picture(g, target);
         test_blending(g, target);
         test_events();
+        test_large(1920, 1080);
+        test_large(3840, 2160);
     }
     pc_stop_stage(&stage);
     pc_unload_drive_scene(&state);

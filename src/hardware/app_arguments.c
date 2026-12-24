@@ -13,9 +13,12 @@ bool _pc_parse_arguments(PC_APP *app, int argc, char **argv)
             app->renderer = PC_RENDERER_CPU;
         } else if (strcmp(argv[i], "--renderer=gpu") == 0) {
             app->renderer = PC_RENDERER_GPU;
+        } else if (strcmp(argv[i], "--fullscreen") == 0) {
+            app->fullscreen = true;
         } else if (strncmp(argv[i], "--", 2) == 0) {
             fprintf(stderr,
-                    "Usage: %s [fps (10..1000)] [--renderer=cpu|gpu]\n",
+                    "Usage: %s [fps (10..1000)] [--renderer=cpu|gpu] "
+                    "[--fullscreen]\n",
                     argv[0]);
             return false;
         } else {

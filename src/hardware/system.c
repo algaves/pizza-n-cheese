@@ -38,3 +38,18 @@ bool pc_get_asset_path(char *path, size_t size, const char *name)
     length = snprintf(path, size, "%sassets/%s", base, name);
     return length >= 0 && (size_t)length < size;
 }
+
+bool pc_read_text_file(const char *path, char *text, size_t size)
+{
+    size_t length;
+    void *data = SDL_LoadFile(path, &length);
+    const bool fits = data != NULL && length < size;
+
+    if (fits) {
+        SDL_memcpy(text, data, length);
+        text[length] = '\0';
+    }
+    SDL_free(data);
+
+    return fits;
+}
