@@ -59,7 +59,9 @@ void pc_store_vehicle_body(const PC_BODY *solved, const PC_BODY *loaded,
     }
     if (hit) {
         v->angular_velocity = solved->angular_velocity;
-        if (hypotf(solved->velocity[0] - loaded->velocity[0],
+        /* A hit in progress stays one, or a steady push loses its yaw. */
+        if (v->knock > 0.0f ||
+            hypotf(solved->velocity[0] - loaded->velocity[0],
                    solved->velocity[1] - loaded->velocity[1]) >
                 KNOCK_SPEED * h->pixels_per_meter ||
             fabsf(solved->angular_velocity - loaded->angular_velocity) >

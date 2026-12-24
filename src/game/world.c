@@ -103,7 +103,7 @@ void pc_init_world(PC_WORLD *w)
              560.0f, -560.0f);
     w->bodies[PC_WORLD_WALL].angular_velocity = WALL_SPIN;
     for (i = 0; i < PC_WORLD_CONES; i++) {
-        init_box(&w->bodies[PC_WORLD_CONE + i], PC_BODY_DYNAMIC, 10.0f, 5.0f,
+        init_box(&w->bodies[PC_WORLD_CONE + i], PC_BODY_DYNAMIC, 10.0f, 50.0f,
                  cones[i][0], cones[i][1]);
     }
     init_box(&w->bodies[PC_WORLD_CRATE], PC_BODY_DYNAMIC, 32.0f, 200.0f,

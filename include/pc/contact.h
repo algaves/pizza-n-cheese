@@ -39,6 +39,8 @@ int pc_find_contacts(const PC_BODY *bodies, int count, PC_CONTACT *contacts,
  * Impulses with restitution (the larger of both bodies', applied only above a
  * closing speed of 0.5 m/s, hence pixels_per_meter) and Coulomb friction
  * sqrt(fa * fb), then a correction of the overlap split by inverse_mass.
+ * A light body squeezed between much heavier ones can be crushed: keep mass
+ * ratios below about 80 to 1.
  * Static and kinematic bodies never move, but a kinematic body's velocity
  * counts. Contacts past PC_MAX_CONTACTS are ignored. Changes velocities, angular velocities and positions.
  */

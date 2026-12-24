@@ -19,7 +19,8 @@ void pc_load_vehicle_body(PC_BODY *body, const PC_VEHICLE *v,
 /*
  * Applies to the car the change from "loaded" (as pc_load_vehicle_body left
  * it) to "solved". Does nothing if the body did not change. If the velocity
- * changed by a real hit (over 0.25 m/s or rad/s) it sets v->knock = 0.5.
+ * changed by a real hit (over 0.25 m/s or rad/s) it sets v->knock = 0.5, and any change while
+ * knock is running renews it.
  */
 void pc_store_vehicle_body(const PC_BODY *solved, const PC_BODY *loaded,
                            PC_VEHICLE *v, const PC_HANDLING *h);
