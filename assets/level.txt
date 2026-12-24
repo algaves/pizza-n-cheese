@@ -149,4 +149,4 @@ parked sedan        60 110 90
 
 # In the parking bays of the western one way street
 parked delivery_b -383 -150 270
-parked delivery_c -297  -90  90
+parked delivery_c -297  -90 270
