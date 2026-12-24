@@ -1,6 +1,12 @@
 #!/bin/sh
-# Installs the compiler and the system libraries Allegro is built against.
-# Allegro and cglm themselves are downloaded by CMake.
+# Installs the compiler and the development files SDL3 is built against:
+# X11, Wayland (libdecor), OpenGL/EGL, ALSA, PulseAudio, PipeWire, udev and
+# D-Bus. SDL3, SDL_mixer and cglm themselves are downloaded by CMake. The lists
+# follow SDL's docs/README-linux.md. A missing X11 extension stops the
+# configure step; a missing audio library builds a game without that backend.
+#
+# Not yet used for a full build on any distribution: the package names were
+# looked up, the lists as a whole are unverified.
 set -eu
 
 SUDO=
@@ -10,35 +16,41 @@ SUDO=
 
 case " $ID ${ID_LIKE:-} " in
 *" fedora "*)
-    $SUDO dnf install -y gcc gcc-c++ make cmake git pkgconf-pkg-config \
-        libX11-devel libXcursor-devel libXrandr-devel libXi-devel \
-        libXinerama-devel libglvnd-devel mesa-libGLU-devel \
-        libpng-devel libjpeg-turbo-devel freetype-devel \
-        libvorbis-devel flac-devel openal-soft-devel \
-        alsa-lib-devel pulseaudio-libs-devel gtk3-devel
+    $SUDO dnf install -y gcc make cmake git pkgconf-pkg-config \
+        alsa-lib-devel pulseaudio-libs-devel pipewire-devel \
+        libX11-devel libXext-devel libXrandr-devel libXcursor-devel \
+        libXfixes-devel libXi-devel libXScrnSaver-devel libXtst-devel \
+        libxkbcommon-devel wayland-devel wayland-protocols-devel \
+        libdecor-devel libdrm-devel mesa-libgbm-devel libglvnd-devel \
+        mesa-libGL-devel mesa-libEGL-devel dbus-devel systemd-devel \
+        libusb1-devel
     ;;
 *" debian "* | *" ubuntu "*)
+    # Ubuntu 22.04 names; also in Ubuntu 24.04 and Debian 12 and 13.
     $SUDO apt-get update
     $SUDO apt-get install -y build-essential cmake git ca-certificates \
-        pkg-config libx11-dev libxcursor-dev libxrandr-dev libxi-dev \
-        libxinerama-dev libgl1-mesa-dev libglu1-mesa-dev \
-        libpng-dev libjpeg-dev libfreetype-dev \
-        libvorbis-dev libflac-dev libopenal-dev \
-        libasound2-dev libpulse-dev libgtk-3-dev
+        pkg-config libasound2-dev libpulse-dev libpipewire-0.3-dev \
+        libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev \
+        libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev \
+        wayland-protocols libdecor-0-dev libdrm-dev libgbm-dev \
+        libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev libdbus-1-dev \
+        libudev-dev libusb-1.0-0-dev
     ;;
 *" arch "*)
     $SUDO pacman -Syu --needed --noconfirm base-devel cmake git \
-        libx11 libxcursor libxrandr libxi libxinerama mesa glu \
-        libpng libjpeg-turbo freetype2 libvorbis flac openal \
-        alsa-lib libpulse gtk3
+        alsa-lib libpulse pipewire libx11 libxext libxrandr libxrender \
+        libxcursor libxfixes libxi libxss libxtst libxkbcommon wayland \
+        wayland-protocols libdecor libdrm mesa libglvnd dbus systemd-libs \
+        libusb
     ;;
 *" void "*)
     $SUDO xbps-install -Sy base-devel cmake git pkg-config \
-        libX11-devel libXcursor-devel libXrandr-devel libXi-devel \
-        libXinerama-devel MesaLib-devel glu-devel \
-        libpng-devel libjpeg-turbo-devel freetype-devel \
-        libvorbis-devel libflac-devel libopenal-devel \
-        alsa-lib-devel pulseaudio-devel gtk+3-devel
+        alsa-lib-devel pulseaudio-devel pipewire-devel \
+        libX11-devel libXext-devel libXrandr-devel libXcursor-devel \
+        libXfixes-devel libXi-devel libXScrnSaver-devel libXtst-devel \
+        libxkbcommon-devel wayland-devel wayland-protocols libdecor-devel \
+        libdrm-devel libgbm-devel libglvnd-devel MesaLib-devel dbus-devel \
+        eudev-libudev-devel libusb-devel
     ;;
 *)
     echo "Unsupported distribution: $ID (see README.md)" >&2

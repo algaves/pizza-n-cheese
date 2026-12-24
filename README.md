@@ -1,35 +1,49 @@
 # Pizza n' Cheese
 
-A driving demo written in C99 with Allegro 5 and cglm. The car is driven by
-`pc_drive_vehicle_on`, a realistic two-axle tire model in SI units with weight transfer,
-friction limit, engine power, drag and speed-sensitive steering. It drives over
-eight terrains and collides with loose rigid bodies. `pc_slide_vehicle`,
-`pc_bounce_vehicle`, `pc_push_vehicle` and `pc_process_vehicle` are the
+A driving demo written in C99 with SDL3, SDL_mixer and cglm, on a small engine
+of its own.
+
+## Features
+
+- A two-axle tire model in SI units, `pc_drive_vehicle_on`, with weight
+  transfer, friction limit, engine power, drag and speed-sensitive steering.
+- Eight terrains, and loose rigid bodies that collide with each other and with
+  the car.
+- A camera that follows, turns and zooms with the car.
+- Drawing on the CPU or the GPU, chosen at start.
+- Keyboard and gamepads, with hot-plug.
+- Sound placed in space around the listener.
+- Scenes, nodes and events in plain C, with a fixed 120 Hz step.
+
+`pc_slide_vehicle`, `pc_bounce_vehicle`, `pc_push_vehicle` and
+`pc_process_vehicle` are the
 [pycarphysics](https://github.com/SealtielFreak/pycarphysics) (GPL-3.0) port;
 they are golden-tested but the demo does not use them.
 
 ## Requirements
 
-CMake 3.22 or newer and Git. CMake downloads Allegro 5.2.11.3 and cglm v0.9.7
-and builds them with the game, so neither needs to be installed. The first
-configure needs network access.
+Git, a C compiler and CMake. The project declares CMake 3.22, but it declares
+its dependencies with an option added in 3.25, and versions below that have not
+been tried with this code.
+
+CMake downloads SDL 3.4.22, SDL_mixer 3.2.6, cglm v0.9.7 and
+SDL_GameControllerDB and builds them with the game, linked statically, so none
+needs to be installed. The first configure needs network access.
 
 ### Linux
 
-Install the compiler and the libraries Allegro builds against:
+Install the compiler and the development files SDL builds against (X11,
+Wayland, OpenGL/EGL, ALSA, PulseAudio, PipeWire, udev, D-Bus):
 
     sh scripts/install-deps.sh
 
 The script supports Fedora, Debian, Ubuntu, Arch Linux and Void Linux; read it
-for the package names. The system also needs working OpenGL drivers (on Void,
-`mesa-dri`). Allegro silently disables features whose library is missing, so
-check the configuration summary that CMake prints.
+for the package names. Its lists have not yet been verified with a build. Run it
+before configuring, or delete `build/` afterwards: CMake remembers what it did
+not find. Without the X11 extension headers the configure step fails. Without
+the audio headers it succeeds and the game has no sound.
 
-### Windows 7 or newer (not verified yet)
-
-The game only needs Allegro's core, image and primitives, which use what Windows
-already provides. Font, TTF, audio and codec addons are linked only if Allegro
-could build them. The DLLs are copied next to the executable.
+### Windows 7 or newer (configured, not verified)
 
 - Visual Studio: `cmake -S . -B build`, then
   `cmake --build build --config Release`. Use a toolset that still targets
@@ -39,42 +53,74 @@ could build them. The DLLs are copied next to the executable.
       cmake -S . -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64.cmake
       cmake --build build-win -j
 
+### Web (configured, not verified)
+
+With [Emscripten](https://emscripten.org) installed:
+
+    emcmake cmake -S . -B build-web && cmake --build build-web
+
+This should produce `build-web/pizza-n-cheese.html`, to be served over HTTP. It
+has never been compiled. The assets are packed in at link time, the tests are
+not built, and there are no command line arguments: choose the renderer with
+`-DPC_DEFAULT_RENDERER=cpu` or `gpu` when configuring.
+
 ### Platform status
 
-| Platform               | Build and tests                             |
-|------------------------|---------------------------------------------|
-| Fedora 45              | verified                                    |
-| Debian 12              | verified                                    |
-| Ubuntu 22.04, 24.04    | verified                                    |
-| Arch Linux             | verified                                    |
-| Void Linux             | builds, tests pass; window not verified     |
-| Windows 7+             | configured, not verified                    |
+| Platform   | Status                                                        |
+|------------|---------------------------------------------------------------|
+| Fedora 45  | builds and tests pass; window, sound and gamepad not verified |
+| Debian, Ubuntu, Arch, Void | not verified since the move to SDL3           |
+| Windows 7+ | configured, not verified                                      |
+| Web        | configured, not verified                                      |
+
+The Fedora build was made without the XScreenSaver and audio headers, with
+`-DSDL_X11_XSCRNSAVER=OFF`.
 
 ## Build and run
 
     cmake -S . -B build
     cmake --build build -j
-    ./build/pizza-n-cheese [fps]
+    ./build/pizza-n-cheese [fps] [--renderer=cpu|gpu]
 
-The frame rate defaults to 60 and
-must be between 10 and 1000; other values fall back to 60. The physics runs at a
-fixed 120 Hz regardless of the frame rate.
+The frame rate defaults to 60 and must be between 10 and 1000; any other
+argument prints the usage and exits. The physics runs at a fixed 120 Hz
+regardless of the frame rate.
 
-Keyboard: W throttle, S brake/reverse, A/D steer, Space handbrake, Esc quit.
+`--renderer=cpu` draws with SDL's software renderer. `--renderer=gpu`, the
+default, uses the accelerated renderer SDL picks, and warns if it falls back to
+software. The program prints which one it got. Change the default with
+`-DPC_DEFAULT_RENDERER=cpu`.
+
+## Controls
+
+Keyboard: W throttle, S brake/reverse, A/D steer, Space handbrake, M mute, Esc
+quit. WASD and Space are read by position, so they stay in place on any layout.
+
+The only sound is a hum from the patrolling boulder, placed where the boulder is
+on screen.
 
 Gamepad: left stick steers, right trigger accelerates, left trigger brakes and
-reverses, A or the right shoulder button is the handbrake. The keyboard and the
-gamepad are combined: on each axis the larger input wins, and either handbrake
-counts. A joystick without a gamepad mapping is read raw: stick 0 steers, buttons
-0, 1 and 2 accelerate, brake and handbrake. Add a mapping for it to
-`assets/gamecontrollerdb.txt` to choose other controls.
+reverses, the bottom face button (A) or the right shoulder button is the
+handbrake. The keyboard and the gamepad are combined: on each axis the larger
+input wins, and either handbrake counts. The first gamepad is used; without one,
+the first joystick, read raw: axis 0 steers, buttons 0, 1 and 2 accelerate,
+brake and handbrake. No gamepad has been tested with this version on real
+hardware.
 
-Gamepads go through Allegro: XInput and DirectInput on Windows, evdev on Linux.
-Gamepad support is not verified on Windows, and no button press has been tested
-on real hardware.
+### Gamepad mappings
 
-The build downloads SDL_GameControllerDB (zlib license) and copies its mappings
-to `assets/`, so common pads have analog triggers.
+The build downloads
+[SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB) (zlib
+license) and copies its `gamecontrollerdb.txt` to `assets/` next to the
+executable. Every build overwrites that file, so edits to it are lost. This also
+happens to a `gamecontrollerdb.txt` you put in the project's `assets/`.
+
+To add or change a mapping, set SDL's environment variable to a mapping line,
+which takes priority over the file (not tried here):
+
+    SDL_GAMECONTROLLERCONFIG='<mapping line>' ./build/pizza-n-cheese
+
+## Tuning and tests
 
 Tune the feel in `pc_init_handling` (`src/physics/handling.c`). Values are in
 SI units (kg, m, N, W, m/s, degrees). `front_grip` versus `handbrake_grip`
@@ -85,8 +131,8 @@ Run the tests:
     ctest --test-dir build --output-on-failure
 
 There is one test binary per module, `build/test_<name>` (for example
-`build/test_physics`), run by CTest as `<name>`. To build without SIMD in the
-physics code:
+`build/test_physics`), run by CTest as `<name>`. None opens a window. To build
+without SIMD in the physics code:
 
     cmake -S . -B build-scalar -DPC_SIMD=OFF
     cmake --build build-scalar -j
@@ -100,28 +146,32 @@ The framework follows Allegro's conventions with the `pc` prefix.
 | Functions | `pc_<verb>_<object>`, snake_case | `pc_rotate_polygon` (`al_rotate_transform`) |
 | Getters and setters | `pc_get_*`, `pc_set_*` | `pc_set_polygon_angle` |
 | Creation in caller memory | `pc_init_*` | `pc_init_vehicle` |
-| Drawing | `pc_draw_*` | `pc_draw_world` |
+| Creation that returns a pointer or handle | `pc_create_*`, `pc_load_*` | `pc_create_texture` |
+| Drawing | `pc_draw_*` | `pc_draw_sprite` |
 | Types | `PC_UPPER_CASE` typedef, same struct tag | `PC_VEHICLE` (`ALLEGRO_DISPLAY`) |
 | Constants and macros | `PC_UPPER_CASE` | `PC_MAX_VERTICES` |
 | Members, parameters, variables | snake_case, no prefix | `angular_velocity` |
 | File-private (`static`) functions | no prefix | `update_acceleration` |
-| Internal symbols shared between files | `_pc_` | none yet |
+| Internal symbols shared between files | `_pc_` | `_pc_draw_terrain` |
 
 ## Project layout
 
     CMakeLists.txt   build configuration and dependency download
     include/pc/      public headers
-    src/physics/     pc_physics library, no Allegro
-    src/game/        pc_game library (no Allegro, used by the tests), plus
-                     render.c and input.c, which use Allegro
-    src/main.c       entry point
+    src/hardware/    system, window, graphics, input, audio and main (SDL)
+    src/drawable/    shapes, images, textures and sprites (SDL)
+    src/entity/      nodes, events and scenes
+    src/physics/     vehicle, collision and rigid body simulation
+    src/game/        the demo: controls, world, camera and its scene
+    src/main.c       tells the app which scene to run
     scripts/         dependency installation
     cmake/           toolchain files
-    tests/           physics tests and the golden data they use
+    tests/           tests and the golden data they use
     assets/          images copied next to the executable
 
-Headers are kept small: shared typedefs are in `include/pc/types.h`, and public
-headers include neither cglm nor Allegro.
+Only `src/hardware` and `src/drawable` use SDL. Headers are kept small: shared
+typedefs are in `include/pc/types.h`, and public headers include neither cglm
+nor SDL.
 
 `tests/golden.h` is generated by `tests/gen_golden.py` from a checkout of
 pycarphysics (needs numpy):

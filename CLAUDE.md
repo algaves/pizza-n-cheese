@@ -4,50 +4,85 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Pizza n' Cheese is a C99 game built with CMake, Allegro 5 and cglm. The demo's car is driven by `pc_drive_vehicle_on`, a realistic two-axle tire model in SI units (tune it in `pc_init_handling`), on eight terrains. Loose rigid bodies are solved by the impulse solver and collide with the car through the car adapter. `pc_slide_vehicle`, `pc_bounce_vehicle`, `pc_push_vehicle` and `pc_process_vehicle` are a pycarphysics (GPL-3.0) port, golden-tested but not used by the demo. Write code, comments, messages and documentation in English. Use the Sculta MCP server for 3D modeling and pre-rendering.
+Pizza n' Cheese is a C99 game built with CMake, SDL3, SDL_mixer and cglm, on a small engine of its own in layers. The demo's car is driven by `pc_drive_vehicle_on`, a realistic two-axle tire model in SI units (tune it in `pc_init_handling`), on eight terrains. Loose rigid bodies are solved by the impulse solver and collide with the car through the car adapter. `pc_slide_vehicle`, `pc_bounce_vehicle`, `pc_push_vehicle` and `pc_process_vehicle` are a pycarphysics (GPL-3.0) port, golden-tested but not used by the demo. Write code, comments, messages and documentation in English. Use the Sculta MCP server for 3D modeling and pre-rendering.
 
 ## Commands
 
 ```bash
-cmake -S . -B build                 # first run downloads Allegro and cglm (needs network)
+cmake -S . -B build                 # first run downloads SDL3, SDL_mixer, cglm (needs network)
 cmake --build build -j
-./build/pizza-n-cheese [fps]        # default 60; Esc or closing the window quits
+./build/pizza-n-cheese [fps] [--renderer=cpu|gpu]   # fps 10..1000, default 60; Esc quits
 ctest --test-dir build --output-on-failure
 cmake -S . -B build-scalar -DPC_SIMD=OFF && cmake --build build-scalar -j
+emcmake cmake -S . -B build-web && cmake --build build-web   # WASM: configured, never compiled
 ```
 
 - Release build: add `-DCMAKE_BUILD_TYPE=Release` when configuring (default is Debug).
+- `-DPC_DEFAULT_RENDERER=cpu|gpu` (default `gpu`) is used when `--renderer` is absent; the web build has no arguments.
 - Each test is a binary `build/test_<name>` (for example `build/test_physics`); CTest runs it as `<name>`.
 - Check for a change: the build must show no warnings from `src/`, `include/` or `tests/`. GCC and Clang build the project targets with `-Wall -Wextra -pedantic`.
-- System packages needed to build are installed by `scripts/install-deps.sh` (Fedora, Debian, Ubuntu, Arch, Void). After installing a missing one, delete `build/` and reconfigure: CMake caches the failed lookup.
+- System packages needed to build are installed by `scripts/install-deps.sh` (Fedora, Debian, Ubuntu, Arch, Void). After installing a missing one, delete `build/` and reconfigure: CMake caches the failed lookup. SDL stops configuring without an X11 extension's headers, but silently builds without an audio backend whose headers are missing.
 
 ## Architecture
 
-- **Layout:** public headers live in `include/` (everything under `include/pc/`), sources in `src/physics/` and `src/game/`. `include/pc/types.h` holds shared typedefs.
-- **Naming** follows Allegro with the `pc` prefix (table in `README.md`): public functions `pc_<verb>_<object>` (`pc_init_vehicle`, `pc_set_polygon_angle`), types and constants `PC_UPPER_CASE` (`PC_VEHICLE`, `PC_STEP_MS`), members and variables snake_case, `static` functions unprefixed, cross-file internals `_pc_`. Apply it to all new code.
-- **Small translation units:** one `.c` per responsibility, about 150 lines at most. What several files share goes in a private header under `src/<layer>/`, with the `_pc_` prefix (types `_PC_`).
-- **Keep headers small.** Public headers must not include cglm or Allegro. cglm is used only by `src/physics` (as a private `SYSTEM` include), Allegro only by `src/game/render.c`, `src/game/input.c` and `src/main.c`. `include/pc/input.h` only forward-declares Allegro types.
-- **Platforms:** CMake 3.22+ (Ubuntu 22.04). Windows 7+ is configured (`cmake/mingw-w64.cmake`) but not verified, and neither is its gamepad input. `_WIN32_WINNT` is set only for project targets; defining it for Allegro breaks its build. Only the `main`, `image` and `primitives` addons are required.
-- **Camera:** `src/game/camera.c` (in the `pc_game` library, no Allegro) is updated once per fixed step. It follows the car with inertia, looks ahead along the velocity and zooms out with speed; rotates so the direction of travel points up. `render.c` turns it into an Allegro transform.
+### Layers
+
+| Layer | Directory | CMake target | SDL |
+|---|---|---|---|
+| Hardware: system, window, graphics, input, audio | `src/hardware/` | `pc_hardware` | yes |
+| Drawables: shape, image, texture, sprite | `src/drawable/` | `pc_hardware` | yes |
+| Entities: node, event, stage | `src/entity/` | `pc_entity` | no |
+| Physics | `src/physics/` | `pc_physics` | no |
+| Game | `src/game/` | `pc_controls`, `pc_game`, `pc_demo` | no |
+
+- **SDL only in `src/hardware/` and `src/drawable/`** (check with `grep`). Public headers in `include/pc/` use opaque types and include neither SDL nor cglm; `pc/input.h` only forward-declares `union SDL_Event`. `src/hardware/pc_private.h` is the one engine header that includes SDL. Hardware and drawables are one library because they share each other's opaque types through it.
+- **Targets:** `pc_controls` is `controls.c` alone, `pc_game` the simulation and camera (no SDL), `pc_demo` the scene and its drawing. The executable is `src/main.c` plus `src/hardware/app.c`. New source files must be listed in `CMakeLists.txt` under the right target.
+- **Small modules:** one `.c` per responsibility, about 150 lines at most. What files share goes in a private header in `src/<layer>/`, with the `_pc_` prefix.
+- **Naming** follows Allegro's conventions with the `pc` prefix (table in `README.md`): public functions `pc_<verb>_<object>` (`pc_init_vehicle`, `pc_set_polygon_angle`), types and constants `PC_UPPER_CASE` (`PC_VEHICLE`, `PC_STEP_MS`), members and variables snake_case, `static` functions unprefixed, cross-file internals `_pc_`. Apply it to all new code.
+
+### Program and scenes
+
+- `src/hardware/app.c` owns `main` through SDL's main callbacks. The game only defines `pc_configure_app` (`src/main.c`, no SDL); the start and frame order is in `include/pc/app.h`. Esc and closing the window never reach the scene. Only keycodes below 128, without repeats, become events.
+- A `PC_STAGE` runs one `PC_SCENE` over a fixed pool of 512 nodes and a queue of 128 events; step order is in `include/pc/stage.h`. Node handles go stale when freed; do not keep a `PC_NODE *` across a step.
+- The demo (`src/game/drive_scene.c`): `PC_WORLD` is the simulation and the nodes only mirror its poses, for ordering and interpolation. A node's `kind` is also its layer.
+- **Fixed timestep:** the world advances only in `PC_STEP_MS` (1000/120 ms) steps, driven by `pc/timestep.h`, so the demo behaves the same at any frame rate. Drawing blends each node's `previous` and `world` pose, and the camera from `previous_view`, by `pc_get_timestep_alpha`. Never pass a variable frame time to `pc_process_vehicle`, whose `dt` must always be the step length.
+
+### Graphics
+
+- `--renderer=cpu` is SDL's `software` renderer, `gpu` whatever accelerated one SDL picks (it warns if that is software).
+- SDL_Renderer has no view matrix: `pc_transform_coordinates` applies `pc_set_graphics_view` to every vertex, and everything goes through `pc_draw_geometry`.
+- **Software renderer workarounds** (`src/hardware/graphics_draw.c`), keep them: one triangle per `SDL_RenderGeometry` call (given more, SDL turns pairs into rectangle copies, wrong for a sprite turned 90 degrees and seamed between tiles); vertices rounded to whole pixels (SDL truncates); lines thinner than 1.5 screen pixels use `SDL_RenderLine`; drawing into an image flushes after each call.
+- There are no mipmaps: `pc_create_reduced_image` halves the car's picture at load, weighting colour by alpha. `SDL_LoadPNG` needs SDL 3.4 or newer; there is no SDL_image.
+- **Camera:** `src/game/camera.c` is updated once per fixed step. It follows the car with inertia, looks ahead along the velocity and zooms out with speed; rotates so the direction of travel points up. `draw_world.c` turns it into the view transform.
+
+### Input and audio
+
+- `controls.h` is device independent (`PC_CONTROLS`, analog throttle and steering). `pc_map_gamepad` applies dead zones (0.15 stick, 0.05 triggers) and a 0.35 steering curve; `pc_combine_controls` joins devices, larger magnitude per axis.
+- `src/hardware/`: `keyboard.c` reads WASD and Space by scancode; M (mute) is a keycode event. `gamepad.c` opens the first gamepad, else the first joystick (axis 0, buttons 0 to 2), and reopens on hot-plug.
+- The build overwrites `assets/gamecontrollerdb.txt` next to the executable with the downloaded one. A mapping of your own goes in the `SDL_GAMECONTROLLERCONFIG` environment variable.
+- Every audio function accepts NULL, so a machine without a device needs no special cases. SDL_mixer is built with only its own WAV, OGG, MP3 and FLAC decoders. Its listener is fixed at the origin: `pc_get_listener_position` converts world pixels to listener space. There are no sound files; the demo generates the boulder's hum.
+
+### Physics and game
+
 - **Terrain:** `include/pc/terrain.h` defines the eight `PC_TERRAIN_TYPE`s (asphalt is the identity). Each sets tire effects (grip, stiffness, rolling, drag) and loose-body effects (slide, damping). `PC_TERRAIN_MAP` is a tile grid; `pc_get_terrain_at` gives asphalt outside it or for NULL. `pc_sample_ground` (`ground.h`) averages the terrain under each axle's two wheels, and `pc_drive_vehicle_on` applies the result. The demo's map is built in `src/game/world_map.c`.
 - **Bodies and solver:** `body.h` holds rigid bodies, static, kinematic or dynamic. `contact.h`: `pc_find_contacts` gathers touching pairs with at least one dynamic body; `pc_solve_contacts` applies restitution and Coulomb friction impulses, then corrects the overlap. `pc_step_world` steps the bodies, then solves them together with the car, which goes last. Rotate a body's shape only with `pc_set_polygon_angle`, never `pc_rotate_polygon` (see `body.h`).
 - **Car adapter:** `vehicle_body.h`. `pc_load_vehicle_body` makes a dynamic body view of the car for one step, and `pc_store_vehicle_body` writes the solved change back to it. `PC_VEHICLE` stays the owner of the car's state. A real hit (over 0.25 m/s or rad/s) sets `v->knock = 0.5`, which makes `pc_drive_vehicle_on` skip its low-speed blend while it counts down.
-- **Input:** `controls.h` is device independent (`PC_CONTROLS`, analog throttle and steering). `pc_map_gamepad` applies dead zones (0.15 stick, 0.05 triggers) and a 0.35 steering curve; `pc_combine_controls` joins devices, larger magnitude per axis. `src/game/input.c` is the only Allegro input code: gamepad or first joystick, plus the keyboard. Unmapped joysticks use stick 0 and buttons 0 to 2 (`assets/gamecontrollerdb.txt` adds mappings).
 - **Units:** bodies and the solver use pixels, pixels/s, kg and radians/s, in screen axes (y down); `pixels_per_meter` in `PC_HANDLING` converts from SI. The car's `velocity` is (forward, right) in world units/s (pixels = units * `ppu`); `pc_load_vehicle_body` turns it into world pixels/s. Shape angles are in degrees, and the car's collider angle is `-chassis.angle`.
-- **Old and new drive functions:** `pc_drive_vehicle` (`src/physics/drive.c`) still takes integer throttle and steering. `pc_drive_vehicle_on` takes analog controls and an optional ground. `tests/drive_trace.h` is the reference for the old one.
-- **Targets** in `CMakeLists.txt`:
-  - `pc_physics` (`src/physics/`): the physics library, no Allegro. Linked to `m` on UNIX.
-  - `pc_game` (`src/game/world_map.c`, `world_init.c`, `world_step.c`, `camera.c`): the demo scene, no Allegro. Used by the tests.
-  - `pizza-n-cheese` (`src/game/render.c`, `src/main.c`): the executable.
-- **New source files** must be listed in `CMakeLists.txt` under the right target. A new Allegro addon goes in the required or the optional `foreach` list.
-- **Fixed timestep:** the world advances only in `PC_STEP_MS` (1000/120 ms) steps, driven by `pc/timestep.h`, so the demo behaves the same at any frame rate. Drawing interpolates between the previous and current world using `pc_get_timestep_alpha`. Never pass a variable frame time to `pc_process_vehicle`, whose `dt` must always be the step length.
+- **Old and new drive functions** (`src/physics/drive.c`): `pc_drive_vehicle` still takes integer throttle and steering. `pc_drive_vehicle_on` takes analog controls and an optional ground. `tests/drive_trace.h` is the reference for the old one.
 - **SIMD:** `PC_SIMD` (default ON) enables SSE2 in `src/physics/collision.c` when `__SSE2__` is defined. Turning it off defines `PC_NO_SIMD`. Polygon vertices are stored in groups of 4, so `PC_MAX_VERTICES` must stay a multiple of 4.
-- **Allegro is built from source** by `FetchContent` (tag 5.2.11.3, pinned in `CMakeLists.txt`), not taken from the system. Its sources land in `build/_deps/`. Allegro quietly drops features whose system library is missing, so check its configuration summary when a file format or audio backend does not work. cglm v0.9.7 is fetched as headers only.
-- **Two workarounds in `CMakeLists.txt` are load-bearing:** `CMAKE_POLICY_VERSION_MINIMUM` lets Allegro configure on CMake 4.x, and the override of the `allegro` target's `INTERFACE_INCLUDE_DIRECTORIES` avoids a generate-time error. Re-check both when changing the Allegro tag.
+
+### Build
+
+- **Dependencies** come from `FetchContent`, not the system, pinned in `CMakeLists.txt`: SDL `release-3.4.22` and SDL_mixer `release-3.2.6` (both static), cglm `v0.9.7` (headers only, private to `src/physics`) and a commit of SDL_GameControllerDB. Sources land in `build/_deps/`. They are declared before the C99 settings, which must not apply to them.
+- **Platforms:** CMake 3.22+ is declared, but `FetchContent`'s `SYSTEM` keyword is from 3.25 and older versions are untested. Windows 7+ (`cmake/mingw-w64.cmake`) and WASM are configured but not verified. `_WIN32_WINNT` is set only for project targets. On the web the assets are preloaded at link time, SIMD is scalar and tests are off.
 
 ## Tests
 
-- One test file per module, each linked to `pc_game`: `test_physics` (golden collision results, a golden vehicle trace (`pc_process_vehicle`), zero `dt`, `pc_drive_vehicle` handling (steering, grip, drift), and frame rate independence), `test_trace`, `test_controls`, `test_terrain`, `test_bodies`, `test_contacts`, `test_ground` and `test_vehicle_body`. They use `CHECK` rather than `assert`, so they also run in release builds.
+- One binary per module; they use `CHECK` (`tests/check.h`) rather than `assert`, so they also run in release builds. By the library they link:
+  - `pc_game`: `physics` (golden collision results, a golden `pc_process_vehicle` trace, zero `dt`, `pc_drive_vehicle` handling, frame rate independence), `trace`, `controls`, `terrain`, `bodies`, `contacts`, `ground`, `vehicle_body`.
+  - `pc_entity`: `node`, `event`, `stage`.
+  - `pc_hardware`: `transform`, `listener`, `draw` (software renderer into an image, no window).
+  - `pc_demo`: `scene` (the demo without window or audio; needs the `assets` target).
 - `tests/drive_trace.h` is a recorded reference trace used by `test_trace`. Never regenerate it to make a test pass.
 - `tests/golden.h` is generated by `tests/gen_golden.py` from a checkout of pycarphysics: `python tests/gen_golden.py /path/to/pycarphysics > tests/golden.h` (needs numpy). Do not edit it by hand.
 

@@ -14,6 +14,3 @@ graphify-out/
 .idea/
 *.swp
 *~
-
-# Allegro debug builds write this next to the working directory
-allegro.log
