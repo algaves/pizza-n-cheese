@@ -73,8 +73,18 @@ from `main`. One branch per topic.
 
 ## Commits, pull requests and issues
 
-- The subject line says what the change does, in the imperative:
-  "Draw thin lines without gaps".
+- Commit messages follow
+  [Conventional Commits](https://www.conventionalcommits.org/):
+  `<type>(<scope>): <subject>`, the scope being optional.
+  - Types: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`,
+    `chore`.
+  - Scopes name a part of the project: `camera`, `physics`, `input`, `level`,
+    `art`.
+  - The subject is in the imperative, lowercase, without a final period, at
+    most 72 characters: `fix(level): draw thin lines without gaps`.
+  - The body, after a blank line and wrapped at 72 characters, says why.
+  - Close issues with `Fixes #<number>`. Mark a breaking change with `!` after
+    the type and a `BREAKING CHANGE:` footer.
 - Keep one topic per commit and per pull request.
 - Pull requests and issues follow the templates in `.github/`.
 - When an AI assistant helped, credit it with a `Co-Authored-By` trailer.
