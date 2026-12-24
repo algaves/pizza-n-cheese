@@ -38,6 +38,16 @@ set_property(TARGET allegro PROPERTY INTERFACE_INCLUDE_DIRECTORIES
     "$<BUILD_INTERFACE:${allegro5_BINARY_DIR}/include>"
 )
 
+if(WIN32)
+    # Allegro only sets this in its own directory scope.
+    get_directory_property(allegro_has_xinput
+        DIRECTORY ${allegro5_SOURCE_DIR} DEFINITION ALLEGRO_CFG_XINPUT)
+    if(NOT allegro_has_xinput)
+        message(WARNING "Allegro was configured without XInput (xinput.h or "
+            "its library not found): joysticks work through DirectInput only")
+    endif()
+endif()
+
 # --- cglm (vector math), header-only use ---
 FetchContent_Declare(cglm
     GIT_REPOSITORY https://github.com/recp/cglm.git

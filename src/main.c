@@ -6,6 +6,7 @@
 #include <allegro5/allegro_image.h>
 #include <allegro5/allegro_primitives.h>
 
+#include "pc/input.h"
 #include "pc/render.h"
 #include "pc/world.h"
 #include "pc/timestep.h"
@@ -27,21 +28,6 @@ static double parse_fps(int argc, char **argv)
     const double fps = argc > 1 ? strtod(argv[1], NULL) : DEFAULT_FPS;
 
     return fps >= 10.0 && fps <= 1000.0 ? fps : DEFAULT_FPS;
-}
-
-static PC_CONTROLS read_input(void)
-{
-    ALLEGRO_KEYBOARD_STATE keys;
-    PC_CONTROLS input;
-
-    al_get_keyboard_state(&keys);
-    input.throttle = al_key_down(&keys, ALLEGRO_KEY_W) -
-                     al_key_down(&keys, ALLEGRO_KEY_S);
-    input.steering = al_key_down(&keys, ALLEGRO_KEY_D) -
-                     al_key_down(&keys, ALLEGRO_KEY_A);
-    input.handbrake = al_key_down(&keys, ALLEGRO_KEY_SPACE);
-
-    return input;
 }
 
 /* Assets are copied next to the executable by the build. */
@@ -72,7 +58,7 @@ int main(int argc, char **argv)
     bool redraw = true;
 
     must_init(al_init(), "allegro");
-    must_init(al_install_keyboard(), "keyboard");
+    must_init(pc_install_input(), "keyboard");
     must_init(al_init_image_addon(), "image addon");
     must_init(al_init_primitives_addon(), "primitives addon");
 
@@ -90,7 +76,7 @@ int main(int argc, char **argv)
     must_init(car_image != NULL, "assets/car_image.png");
 
     al_set_window_title(display, "Pizza n' Cheese");
-    al_register_event_source(queue, al_get_keyboard_event_source());
+    pc_register_input_events(queue);
     al_register_event_source(queue, al_get_display_event_source(display));
     al_register_event_source(queue, al_get_timer_event_source(timer));
 
@@ -101,14 +87,16 @@ int main(int argc, char **argv)
 
     while (running) {
         al_wait_for_event(queue, &event);
+        pc_handle_input_event(&event);
 
         switch (event.type) {
         case ALLEGRO_EVENT_TIMER: {
             const double now = al_get_time();
-            const PC_CONTROLS input = read_input();
+            PC_CONTROLS input;
             int steps = pc_advance_timestep(&timestep,
                                              (now - last_time) * 1000.0);
 
+            pc_read_controls(&input);
             while (steps-- > 0) {
                 previous = game;
                 pc_step_world(&game, &input);
