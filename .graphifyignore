@@ -1,0 +1,20 @@
+# Keep the knowledge graph to the project's own sources and docs
+build/
+build-*/
+_deps/
+graphify-out/
+.cache/
+.claude/
+
+# Binary assets
+*.png
+*.jpg
+*.bmp
+*.tga
+*.wav
+*.ogg
+*.flac
+*.ttf
+*.blend
+*.glb
+allegro.log

@@ -1,0 +1,146 @@
+cmake_minimum_required(VERSION 3.22)
+project(pizza-n-cheese VERSION 0.1.0 LANGUAGES C)
+
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type" FORCE)
+endif()
+
+if(MINGW)
+    # Do not depend on the toolchain's runtime DLLs.
+    add_link_options(-static-libgcc -static-libstdc++)
+endif()
+
+# --- Allegro 5, downloaded and built from source ---
+include(FetchContent)
+
+set(WANT_DOCS OFF CACHE BOOL "" FORCE)
+set(WANT_DOCS_HTML OFF CACHE BOOL "" FORCE)
+set(WANT_DOCS_MAN OFF CACHE BOOL "" FORCE)
+set(WANT_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(WANT_DEMO OFF CACHE BOOL "" FORCE)
+set(WANT_TESTS OFF CACHE BOOL "" FORCE)
+# Allow Allegro's older cmake_minimum_required on CMake 4.x
+set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+
+FetchContent_Declare(allegro5
+    GIT_REPOSITORY https://github.com/liballeg/allegro5.git
+    GIT_TAG        5.2.11.3
+    GIT_SHALLOW    TRUE
+    SYSTEM          # no warnings from Allegro headers under -pedantic
+)
+FetchContent_MakeAvailable(allegro5)
+
+# Allegro 5.2.11 leaves its bare source dir in this property, which newer
+# CMake rejects at generate time. Replace it with the two real include dirs.
+set_property(TARGET allegro PROPERTY INTERFACE_INCLUDE_DIRECTORIES
+    "$<BUILD_INTERFACE:${allegro5_SOURCE_DIR}/include>"
+    "$<BUILD_INTERFACE:${allegro5_BINARY_DIR}/include>"
+)
+
+# --- cglm (vector math), header-only use ---
+FetchContent_Declare(cglm
+    GIT_REPOSITORY https://github.com/recp/cglm.git
+    GIT_TAG        v0.9.7
+    GIT_SHALLOW    TRUE
+    SOURCE_SUBDIR  headers-only # does not exist: skip building cglm's library
+)
+FetchContent_MakeAvailable(cglm)
+
+# --- Project code: C99, no GNU extensions ---
+# Set after the dependencies so these do not apply to their sources.
+set(CMAKE_C_STANDARD 99)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+
+function(set_project_warnings target)
+    if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(${target} PRIVATE -Wall -Wextra -pedantic)
+    endif()
+endfunction()
+
+if(WIN32)
+    # Windows 7 is the oldest supported version. Not applied to Allegro, which
+    # sets its own (older) target in each source file.
+    add_compile_definitions(_WIN32_WINNT=0x0601 WINVER=0x0601)
+endif()
+
+# Physics library, independent of Allegro
+option(PC_SIMD "Use SSE2 in the collision code when available" ON)
+
+add_library(pc_physics STATIC
+    src/physics/collision.c
+    src/physics/handling.c
+    src/physics/polygon.c
+    src/physics/response.c
+    src/physics/timestep.c
+    src/physics/vehicle.c
+)
+target_include_directories(pc_physics PUBLIC include)
+target_include_directories(pc_physics SYSTEM PRIVATE ${cglm_SOURCE_DIR}/include)
+if(NOT PC_SIMD)
+    target_compile_definitions(pc_physics PRIVATE PC_NO_SIMD)
+endif()
+if(UNIX)
+    target_link_libraries(pc_physics PUBLIC m)
+endif()
+set_project_warnings(pc_physics)
+
+# Game logic without Allegro, shared with the tests
+add_library(pc_game STATIC
+    src/game/camera.c
+    src/game/world.c
+)
+target_link_libraries(pc_game PUBLIC pc_physics)
+set_project_warnings(pc_game)
+
+# Game
+add_executable(${PROJECT_NAME}
+    src/game/render.c
+    src/main.c
+)
+set_project_warnings(${PROJECT_NAME})
+
+target_link_libraries(${PROJECT_NAME} PRIVATE pc_game allegro)
+
+# The game needs these; none depends on an external library on Windows.
+foreach(addon main image primitives)
+    if(NOT TARGET allegro_${addon})
+        message(FATAL_ERROR "Allegro addon '${addon}' is disabled: "
+            "install its system development package (see README.md)")
+    endif()
+    target_link_libraries(${PROJECT_NAME} PRIVATE allegro_${addon})
+endforeach()
+
+# Not used by the code yet: linked when their libraries are available.
+foreach(addon font ttf audio acodec)
+    if(TARGET allegro_${addon})
+        target_link_libraries(${PROJECT_NAME} PRIVATE allegro_${addon})
+    else()
+        message(STATUS "Allegro addon '${addon}' not available, skipping")
+    endif()
+endforeach()
+
+if(WIN32)
+    # Windows looks for DLLs next to the executable.
+    add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            $<TARGET_RUNTIME_DLLS:${PROJECT_NAME}>
+            $<TARGET_FILE_DIR:${PROJECT_NAME}>
+        COMMAND_EXPAND_LISTS
+    )
+endif()
+
+add_custom_target(assets ALL
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        ${PROJECT_SOURCE_DIR}/assets $<TARGET_FILE_DIR:${PROJECT_NAME}>/assets
+)
+
+# --- Tests ---
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(test_physics tests/test_physics.c)
+    target_link_libraries(test_physics PRIVATE pc_game)
+    set_project_warnings(test_physics)
+    add_test(NAME physics COMMAND test_physics)
+endif()
