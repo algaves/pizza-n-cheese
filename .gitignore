@@ -8,6 +8,7 @@ graphify-out/
 
 # Local tool settings and editor files
 .claude/settings.local.json
+.claude/worktrees/
 .cache/
 .vscode/
 .idea/
