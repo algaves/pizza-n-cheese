@@ -76,7 +76,7 @@ seam measurements, SDL's internals.
 
 ## Roadmap
 
-Done: 1 to 8 and 10 to 13.
+Done: 1 to 8 and 10 to 14.
 
 Each step leaves the game working and is one commit. `physics-reviewer` after 2 to 5 and 11,
 `build-verifier` and `graphify update .` after each.

@@ -87,6 +87,13 @@ void pc_get_track_point(const PC_TRAFFIC_MAP *map, int track, float along,
 #define PC_MAX_ROUTE 8 /* more than it sees ahead */
 #define PC_MAX_HELD 4
 
+typedef enum PC_TRAFFIC_STATE {
+    PC_TRAFFIC_DRIVING,   /* along its route */
+    PC_TRAFFIC_KNOCKED,   /* hit or pushed off: it brakes until it stands */
+    PC_TRAFFIC_REJOINING, /* back to the nearest track, slowly */
+    PC_TRAFFIC_STUCK      /* broken down, or it found no way back */
+} PC_TRAFFIC_STATE;
+
 /* One vehicle of the traffic, driven as the player's is, by PC_CONTROLS. */
 typedef struct PC_TRAFFIC_CAR {
     PC_VEHICLE vehicle;
@@ -95,7 +102,10 @@ typedef struct PC_TRAFFIC_CAR {
     int paint;                    /* index into pc_paints */
     uint16_t route[PC_MAX_ROUTE]; /* the track it is on, then the next ones */
     float along;                  /* its middle's place on route[0] */
-    float target_speed;           /* pixels/s */
+    float target_speed;           /* pixels/s; negative in reverse */
+    PC_TRAFFIC_STATE state;
+    int state_steps; /* since it changed */
+    int reversing;   /* steps left of backing away */
     /*
      * The turns it may drive, and nobody else a conflicting one. It asks for
      * one before its stop line and gives it back when its tail leaves it.

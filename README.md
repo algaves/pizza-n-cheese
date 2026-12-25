@@ -28,7 +28,9 @@ of its own.
   lights where the larger roads cross.
 - Parked vehicles that can be pushed, and shadows under vehicles and props.
 - Crashes that damage the part of each vehicle that was hit, and its engine.
-- Exhaust behind the car, more when it pulls away and none at speed, and smoke
+- Traffic that is knocked off its lane brakes, comes back to it, or stays there
+  broken down until it is out of sight.
+- Exhaust behind the vehicles, more when they pull away and none at speed, and smoke
   from damaged engines.
 - A smooth camera fixed on the car, which turns with it and zooms with speed,
   with manual zoom.

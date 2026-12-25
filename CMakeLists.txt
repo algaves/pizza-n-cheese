@@ -203,6 +203,7 @@ add_library(pc_game STATIC
     src/game/traffic_drive.c
     src/game/traffic_lights.c
     src/game/traffic_map.c
+    src/game/traffic_recover.c
     src/game/traffic_route.c
     src/game/traffic_sense.c
     src/game/traffic_track.c
@@ -327,7 +328,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_project_test(level pc_game)
     target_compile_definitions(test_level PRIVATE
         PC_LEVEL_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
-    foreach(name traffic traffic_map junctions)
+    foreach(name traffic traffic_map junctions recover)
         add_project_test(${name} pc_game)
         target_compile_definitions(test_${name} PRIVATE
             PC_LEVEL_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")

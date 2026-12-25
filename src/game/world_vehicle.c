@@ -50,5 +50,9 @@ void pc_repair_world(PC_WORLD *w)
     }
     for (i = 0; i < w->traffic.count; i++) {
         pc_init_damage(&w->traffic_damage[i], w->traffic_damage[i].kind);
+        if (w->traffic.cars[i].state == PC_TRAFFIC_STUCK) {
+            w->traffic.cars[i].state = PC_TRAFFIC_KNOCKED; /* it goes on */
+            w->traffic.cars[i].state_steps = 0;
+        }
     }
 }

@@ -5,9 +5,11 @@
 
 /*
  * Engines that smoke at once, the player's and the nearest: with its exhaust
- * they fit in the ring, so nobody's smoke is cut short.
+ * they fit in the ring, so nobody's smoke is cut short. The traffic's exhaust
+ * comes last, from the nearest too, and only while half the ring is free.
  */
 #define MAX_ENGINES 3
+#define MAX_EXHAUSTS 4
 #define OUT_OF_SIGHT 900.0f /* pixels from the camera's place */
 
 bool _pc_load_smoke(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
@@ -23,35 +25,79 @@ bool _pc_load_smoke(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
     return !broken;
 }
 
-/* The nearest parked vehicles' engines, count of them at most. */
-static void emit_parked(PC_DRIVE_SCENE *scene, int count)
+/* Every vehicle but the player's: the parked ones, then the traffic. */
+static PC_HIT_REF get_ref(const PC_WORLD *w, int index)
+{
+    PC_HIT_REF ref = {PC_HIT_PARKED, (int16_t)index};
+
+    if (index >= w->parked_count) {
+        ref.type = PC_HIT_TRAFFIC;
+        ref.index = (int16_t)(index - w->parked_count);
+    }
+    return ref;
+}
+
+/* Its engine smokes, or it drives and shows its exhaust. */
+static bool is_smoking(const PC_WORLD *w, PC_HIT_REF ref, bool engine)
+{
+    if (engine) {
+        return (ref.type == PC_HIT_PARKED
+                    ? w->parked_damage[ref.index].engine
+                    : w->traffic_damage[ref.index].engine) >=
+               PC_THIN_SMOKE_FROM;
+    }
+    return ref.type == PC_HIT_TRAFFIC &&
+           w->traffic.cars[ref.index].state != PC_TRAFFIC_STUCK;
+}
+
+/* The nearest vehicles that smoke, count of them at most. */
+static void emit_nearest(PC_DRIVE_SCENE *scene, int count, bool engine)
 {
     const PC_WORLD *w = &scene->world;
     const float *eye = w->view.position;
-    bool done[PC_MAX_PARKED] = {false};
+    const int vehicles = w->parked_count + w->traffic.count;
+    bool done[PC_MAX_PARKED + PC_MAX_TRAFFIC] = {false};
 
     for (; count > 0; count--) {
-        PC_HIT_REF ref = {PC_HIT_PARKED, -1};
-        PC_WORLD_VEHICLE vehicle;
         float nearest = OUT_OF_SIGHT;
-        int i;
+        PC_WORLD_VEHICLE vehicle;
+        int i, found = -1;
 
-        for (i = 0; i < w->parked_count; i++) {
-            const float *place = w->parked[i].shape.center;
+        for (i = 0; i < vehicles; i++) {
+            const PC_HIT_REF ref = get_ref(w, i);
+            const float *place =
+                ref.type == PC_HIT_PARKED
+                    ? w->parked[ref.index].shape.center
+                    : w->traffic.cars[ref.index].vehicle.collider.center;
             const float distance = hypotf(place[0] - eye[0], place[1] - eye[1]);
 
             if (!done[i] && distance < nearest &&
-                w->parked_damage[i].engine >= PC_THIN_SMOKE_FROM) {
+                is_smoking(w, ref, engine)) {
                 nearest = distance;
-                ref.index = (int16_t)i;
+                found = i;
             }
         }
-        if (!pc_get_world_vehicle(w, ref, &vehicle)) {
+        if (found < 0 ||
+            !pc_get_world_vehicle(w, get_ref(w, found), &vehicle)) {
             return;
         }
-        done[ref.index] = true;
-        pc_emit_engine_smoke(&scene->smoke, 1 + ref.index, &vehicle);
+        done[found] = true;
+        if (engine) {
+            pc_emit_engine_smoke(&scene->smoke, 1 + found, &vehicle);
+        } else {
+            pc_emit_exhaust(&scene->smoke, 1 + found, &vehicle);
+        }
     }
+}
+
+static int count_puffs(const PC_SMOKE *smoke)
+{
+    int i, count = 0;
+
+    for (i = 0; i < PC_MAX_PUFFS; i++) {
+        count += smoke->puffs[i].age < smoke->puffs[i].life;
+    }
+    return count;
 }
 
 void _pc_step_smoke(PC_DRIVE_SCENE *scene)
@@ -64,7 +110,10 @@ void _pc_step_smoke(PC_DRIVE_SCENE *scene)
         pc_emit_exhaust(&scene->smoke, 0, &vehicle);
         pc_emit_engine_smoke(&scene->smoke, 0, &vehicle);
     }
-    emit_parked(scene, MAX_ENGINES - 1);
+    emit_nearest(scene, MAX_ENGINES - 1, true);
+    if (count_puffs(&scene->smoke) < PC_MAX_PUFFS / 2) {
+        emit_nearest(scene, MAX_EXHAUSTS, false);
+    }
 }
 
 void _pc_draw_smoke(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, bool engine,

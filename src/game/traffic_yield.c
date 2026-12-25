@@ -65,7 +65,8 @@ static bool is_its_turn(const PC_WORLD *w, int index, const _PC_REQUEST *r)
                 return false;
             }
         }
-        if (other->arrived != 0 &&
+        /* One already on the turn is in the way: it goes first. */
+        if (r->lane >= 0 && other->arrived != 0 &&
             (other->arrived < arrived ||
              (other->arrived == arrived && i < index)) &&
             _pc_get_request(&t->map, other, &wanted) &&

@@ -501,6 +501,54 @@ static void test_engine_smoke(PC_GRAPHICS *g, const PC_IMAGE *target)
     CHECK(count_engine_puffs() == 0);
 }
 
+/*
+ * A broken down vehicle of the traffic smokes, and once out of sight it is
+ * put elsewhere, where its picture starts at once: it does not cross the city.
+ */
+static void test_broken_down(void)
+{
+    const PC_WORLD *w = &state.world;
+    int i, k, exhausts = 0, moved = 0;
+
+    /* The far ones show nothing, but some near one has its exhaust. */
+    for (i = 0; i < PC_MAX_PUFFS; i++) {
+        const PC_PUFF *puff = &state.smoke.puffs[i];
+
+        exhausts += puff->age < puff->life &&
+                    hypotf(puff->origin[0] - w->car.collider.center[0],
+                           puff->origin[1] - w->car.collider.center[1]) >
+                        60.0f;
+    }
+    CHECK(exhausts > 0);
+    for (i = 0; i < w->traffic.count; i++) {
+        state.world.traffic_damage[i].engine = 1.0f;
+    }
+    step_many(120);
+    CHECK(count_engine_puffs() > 0);
+    for (i = 0; i < 1200; i++) {
+        PC_VEC2 before[PC_MAX_TRAFFIC];
+
+        for (k = 0; k < w->traffic.count; k++) {
+            const float *at = w->traffic.cars[k].vehicle.collider.center;
+
+            before[k][0] = at[0];
+            before[k][1] = at[1];
+        }
+        step_many(1);
+        for (k = 0; k < w->traffic.count; k++) {
+            const float *at = w->traffic.cars[k].vehicle.collider.center;
+            const PC_NODE *node = pc_get_node(&stage.nodes, state.traffic[k]);
+
+            moved += hypotf(at[0] - before[k][0], at[1] - before[k][1]) > 100;
+            CHECK(hypotf(node->world.position[0] - node->previous.position[0],
+                         node->world.position[1] - node->previous.position[1]) <
+                  20.0f);
+        }
+    }
+    CHECK(moved > 0);
+    pc_repair_world(&state.world);
+}
+
 /* A raised roof starts with its own outline, not the paving beside it. */
 static void test_roof_edge(PC_GRAPHICS *g, const PC_IMAGE *target)
 {
@@ -574,6 +622,7 @@ int main(void)
         test_blending(g, target);
         test_exhaust(g, target);
         test_engine_smoke(g, target);
+        test_broken_down();
         test_events();
         test_car_atlas(g, target);
         test_damaged_look(g, target);

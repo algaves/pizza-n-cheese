@@ -1,6 +1,5 @@
 /* Puts the traffic on its lanes, clear of everything. */
 #include <math.h>
-#include <string.h>
 
 #include "world_internal.h"
 
@@ -8,6 +7,8 @@
 #define LANE_END 60.0f
 #define ROOM 70.0f /* pixels between the middles of two vehicles */
 #define TRIES 200  /* per vehicle, then there is one less */
+#define OUT_OF_SIGHT 900.0f /* pixels from the camera's place */
+#define WAITED 7200         /* steps standing: no queue takes as long */
 #define PLAIN 5    /* one in so many is a delivery vehicle */
 
 static bool is_far(const PC_VEC2 a, const PC_VEC2 b, float room)
@@ -43,11 +44,16 @@ static bool is_free(const PC_WORLD *w, int index, const PC_VEC2 place)
     return is_far(place, w->car.collider.center, ROOM);
 }
 
-/* A place on a lane, any pixel of any of them as likely. */
-static int choose_place(const PC_TRAFFIC_MAP *map, uint32_t *random,
+/*
+ * A place on a lane, any pixel of any of them as likely; -1 if something else
+ * than the vehicle index is there.
+ */
+static int choose_place(const PC_WORLD *w, int index, uint32_t *random,
                         float *along)
 {
+    const PC_TRAFFIC_MAP *map = &w->traffic.map;
     float total = 0.0f, chosen;
+    PC_VEC2 at, way;
     int i;
 
     for (i = 0; i < map->lane_count; i++) {
@@ -64,8 +70,12 @@ static int choose_place(const PC_TRAFFIC_MAP *map, uint32_t *random,
         chosen -= room;
     }
     *along = LANE_START + chosen;
+    if (*along > map->tracks[i].length - LANE_END + 1.0f) {
+        return -1;
+    }
+    pc_get_track_point(map, i, *along, at, way);
 
-    return i;
+    return is_free(w, index, at) ? i : -1;
 }
 
 static void place_car(PC_WORLD *w, int index, int lane, float along)
@@ -78,6 +88,9 @@ static void place_car(PC_WORLD *w, int index, int lane, float along)
     PC_VEC2 at, way;
     float angle;
 
+    _pc_release_all(car);
+    car->state = PC_TRAFFIC_DRIVING;
+    car->state_steps = car->reversing = car->still = 0;
     pc_get_track_point(map, lane, along, at, way);
     angle = atan2f(way[1], way[0]) * _PC_DEGREES;
     pc_init_rectangle_polygon(&shape, size->length, size->width);
@@ -117,18 +130,44 @@ void _pc_add_traffic(PC_WORLD *w, const PC_LEVEL *level,
                         : PC_FLEET_SEDAN;
         car->paint = car->kind == PC_FLEET_SEDAN ? 1 + i % (PC_PAINTS - 1) : 0;
         for (tries = 0; tries < TRIES; tries++) {
-            PC_VEC2 at, way;
             float along;
-            const int lane = choose_place(&t->map, &random, &along);
+            const int lane = choose_place(w, -1, &random, &along);
 
-            pc_get_track_point(&t->map, lane, along, at, way);
-            if (along < t->map.tracks[lane].length - LANE_END + 1.0f &&
-                is_free(w, -1, at)) {
+            if (lane >= 0) {
                 place_car(w, t->count, lane, along);
                 pc_init_damage(&w->traffic_damage[t->count], car->kind);
                 t->count++;
                 break;
             }
+        }
+    }
+}
+
+void _pc_relocate_traffic(PC_WORLD *w)
+{
+    PC_TRAFFIC *t = &w->traffic;
+    int i;
+
+    for (i = (int)(t->step % _PC_THINK_STEPS); i < t->count;
+         i += _PC_THINK_STEPS) {
+        PC_TRAFFIC_CAR *car = &t->cars[i];
+        PC_VEC2 at, way;
+        float along;
+        int lane;
+
+        if ((car->state != PC_TRAFFIC_STUCK && car->still < WAITED) ||
+            !is_far(car->vehicle.collider.center, w->view.position,
+                    OUT_OF_SIGHT)) {
+            continue;
+        }
+        lane = choose_place(w, i, &car->random, &along);
+        if (lane < 0) {
+            continue;
+        }
+        pc_get_track_point(&t->map, lane, along, at, way);
+        if (is_far(at, w->view.position, OUT_OF_SIGHT)) {
+            place_car(w, i, lane, along);
+            pc_init_damage(&w->traffic_damage[i], car->kind);
         }
     }
 }

@@ -105,6 +105,10 @@ relocated**; the others then see it as an obstacle, so a crash never locks a jun
 come later over the same conflicts.
 
 ### 7. Knocked off the lane
+Built with these changes: 45 degrees instead of 20 count as pushed off, since its middle is 25 off the
+track's straight pieces in a turn; the way back is the nearest track counting how much it has to
+turn; a stuck vehicle tries again after 10 s; one that has stood for a minute is relocated.
+
 | State | Does | Leaves when |
 |---|---|---|
 | driving | follows its route | `knock` was set by a hit, or shoved over 12 px or 20 degrees off its track (a steady push sets no `knock`): knocked |

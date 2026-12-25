@@ -34,9 +34,9 @@ static bool is_near(const PC_BODY *box, const PC_VEC2 point)
            fabsf(point[1] - shape->center[1]) < half_y + REACH;
 }
 
-/* Buildings only matter to what can move. */
-static bool is_needed(const PC_BODY *building, const PC_BODY *player,
-                      const _PC_SCRATCH *s)
+/* Buildings only matter to what can move, but for who keeps to its lane. */
+static bool is_needed(const PC_WORLD *w, const PC_BODY *building,
+                      const PC_BODY *player, const _PC_SCRATCH *s)
 {
     int i;
 
@@ -44,7 +44,11 @@ static bool is_needed(const PC_BODY *building, const PC_BODY *player,
         return true;
     }
     for (i = 0; i < s->buildings; i++) {
-        if (s->bodies[i].type == PC_BODY_DYNAMIC &&
+        const bool on_lane =
+            i >= s->traffic &&
+            w->traffic.cars[i - s->traffic].state == PC_TRAFFIC_DRIVING;
+
+        if (s->bodies[i].type == PC_BODY_DYNAMIC && !on_lane &&
             is_near(building, s->bodies[i].shape.center)) {
             return true;
         }
@@ -58,7 +62,7 @@ void _pc_add_near_buildings(const PC_WORLD *w, const PC_BODY *player,
     int i, found = 0;
 
     for (i = 0; i < w->building_count; i++) {
-        if (is_needed(&w->buildings[i], player, s)) {
+        if (is_needed(w, &w->buildings[i], player, s)) {
             s->bodies[s->buildings + found] = w->buildings[i];
             s->building_index[found++] = i;
         }

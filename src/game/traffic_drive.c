@@ -5,10 +5,10 @@
 
 #include "world_internal.h"
 
-#define THINK_STEPS 8     /* each vehicle looks around 15 times a second */
 #define PEDAL 0.08f       /* throttle per pixel/s of difference */
 #define BACK 2.0f         /* how much it steers against being off its track */
 #define CREEP 3.0f        /* pixels/s: asked for less, it stops */
+#define HOLD 6.0f         /* pixels/s: slower, the handbrake holds it */
 #define AIM 14.0f         /* pixels ahead of its middle where it steers to, */
 #define AIM_TIME 0.2f     /* and s of travel more: shorter follows closer */
 
@@ -74,16 +74,47 @@ static void follow_track(const PC_TRAFFIC_MAP *map, const PC_TRAFFIC_CAR *car,
     point[1] = last->at[1] + last->way[1] * (aim - last->start) -
                last->way[0] * offset * BACK;
     controls->steering = steer_to(car, h, point);
-    controls->throttle =
-        fminf(fmaxf((car->target_speed - speed) * PEDAL, -1.0f), 1.0f);
-    if (car->target_speed < CREEP) {
-        controls->throttle = -0.5f;
+}
+
+/* The pedals for the target speed, which is negative in reverse. */
+static void press_pedals(const PC_TRAFFIC_CAR *car, PC_CONTROLS *controls)
+{
+    const float speed = car->vehicle.velocity[0] * car->vehicle.ppu;
+    const float target = car->target_speed;
+
+    if (fabsf(target) < CREEP) {
+        controls->throttle = speed > HOLD ? -0.5f : 0.0f;
+        controls->handbrake = speed <= HOLD;
+        return;
     }
-    /* Standing, the brake pedal is the reverse: the handbrake holds it. */
-    if (controls->throttle < 0.0f && speed < 6.0f) {
-        controls->throttle = 0.0f;
-        controls->handbrake = car->target_speed < CREEP;
+    controls->throttle = fminf(fmaxf((target - speed) * PEDAL, -1.0f), 1.0f);
+    /* Almost standing, the brake pedal is the reverse. */
+    if (target > 0.0f && speed < HOLD) {
+        controls->throttle = fmaxf(controls->throttle, 0.0f);
+    } else if (target < 0.0f && speed < 0.0f) {
+        controls->throttle = fminf(controls->throttle, 0.0f);
     }
+}
+
+/* What its state asks of the driver. */
+static void drive_car(PC_WORLD *w, int index, const PC_HANDLING *h,
+                      float offset)
+{
+    PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
+    PC_CONTROLS *controls = &car->controls;
+
+    if (car->state == PC_TRAFFIC_DRIVING) {
+        if ((w->traffic.step + (uint32_t)index) % _PC_THINK_STEPS == 0) {
+            car->target_speed =
+                fminf(_pc_yield(w, index), choose_speed(w, index));
+        }
+        follow_track(&w->traffic.map, car, h, offset, controls);
+    } else if (car->state == PC_TRAFFIC_REJOINING) {
+        _pc_rejoin(w, index, offset, controls);
+    } else {
+        car->target_speed = 0.0f;
+    }
+    press_pedals(car, controls);
 }
 
 void _pc_drive_traffic(PC_WORLD *w, const PC_TERRAIN_MAP *ground, float dt)
@@ -92,6 +123,7 @@ void _pc_drive_traffic(PC_WORLD *w, const PC_TERRAIN_MAP *ground, float dt)
     int i;
 
     t->step++;
+    _pc_relocate_traffic(w);
     for (i = 0; i < t->count; i++) {
         PC_TRAFFIC_CAR *car = &t->cars[i];
         const PC_CONTROLS none = {0.0f, 0.0f, false, 0.0f};
@@ -101,16 +133,14 @@ void _pc_drive_traffic(PC_WORLD *w, const PC_TERRAIN_MAP *ground, float dt)
 
         _pc_follow_route(&t->map, car, &offset, &turned);
         _pc_release_passed(&t->map, car);
-        if ((t->step + (uint32_t)i) % THINK_STEPS == 0) {
-            car->target_speed = fminf(_pc_yield(w, i), choose_speed(w, i));
-        }
+        _pc_update_state(w, i, offset, turned);
         car->still = fabsf(car->vehicle.velocity[0]) * car->vehicle.ppu < CREEP
                          ? car->still + 1
                          : 0;
         _pc_get_traffic_handling(&handling, car->kind);
         pc_apply_damage(&left, &handling, &w->traffic_damage[i]);
         car->controls = none;
-        follow_track(&t->map, car, &left, offset, &car->controls);
+        drive_car(w, i, &left, offset);
         pc_sample_ground(&under, &car->vehicle, &left, ground);
         pc_drive_vehicle_on(&car->vehicle, &left, &under, &car->controls, dt);
     }

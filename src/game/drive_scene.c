@@ -1,5 +1,6 @@
 #include "pc/drive_scene.h"
 
+#include <math.h>
 #include <stddef.h>
 
 #include "drive_scene_internal.h"
@@ -19,12 +20,19 @@ static PC_NODE_ID add_node(PC_STAGE *s, int kind, int link)
     return id;
 }
 
+/* What moves farther than this in a step was put there: it does not blend. */
+#define JUMP 20.0f /* pixels */
+
 static void mirror_polygon(PC_NODES *nodes, PC_NODE_ID id,
                            const PC_POLYGON *shape)
 {
     PC_NODE *node = pc_get_node(nodes, id);
 
     if (node != NULL) {
+        if (hypotf(shape->center[0] - node->local.position[0],
+                   shape->center[1] - node->local.position[1]) > JUMP) {
+            pc_snap_node(nodes, id);
+        }
         node->local.position[0] = shape->center[0];
         node->local.position[1] = shape->center[1];
         node->local.angle = shape->angle;

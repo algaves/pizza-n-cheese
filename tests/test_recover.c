@@ -1,0 +1,266 @@
+/* Traffic that is hit, pushed or broken: it comes back, or is taken away. */
+#include "check.h"
+#include "pc/world.h"
+
+#define SECOND 120 /* steps */
+
+static const PC_CONTROLS idle;
+static PC_LEVEL level;
+static PC_ROAD_NETWORK network;
+static PC_WORLD world;
+
+static PC_TRAFFIC *const traffic = &world.traffic;
+static PC_TRAFFIC_CAR *const car = &world.traffic.cars[0];
+
+static void read_file(void)
+{
+    static char text[16384];
+    char error[128];
+    FILE *file = fopen(PC_LEVEL_FILE, "rb");
+
+    CHECK(file != NULL);
+    if (file != NULL) {
+        text[fread(text, 1, sizeof(text) - 1, file)] = '\0';
+        fclose(file);
+        CHECK(pc_parse_level(&level, text, error, sizeof(error)));
+        pc_build_road_network(&network, &level);
+    }
+}
+
+static void start(int count)
+{
+    level.traffic_count = count;
+    pc_init_world(&world);
+    pc_apply_level(&world, &level, &network);
+}
+
+static float get_speed(const PC_TRAFFIC_CAR *c)
+{
+    return hypotf(c->vehicle.velocity[0], c->vehicle.velocity[1]) *
+           c->vehicle.ppu;
+}
+
+static float get_view_distance(const PC_TRAFFIC_CAR *c)
+{
+    const float *at = c->vehicle.collider.center;
+
+    return hypotf(at[0] - world.view.position[0],
+                  at[1] - world.view.position[1]);
+}
+
+/* Until the first vehicle drives at speed, on a lane or on a turn. */
+static bool find_moment(bool turn, float speed)
+{
+    int i;
+
+    for (i = 0; i < 90 * SECOND; i++) {
+        pc_step_world(&world, &idle);
+        if ((car->route[0] >= traffic->map.lane_count) == turn &&
+            car->along > 20.0f && get_speed(car) > speed) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* Steps until it drives again or gives up; -1 if neither, in 30 s. */
+static int wait_for_return(void)
+{
+    int i;
+
+    for (i = 1; i <= 30 * SECOND; i++) {
+        pc_step_world(&world, &idle);
+        if (car->state == PC_TRAFFIC_DRIVING ||
+            car->state == PC_TRAFFIC_STUCK) {
+            return i;
+        }
+        CHECK(car->held_count == 0);
+    }
+    return -1;
+}
+
+/*
+ * Struck so that it leaves its lane with this velocity and spin. True if it
+ * came back, and did not end between walls.
+ */
+static bool test_knock(bool turn, float forward, float right, float spin)
+{
+    PC_VEHICLE *v = &car->vehicle;
+    int steps;
+
+    start(1);
+    CHECK(find_moment(turn, turn ? 35.0f : 80.0f));
+    v->velocity[0] += forward / v->ppu;
+    v->velocity[1] += right / v->ppu;
+    v->angular_velocity += spin;
+    v->knock = 0.5f;
+    pc_step_world(&world, &idle);
+    CHECK(car->state == PC_TRAFFIC_KNOCKED);
+    CHECK(car->held_count == 0);
+    steps = wait_for_return();
+    printf("knocked %.0f %.0f %.1f%s: %s in %.1f s\n", forward, right, spin,
+           turn ? " on a turn" : "",
+           car->state == PC_TRAFFIC_DRIVING ? "back" : "stuck",
+           (float)steps / (float)SECOND);
+    CHECK(steps > 0);
+
+    return car->state == PC_TRAFFIC_DRIVING;
+}
+
+/* A push without a hit counts when it is off its track. */
+static void test_push(void)
+{
+    PC_VEC2 aside;
+    float angle;
+
+    start(1);
+    CHECK(find_moment(false, 80.0f));
+    angle = car->vehicle.collider.angle / 57.29578f;
+    aside[0] = -sinf(angle) * 14.0f;
+    aside[1] = cosf(angle) * 14.0f;
+    car->vehicle.chassis.position[0] += aside[0] / car->vehicle.ppu;
+    car->vehicle.chassis.position[1] += aside[1] / car->vehicle.ppu;
+    pc_translate_polygon(&car->vehicle.collider, aside);
+    pc_step_world(&world, &idle);
+    pc_step_world(&world, &idle);
+    CHECK(car->state == PC_TRAFFIC_KNOCKED);
+    CHECK(wait_for_return() > 0 && car->state == PC_TRAFFIC_DRIVING);
+}
+
+/* Broken down it stands where it is while the player may see it. */
+static void test_breaking(void)
+{
+    PC_VEC2 at;
+    int i;
+
+    start(1);
+    CHECK(find_moment(false, 80.0f));
+    world.traffic_damage[0].engine = 1.0f;
+    for (i = 0; i < 60 * SECOND; i++) {
+        world.view.position[0] = car->vehicle.collider.center[0] + 850.0f;
+        world.view.position[1] = car->vehicle.collider.center[1];
+        pc_step_world(&world, &idle);
+        CHECK(car->state == PC_TRAFFIC_STUCK);
+    }
+    CHECK(get_speed(car) < 0.5f && world.traffic_damage[0].engine == 1.0f);
+
+    /* Repaired it goes on. */
+    pc_repair_world(&world);
+    CHECK(wait_for_return() > 0 && car->state == PC_TRAFFIC_DRIVING);
+
+    /* Out of sight it is taken away, as new. */
+    world.traffic_damage[0].engine = 1.0f;
+    at[0] = car->vehicle.collider.center[0];
+    at[1] = car->vehicle.collider.center[1];
+    for (i = 0; i < 60 * SECOND; i++) {
+        world.view.position[0] = at[0] + (at[0] > 0.0f ? -950.0f : 950.0f);
+        world.view.position[1] = at[1];
+        pc_step_world(&world, &idle);
+        if (car->state == PC_TRAFFIC_DRIVING) {
+            break;
+        }
+    }
+    CHECK(i < 60 * SECOND);
+    CHECK(world.traffic_damage[0].engine == 0.0f);
+    CHECK(car->route[0] < traffic->map.lane_count);
+}
+
+/* The player's pedals and wheel to run into the nearest vehicle. */
+static void chase(PC_CONTROLS *drive, int step)
+{
+    const PC_POLYGON *own = &world.car.collider;
+    float nearest = 1e6f, bearing = 0.0f;
+    int k;
+
+    for (k = 0; k < traffic->count; k++) {
+        const float *at = traffic->cars[k].vehicle.collider.center;
+        const float dx = at[0] - own->center[0], dy = at[1] - own->center[1];
+        const float angle = atan2f(dy, dx) - own->angle / 57.29578f;
+
+        if (traffic->cars[k].state == PC_TRAFFIC_DRIVING &&
+            hypotf(dx, dy) < nearest) {
+            nearest = hypotf(dx, dy);
+            bearing = remainderf(angle, 6.2831853f);
+        }
+    }
+    drive->steering = fminf(fmaxf(bearing * 2.0f, -1.0f), 1.0f);
+    drive->throttle = 1.0f;
+    if (step / SECOND % 6 == 5) { /* out of any corner */
+        drive->throttle = -1.0f;
+        drive->steering = -drive->steering;
+    }
+}
+
+/* The player hunts them: they recover, and nobody sees one appear. */
+static void test_rampage(void)
+{
+    int i, k, hits = 0, jumps = 0, driving = 0;
+    PC_CONTROLS drive = idle;
+
+    start(40);
+    for (i = 0; i < 180 * SECOND; i++) {
+        PC_VEC2 before[PC_MAX_TRAFFIC];
+
+        for (k = 0; k < traffic->count; k++) {
+            before[k][0] = traffic->cars[k].vehicle.collider.center[0];
+            before[k][1] = traffic->cars[k].vehicle.collider.center[1];
+        }
+        chase(&drive, i);
+        pc_step_world(&world, &drive);
+        for (k = 0; k < world.hit_count; k++) {
+            const PC_HIT_REF *a = &world.hits[k].a, *b = &world.hits[k].b;
+            const PC_HIT_REF *struck = a->type == PC_HIT_TRAFFIC ? a : b;
+
+            if (struck->type == PC_HIT_TRAFFIC) {
+                hits++;
+                /* Half of them do not survive it. */
+                if (struck->index % 2 == 0) {
+                    world.traffic_damage[struck->index].engine = 1.0f;
+                }
+            }
+        }
+        for (k = 0; k < traffic->count; k++) {
+            const PC_TRAFFIC_CAR *c = &traffic->cars[k];
+            const float dx = c->vehicle.collider.center[0] - before[k][0];
+            const float dy = c->vehicle.collider.center[1] - before[k][1];
+
+            CHECK(isfinite(dx) && isfinite(dy));
+            CHECK(c->state == PC_TRAFFIC_DRIVING || c->held_count == 0);
+            if (hypotf(dx, dy) > 20.0f) {
+                jumps++;
+                CHECK(get_view_distance(c) > 890.0f);
+                CHECK(hypotf(before[k][0] - world.view.position[0],
+                             before[k][1] - world.view.position[1]) > 890.0f);
+            }
+        }
+    }
+    for (k = 0; k < traffic->count; k++) {
+        driving += traffic->cars[k].state == PC_TRAFFIC_DRIVING;
+    }
+    printf("rampage: %d hits, %d relocated, %d of %d driving\n", hits, jumps,
+           driving, traffic->count);
+    CHECK(hits > 5 && jumps > 0);
+    CHECK(driving >= traffic->count * 3 / 4);
+}
+
+int main(void)
+{
+    int back = 0;
+
+    read_file();
+    back += test_knock(false, -60.0f, 0.0f, 0.0f);
+    back += test_knock(false, 40.0f, 0.0f, 0.5f);
+    back += test_knock(false, 0.0f, 100.0f, 2.0f);
+    back += test_knock(false, 0.0f, -100.0f, -2.0f);
+    back += test_knock(false, -100.0f, 60.0f, 6.0f);
+    back += test_knock(false, 100.0f, -60.0f, -5.0f);
+    back += test_knock(true, 0.0f, 80.0f, 2.0f);
+    back += test_knock(true, 0.0f, -80.0f, -3.0f);
+    back += test_knock(true, 60.0f, 0.0f, 4.0f);
+    CHECK(back >= 8);
+    test_push();
+    test_breaking();
+    test_rampage();
+
+    return report();
+}

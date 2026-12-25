@@ -18,8 +18,9 @@ void _pc_add_buildings(PC_WORLD *w, const PC_LEVEL *level);
 
 /*
  * The bodies one step solves together: PC_WORLD.bodies from 0, the parked
- * vehicles from parked, the traffic from traffic, copies of the buildings near something that moves from
- * buildings, and the player's car last, at player.
+ * vehicles from parked, the traffic from traffic, copies of the buildings near
+ * something that may touch them from buildings, and the player's car last, at
+ * player.
  */
 typedef struct _PC_SCRATCH {
     PC_BODY bodies[PC_WORLD_BODY_COUNT + PC_MAX_PARKED + PC_MAX_TRAFFIC +
@@ -53,6 +54,13 @@ void _pc_step_bodies(PC_WORLD *w, const PC_TERRAIN_MAP *map, float dt);
 void _pc_add_traffic(PC_WORLD *w, const PC_LEVEL *level,
                      const PC_ROAD_NETWORK *network);
 void _pc_get_traffic_handling(PC_HANDLING *h, PC_FLEET_KIND kind);
+/* Each vehicle looks around 15 times a second. */
+#define _PC_THINK_STEPS 8
+/*
+ * Moves a vehicle that is stuck, or has stood for long, to a free lane, and
+ * repairs it, if the player can see neither place. Few are tried in a step.
+ */
+void _pc_relocate_traffic(PC_WORLD *w);
 /* Thinks for each vehicle and moves it, before the bodies' step. */
 void _pc_drive_traffic(PC_WORLD *w, const PC_TERRAIN_MAP *ground, float dt);
 
@@ -61,6 +69,10 @@ void _pc_drive_traffic(PC_WORLD *w, const PC_TERRAIN_MAP *ground, float dt);
  * returns how fast the vehicle may go for its stop line.
  */
 float _pc_yield(PC_WORLD *w, int index);
+/* Follows what hits, pushes and damage do to it, from where it is now. */
+void _pc_update_state(PC_WORLD *w, int index, float offset, float turned);
+/* Steers one that is rejoining, and sets its target speed. */
+void _pc_rejoin(PC_WORLD *w, int index, float offset, PC_CONTROLS *controls);
 /* Gives back the turns that its tail has left, or all of them. */
 void _pc_release_passed(const PC_TRAFFIC_MAP *map, PC_TRAFFIC_CAR *car);
 void _pc_release_all(PC_TRAFFIC_CAR *car);

@@ -1,0 +1,176 @@
+/* What a vehicle does off its track: it stops, comes back or stays there. */
+#include <math.h>
+
+#include "world_internal.h"
+
+/* A push that is not a hit counts too. In a turn it is 30 degrees off. */
+#define SHOVED 12.0f        /* pixels off its track */
+#define SPUN 45.0f          /* degrees */
+#define CALM 10.0f          /* pixels/s: slower than this has stopped */
+#define CALM_STEPS 60       /* for as long */
+#define BACK_ON 5.0f        /* pixels, and degrees: it is on its track */
+#define BACK_ANGLE 20.0f
+#define LOST 1440           /* steps trying before it gives up */
+#define RETRY 1200          /* steps until it tries again */
+#define TURNED 0.5f         /* pixels that a degree of turning counts as */
+#define SAME_WAY 150.0f     /* degrees it turns at most */
+#define NEW_TRACK 20.0f     /* pixels nearer that another has to be */
+#define FULL_LOCK 25.0f     /* degrees to where it goes, for all the steering */
+#define REJOIN_SPEED 30.0f  /* pixels/s */
+#define REJOIN_AIM 45.0f    /* pixels ahead, at least */
+#define BLOCKED 60          /* steps standing before it backs away, */
+#define REVERSE 180         /* and for how many */
+
+static void change_state(PC_TRAFFIC_CAR *car, PC_TRAFFIC_STATE state)
+{
+    car->state = state;
+    car->state_steps = 0;
+    car->reversing = 0;
+}
+
+/* Its way back: the nearest track, counting the turning, or its own. */
+static bool find_track(const PC_TRAFFIC_MAP *map, PC_TRAFFIC_CAR *car)
+{
+    const PC_POLYGON *shape = &car->vehicle.collider;
+    const int own = car->route[0];
+    float nearest = _PC_NO_HIT, along = 0.0f;
+    int i, k, found = -1;
+
+    for (i = 0; i < map->track_count; i++) {
+        const PC_TRACK *track = &map->tracks[i];
+
+        for (k = 0; k < track->count - 1; k++) {
+            const PC_TRACK_POINT *p = &map->points[track->first + k];
+            const float away =
+                hypotf(p->x - shape->center[0], p->y - shape->center[1]) +
+                (i == own ? 0.0f : NEW_TRACK);
+            float turned;
+
+            if (away >= nearest) {
+                continue; /* most of them */
+            }
+            turned = fabsf(remainderf(
+                shape->angle -
+                    atan2f(p[1].y - p->y, p[1].x - p->x) * _PC_DEGREES,
+                360.0f));
+            if (turned < SAME_WAY && away + turned * TURNED < nearest) {
+                nearest = away + turned * TURNED;
+                found = i;
+                along = (float)k * track->step;
+            }
+        }
+    }
+    if (found < 0) {
+        return false;
+    }
+    if (found == own) {
+        car->along = along;
+    } else {
+        _pc_start_route(map, car, found, along);
+    }
+    return true;
+}
+
+void _pc_update_state(PC_WORLD *w, int index, float offset, float turned)
+{
+    PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
+    const PC_VEHICLE *v = &car->vehicle;
+    const float speed = hypotf(v->velocity[0], v->velocity[1]) * v->ppu;
+
+    car->state_steps++;
+    if (w->traffic_damage[index].engine >= 1.0f) {
+        if (car->state != PC_TRAFFIC_STUCK) {
+            change_state(car, PC_TRAFFIC_STUCK);
+        }
+    } else if (car->state == PC_TRAFFIC_STUCK) {
+        if (car->state_steps > RETRY) { /* repaired, or the way may be free */
+            change_state(car, PC_TRAFFIC_KNOCKED);
+        }
+    } else if (car->state == PC_TRAFFIC_KNOCKED) {
+        if (v->knock > 0.0f || speed > CALM) {
+            car->state_steps = 0;
+        } else if (car->state_steps > CALM_STEPS) {
+            change_state(car, find_track(&w->traffic.map, car)
+                                  ? PC_TRAFFIC_REJOINING
+                                  : PC_TRAFFIC_STUCK);
+        }
+    } else if (v->knock > 0.0f) {
+        change_state(car, PC_TRAFFIC_KNOCKED);
+    } else if (car->state == PC_TRAFFIC_DRIVING) {
+        if (fabsf(offset) > SHOVED || fabsf(turned) > SPUN) {
+            change_state(car, PC_TRAFFIC_KNOCKED);
+        }
+    } else if (fabsf(offset) < BACK_ON && fabsf(turned) < BACK_ANGLE) {
+        change_state(car, PC_TRAFFIC_DRIVING);
+    } else if (car->state_steps > LOST) {
+        change_state(car, PC_TRAFFIC_STUCK);
+    }
+    if (car->state != PC_TRAFFIC_DRIVING) {
+        /* The others now see it as an obstacle: it locks no junction. */
+        _pc_release_all(car);
+    }
+}
+
+/* How fast it may go straight along the piece, for walls too. */
+static float look_along(const PC_WORLD *w, int index, const _PC_PIECE *piece)
+{
+    const PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
+    const PC_FLEET_VEHICLE *size = &pc_fleet[car->kind];
+    const float half = size->length / 2.0f;
+    float speed = _pc_look_ahead(w, index, piece, 1);
+    int i;
+
+    for (i = 0; i < w->building_count; i++) {
+        const PC_POLYGON *shape = &w->buildings[i].shape;
+        const _PC_PIECE *hit = NULL;
+        const float at = _pc_sweep_path(piece, 1, half, size->width / 2.0f,
+                                        shape, &hit);
+
+        if (hit != NULL) {
+            speed = fminf(speed,
+                          _pc_get_braking_speed(0.0f, at - half - 4.0f));
+        }
+    }
+    return speed;
+}
+
+void _pc_rejoin(PC_WORLD *w, int index, float offset, PC_CONTROLS *controls)
+{
+    PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
+    const float *center = car->vehicle.collider.center;
+    const float aim = fmaxf(REJOIN_AIM, 1.5f * fabsf(offset));
+    const float angle = car->vehicle.collider.angle / _PC_DEGREES;
+    _PC_PIECE pieces[_PC_MAX_PIECES], ahead = {0}, behind;
+    const int count = _pc_get_path(&w->traffic.map, car, aim, pieces);
+    const _PC_PIECE *last = &pieces[count - 1];
+    const float dx =
+        last->at[0] + last->way[0] * (aim - last->start) - center[0];
+    const float dy =
+        last->at[1] + last->way[1] * (aim - last->start) - center[1];
+    const float bearing =
+        remainderf(atan2f(dy, dx) - angle, 2.0f * 3.14159265f) * _PC_DEGREES;
+
+    controls->steering = fminf(fmaxf(bearing / FULL_LOCK, -1.0f), 1.0f);
+
+    ahead.at[0] = center[0];
+    ahead.at[1] = center[1];
+    ahead.way[0] = cosf(angle);
+    ahead.way[1] = sinf(angle);
+    ahead.length = aim;
+    behind = ahead;
+    behind.way[0] = -ahead.way[0];
+    behind.way[1] = -ahead.way[1];
+    if (car->reversing == 0 && car->still > BLOCKED) {
+        car->reversing = REVERSE;
+    }
+    if (car->reversing > 0) {
+        if (--car->reversing == 0) {
+            car->still = 0; /* time to try forward again */
+        }
+        controls->steering = controls->steering > 0.0f ? -1.0f : 1.0f;
+        car->target_speed =
+            -fminf(REJOIN_SPEED, look_along(w, index, &behind));
+        return;
+    }
+    car->target_speed = fminf(REJOIN_SPEED, look_along(w, index, &ahead));
+}
