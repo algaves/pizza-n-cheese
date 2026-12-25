@@ -7,8 +7,8 @@ otherwise.
 
 A top-down city-driving game with realistic ground, props and vehicles, seen
 from above, under one sun from the north west. Buildings lean with volume, and
-vehicles are glossy and reflective (see "Vehicles"). Road paint and roofs still
-use the flat 1990s colours below.
+vehicles are glossy and reflective (see "Vehicles"). Road paint still uses
+the flat 1990s colours below.
 
 All art is original. Screenshots of other games are for looking at only: never
 copy, trace or sample them. Photo scans used for grain are Poly Haven's
@@ -111,15 +111,304 @@ stays inside.
 
 ## Buildings
 
-Up to 4 floors of 27 px (3 m). The roof is the footprint scaled away from the
-car, seen from a height of 540 px; the walls between show on the sides facing
-it, in flat colour with a window per floor every 26 px. Walls carry no texture:
-SDL_Renderer would bend it.
+Glossy toys, like the vehicles: chunky, with fat round edges and corners, two
+colours, one giant ornament on the roof that says what it is, and warm light in
+some windows. Original names and shapes only; lettering in English
+(Noto Serif, OFL). They are solid and never turn, so their pictures
+carry the light of the fixed sun; the walls away from it (S, E) and the awnings
+get some fill light, the roofs none.
 
-The roof is painted into the ground (`src/game/bake_roof.c`): a material and
-tint by kind, a stone parapet of 5 px with a dark outline and a grey roof unit.
-North and west walls are lighter than east and south ones. A shadow 12 px falls
-to the south east. They are solid.
+A floor is 27 px (3 m), 4 at most. Everything is seen from 540 px over the car:
+a point at height h is drawn moved away from the car by `540 / (540 - h)`.
+
+### Pictures
+
+In `assets/buildings/`, one set for each type and variant, `<name>` below. All
+but the awnings are opaque, so the CPU renderer copies them fast.
+
+| File | Texels per px | Covers |
+|---|---|---|
+| `<name>_roof.png` | 4 | the footprint and its overhang, with all that stands on the roof |
+| `<name>_wallS.png`, `E`, `N`, `W` | 2 | that side and its overhang, seen from its front; from the ground to the top of the edge |
+| `<name>_awning.png` | 4 | one row for each awning, 14 px deep, the wall at the top; as wide as the widest plus 4 px, centred |
+
+| Type | Footprint | Floors | Corner radius | Overhang | Edge, low to high | Ridge |
+|---|---|---|---|---|---|---|
+| `pizzeria` | 140 x 120 | 2 | 16 | 5 | 48 to 60 | |
+| `house` | 100 x 90 | 1 | 9 | 6 | 25 to 30 | 27 over the edge, 12 to each side of the middle, east to west |
+| `bakery` | 84 x 60 | 1 | 12 | 4 | 22 to 33 | |
+| `office` | 120 x 120 | 4 | 30 | 4 | 101 to 114 | |
+| `warehouse` | 130 x 150 | 2 | 9 | 4 | 49 to 59 | |
+| `clock` | 120 x 110 | 4 | 16 | 5 | 101 to 114 | |
+| `market` | 180 x 150 | 2 | 14 | 5 | 48 to 60 | |
+| `flats` | 120 x 60 | 2 | 8 | 4 | 49 to 60 | |
+| `plain`, no kind | 120 x 100 | 3 | 8 | 5 | 75 to 87 | |
+
+| Type | Awnings: side, middle, width, height at the wall, height 14 px out |
+|---|---|
+| `pizzeria` | S 0, 112, 26, 18; E 0, 60, 26, 18 |
+| `house` | S 0, 24, 25, 21 |
+| `bakery` | S 0, 66, 24, 16 |
+| `office` | S 0, 44, 26, 22 |
+| `warehouse` | S 0, 118, 43, 34 |
+| `clock` | S 0, 36, 29, 25 |
+| `market` | S 0, 154, 28, 20; E 0, 120, 28, 20; N 0, 154, 28, 20; W 0, 120, 28, 20 |
+| `flats` | S -37.5, 21, 26, 22; S 37.5, 21, 26, 22 |
+| `plain` | S -12, 24, 26, 21 |
+
+| Variant | Colours | On the roof |
+|---|---|---|
+| `pizzeria` | red and cream, the brand: no others | pizza with a slice out, sign, oven chimney |
+| `house` | clay tiles, cream walls, blue | dormer |
+| `house_teal` | teal tiles, coral | satellite dish, two windows |
+| `house_ochre` | ochre tiles, white walls, green | cupola |
+| `bakery` | chocolate and butter | pretzel, "BAKERY" |
+| `bakery_cafe` | green and cream | cup of coffee, "COFFEE" |
+| `bakery_sweets` | raspberry and pink | wrapped sweet, "SWEETS" |
+| `bakery_flowers` | teal and lilac | daisy, "FLOWERS" |
+| `bakery_tools` | navy and cream | hammer and nuts, "TOOLS" |
+| `office` | teal | pencil |
+| `office_burgundy` | burgundy | paper clip |
+| `office_navy` | navy | calculator |
+| `warehouse` | orange, blue walls, rust vault | parcel, "STORAGE" |
+| `warehouse_green` | green, yellow walls, verdigris vault | three drums, "DEPOT" |
+| `warehouse_burgundy` | burgundy, cream walls, zinc vault | tyre, "TYRES" |
+| `clock` | limestone and copper green | alarm clock |
+| `market` | green, cream and brick | glass hall, fruit, "MARKET" |
+| `flats` | coral and teal, cream edge | laundry, tank, parasol |
+| `flats_green` | green and orange, cream edge | the same |
+| `plain` | brick and limestone | water tower, vegetables |
+| `plain_butter` | yellow and white | pool, vegetables |
+| `plain_dusk` | dusky blue and limestone | basketball court and ball |
+
+At most four awnings and ten blocks to a building, and 24 corners to a block's
+outline (12 but for the clock and the ball).
+
+### Drawing
+
+The volume is drawn over the vehicles, from the ground up:
+
+1. Walls: the footprint with its round corners, from the ground to the low edge,
+   only the faces turned to the car. Each face takes its picture by its place
+   along its side, and a corner takes that of the side it faces most. Two
+   triangles bend a picture on a leaning wall, so a wall is cut into cells of
+   about 34 px by one floor.
+2. Edge: the same outline from its low height to its high one, growing by the
+   overhang; the top of the wall pictures.
+3. Awnings, from the wall to 14 px out.
+4. Roof: flat at the high edge. With a ridge it climbs from the edge's outline
+   to the ridge, with the same picture, by its place from above.
+5. Blocks: what stands on the roof. The part of the roof's picture inside a
+   convex outline is drawn again at the block's top height, over sides of one
+   flat colour down to its base. No picture with alpha: on the CPU renderer it
+   costs up to ten times more.
+
+6. Slopes: a block marked `slope`, for a vault or a pitched roof, has no top
+   and no side colour. The roof's picture is stretched from its outline at its
+   base height to the next block's outline, of as many corners, at its top
+   height, by its place from above. Sides turned from the eye are left out.
+   Slopes in a row share their corners, so they need no overlap; as steps they
+   would show far from the car.
+
+Neighbouring bands overlap by a pixel, or cracks show. The pictures need halved
+copies: the roof's whole, the walls' in height alone too, since a wall near the
+car is seen almost edge on.
+
+The ground gets a soft shadow in the bake: the footprint slid to the south east,
+as far as `min(9 + 9 * floors, 34)` px, at half the light at its darkest.
+
+### Blocks
+
+Base and top height, colour of the sides, and the outline in px from the middle
+of the footprint (x east, y south). `all` is for every variant of the type; a
+building's own come after those:
+
+    pizzeria: pizza 58-73 #A16630
+        -20.5,26 -3.5,25.5 24,21 30.5,14.5 36.5,-5 15.5,-40 8,-46.5 -13,-53 -38.5,-44.5 -52.5,-22 -49.5,4.5 -30.5,23
+    pizzeria: sign 55-64 #C0231A
+        -51,55 55,55 60,52.5 61,49.5 61,40 58.5,35.5 55,34.5 -51,34.5 -56,37 -57,40 -57,49.5 -56,52.5
+    pizzeria: chimney 55-79 #A15237
+        38,-26 56,-26 58.5,-27.5 59,-29 59,-47 57.5,-49.5 56,-50 38,-50 35.5,-48.5 35,-47 35,-29 35.5,-27.5
+    pizzeria: fan 55-65 #D7D6D0
+        40.5,7.5 55.5,7.5 58,6.5 58.5,4.5 58.5,-10.5 58,-12.5 55.5,-13.5 40.5,-13.5 38,-12.5 37.5,-10.5 37.5,4.5 38,6.5
+    pizzeria: bush 55-68 #B15832
+        -53.5,-40.5 -52,-41 -50,-43.5 -50,-48.5 -52,-51 -54,-51.5 -57.5,-51 -59.5,-49 -60.5,-47.5 -60.5,-44.5 -59.5,-42.5 -57,-40.5
+    pizzeria: bush 55-68 #B15832
+        -55,27 -53,26 -51.5,24 -51.5,21.5 -51.5,19.5 -53.5,18 -55.5,17 -58,17.5 -61,21 -60.5,23.5 -60,25 -57.5,26.5
+    house: chimney 36-69 #A15237
+        -31.5,-11.5 -16.5,-11.5 -15,-12.5 -14.5,-13.5 -14.5,-26.5 -15,-27.5 -16.5,-28.5 -31.5,-28.5 -32.5,-28 -33.5,-26.5 -33.5,-13.5 -32.5,-12
+    house: dormer 39-55 #DCCBAA
+        11.5,44.5 16.5,44.5 27,44 28,41.5 28,15.5 27,12 1,12 0,15.5 0,41.5 1,44
+    house_ochre: chimney 36-65 #A15237
+        -38.5,23.5 -23.5,23.5 -22,22.5 -21.5,21.5 -21.5,8.5 -22.5,7 -23.5,6.5 -38.5,6.5 -39.5,7 -40.5,8.5 -40.5,21.5 -39.5,23
+    house_ochre: cupola 49-73 #D7D6D0
+        2,22.5 18,16 24.5,0 18,-16 2,-22.5 -14,-16 -20.5,0 -14,16
+    house_teal: chimney 36-67 #A15237
+        19.5,-8.5 34.5,-8.5 35.5,-9 36.5,-10.5 36.5,-23.5 35.5,-25 34.5,-25.5 19.5,-25.5 18.5,-25 17.5,-23.5 17.5,-10.5 18.5,-9
+    house_teal: dish 44-59 #D7D6D0
+        -7.5,36.5 -1,32.5 2.5,25.5 2,18.5 -5.5,11 -13,10 -18.5,12 -23,15.5 -26.5,22 -26,29.5 -20,36 -17,37.5
+    bakery: pretzel 28-37 #A16630
+        -30.5,18 -4.5,18 3,14 6.5,6.5 5.5,-4.5 1.5,-11 -11,-18 -26.5,-17 -36.5,-11 -40.5,-4.5 -41.5,6.5 -38,14
+    bakery: sign 28-35 #6A4025
+        3.5,23 34.5,23 36,23 38,20.5 38.5,12 36,8.5 34.5,8 3.5,8 0.5,9 -0.5,12 0,20.5 2,23
+    all bakery: fan 28-38 #D7D6D0
+        15.5,0.5 28.5,0.5 31,-0.5 31.5,-2.5 31.5,-15.5 31,-17.5 28.5,-18.5 15.5,-18.5 13.5,-18 12.5,-15.5 12.5,-2.5 13,-0.5
+    bakery_cafe: saucer 28-32 #237345
+        -9.5,19.5 2.5,7.5 3.5,-5.5 0.5,-13 -9.5,-21.5 -18,-23 -26.5,-21.5 -33.5,-16.5 -39,-7.5 -39,5.5 -33.5,14.5 -20,21
+    bakery_cafe: cup 31-45 #D7D6D0
+        -31,15 -16.5,13.5 -7.5,9.5 -3,-1 -4.5,-6.5 -8.5,-12.5 -18,-16 -25,-14 -29.5,-10.5 -39,0 -41,8 -39,12
+    bakery_cafe: sign 28-35 #237345
+        3.5,23 34.5,23 36,23 38,20.5 38.5,12 36,8.5 34.5,8 3.5,8 0.5,9 -0.5,12 0,20.5 2,23
+    bakery_sweets: wrapper 33-41 #DCA39A
+        9,2 7.5,-1 -2,-22.5 -8,-7.5 -7.5,-7 -6.5,-5 -6,-3.5
+    bakery_sweets: wrapper 33-41 #DCA39A
+        -32,20.5 -26,5.5 -27,3.5 -28,1.5 -43,-4 -41.5,-0.5 -33.5,17.5
+    bakery_sweets: sweet 30-43 #A6254C
+        -17,12.5 -11,11 -7.5,8.5 -3.5,1 -5.5,-7.5 -9,-11.5 -15,-14.5 -19.5,-14 -28,-8.5 -30.5,-2 -29,5 -22,11.5
+    bakery_sweets: sign 28-35 #A6254C
+        3.5,23 34.5,23 36,23 38,20.5 38.5,12 36,8.5 34.5,8 3.5,8 0.5,9 -0.5,12 0,20.5 2,23
+    office: pencil 111-129 #E3AE23
+        -39,39 -12,27 24.5,3.5 38,-17 40.5,-21.5 40,-22.5 34.5,-22 10.5,-18.5 10,-18 -26,5.5 -48,25.5
+    all office: fan 108-118 #D7D6D0
+        -39.5,-19.5 -20.5,-19.5 -18.5,-20 -17.5,-22.5 -17.5,-41.5 -18,-43.5 -20.5,-44.5 -39.5,-44.5 -42,-43.5 -42.5,-41.5 -42.5,-22.5 -41.5,-20
+    all office: fan 108-118 #D7D6D0
+        -10.5,-27.5 4.5,-27.5 6.5,-28 7.5,-30.5 7.5,-45.5 6.5,-48 4.5,-48.5 -10.5,-48.5 -12.5,-48 -13.5,-45.5 -13.5,-30.5 -12.5,-28
+    all office: skylight 108-119 #D7D6D0
+        32,47 38.5,45.5 45.5,37.5 45.5,28.5 42,23 36.5,19.5 27.5,19.5 22,23 18.5,28.5 18.5,37.5 20.5,41 25.5,45.5
+    office_burgundy: clip 108-117 #528AAE
+        -24.5,36.5 -13.5,33.5 31.5,4 37,-4.5 37.5,-12 35,-18.5 27,-25 13,-24.5 -32,5 -36,22.5 -34,30.5 -30,34.5
+    office_navy: calculator 108-121 #DCCBAA
+        -24.5,48.5 9.5,40 13,38 14.5,31.5 3,-15 1,-18.5 -5.5,-20.5 -39.5,-12 -43,-10 -44.5,-3.5 -33,43 -30,47.5
+    bakery_flowers: daisy 28-38 #D7D6D0
+        -17,19.5 -8.5,17 -0.5,10 2.5,0 2,-14.5 -8.5,-19 -19,-21.5 -29,-18.5 -36,-10.5 -38.5,-2 -39.5,9.5 -27.5,17
+    bakery_flowers: sign 28-35 #007A81
+        3.5,23 34.5,23 36,23 38,20.5 38.5,12 36,8.5 34.5,8 3.5,8 0.5,9 -0.5,12 0,20.5 2,23
+    bakery_tools: handle 29-38 #D7731A
+        -33,16 -6,-6.5 -9,-10.5 -37.5,10.5
+    bakery_tools: head 29-40 #8A8E94
+        -3,10.5 2.5,6 6,0 6,-1.5 3,-5 -6,-16 -8,-17 -10.5,-17.5 -14,-14.5 -14,-12 -13.5,-10 -4.5,10
+    bakery_tools: nut 28-31.4 #8A8E94
+        -38.5,-10 -33.5,-10 -31.5,-14 -33.5,-18 -38.5,-18 -40.5,-14
+    bakery_tools: nut 28-31.4 #8A8E94
+        2,-13.5 6,-13.5 8,-17 6,-20.5 2,-20.5 0,-17
+    bakery_tools: sign 28-35 #213D73
+        3.5,23 34.5,23 36,23 38,20.5 38.5,12 36,8.5 34.5,8 3.5,8 0.5,9 -0.5,12 0,20.5 2,23
+    all warehouse: vault 54-59.5 slope
+        53,32 53,-68 -53,-68 -53,32
+    all warehouse: vault 59.5-63.3 slope
+        51.5,32 51.5,-68 -51.5,-68 -51.5,32
+    all warehouse: vault 63.3-66.5 slope
+        47,32 47,-68 -47,-68 -47,32
+    all warehouse: vault 66.5-68.9 slope
+        39,32 39,-68 -39,-68 -39,32
+    all warehouse: vault 68.9-70.4 slope
+        28,32 28,-68 -28,-68 -28,32
+    warehouse: vault 70.4-70.4 #AE6737
+        15.5,32 15.5,-68 -15.5,-68 -15.5,32
+    warehouse: parcel 54-71 #B18C5D
+        23,68 54.5,61.5 55,60 53.5,51 52.5,46 50,36.5 49,36 17.5,42.5 17,44 18.5,53 19.5,58 22,67.5
+    warehouse: sign 54-62 #D7731A
+        -47.5,63.5 7.5,63.5 12,61 13,58.5 13,49 10.5,44.5 7.5,43.5 -47.5,43.5 -52,46 -53,49 -53,58.5 -52,61
+    warehouse_burgundy: vault 70.4-70.4 #8A96A1
+        15.5,32 15.5,-68 -15.5,-68 -15.5,32
+    warehouse_burgundy: tyre 54-65 #252529
+        37.5,69 45,66.5 50.5,61.5 53.5,48.5 50,41 37.5,34 31,34.5 22,41 18.5,48.5 18.5,54.5 22,62 27.5,67
+    warehouse_burgundy: sign 54-62 #7D1A2B
+        -47.5,63.5 7.5,63.5 12,61 13,58.5 13,49 10.5,44.5 7.5,43.5 -47.5,43.5 -52,46 -53,49 -53,58.5 -52,61
+    warehouse_green: vault 70.4-70.4 #6AA190
+        15.5,32 15.5,-68 -15.5,-68 -15.5,32
+    warehouse_green: drum 54-72 #E3AE23
+        28.5,54.5 32,53 34.5,50 35.5,44.5 32,39 28.5,37.5 25.5,37.5 22,39 19.5,42 18.5,47.5 22,53 25.5,54.5
+    warehouse_green: drum 54-72 #C0563D
+        46,55.5 50.5,53 53,48.5 53,45.5 50.5,41 47,39 43,38.5 38.5,41 36.5,44.5 37,51 39.5,54 42,55
+    warehouse_green: drum 54-72 #528AAE
+        37.5,69 42.5,65 43.5,61 43,58.5 41,55 38,53 34,52.5 30,54 27,58 26.5,62 27.5,64.5 31,68.5
+    warehouse_green: sign 54-62 #237345
+        -47.5,63.5 7.5,63.5 12,61 13,58.5 13,49 10.5,44.5 7.5,43.5 -47.5,43.5 -52,46 -53,49 -53,58.5 -52,61
+    clock: bell 108-123 #D7A84E
+        31,-17 36.5,-20 40.5,-29.5 36.5,-39 31,-42.5 25,-43 19,-40.5 15,-36 13.5,-29.5 15,-23.5 17.5,-20 23,-17
+    clock: bell 108-123 #D7A84E
+        -23,-17 -17.5,-20 -15,-23.5 -13.5,-29.5 -15,-36 -19,-40.5 -25,-43 -31,-42.5 -36.5,-39 -40.5,-29.5 -36.5,-20 -31,-17
+    clock: clock 108-124 #C0563D
+        3.5,44 16.5,40.5 25,35 32,27.5 37.5,15 39,5 37.5,-5 35.5,-11.5 30,-20 25,-25 16.5,-30.5 10,-32.5 -3.5,-34 -16.5,-30.5 -25,-25 -30,-20 -35.5,-11.5 -37.5,-5 -39,5 -37.5,15 -32,27.5 -25,35 -16.5,40.5 -3.5,44
+    clock: bush 108-121 #B15832
+        48.5,49.5 50,49 52,46.5 52,41.5 50,39 48,38.5 44.5,39 42.5,41 41.5,42.5 41.5,45.5 42.5,47.5 45,49.5
+    clock: bush 108-121 #B15832
+        -45.5,49.5 -44,49 -42,46.5 -42,41.5 -44,39 -46,38.5 -49.5,39 -51.5,41 -52.5,42.5 -52.5,45.5 -51.5,47.5 -49,49.5
+    market: hall 55-62 slope
+        75,-5 75,-63 -75,-63 -75,-5
+    market: hall 62-79 slope
+        75,-5 75,-63 -75,-63 -75,-5
+    market: hall 79-79 #237345
+        77,-31 77,-37 -77,-37 -77,-31
+    market: fruit 55-70 #CDAA7D
+        -73.5,38 -36.5,33 -35.5,31.5 -39.5,5 -39.5,4.5 -40.5,4 -77.5,9 -78.5,10 -78.5,10.5 -74.5,37
+    market: fruit 55-70 #CDAA7D
+        2,37.5 3.5,36.5 6,9.5 5.5,8.5 5,8 -32,4.5 -33.5,5.5 -36,32.5 -35,34
+    market: fruit 55-70 #CDAA7D
+        10,37.5 47,34 48,33 45.5,5.5 44,4.5 7,8 6,9 8.5,36.5 9.5,37.5
+    market: melon 55-71 #237345
+        74.5,37.5 80.5,33.5 84.5,27.5 85.5,18.5 80.5,8.5 70.5,3.5 57.5,7 53,12 50.5,23.5 53,30 57.5,35 65.5,38.5
+    market: sign 55-64 #237345
+        -44,67.5 44,67.5 49,65 50,61.5 50,51.5 47.5,47 44,46 -44,46 -47.5,47 -50,51.5 -50,61.5 -49,65
+    all flats: laundry 54-63 #D7D6D0
+        -2.5,2.5 1.5,2 6.5,-3.5 7,-4 7,-18 6,-19 -46,-19 -47,-18 -47,-4 -44.5,1.5 -38.5,2 -22,2.5
+    all flats: tank 54-72 #476A84
+        46,-3.5 51,-7 52.5,-10 53,-14.5 51,-19 46,-22.5 41.5,-23 37,-21 33.5,-16 33,-11.5 35,-7 41.5,-3
+    flats: parasol 63-68 #007A81
+        29.5,21 35,16.5 38,10 38,6 35,-0.5 27.5,-5.5 18.5,-5 14,-2 11,2.5 10,10 14,18 22,22
+    flats: stairs 54-69 #C0563D
+        14,-8.5 28,-8.5 30.5,-9.5 31,-11.5 31,-22.5 30,-25 28,-25.5 14,-25.5 12,-25 11,-22.5 11,-11.5 12,-9
+    all flats: bush 54-67 #B15832
+        -49,22 -47,21 -45.5,19 -45.5,16.5 -45.5,14.5 -47.5,13 -49.5,12 -52,12.5 -55,16 -54.5,18.5 -54,20 -51.5,21.5
+    all flats: bush 54-67 #B15832
+        -38,22 -36,21 -34.5,19 -34.5,16.5 -34.5,14.5 -36.5,13 -38.5,12 -41,12.5 -44,16 -43.5,18.5 -43,20 -40.5,21.5
+    all flats: bush 54-67 #B15832
+        49,22 51,21 52.5,19 52.5,16.5 52.5,14.5 50.5,13 48.5,12 46,12.5 43,16 43.5,18.5 44,20 46.5,21.5
+    all flats: chair 54-58 #CDAA7D
+        -15.5,22.5 -10,21.5 -9.5,21 -9.5,20.5 -11.5,6.5 -12,6 -12.5,5.5 -18,6.5 -18.5,6.5 -18.5,7.5 -16.5,21.5 -16.5,22
+    all flats: chair 54-58 #CDAA7D
+        -3.5,22.5 2,21.5 2.5,21 2.5,20.5 0.5,6.5 0,6 -0.5,5.5 -6,6.5 -6.5,7 -6.5,7.5 -4.5,21.5 -4.5,22
+    flats_green: parasol 63-68 #D7731A
+        29.5,21 35,16.5 38,10 38,6 35,-0.5 27.5,-5.5 18.5,-5 14,-2 11,2.5 10,10 14,18 22,22
+    flats_green: stairs 54-69 #237345
+        14,-8.5 28,-8.5 30.5,-9.5 31,-11.5 31,-22.5 30,-25 28,-25.5 14,-25.5 12,-25 11,-22.5 11,-11.5 12,-9
+    plain: tower 90-107 #9E734A
+        -20.5,5.5 -10,0 -4.5,-12 -5.5,-21 -12.5,-30 -26,-33.5 -35.5,-30 -40,-25.5 -43.5,-16 -42,-6 -38,0 -31,4.5
+    plain: hat 107-117 #73909E
+        -13,5 -5,-3 -2,-14 -5,-25 -13,-33 -24,-36 -35,-33 -43,-25 -46,-14 -43,-3 -35,5 -24,7.5
+    plain plain_butter: bed 81-88 #9E734A
+        -46,38 -30,38 -30,16 -46,16
+    plain plain_butter: bed 81-88 #9E734A
+        -27,38 -11,38 -11,16 -27,16
+    plain plain_butter: bed 81-88 #9E734A
+        -8,38 8,38 8,16 -8,16
+    all plain: fan 81-91 #D7D6D0
+        25.5,-14.5 42.5,-14.5 45,-15.5 45.5,-17.5 45.5,-34.5 45,-36.5 42.5,-37.5 25.5,-37.5 23,-36.5 22.5,-34.5 22.5,-17.5 23,-15.5
+    plain: stairs 81-96 #A15237
+        21.5,18.5 42.5,18.5 45,17.5 45.5,15.5 45.5,0.5 45,-1.5 42.5,-2.5 21.5,-2.5 19,-1.5 18.5,0.5 18.5,15.5 19,17.5
+    plain_butter: pool 81-88 #D7D6D0
+        -40,5 0,5 9,1 12,-3 13.5,-20.5 11,-31 0,-37 -40,-37 -51,-31 -53,-24 -53,-8 -51,-1
+    plain_butter: stairs 81-96 #DEB76A
+        21.5,18.5 42.5,18.5 45,17.5 45.5,15.5 45.5,0.5 45,-1.5 42.5,-2.5 21.5,-2.5 19,-1.5 18.5,0.5 18.5,15.5 19,17.5
+    plain_dusk: hoop 95-103 #D7D6D0
+        -20,-22 -18.5,-22 -17,-22.5 -16,-23.5 -8,-32.5 -8,-35.5 -18.5,-38.5 -21.5,-38.5 -32,-35.5 -32,-32.5 -24,-23.5 -21.5,-22
+    plain_dusk: ball 81-99 #D7731A
+        -17,30 -12.5,30 -8.5,29 -5,26.5 -2,23.5 -2,22.5 -1,17.5 -1,14.5 -2,11.5 -3.5,8.5 -6,7 -10.5,4 -11,4 -15.5,4 -19.5,5 -23,7.5 -26,10.5 -26,11.5 -27,16.5 -27,19.5 -26.5,21.5 -24.5,25.5 -22,27 -17.5,30
+    plain_dusk: stairs 81-96 #5D7F98
+        21.5,18.5 42.5,18.5 45,17.5 45.5,15.5 45.5,0.5 45,-1.5 42.5,-2.5 21.5,-2.5 19,-1.5 18.5,0.5 18.5,15.5 19,17.5
+
+`art/render_buildings.py` makes the pictures and prints the blocks; the parts it
+builds with are in `art/building_parts.py`:
+
+    blender -b --factory-startup --python-exit-code 1 \
+        -P art/render_buildings.py -- [NAME ...] [--out DIR] [--samples N]
+        [--facing S|E|N|W]
+
+All of them face south. `--facing` turns one under the same sun, for a street on
+another side: a set of its own, called `<name>_E`, `_N` or `_W`, with its own
+line of the table (E and W swap the footprint's sides) and outlines, which it
+prints. A ridge always runs along the longer side. None is shipped yet.
 
 ## Vehicles
 
@@ -353,8 +642,8 @@ the screen. See `docs/plans/effects.md`.
 ## Asset pipeline
 
 The game ships and loads only `assets/`: `car_image.png`, `level.txt`,
-`sprites/*.png` and `ground/*.png`. Generators and their working pictures stay
-in `art/` (vehicles: see "Vehicles").
+`sprites/*.png`, `ground/*.png` and `buildings/*.png`. Generators and their
+working pictures stay in `art/` (vehicles: see "Vehicles").
 
     python3 -I art/render_tiles.py SCAN_DIR     # download the scans
     python3 -B art/render_ground.py SCAN_DIR    # the previous, flat ground
