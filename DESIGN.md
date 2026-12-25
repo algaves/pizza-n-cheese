@@ -126,11 +126,10 @@ to the south east. They are solid.
 Hyperrealistic, seen from straight above: glossy paint, clear coat, glass and
 chrome that reflect their surroundings; no dark outline. The ground shadow is a
 separate picture, never part of the vehicle's.
-Every design is original: no real makes, badges or lookalikes. The one
-exception is the player's sedan, which follows the previous `car_image.png` by
-choice; it carries no makes or badges.
-
-The player's sedan (`art/render_vehicle.py` has the exact values) sets the style:
+Every design is original: no real makes, badges or lookalikes. The player
+drives the delivery van La Bola. The first car, a red sedan that followed
+`car_image.png`, is retired (`art/retired/`); the parts below are the style it
+set (`art/render_vehicle.py` has the exact values):
 
 | Part | Look |
 |---|---|
@@ -170,7 +169,8 @@ The atlases go to `art/atlas/`, which is not committed:
   third of the half length from the middle, left and right split on the axis).
   The game takes `assets/sprites/<name>_dented.png` and `_wrecked.png`, tinted
   and at half the size of `<name>.png` (sedan: 1024 * 512). The cuts are at
-  6.75 px from the middle in every vehicle so far (`pc_fleet`).
+  6.75 px from the middle in the sedan and the deliveries; the other vehicles
+  have their own, in the tables below (`cut` in `pc_fleet`).
 - **Shadow:** `<name>_shadow.png`, to the south east, drawn under the vehicle;
   its cells are larger than the vehicle's, at 2 texels per px (sedan: 72 * 48
   px). The three states share it.
@@ -192,9 +192,36 @@ big pizza on the roof tells it from above.
 - "PIZZA N' CHEESE" is set in URW Bookman Demi Italic (AGPL-3 with a font
   exception); the font is not in the repository, only pictures of its letters.
 
-The player's car is `assets/sprites/sedan.png`, an 8 * 8 atlas of 2:1 cells
-with straight alpha, row by row. A cell covers 48 * 24 px, centred on the
-40 * 15 collider, with a transparent margin and no ground shadow; 256 * 128
+The ambulance and the citizens' cars share that style, old and well used too.
+Each tells what it is from above by its silhouette and what it carries. Shadow
+cells are 90 * 60 px, the ambulance's 99 * 66.
+
+| Vehicle | Body | Ornament | Headlamps | Collider, cell, cut (px) |
+|---|---|---|---|---|
+| `ambulance`, La Doctora | white box van with an orange nose | stethoscope round AMBULANCE | large round ones in painted bowls | 50 * 19, 60 * 30, 8.25 |
+| `hatchback`, La Canica | small and round | folding canvas roof | almonds with a pupil | 35 * 15, 48 * 24, 6 |
+| `familiar`, El Contador | family sedan with small tail fins | none, a clean roof | three small lenses in a row | 41 * 16, 51 * 25.5, 6.75 |
+| `wagon`, La Excursion | long roof, wood trim | luggage on a chrome rack | square brackets round the corners | 42 * 16, 51 * 25.5, 6.75 |
+| `suv`, La Cabra | square, dark flares and steps | ribbed roof, spare wheel behind | square ones behind a guard | 43 * 17, 51 * 25.5, 7.5 |
+| `minivan`, La Guarderia | one curve from nose to tail | roof box, set to one side | one strip of light across the nose | 44 * 17, 51 * 25.5, 7.5 |
+
+- For these, evaluate `common`, `pizza`, `fleet`, the vehicle and, for the
+  citizens' cars, `citizen.sculta`, in that order.
+- `enamel_`, `livery_`, `flare_`, `roofbox`, `canvas` and the luggage keep
+  their colours. The ambulance is not tinted.
+- `<name>.png` has the default colour. The citizens' other colours are
+  `<name>_<colour>.png`, intact only and at half size, listed as `tints` in
+  `FLEET`; they share the shadow.
+- `black_sockets` under every lens is what a lost lens leaves in view.
+- `loose` in `FLEET` moves pieces a crash knocks off their place (luggage, spare
+  wheel, spoiler). They must not cross a cut: the renderer stops if they do.
+- Keep mirrors clear of the cut too, or a lost one leaves a sliver behind.
+- The ambulance has no red cross or star of life. AMBULANCE is set in Noto Serif
+  Black Italic (OFL).
+
+A vehicle is `assets/sprites/<name>.png`, an 8 * 8 atlas of 2:1 cells
+with straight alpha, row by row. A cell (48 * 24 px for the sedan's 40 * 15
+collider) is centred on the collider, with a transparent margin and no ground shadow; 256 * 128
 texels. The car faces right in every cell: frame `i` is lit and reflects as
 when it heads `i * 5.625` degrees clockwise of east, so the light turns
 counter-clockwise by that angle, from the top left in frame 0 and the bottom
@@ -245,6 +272,68 @@ controls, "left" is that driver's left, both from the middle of the foot, in px.
 - **Order:** the shadow under the vehicles; the post, then its lit lens, over
   them and under the buildings.
 
+### Traffic signal
+
+Replaces the traffic light post once the game loads it. The same striped style
+with an arm over the lane and three lamps hanging in depth: the big top one is
+the only one that lights and changes colour, and the two below show about half,
+always dark. Made by `art/render_traffic_signal.py`. Headings, "along" and
+"left" are as for the post above.
+
+| Picture `sprites/` | Size, grid | Cell | Middle of the cell (along, left) |
+|---|---|---|---|
+| `traffic_signal.png`, lamps off | 832 * 832, 4 * 4 headings | 39 * 39 px, 208 * 208 texels | 14.5, 14.5 |
+| `traffic_signal_shadow.png` | 960 * 960, 4 * 4 headings | 120 * 120 px, 240 * 240 texels | 14.5, 14.5 |
+| `traffic_signal_lens.png` | 384 * 128: red, amber, green | 24 * 24 px, 128 * 128 texels | the lit lens |
+
+- **Lit lens:** one place for the three colours, (15.8, 24.3), turned with the
+  signal and with its glow. Marks tell them apart without colour: a white bar on
+  red, a white arrow along the travel on green, none on amber.
+- **Foot:** 5.8 px wide, 5 px outside the road's edge and 16 px before the
+  crossing road's, so that the head clears a car waiting at the line.
+- **Order:** as the post.
+
+### Street lamps
+
+They match the signal. Made by `art/render_street_lamp.py`, with the same
+headings, foot and order; "along" is the travel of the lane beside the kerb.
+Nothing to light: the glass is as by day.
+
+| Picture `sprites/` | Size, grid | Cell | Middle of the cell (along, left) |
+|---|---|---|---|
+| `street_lamp.png`, for the kerb | 576 * 640, 4 * 4 headings | 27 * 30 px, 144 * 160 texels | 8.25, 9 |
+| `street_lamp_double.png`, for medians | 576 * 1024, 4 * 4 headings | 27 * 48 px, 144 * 256 texels | 8.25, 0 |
+| each one's `_shadow.png` | 960 * 960, 4 * 4 headings | 120 * 120 px, 240 * 240 texels | as its lamp |
+
+The globes are 8 px wide, at (12.2, 19.5) on the single lamp and
+(12.2, 16.8 and -16.8) on the double one.
+
+### Trees
+
+Three static trees that lean to the north east, so the pot shows:
+`basil` (round and leafy, clay pot), `fir` (tiered star, oak tub) and `palm`
+(open fronds, cream and teal pot). `art/render_trees.py` renders them with the
+vehicles' sky and sun. Straight alpha, already at the density they are drawn
+at: do not reduce them at load. Middles are from the foot, the middle of the
+pot, in px east and south.
+
+| Picture `sprites/` | Size, 4 cells in a row | Cell | Middle: basil, fir, palm |
+|---|---|---|---|
+| `tree_<name>.png`, canopy | 768 * 192 | 72 px, 192 texels | (11, -8), (6, -5), (16, -12) |
+| `tree_<name>_base.png`, pot and trunk | 448 * 112 | 42 px, 112 texels | (4, -4) |
+| `tree_<name>_shadow.png` | 864 * 216 | 108 px, 216 texels | (30, 18), (26, 13), (34, 18) |
+
+- **Cells:** four shapes of the same tree, not headings. Choose one per tree
+  and use it in all three pictures.
+- **Light:** trees never turn. Draw them at world angle 0, never turned or
+  flipped, and the sun stays in the north west however the camera turns.
+- **Order:** shadow, then base, under the vehicles; canopy over them and under
+  the buildings.
+- **Collider:** the pot, a static octagon of radius 7 px at the foot. Vehicles
+  pass under the canopy, about 45 px wide.
+- **Fade:** draw only the canopy at about 40% while the player's car is under
+  it. The base stays opaque, so the obstacle never disappears.
+
 ### Smoke
 
 No collider and no cast shadow. Straight alpha, 64 px square cells, at least 2
@@ -252,7 +341,7 @@ transparent texels around each.
 
 `sprites/smoke.png` (1024 * 256, `art/render_smoke.py`): 16 ages (columns,
 left to right) by 4 tones (rows): exhaust `#C2C2C4` peak alpha 35%, thin
-`#EEEEEE` 45%, thick `#484848` 60%, black `#1C1C1C` 75%. A row's colour is on
+`#EEEEEE` 45%, thick `#303030` 60%, black `#1C1C1C` 75%. A row's colour is on
 every texel, transparent ones too. No light direction: puffs stay upright on
 the screen. See `docs/plans/effects.md`.
 
