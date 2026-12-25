@@ -219,6 +219,43 @@ The collider spans 15/16 of a body's canvas, centred, so the picture is drawn
 Without the atlas the car is `car_image.png` (996 * 522), drawn at 1/24 of its
 size, about 41.5 px wide. Pictures are reduced at load; there are no mipmaps.
 
+### Traffic light post
+
+A short striped post leaning forward, with a big three-lens head tilted back so
+that all three show from above. `art/render_traffic_pole.py` renders it with the
+vehicles' sky and sun. Straight alpha; "along" is the travel of the traffic it
+controls, "left" is that driver's left, both from the middle of the foot, in px.
+
+| Picture `sprites/` | Size, grid | Cell | Middle of the cell (along, left) |
+|---|---|---|---|
+| `traffic_pole.png`, lamps off | 1024 * 384, 4 * 4 headings | 48 * 18 px, 256 * 96 texels | 16.5, 1.5 |
+| `traffic_pole_shadow.png` | 960 * 960, 4 * 4 headings | 120 * 120 px, 240 * 240 texels | 16.5, 1.5 |
+| `traffic_pole_lens.png` | 288 * 96: red, amber, green | 18 * 18 px, 96 * 96 texels | the lit lens |
+
+- **Headings:** row by row, frame `i` is lit as when the traffic heads
+  `i * 22.5` degrees clockwise of east. In every cell that traffic faces right.
+  Posts do not turn, so the frame is chosen once; turn the picture by the exact
+  heading.
+- **Foot:** the anchor, at texel (40, 56) of a post cell and (87, 123) of a
+  shadow cell. It is 5.8 px wide and stands on the driver's right. The head
+  reaches 37 px along.
+- **Lit lens:** drawn over the post, turned with it, centred at (29.8, 3.1) for
+  red, (23.6, 3.1) for amber and (17.4, 3.1) for green. It includes the glow and
+  makes its own light, so it has no headings.
+- **Order:** the shadow under the vehicles; the post, then its lit lens, over
+  them and under the buildings.
+
+### Smoke
+
+No collider and no cast shadow. Straight alpha, 64 px square cells, at least 2
+transparent texels around each.
+
+`sprites/smoke.png` (1024 * 256, `art/render_smoke.py`): 16 ages (columns,
+left to right) by 4 tones (rows): exhaust `#C2C2C4` peak alpha 35%, thin
+`#EEEEEE` 45%, thick `#484848` 60%, black `#1C1C1C` 75%. A row's colour is on
+every texel, transparent ones too. No light direction: puffs stay upright on
+the screen. See `docs/plans/effects.md`.
+
 ## Level file
 
 `assets/level.txt` holds terrain zones and roads as text. The format is in

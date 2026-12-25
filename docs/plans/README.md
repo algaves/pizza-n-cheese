@@ -116,7 +116,7 @@ Steps 6, 7 and 11 depend on nothing before them and can run in parallel with 2 t
   the exit. Junctions joined by short links share one controller.
 - At amber a vehicle stops only if it can brake in time.
 - One drawing layer, over vehicles and under buildings; poles stand on the kerb, not solid yet.
-  Sprite: `sprites/traffic_light.png`, cells red, amber, green.
+  Sprites: `sprites/traffic_pole*.png`, see "Traffic light post" in `DESIGN.md`.
 - Tests: crossing approaches never green together; nobody enters on red; poles clear of roads and
   buildings.
 
