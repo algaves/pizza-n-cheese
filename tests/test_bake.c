@@ -256,6 +256,9 @@ static void test_parts(const PC_GROUND_ART *art)
         "building 1000 1000 40 40\nbuilding 260 200 150 100\n"
         "building -60 -90 80 81\nbuilding 100 340 60 60 shop\n"
         "building 226 312 90 40\n"
+        /* By name, turned, over the chunks' sides */
+        "building market 790 330 angle 33\nbuilding house -480 -455 angle 200\n"
+        "building office -165 470 angle 45\nbuilding hangar 140 -470 angle 80\n"
         "road 80\n-900 1090\n-400 1090\nend\n"
         "road 230 boulevard lanes 4\n-900 -200\n900 -200\nend\n"
         "road 80 avenue lanes 2\n-700 -700\n700 -700\n700 700\n-700 700\nclose\n"

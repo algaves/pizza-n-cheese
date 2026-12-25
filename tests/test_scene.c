@@ -189,6 +189,72 @@ static void test_picture(PC_GRAPHICS *g, const PC_IMAGE *target)
     CHECK(c.r > c.b);
 }
 
+/*
+ * A building of every name, turned by eighths, over nothing: each is drawn
+ * where it is solid, also those whose pictures are another's or missing.
+ */
+static void test_looks(int width, int height, float zoom, int eighths)
+{
+    PC_IMAGE *target = pc_create_image(width, height);
+    PC_GRAPHICS *g = pc_create_image_graphics(target);
+    const PC_COLOR nothing = {255, 0, 255, 255};
+    static PC_DRIVE_SCENE all;
+    PC_VEC2 middle = {0.0f, 0.0f};
+    PC_POLYGON shape;
+    char text[96], error[128];
+    int look, turn, i, loaded;
+
+    memset(&all, 0, sizeof(all));
+    pc_fill_cells(&all.world.building_cells, &middle, 1, 250.0f);
+    CHECK(g != NULL);
+    for (loaded = 1; loaded >= 0 && failures == 0; loaded--) {
+        for (turn = 0; turn < 8; turn += eighths) {
+            for (look = 0; look < PC_BUILDING_LOOKS; look++) {
+                const PC_BUILDING *b = &all.level.buildings[0];
+                _PC_SCOPE scope = {0};
+                const PC_VEC2 eye = {-160.0f, 90.0f};
+
+                snprintf(text, sizeof(text), "building %s 0 0 angle %d",
+                         pc_building_looks[look].name, turn * 45);
+                CHECK(pc_parse_level(&all.level, text, error, sizeof(error)));
+                if (loaded) {
+                    CHECK(_pc_load_buildings(&all, g));
+                }
+                pc_init_rectangle_polygon(&shape, b->width, b->height);
+                pc_set_polygon_position(&shape, middle);
+                pc_set_polygon_angle(&shape, b->angle);
+                scope.width = (float)width;
+                scope.height = (float)height;
+                scope.zoom = zoom;
+                scope.radius = hypotf(scope.width, scope.height) / 2.0f / zoom;
+                pc_identity_transform(&scope.view);
+                pc_scale_transform(&scope.view, zoom, zoom);
+                pc_translate_transform(&scope.view, width / 2.0f,
+                                       height / 2.0f);
+                pc_set_graphics_view(g, &scope.view);
+                pc_clear_graphics(g, nothing);
+                _pc_draw_buildings(g, &all, eye, &scope);
+                for (i = 0; i < shape.count; i++) {
+                    float x = 0.8f * shape.x[i];
+                    float y = 0.8f * shape.y[i];
+                    PC_COLOR c;
+
+                    pc_transform_coordinates(&scope.view, &x, &y);
+                    if (x < 0 || y < 0 || x >= width || y >= height) {
+                        continue;
+                    }
+                    c = pc_get_image_pixel(target, (int)x, (int)y);
+                    CHECK(!(c.r == 255 && c.g == 0 && c.b == 255));
+                }
+            }
+        }
+        _pc_unload_buildings(&all);
+    }
+    _pc_unload_buildings(&all);
+    pc_destroy_graphics(g);
+    pc_destroy_image(target);
+}
+
 /* Big windows: the ground is still there on the CPU renderer. */
 static void test_large(int width, int height)
 {
@@ -899,6 +965,8 @@ int main(void)
         test_damaged_look(g, target);
         test_mixed_cell(g, target);
         test_roof_edge(g, target);
+        test_looks(640, 480, 1.0f, 1);
+        test_looks(1920, 1080, 7.0f, 3);
         test_large(1920, 1080);
         test_large(3840, 2160);
         test_reload(g);

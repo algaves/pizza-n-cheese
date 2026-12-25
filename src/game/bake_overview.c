@@ -52,6 +52,7 @@ static void bake_texel(uint8_t *out, const PC_NEARBY *nearby,
 {
     const int gx = (int)floorf(x * PC_TEXELS_PER_PIXEL);
     const int gy = (int)floorf(y * PC_TEXELS_PER_PIXEL);
+    const float light = 1.0f - 0.5f * _pc_get_shade(&nearby->level, x, y);
     float color[3];
     PC_SPOT spot;
     int i;
@@ -64,8 +65,8 @@ static void bake_texel(uint8_t *out, const PC_NEARBY *nearby,
         _pc_paint_shore(color, flat, &spot, gx, gy);
     }
     for (i = 0; i < 3; i++) {
-        out[i] = (uint8_t)fminf(color[i] * (spot.shadow ? _PC_SHADE : 1.0f),
-                                255.0f);
+        out[i] = (uint8_t)fminf(
+            color[i] * (spot.shadow ? _PC_SHADE : 1.0f) * light, 255.0f);
     }
     out[3] = 255;
 }

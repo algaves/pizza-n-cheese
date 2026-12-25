@@ -10,7 +10,7 @@
 #define MEDIAN_END 40.0f
 #define NO_BORDER _PC_FAR
 
-/* The building over the point moved by (-off, -off), or NULL. */
+/* The block over the point moved by (-off, -off), or NULL. */
 static const PC_BUILDING *find_building(const PC_LEVEL *level, float x,
                                         float y, float off)
 {
@@ -20,8 +20,8 @@ static const PC_BUILDING *find_building(const PC_LEVEL *level, float x,
         const PC_BUILDING *b = &level->buildings[i];
         const float across = x - off - b->left, down = y - off - b->top;
 
-        if (across >= 0.0f && across < b->width && down >= 0.0f &&
-            down < b->height) {
+        if (b->look == NULL && across >= 0.0f && across < b->width &&
+            down >= 0.0f && down < b->height) {
             return b;
         }
     }

@@ -13,6 +13,7 @@ void _pc_add_buildings(PC_WORLD *w, const PC_LEVEL *level)
 
         pc_init_rectangle_polygon(&shape, b->width, b->height);
         pc_set_polygon_position(&shape, center);
+        pc_set_polygon_angle(&shape, b->angle);
         pc_init_body(&w->buildings[i], PC_BODY_STATIC, &shape, 0.0f);
     }
     w->building_count = level->building_count;

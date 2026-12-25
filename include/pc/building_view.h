@@ -28,11 +28,11 @@ float pc_get_height_scale(float height);
 void pc_project_point(PC_VEC2 out, const PC_VEC2 point, const PC_VEC2 center,
                       float scale);
 
-/* True if the wall faces center. */
+/* True if the wall faces center, seen from the unturned building. */
 bool pc_is_wall_visible(const PC_BUILDING *b, PC_WALL_SIDE side,
                         const PC_VEC2 center);
 
-/* The wall's ends on the ground, west to east or north to south. */
+/* An unturned wall's ends on the ground, west to east or north to south. */
 void pc_get_wall_ends(const PC_BUILDING *b, PC_WALL_SIDE side, PC_VEC2 from,
                       PC_VEC2 to);
 

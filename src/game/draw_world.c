@@ -203,9 +203,7 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
         } else if (node->kind == _PC_DRIVE_BUILDINGS) {
             /* Walls lean away from where the car is drawn: never over it. */
             if (car != NULL) {
-                _pc_draw_buildings(g, scene, pose.position,
-                                   camera.position[0], camera.position[1],
-                                   radius, zoom);
+                _pc_draw_buildings(g, scene, pose.position, &scope);
             }
         } else {
             draw_node(g, scene, node, &scope);

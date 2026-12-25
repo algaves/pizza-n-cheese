@@ -42,12 +42,7 @@ static CELL find_cell(const PC_GROUND_PICTURE *ground, int column, int row)
     return cell;
 }
 
-/*
- * Into how many parts each way a side this long on screen is cut: past some
- * size the CPU renderer draws nothing (see pc_create_opaque_texture). Powers
- * of two, so the cuts fall on whole texels.
- */
-static int count_parts(const PC_TEXTURE *texture, float on_screen)
+int _pc_count_parts(const PC_TEXTURE *texture, float on_screen)
 {
     const float longest =
         0.88f * sqrtf((float)INT_MAX / 4.0f / pc_get_texture_width(texture));
@@ -87,7 +82,7 @@ static void draw_part(PC_GRAPHICS *g, const CELL *cell, int column, int row,
 
 static void draw_cell(PC_GRAPHICS *g, const CELL *cell, float scale)
 {
-    const int parts = count_parts(cell->texture, PC_CHUNK_PIXELS * scale);
+    const int parts = _pc_count_parts(cell->texture, PC_CHUNK_PIXELS * scale);
     int column, row;
 
     for (row = 0; row < parts; row++) {
@@ -144,7 +139,7 @@ static void draw_raised_piece(PC_GRAPHICS *g, const CELL *cell,
      * down to whole texels, and would take the paving's beside the roof.
      */
     const float inset = 0.5f * cell->texel;
-    const int parts = count_parts(cell->texture, side * scale * k);
+    const int parts = _pc_count_parts(cell->texture, side * scale * k);
     int column, row, i;
 
     for (row = 0; row < parts; row++) {

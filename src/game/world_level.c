@@ -10,6 +10,22 @@
 #define BLOCK 32 /* tiles each way that are looked at together: a chunk */
 #define MAP_REACH (PC_MAP_SIDE * PC_TILE_SIZE / 2.0f)
 
+/* Room for what turning a corner rounds. */
+#define SLACK 0.01f
+
+static bool is_shape_on_map(const PC_POLYGON *shape)
+{
+    int i;
+
+    for (i = 0; i < shape->count; i++) {
+        if (fabsf(shape->x[i]) > MAP_REACH + SLACK ||
+            fabsf(shape->y[i]) > MAP_REACH + SLACK) {
+            return false;
+        }
+    }
+    return true;
+}
+
 static bool is_on_map(float left, float top, float right, float bottom)
 {
     return left >= -MAP_REACH && top >= -MAP_REACH && right <= MAP_REACH &&
@@ -17,7 +33,7 @@ static bool is_on_map(float left, float top, float right, float bottom)
 }
 
 /* What is past the map would have no tiles, and no ground of its own. */
-static bool is_all_on_map(const PC_LEVEL *level,
+static bool is_all_on_map(const PC_WORLD *w, const PC_LEVEL *level,
                           const PC_ROAD_NETWORK *network)
 {
     int i;
@@ -30,11 +46,13 @@ static bool is_all_on_map(const PC_LEVEL *level,
             return false;
         }
     }
-    for (i = 0; i < level->building_count; i++) {
-        const PC_BUILDING *b = &level->buildings[i];
-
-        if (!is_on_map(b->left, b->top, b->left + b->width,
-                       b->top + b->height)) {
+    for (i = 0; i < w->building_count; i++) {
+        if (!is_shape_on_map(&w->buildings[i].shape)) {
+            return false;
+        }
+    }
+    for (i = 0; i < w->parked_count; i++) {
+        if (!is_shape_on_map(&w->parked[i].shape)) {
             return false;
         }
     }
@@ -92,13 +110,13 @@ static void set_tiles(PC_WORLD *w, const PC_LEVEL *level,
 const char *pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
                            const PC_ROAD_NETWORK *network)
 {
-    const char *problem = is_all_on_map(level, network)
-                              ? NULL
-                              : "something is past the edge of the map";
-    const char *full;
+    const char *problem, *full;
 
     _pc_add_buildings(w, level);
     _pc_add_parked_bodies(w, level);
+    problem = is_all_on_map(w, level, network)
+                  ? NULL
+                  : "something is past the edge of the map";
     set_tiles(w, level, network);
     w->outside = level->sea ? PC_TERRAIN_SEA : PC_TERRAIN_ASPHALT;
     w->props.count = 0;

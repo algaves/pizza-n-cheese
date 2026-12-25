@@ -3,7 +3,10 @@
 
 #include "check.h"
 #include "pc/world.h"
+
+#include "bake_internal.h"
 #include "read_level.h"
+#include "world_internal.h"
 
 static PC_LEVEL level;
 static PC_ROAD_NETWORK network; /* too big for the stack */
@@ -230,17 +233,46 @@ static void test_buildings(void)
     for (i = 0; i < 30; i++) { /* posts by the cones */
         level.buildings[level.building_count++] =
             (PC_BUILDING){100.0f + (float)i * 6.0f, 75.0f, 4.0f, 4.0f, 1,
-                           PC_BUILDING_PLAIN};
+                           PC_BUILDING_PLAIN, 0.0f, NULL};
     }
     level.buildings[level.building_count++] =
         (PC_BUILDING){60.0f, -20.0f, 20.0f, 40.0f, 1,
-                       PC_BUILDING_PLAIN};
+                       PC_BUILDING_PLAIN, 0.0f, NULL};
     pc_init_world(&world);
     pc_apply_level(&world, &level, &network);
     for (i = 0; i < 360; i++) {
         pc_step_world(&world, &throttle);
     }
     CHECK(world.car.collider.center[0] < 60.0f);
+}
+
+/* One by name is as solid as it is turned, and has a soft shadow of its own. */
+static void test_named_buildings(void)
+{
+    const PC_BUILDING *b = &level.buildings[0];
+    char error[128];
+    PC_HIT_REF hit;
+
+    CHECK(pc_parse_level(&level, "building flats 200 100 angle 90", error,
+                         sizeof(error)));
+    CHECK(b->look == pc_find_building_look("flats") && b->angle == 90.0f);
+    CHECK(b->left == 140.0f && b->top == 70.0f && b->width == 120.0f);
+    pc_build_road_network(&network, &level);
+    pc_init_world(&world);
+    CHECK(pc_apply_level(&world, &level, &network) == NULL);
+    /* 120 by 60 before it turned */
+    CHECK(_pc_find_obstacles(&world, (PC_VEC2){200.0f, 158.0f}, 1.0f, &hit,
+                             1) == 1);
+    CHECK(_pc_find_obstacles(&world, (PC_VEC2){200.0f, 162.0f}, 1.0f, &hit,
+                             1) == 0);
+    CHECK(_pc_find_obstacles(&world, (PC_VEC2){232.0f, 100.0f}, 1.0f, &hit,
+                             1) == 0);
+    CHECK(spot_at(200.0f, 100.0f).building == NULL); /* not in the ground's */
+    CHECK(!spot_at(240.0f, 100.0f).shadow);
+    CHECK(_pc_get_shade(&level, 236.0f, 120.0f) > 0.9f);
+    CHECK(_pc_get_shade(&level, 160.0f, 100.0f) == 0.0f); /* to the west */
+    CHECK(_pc_get_shade(&level, 200.0f, 30.0f) == 0.0f);
+    CHECK(_pc_get_shade(&level, 320.0f, 100.0f) == 0.0f);
 }
 
 /* True if no road comes within 4 px of the building, nor is it in the way. */
@@ -408,6 +440,7 @@ int main(void)
     test_spots();
     test_streets();
     test_buildings();
+    test_named_buildings();
     test_parked();
     test_file();
 

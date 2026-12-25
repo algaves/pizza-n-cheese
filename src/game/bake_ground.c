@@ -35,7 +35,7 @@ static uint8_t to_byte(float value)
 }
 
 static void bake_texel(const CHUNK *chunk, const PC_SPOT *spot, bool plain,
-                       const _PC_WEATHER *w, int gx, int gy)
+                       const _PC_WEATHER *w, float shade, int gx, int gy)
 {
     const PC_GROUND_ART *art = chunk->art;
     uint8_t *out = chunk->pixels + (gy - chunk->top) * chunk->pitch +
@@ -55,6 +55,7 @@ static void bake_texel(const CHUNK *chunk, const PC_SPOT *spot, bool plain,
         if (spot->shadow) {
             scale *= _PC_SHADE;
         }
+        scale *= 1.0f - 0.5f * shade;
     }
     if (spot->building == NULL && spot->shore > 0.0f &&
         pc_surfaces[spot->surface].terrain == PC_TERRAIN_ASPHALT) {
@@ -73,13 +74,16 @@ static bool bake_block(const CHUNK *chunk, int left, int top,
     const int right = min_int(left + BLOCK, chunk->left + PC_CHUNK_IMAGE);
     const int bottom = min_int(top + BLOCK, chunk->top + PC_CHUNK_IMAGE);
     PC_SPOT corners[4], spot;
+    float shades[4]; /* too soft to need more than the corners' */
     _PC_BLOCK kind;
     int i, gx, gy;
 
     for (i = 0; i < 4; i++) {
-        pc_get_level_spot(&corners[i], chunk->level, chunk->network,
-                          _pc_to_world(left + (i & 1) * (BLOCK - 1)),
-                          _pc_to_world(top + (i >> 1) * (BLOCK - 1)));
+        const float x = _pc_to_world(left + (i & 1) * (BLOCK - 1));
+        const float y = _pc_to_world(top + (i >> 1) * (BLOCK - 1));
+
+        pc_get_level_spot(&corners[i], chunk->level, chunk->network, x, y);
+        shades[i] = _pc_get_shade(chunk->level, x, y);
     }
     kind = _pc_classify_block(corners, BLOCK_REACH);
     spot = corners[0];
@@ -87,6 +91,9 @@ static bool bake_block(const CHUNK *chunk, int left, int top,
         const float t = (float)(gy - top) / BLOCK;
         const _PC_WEATHER from = _pc_mix_weather(&above[0], &below[0], t);
         const _PC_WEATHER to = _pc_mix_weather(&above[1], &below[1], t);
+        const float down = (float)(gy - top) / (BLOCK - 1);
+        const float west = shades[0] + (shades[2] - shades[0]) * down;
+        const float east = shades[1] + (shades[3] - shades[1]) * down;
 
         for (gx = max_int(left, chunk->left); gx < right; gx++) {
             const _PC_WEATHER w =
@@ -103,7 +110,9 @@ static bool bake_block(const CHUNK *chunk, int left, int top,
                 pc_get_level_spot(&spot, chunk->level, chunk->network,
                                   _pc_to_world(gx), _pc_to_world(gy));
             }
-            bake_texel(chunk, &spot, kind == _PC_BLOCK_PLAIN, &w, gx, gy);
+            bake_texel(chunk, &spot, kind == _PC_BLOCK_PLAIN, &w,
+                       west + (east - west) * (float)(gx - left) / (BLOCK - 1),
+                       gx, gy);
         }
     }
     return kind == _PC_BLOCK_DETAILED || kind == _PC_BLOCK_SMOOTH;

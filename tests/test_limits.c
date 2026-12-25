@@ -32,6 +32,9 @@ static void fill_world(void)
         }
         pc_init_rectangle_polygon(&shape, get_random(40, 340),
                                   get_random(40, 340));
+        if (i % 2 == 0) {
+            pc_set_polygon_angle(&shape, get_random(0, 359));
+        }
         pc_set_polygon_position(&shape, center);
         pc_init_body(&world.buildings[i], PC_BODY_STATIC, &shape, 0.0f);
     }
@@ -55,11 +58,15 @@ static int find_all(const PC_VEC2 point, float reach, PC_HIT_REF *out)
 
     for (i = 0; i < world.building_count; i++) {
         const PC_POLYGON *shape = &world.buildings[i].shape;
-        const float half_x = fabsf(shape->x[0] - shape->center[0]);
-        const float half_y = fabsf(shape->y[0] - shape->center[1]);
+        /* Its sides, whichever way they are turned */
+        const float x = shape->x[1] - shape->x[0], y = shape->y[1] - shape->y[0];
+        const float w = shape->x[2] - shape->x[1], h = shape->y[2] - shape->y[1];
+        const float side = hypotf(x, y), other = hypotf(w, h);
+        const float to_x = point[0] - shape->center[0];
+        const float to_y = point[1] - shape->center[1];
 
-        if (fabsf(point[0] - shape->center[0]) < half_x + reach &&
-            fabsf(point[1] - shape->center[1]) < half_y + reach) {
+        if (fabsf(to_x * x + to_y * y) / side < side / 2.0f + reach &&
+            fabsf(to_x * w + to_y * h) / other < other / 2.0f + reach) {
             out[count++] = (PC_HIT_REF){PC_HIT_BUILDING, (int16_t)i};
         }
     }
@@ -201,6 +208,15 @@ static void test_too_much(void)
           "edge");
     CHECK(apply_grid(SAND "building 4400 0 80 50", "street", 2, 600.0f) ==
           NULL);
+    /* As it is turned: 120 by 60 */
+    CHECK(apply_grid(SAND "building flats 4450 0 angle 90", "street", 2,
+                     600.0f) == NULL);
+    tells(apply_grid(SAND "building flats 4450 0 angle 60", "street", 2,
+                     600.0f), "edge");
+    CHECK(apply_grid(SAND "parked wagon 4430 0 90", "street", 2, 600.0f) ==
+          NULL);
+    tells(apply_grid(SAND "parked wagon 4475 0 0", "street", 2, 600.0f),
+          "edge");
 
     /* More trees at the car than a step can take: counted, not hidden. */
     pc_init_world(&world);

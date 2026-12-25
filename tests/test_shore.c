@@ -47,7 +47,7 @@ static void test_parser(void)
     read("sea # all of it\nisland grass\n0 0 30\n50 0\n0 50 7.5\nclose\n"
          "area dirt stone\n0 0\n9 0\n0 9\nclose\nzone ice 0 0 1 1\n"
          "path 12 runway\n0 0\n9 9\nend\npath 8 lot\n0 0\n9 0\n0 9\nclose\n"
-         "building bakery_cafe 10 20 angle 359\nbuilding castle 1 2");
+         "building bakery_cafe 10 20 angle 359");
     CHECK(level.sea && level.island_count == 1 && level.cover_count == 3);
     CHECK(level.islands[0].surface == PC_SURFACE_GRASS);
     CHECK(level.islands[0].beach[0] == 30.0f &&
@@ -58,8 +58,7 @@ static void test_parser(void)
     CHECK(level.covers[2].closed && level.covers[2].count == 3);
     CHECK(level.covers[0].order < level.zones[0].order &&
           level.zones[0].order < level.covers[1].order);
-    /* Left out until there are buildings by name, and not in silence. */
-    CHECK(level.unbuilt_count == 2 && level.building_count == 0);
+    CHECK(level.building_count == 1 && level.buildings[0].angle == 359.0f);
 
     rejects("sea\nsea", "line 2:");
     rejects("sea 1", "line 1:");
@@ -78,9 +77,10 @@ static void test_parser(void)
     rejects("\npath 9 grass\n0 0\n9 9", "line 2:");
     rejects("path 9 grass\n0 0\nsea", "line 3:");
     rejects("road 9\n0 0\nprop fir 1 1", "line 3:");
-    rejects("building castle", "line 1:");
-    rejects("building castle 1 2 angle 360", "line 1:");
-    rejects("building castle 1 2 floors 3", "line 1:");
+    rejects("building castle 1 2", "line 1: unknown building");
+    rejects("building house", "line 1:");
+    rejects("building house 1 2 angle 360", "line 1:");
+    rejects("building house 1 2 floors 3", "line 1:");
 
     strcpy(many, "path 9 grass\n");
     for (i = 0; i <= PC_MAX_SHAPE_POINTS; i++) {

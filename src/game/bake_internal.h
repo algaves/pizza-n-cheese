@@ -37,6 +37,14 @@ static inline float _pc_to_world(int g)
     return ((float)g + 0.5f) / PC_TEXELS_PER_PIXEL;
 }
 
+/*
+ * How dark the soft shadows of the buildings with a look leave a point, 0 to 1:
+ * at 1 it has half the light.
+ */
+float _pc_get_shade(const PC_LEVEL *level, float x, float y);
+/* How far one's goes from its footprint, which is as if it were not turned. */
+float _pc_get_shade_reach(const PC_BUILDING *b);
+
 /* World-space noise at a point; the bake interpolates it over a block. */
 typedef struct _PC_WEATHER {
     float red, green, blue; /* scale the colour: large, soft stains */

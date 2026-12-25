@@ -1,129 +1,159 @@
-/* The buildings over the ground: walls with windows, then the raised roof. */
+/* The buildings over the ground: which are in sight, and in what order. */
 #include <math.h>
 
 #include "pc/building_view.h"
-#include "pc/shape.h"
 
-#include "drive_scene_internal.h"
+#include "draw_building_internal.h"
 
-#define BAY 26.0f /* world pixels of wall per window */
+#define DEG_TO_RAD 0.017453293f
+#define MARGIN 18.0f /* pixels that awnings and edges stand out, at most */
 
-/* A point of a wall: along it from 0 to 1, height above the ground. */
-static void wall_point(const PC_VEC2 from, const PC_VEC2 to, float along,
-                       float height, const PC_VEC2 center, float *x, float *y)
+/* How high the look's highest part is. */
+static float get_top(const PC_BUILDING_LOOK *look)
 {
-    const PC_VEC2 ground = {from[0] + (to[0] - from[0]) * along,
-                            from[1] + (to[1] - from[1]) * along};
-    PC_VEC2 out;
+    float top = look->form->high + look->form->ridge;
+    int i;
 
-    pc_project_point(out, ground, center, pc_get_height_scale(height));
-    *x = out[0];
-    *y = out[1];
+    for (i = 0; i < look->form->block_count + look->block_count; i++) {
+        top = fmaxf(top, pc_get_building_block(look, i)->high);
+    }
+    return top;
 }
 
-static void wall_quad(PC_GRAPHICS *g, const PC_VEC2 from, const PC_VEC2 to,
-                      const PC_VEC2 center, float left, float right,
-                      float low, float high, PC_COLOR color)
+/*
+ * What it is drawn as, its own look or the stand-in's, and which turns of its
+ * pictures there are.
+ */
+static int find_look(const PC_DRIVE_SCENE *scene, const PC_BUILDING_LOOK *look,
+                     bool there[4])
 {
-    float x[4], y[4];
+    int found = (int)(look - pc_building_looks), i;
+    bool any = false;
 
-    wall_point(from, to, left, low, center, &x[0], &y[0]);
-    wall_point(from, to, right, low, center, &x[1], &y[1]);
-    wall_point(from, to, right, high, center, &x[2], &y[2]);
-    wall_point(from, to, left, high, center, &x[3], &y[3]);
-    pc_draw_filled_polygon(g, x, y, 4, color);
-}
-
-static void draw_wall(PC_GRAPHICS *g, const PC_BUILDING *b, PC_WALL_SIDE side,
-                      int floors, const PC_VEC2 center)
-{
-    static const PC_COLOR walls[PC_BUILDING_KINDS] = {
-        [PC_BUILDING_PLAIN] = {168, 156, 138, 255},
-        [PC_BUILDING_HOME] = {206, 170, 122, 255},
-        [PC_BUILDING_SHOP] = {188, 112, 84, 255},
-        [PC_BUILDING_OFFICE] = {126, 140, 160, 255},
-        [PC_BUILDING_WAREHOUSE] = {140, 146, 150, 255},
-        [PC_BUILDING_CLOCK] = {190, 160, 112, 255},
-        [PC_BUILDING_MARKET] = {164, 84, 66, 255},
-    };
-    static const PC_COLOR glass = {44, 66, 98, 255};
-    /* The sun is in the north west. */
-    static const float light[PC_WALL_SIDES] = {1.0f, 0.62f, 0.52f, 0.86f};
-    PC_COLOR color = walls[b->kind];
-    PC_VEC2 from, to;
-    int bays, floor, i;
-
-    color.r = (uint8_t)(color.r * light[side]);
-    color.g = (uint8_t)(color.g * light[side]);
-    color.b = (uint8_t)(color.b * light[side]);
-    pc_get_wall_ends(b, side, from, to);
-    wall_quad(g, from, to, center, 0.0f, 1.0f, 0.0f, floors * PC_FLOOR_HEIGHT,
-              color);
-    bays = (int)(hypotf(to[0] - from[0], to[1] - from[1]) / BAY);
-    for (floor = 0; floor < floors; floor++) {
-        const float base = floor * PC_FLOOR_HEIGHT;
-
-        for (i = 0; i < bays; i++) {
-            wall_quad(g, from, to, center, (i + 0.25f) / bays,
-                      (i + 0.75f) / bays, base + 0.3f * PC_FLOOR_HEIGHT,
-                      base + 0.75f * PC_FLOOR_HEIGHT, glass);
+    if (found < PC_DRAWN_LOOKS) {
+        for (i = 0; i < 4; i++) {
+            there[i] = scene->buildings[found][i].roof[0] != NULL;
+            any = any || there[i];
         }
     }
+    if (!any) {
+        found = look->stand_in;
+        for (i = 0; i < 4; i++) {
+            there[i] = scene->buildings[found][i].roof[0] != NULL;
+        }
+    }
+    return found;
 }
 
-/* True if the footprint or the roof may be within radius of (cx, cy). */
-static bool is_in_view(const PC_BUILDING *b, const PC_VEC2 center, float cx,
-                       float cy, float radius)
+/* False if it has no pictures. */
+static bool set_solid(_PC_SOLID *solid, const PC_DRIVE_SCENE *scene,
+                      const PC_BUILDING *b, const PC_VEC2 center, float zoom)
 {
-    const float k = pc_get_height_scale(b->floors * PC_FLOOR_HEIGHT);
-    const PC_VEC2 near = {b->left, b->top};
-    const PC_VEC2 far = {b->left + b->width, b->top + b->height};
-    PC_VEC2 roof_near, roof_far;
+    const float turn = b->angle * DEG_TO_RAD;
+    const PC_BUILDING_ART *turns;
+    bool there[4];
+    float x, y;
+    int look;
 
-    pc_project_point(roof_near, near, center, k);
-    pc_project_point(roof_far, far, center, k);
-    return cx + radius > fminf(near[0], roof_near[0]) &&
-           cx - radius < fmaxf(far[0], roof_far[0]) &&
-           cy + radius > fminf(near[1], roof_near[1]) &&
-           cy - radius < fmaxf(far[1], roof_far[1]);
+    if (b->look == NULL) {
+        return false;
+    }
+    look = find_look(scene, b->look, there);
+    turns = scene->buildings[look];
+    solid->quarters = pc_choose_building_turn(b->angle, there);
+    if (solid->quarters < 0) {
+        return false;
+    }
+    solid->art = &turns[solid->quarters];
+    solid->look = &pc_building_looks[look];
+    solid->middle[0] = b->left + b->width / 2.0f;
+    solid->middle[1] = b->top + b->height / 2.0f;
+    solid->c = cosf(turn);
+    solid->s = sinf(turn);
+    solid->stretch[0] = b->width / solid->look->width;
+    solid->stretch[1] = b->height / solid->look->height;
+    solid->stretch[2] = (float)b->floors / (float)solid->look->floors;
+    solid->zoom = zoom;
+    x = center[0] - solid->middle[0];
+    y = center[1] - solid->middle[1];
+    solid->eye[0] = (x * solid->c + y * solid->s) / solid->stretch[0];
+    solid->eye[1] = (y * solid->c - x * solid->s) / solid->stretch[1];
+
+    return true;
+}
+
+/* True if some of it, from the ground to its top, may be on the screen. */
+static bool is_in_sight(const PC_DRIVE_SCENE *scene, const PC_BUILDING *b, const PC_VEC2 center, const _PC_SCOPE *scope)
+{
+    const bool plain = b->look == NULL;
+    bool there[4];
+    const PC_BUILDING_LOOK *look =
+        plain ? NULL : &pc_building_looks[find_look(scene, b->look, there)];
+    const float top =
+        plain ? b->floors * PC_FLOOR_HEIGHT
+              : fmaxf(get_top(look) * b->floors / look->floors,
+                      b->floors * PC_FLOOR_HEIGHT);
+    const float out =
+        plain ? 0.0f
+              : MARGIN * fmaxf(fmaxf(b->width / look->width,
+                                     b->height / look->height), 1.0f);
+    const float c = cosf(b->angle * DEG_TO_RAD);
+    const float s = sinf(b->angle * DEG_TO_RAD);
+    float low[2] = {INFINITY, INFINITY}, high[2] = {-INFINITY, -INFINITY};
+    int i;
+
+    for (i = 0; i < 8; i++) {
+        const float x = (i & 1 ? 1.0f : -1.0f) * (b->width / 2.0f + out);
+        const float y = (i & 2 ? 1.0f : -1.0f) * (b->height / 2.0f + out);
+        const PC_VEC2 ground = {b->left + b->width / 2.0f + x * c - y * s,
+                                b->top + b->height / 2.0f + x * s + y * c};
+        PC_VEC2 at;
+
+        pc_project_point(at, ground, center,
+                         i & 4 ? pc_get_height_scale(top) : 1.0f);
+        pc_transform_coordinates(&scope->view, &at[0], &at[1]);
+        low[0] = fminf(low[0], at[0]);
+        low[1] = fminf(low[1], at[1]);
+        high[0] = fmaxf(high[0], at[0]);
+        high[1] = fmaxf(high[1], at[1]);
+    }
+    /* A pixel more for what the CPU renderer rounds. */
+    return low[0] < scope->width + 1.0f && high[0] > -1.0f &&
+           low[1] < scope->height + 1.0f && high[1] > -1.0f;
 }
 
 void _pc_draw_buildings(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
-                        const PC_VEC2 center, float cx, float cy, float radius,
-                        float scale)
+                        const PC_VEC2 center, const _PC_SCOPE *scope)
 {
     const PC_LEVEL *level = &scene->level;
+    const float *middle = scope->center;
+    const float reach = scope->radius + 3.0f * MARGIN;
     /* Roofs lean away from center: if one shows, its walls lead back to it. */
-    const PC_VEC2 low = {fminf(cx - radius, center[0]),
-                         fminf(cy - radius, center[1])};
-    const PC_VEC2 high = {fmaxf(cx + radius, center[0]),
-                          fmaxf(cy + radius, center[1])};
+    const PC_VEC2 low = {fminf(middle[0] - reach, center[0]),
+                         fminf(middle[1] - reach, center[1])};
+    const PC_VEC2 high = {fmaxf(middle[0] + reach, center[0]),
+                          fmaxf(middle[1] + reach, center[1])};
     uint16_t found[PC_MAX_CELL_ITEMS];
     const int near =
         pc_find_in_cells(&scene->world.building_cells, low, high, found);
     int which[PC_MAX_BUILDINGS], order[PC_MAX_BUILDINGS];
-    int count = 0, i, side;
+    int count = 0, i;
 
     for (i = 0; i < near; i++) {
-        if (is_in_view(&level->buildings[found[i]], center, cx, cy, radius)) {
+        if (is_in_sight(scene, &level->buildings[found[i]], center, scope)) {
             which[count++] = found[i];
         }
-    }
-    if (count == 0) {
-        return;
     }
     pc_sort_buildings(level->buildings, which, count, center, order);
     for (i = 0; i < count; i++) {
         const PC_BUILDING *b = &level->buildings[order[i]];
+        _PC_SOLID solid;
 
-        for (side = 0; side < PC_WALL_SIDES; side++) {
-            if (pc_is_wall_visible(b, (PC_WALL_SIDE)side, center)) {
-                draw_wall(g, b, (PC_WALL_SIDE)side, b->floors, center);
-            }
+        if (set_solid(&solid, scene, b, center, scope->zoom)) {
+            _pc_draw_walls(g, &solid);
+            _pc_draw_roof(g, &solid);
+        } else {
+            _pc_draw_block(g, scene, b, center, scope->zoom);
         }
-        /* The roof is the part of the ground's picture under it, raised. */
-        _pc_draw_raised_ground(
-            g, scene, b, center,
-            pc_get_height_scale(b->floors * PC_FLOOR_HEIGHT), scale);
     }
 }

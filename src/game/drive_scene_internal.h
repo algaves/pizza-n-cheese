@@ -97,14 +97,27 @@ void _pc_draw_terrain(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                       const PC_TRANSFORM *view, float cx, float cy,
                       float radius);
 
+/*
+ * Into how many parts each way a side this long on screen is cut: past some
+ * size the CPU renderer draws nothing (see pc_create_opaque_texture). Powers
+ * of two, so the cuts fall on whole texels.
+ */
+int _pc_count_parts(const PC_TEXTURE *texture, float on_screen);
+
+/*
+ * The pictures of the buildings that the level names, those alone. What has
+ * none is drawn as a block; false if one is broken.
+ */
+bool _pc_load_buildings(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
+void _pc_unload_buildings(PC_DRIVE_SCENE *scene);
+
 /* A building's footprint of the ground's picture, moved from center by k. */
 void _pc_draw_raised_ground(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                             const PC_BUILDING *b, const PC_VEC2 center,
                             float k, float scale);
-/* The buildings within radius of (cx, cy), leaning away from center. */
+/* The buildings in sight, leaning away from center. */
 void _pc_draw_buildings(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
-                        const PC_VEC2 center, float cx, float cy, float radius,
-                        float scale);
+                        const PC_VEC2 center, const _PC_SCOPE *scope);
 
 #define _PC_ATLAS_COLUMNS 8 /* and rows, of the vehicles' atlases */
 
@@ -137,6 +150,8 @@ void _pc_draw_mixed_cell(PC_GRAPHICS *g, const PC_TEXTURE *const *atlases,
  */
 PC_IMAGE *_pc_load_optional_image(const char *name, const char *suffix,
                                   bool *broken);
+/* The same for a file by its path in assets/. */
+PC_IMAGE *_pc_load_optional_file(const char *file_name, bool *broken);
 
 /* Without its atlas there is no smoke; false if that is broken. */
 bool _pc_load_smoke(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);

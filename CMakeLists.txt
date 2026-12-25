@@ -185,11 +185,13 @@ add_library(pc_game STATIC
     src/game/bake_marks.c
     src/game/bake_overview.c
     src/game/bake_roof.c
+    src/game/bake_shade.c
     src/game/bake_shore.c
     src/game/bake_surface.c src/game/bake_runway.c
     src/game/bake_tiling.c
     src/game/bake_wear.c
     src/game/bake_weather.c
+    src/game/building_looks.c
     src/game/building_view.c
     src/game/camera.c
     src/game/damage.c
@@ -249,6 +251,7 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
         src/game/bake_cull.c src/game/bake_overview.c
         src/game/bake_marks.c src/game/bake_wear.c
         src/game/bake_shore.c src/game/bake_surface.c src/game/bake_runway.c
+        src/game/bake_shade.c
         src/game/shore_find.c src/game/cover_find.c
         src/game/traffic_conflict.c src/game/traffic_cross.c
         PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O2>")
@@ -258,13 +261,19 @@ endif()
 add_library(pc_demo STATIC
     src/game/vehicle_art.c
     src/game/vehicle_art_load.c
+    src/game/building_art_load.c
+    src/game/draw_block.c
     src/game/draw_buildings.c
     src/game/draw_damage.c
     src/game/draw_lights.c
+    src/game/draw_roof.c
+    src/game/draw_rooftop.c
     src/game/draw_shadows.c
     src/game/draw_smoke.c
+    src/game/draw_solid.c
     src/game/draw_terrain.c
     src/game/draw_trees.c
+    src/game/draw_walls.c
     src/game/draw_world.c
     src/game/drive_scene.c
     src/game/drive_scene_bake.c
@@ -295,6 +304,9 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 
 if(EMSCRIPTEN)
     # A .html page; the assets are packed into it at link time, at /assets.
+    include(cmake/web-assets.cmake)
+    list_web_assets(web_assets ${PROJECT_SOURCE_DIR}/assets
+        ${PROJECT_SOURCE_DIR}/src/game/building_looks.c)
     set_target_properties(${PROJECT_NAME} PROPERTIES SUFFIX .html)
     target_link_options(${PROJECT_NAME} PRIVATE
         -sALLOW_MEMORY_GROWTH
@@ -302,7 +314,7 @@ if(EMSCRIPTEN)
         # than the 64 KB Emscripten gives.
         -sINITIAL_MEMORY=256MB
         -sSTACK_SIZE=1MB
-        "SHELL:--preload-file ${PROJECT_SOURCE_DIR}/assets@/assets"
+        ${web_assets}
         "SHELL:--preload-file ${gamepad_db_SOURCE_DIR}/gamecontrollerdb.txt@/assets/gamecontrollerdb.txt"
         "SHELL:--preload-file ${gamepad_db_SOURCE_DIR}/LICENSE@/assets/gamecontrollerdb.LICENSE"
     )
@@ -352,6 +364,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_project_test(level pc_game)
     target_compile_definitions(test_level PRIVATE
         PC_LEVEL_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
+    target_include_directories(test_level PRIVATE src/game)
     foreach(name traffic traffic_map junctions recover props)
         add_project_test(${name} pc_game)
         target_compile_definitions(test_${name} PRIVATE

@@ -105,8 +105,10 @@ void pc_find_nearby(PC_NEARBY *nearby, const PC_LEVEL *level,
     }
     for (i = 0; i < level->building_count; i++) {
         const PC_BUILDING *b = &level->buildings[i];
+        const float reach =
+            b->look == NULL ? PC_SHADOW : _pc_get_shade_reach(b);
 
-        if (is_near(left, top, PC_SHADOW, b->left, b->top, b->left + b->width,
+        if (is_near(left, top, reach, b->left, b->top, b->left + b->width,
                     b->top + b->height)) {
             near->buildings[near->building_count++] = *b;
         }

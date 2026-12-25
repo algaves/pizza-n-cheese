@@ -40,94 +40,116 @@ void pc_get_wall_ends(const PC_BUILDING *b, PC_WALL_SIDE side, PC_VEC2 from,
     to[1] = side == PC_WALL_NORTH ? b->top : bottom;
 }
 
+/* A footprint as it is turned. */
+typedef struct BOX {
+    PC_VEC2 middle, half;
+    PC_VEC2 axes[2]; /* unit vectors along its width and its height */
+    float distance;  /* from the center to its nearest point */
+} BOX;
+
+static float dot(const PC_VEC2 a, const PC_VEC2 b)
+{
+    return a[0] * b[0] + a[1] * b[1];
+}
+
+static void set_box(BOX *box, const PC_BUILDING *b, const PC_VEC2 center)
+{
+    const float turn = b->angle * 0.017453293f;
+    const float c = b->angle == 0.0f ? 1.0f : cosf(turn);
+    const float s = b->angle == 0.0f ? 0.0f : sinf(turn);
+    PC_VEC2 away;
+
+    box->half[0] = b->width / 2.0f;
+    box->half[1] = b->height / 2.0f;
+    box->middle[0] = b->left + box->half[0];
+    box->middle[1] = b->top + box->half[1];
+    box->axes[0][0] = box->axes[1][1] = c;
+    box->axes[0][1] = s;
+    box->axes[1][0] = -s;
+    away[0] = center[0] - box->middle[0];
+    away[1] = center[1] - box->middle[1];
+    box->distance = hypotf(
+        fmaxf(fabsf(dot(away, box->axes[0])) - box->half[0], 0.0f),
+        fmaxf(fabsf(dot(away, box->axes[1])) - box->half[1], 0.0f));
+}
+
+/* How far a box goes from its middle along a unit vector. */
+static float get_reach(const BOX *box, const PC_VEC2 axis)
+{
+    return fabsf(dot(box->axes[0], axis)) * box->half[0] +
+           fabsf(dot(box->axes[1], axis)) * box->half[1];
+}
+
 /*
- * On one axis, with b past the end of a: -1 if a covers b (the center is on
- * a's side), 1 if b covers a, 0 if they lean apart.
+ * 1 if a must be drawn before b, -1 if after, 0 if it does not matter. Between
+ * two boxes apart there is a line along a side of either: the one on the
+ * center's side of it covers the other. With the center between them, or with
+ * two such lines that disagree, neither covers the other.
  */
-static int compare_axis(float a_end, float b_start, float center)
+static int compare(const BOX *a, const BOX *b, const PC_VEC2 center)
 {
-    if (center <= a_end) {
-        return -1;
-    }
-    return center >= b_start ? 1 : 0;
-}
+    int found = 0, i;
 
-/* 1 if a must be drawn before b, -1 if after, 0 if it does not matter. */
-static int compare(const PC_BUILDING *a, const PC_BUILDING *b,
-                   const PC_VEC2 center)
-{
-    int x = 0, y = 0;
+    for (i = 0; i < 4; i++) {
+        const float *axis = (i < 2 ? a : b)->axes[i % 2];
+        const float at = dot(center, axis);
+        const float from_a = dot(a->middle, axis), from_b = dot(b->middle, axis);
+        const float sign = from_a < from_b ? 1.0f : -1.0f;
+        /* As if b were past the end of a */
+        const float a_end = sign * from_a + get_reach(a, axis);
+        const float b_start = sign * from_b - get_reach(b, axis);
+        int now;
 
-    if (a->left + a->width <= b->left) {
-        x = compare_axis(a->left + a->width, b->left, center[0]);
-    } else if (b->left + b->width <= a->left) {
-        x = -compare_axis(b->left + b->width, a->left, center[0]);
+        if (a_end > b_start) {
+            continue;
+        }
+        now = sign * at <= a_end ? -1 : (sign * at >= b_start ? 1 : 0);
+        if (now == 0 || now == -found) {
+            return 0;
+        }
+        found = now;
     }
-    if (a->top + a->height <= b->top) {
-        y = compare_axis(a->top + a->height, b->top, center[1]);
-    } else if (b->top + b->height <= a->top) {
-        y = -compare_axis(b->top + b->height, a->top, center[1]);
-    }
-    /*
-     * With the center between them on an axis they lean apart: neither covers
-     * the other, whatever the other axis says.
-     */
-    if ((x == 0 && (a->left + a->width <= b->left ||
-                    b->left + b->width <= a->left)) ||
-        (y == 0 && (a->top + a->height <= b->top ||
-                    b->top + b->height <= a->top))) {
-        return 0;
-    }
-    /* Opposite answers: neither can cover the other. */
-    return x * y < 0 ? 0 : (x != 0 ? x : y);
-}
-
-/* Distance from center to the building's nearest point. */
-static float get_distance(const PC_BUILDING *b, const PC_VEC2 center)
-{
-    const float x = fmaxf(fmaxf(b->left - center[0],
-                                center[0] - b->left - b->width), 0.0f);
-    const float y = fmaxf(fmaxf(b->top - center[1],
-                                center[1] - b->top - b->height), 0.0f);
-
-    return hypotf(x, y);
+    return found;
 }
 
 void pc_sort_buildings(const PC_BUILDING *buildings, const int *which,
                        int count, const PC_VEC2 center, int *order)
 {
-    bool done[PC_MAX_BUILDINGS] = {false};
+    BOX boxes[PC_MAX_BUILDINGS];
+    int before[PC_MAX_BUILDINGS] = {0}; /* left to draw before it; -1: drawn */
     int n, i, j;
 
+    for (i = 0; i < count; i++) {
+        set_box(&boxes[i], &buildings[which[i]], center);
+        for (j = 0; j < i; j++) {
+            const int side = compare(&boxes[j], &boxes[i], center);
+
+            before[i] += side > 0;
+            before[j] += side < 0;
+        }
+    }
     for (n = 0; n < count; n++) {
         int next = -1, farthest = -1;
 
         for (i = 0; i < count && next < 0; i++) {
-            if (done[i]) {
-                continue;
-            }
-            if (farthest < 0 ||
-                get_distance(&buildings[which[i]], center) >
-                    get_distance(&buildings[which[farthest]], center)) {
-                farthest = i;
-            }
-            /* Free to draw if nothing left has to go before it. */
-            for (j = 0; j < count; j++) {
-                if (j != i && !done[j] &&
-                    compare(&buildings[which[j]], &buildings[which[i]],
-                            center) > 0) {
-                    break;
-                }
-            }
-            if (j == count) {
+            if (before[i] == 0) {
                 next = i;
+            } else if (before[i] > 0 &&
+                       (farthest < 0 ||
+                        boxes[i].distance > boxes[farthest].distance)) {
+                farthest = i;
             }
         }
         /* Buildings can be in each other's way in a ring: break it. */
         if (next < 0) {
             next = farthest;
         }
-        done[next] = true;
+        before[next] = -1;
         order[n] = which[next];
+        for (i = 0; i < count; i++) {
+            if (before[i] > 0 && compare(&boxes[next], &boxes[i], center) > 0) {
+                before[i]--;
+            }
+        }
     }
 }

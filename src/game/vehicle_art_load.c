@@ -50,11 +50,18 @@ bool pc_set_drive_car_atlas(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g,
 PC_IMAGE *_pc_load_optional_image(const char *name, const char *suffix,
                                   bool *broken)
 {
-    char file_name[64], path[1024];
+    char file_name[64];
+
+    snprintf(file_name, sizeof(file_name), "sprites/%s%s.png", name, suffix);
+    return _pc_load_optional_file(file_name, broken);
+}
+
+PC_IMAGE *_pc_load_optional_file(const char *file_name, bool *broken)
+{
+    char path[1024];
     PC_IMAGE *image;
     FILE *file;
 
-    snprintf(file_name, sizeof(file_name), "sprites/%s%s.png", name, suffix);
     if (!pc_get_asset_path(path, sizeof(path), file_name)) {
         *broken = true;
         return NULL;

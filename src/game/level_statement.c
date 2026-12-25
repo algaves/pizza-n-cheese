@@ -51,10 +51,10 @@ static bool set_building_look(PC_BUILDING *b, char *const *words, int count)
     return i == count;
 }
 
-/* By its type, which is not built yet: only its form is read. */
-static const char *skip_building(PC_LEVEL *level, char *const *words,
-                                 int count)
+/* By its type. */
+static const char *add_look(PC_LEVEL *level, char *const *words, int count)
 {
+    const PC_BUILDING_LOOK *look = pc_find_building_look(words[1]);
     float at[2], angle = 0.0f;
 
     if ((count != 4 && count != 6) || !_pc_to_numbers(words + 2, at, 2) ||
@@ -63,7 +63,16 @@ static const char *skip_building(PC_LEVEL *level, char *const *words,
                         !_pc_is_heading(angle)))) {
         return "expected: building <name> <x> <y> [angle <0-359>]";
     }
-    level->unbuilt_count++;
+    if (look == NULL) {
+        return "unknown building";
+    }
+    if (level->building_count == PC_MAX_BUILDINGS) {
+        return "too many buildings";
+    }
+    level->buildings[level->building_count++] = (PC_BUILDING){
+        at[0] - look->width / 2.0f, at[1] - look->height / 2.0f,
+        look->width, look->height, look->floors, PC_BUILDING_PLAIN, angle,
+        look};
 
     return NULL;
 }
@@ -73,12 +82,13 @@ const char *_pc_add_building(PC_LEVEL *level, char *const *words, int count)
     static const char *const usage =
         "expected: building <left> <top> <width> <height> [floors <1-4>] "
         "[kind]";
-    PC_BUILDING building = {0.0f, 0.0f, 0.0f, 0.0f, 1, PC_BUILDING_PLAIN};
+    PC_BUILDING building = {0};
     float n[4];
 
     if (count > 1 && !_pc_to_numbers(words + 1, n, 1)) {
-        return skip_building(level, words, count);
+        return add_look(level, words, count);
     }
+    building.floors = 1;
     if (count < 5 || !_pc_to_numbers(words + 1, n, 4) ||
         !set_building_look(&building, words + 5, count - 5)) {
         return usage;

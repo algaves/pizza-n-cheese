@@ -105,7 +105,7 @@ bool pc_load_drive_scene(void *state, PC_GRAPHICS *g, PC_AUDIO *audio)
     return _pc_load_ground(scene, g) && load_bodies(scene, g) &&
            load_car(scene, g) && _pc_load_vehicle_art(scene, g) &&
            _pc_load_smoke(scene, g) && _pc_load_lights(scene, g) &&
-           _pc_load_trees(scene, g);
+           _pc_load_trees(scene, g) && _pc_load_buildings(scene, g);
 }
 
 void pc_unload_drive_scene(void *state)
@@ -119,6 +119,7 @@ void pc_unload_drive_scene(void *state)
     pc_destroy_texture(scene->smoke_texture);
     _pc_unload_lights(scene);
     _pc_unload_trees(scene);
+    _pc_unload_buildings(scene);
     _pc_unload_vehicle_art(scene);
     _pc_unload_ground(scene);
     for (i = 0; i < PC_DRIVE_PICTURES; i++) {

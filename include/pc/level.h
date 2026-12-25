@@ -49,8 +49,9 @@
  *       of roads: it covers whatever is under it. In the demo, keep the
  *       boulder's way clear too: y 200, x -270 to 270.
  *   building <name> <x> <y> [angle <degrees>]
- *       By its middle and type. Not built yet: they are only counted, in
- *       PC_LEVEL.unbuilt_count.
+ *       By its middle and type, one of pc_building_looks, which gives its size.
+ *       It faces south, or turned by whole degrees clockwise on screen, 0 to
+ *       359: at 90, west. Its shadow is soft. Keep it clear as the other.
  *   road <width> [street|avenue|boulevard] [lanes <n>] [oneway]
  *        [parking [left|right]]
  *       Without a kind it is a street. A street has 2 lanes, an avenue and a
@@ -70,6 +71,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#include "pc/building.h"
 #include "pc/fleet.h"
 #include "pc/prop.h"
 #include "pc/terrain.h"
@@ -185,9 +187,11 @@ typedef enum PC_BUILDING_KIND {
 } PC_BUILDING_KIND;
 
 typedef struct PC_BUILDING {
-    float left, top, width, height; /* the footprint */
+    float left, top, width, height; /* the footprint, before it turns */
     int floors;                     /* 1 to PC_MAX_FLOORS */
     PC_BUILDING_KIND kind;
+    float angle; /* degrees clockwise on screen, about its middle */
+    const PC_BUILDING_LOOK *look; /* NULL for a block, which is not turned */
 } PC_BUILDING;
 
 typedef struct PC_PARKED {
@@ -241,7 +245,6 @@ typedef struct PC_LEVEL {
     PC_SHAPE islands[PC_MAX_ISLANDS];
     PC_SHAPE covers[PC_MAX_COVERS]; /* areas and paths, in order */
     PC_PROP props[PC_MAX_PROPS];    /* of every kind, also those not drawn */
-    int unbuilt_count;              /* buildings by name, which are left out */
 } PC_LEVEL;
 
 /* A road's centerline as a polyline along a Catmull-Rom curve. */
@@ -321,8 +324,8 @@ typedef struct PC_SPOT {
     float border; /* inside a square terrain, to its edge; else large */
     PC_VEC2 inward; /* the way border grows; 0, 0 where not known */
     PC_ROAD_HIT road;
-    const PC_BUILDING *building; /* whose roof this is, or NULL */
-    bool shadow; /* in a building's, or a pier's on the water */
+    const PC_BUILDING *building; /* the block whose roof this is, or NULL */
+    bool shadow; /* in a block's, or a pier's on the water */
     /* To the waterline, > 0 on land, where nothing is over it; else large. */
     float shore;
     float wet;   /* how far from the water the sand is wet */

@@ -15,9 +15,12 @@ static void init_world(void)
     static PC_LEVEL level;
     static PC_ROAD_NETWORK network;
     static const PC_BUILDING row[3] = {
-        {600.0f, 300.0f, 80.0f, 99.0f, 1, PC_BUILDING_PLAIN},
-        {600.0f, 400.0f, 80.0f, 100.0f, 1, PC_BUILDING_PLAIN},
-        {600.0f, 501.0f, 80.0f, 99.0f, 1, PC_BUILDING_PLAIN}};
+        {600.0f, 300.0f, 80.0f, 99.0f, 1, PC_BUILDING_PLAIN, 0.0f,
+         NULL},
+        {600.0f, 400.0f, 80.0f, 100.0f, 1, PC_BUILDING_PLAIN, 0.0f,
+         NULL},
+        {600.0f, 501.0f, 80.0f, 99.0f, 1, PC_BUILDING_PLAIN, 0.0f,
+         NULL}};
     const PC_PARKED van = {-600.0f, 450.0f, 90.0f, PC_FLEET_DELIVERY_A};
 
     memset(&level, 0, sizeof(level));

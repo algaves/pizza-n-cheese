@@ -5,24 +5,34 @@
 
 #define REACH 48.0f /* farther than any body's corner from its center */
 
-/* True if the point is within reach of the box's sides. */
+/* True if the point is within reach of the rectangle's sides, as it is turned. */
 static bool is_near(const PC_BODY *box, const PC_VEC2 point, float reach)
 {
     const PC_POLYGON *shape = &box->shape;
-    /* An unrotated rectangle: any corner gives the half size. */
-    const float half_x = fabsf(shape->x[0] - shape->center[0]);
-    const float half_y = fabsf(shape->y[0] - shape->center[1]);
+    const float x = point[0] - shape->center[0];
+    const float y = point[1] - shape->center[1];
+    int i;
 
-    return fabsf(point[0] - shape->center[0]) < half_x + reach &&
-           fabsf(point[1] - shape->center[1]) < half_y + reach;
+    for (i = 0; i < 2; i++) { /* the first two sides, which are square */
+        const float dx = shape->x[i + 1] - shape->x[i];
+        const float dy = shape->y[i + 1] - shape->y[i];
+        const float length = hypotf(dx, dy);
+
+        if (fabsf(x * dx + y * dy) / length >= length / 2.0f + reach) {
+            return false;
+        }
+    }
+    return true;
 }
 
 int _pc_find_obstacles(const PC_WORLD *w, const PC_VEC2 point, float reach,
                        PC_HIT_REF *out, int max)
 {
     const float limit = _PC_TREE_RADIUS + reach;
-    const PC_VEC2 low = {point[0] - limit, point[1] - limit};
-    const PC_VEC2 high = {point[0] + limit, point[1] + limit};
+    /* As far as the corner of a square of limit, turned */
+    const float far = 1.4143f * limit;
+    const PC_VEC2 low = {point[0] - far, point[1] - far};
+    const PC_VEC2 high = {point[0] + far, point[1] + far};
     uint16_t found[PC_MAX_CELL_ITEMS];
     int i, near, count = 0;
 

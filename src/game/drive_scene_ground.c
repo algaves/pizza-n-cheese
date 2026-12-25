@@ -39,10 +39,6 @@ static bool read_level(PC_DRIVE_SCENE *scene)
         }
         return false;
     }
-    if (scene->level.unbuilt_count > 0) {
-        fprintf(stderr, "%s: %d buildings by name are not built yet\n", path,
-                scene->level.unbuilt_count);
-    }
     return true;
 }
 

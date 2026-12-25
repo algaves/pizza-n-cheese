@@ -78,6 +78,18 @@ typedef struct PC_TREE_ART {
     PC_TREE_PICTURE faded; /* the canopy over the car, on the CPU renderer */
 } PC_TREE_ART;
 
+/* Copies of a building's pictures, each half of the one before. */
+#define PC_BUILDING_LEVELS 3
+/* A wall's, half as high alone: near the car it is seen almost edge on. */
+#define PC_WALL_LEANS 5
+
+/* A look's pictures, turned one way; all NULL if not loaded. */
+typedef struct PC_BUILDING_ART {
+    PC_TEXTURE *roof[PC_BUILDING_LEVELS], *awnings[PC_BUILDING_LEVELS];
+    /* Of the sides of the world, as lit by its sun. */
+    PC_TEXTURE *walls[PC_BUILDING_SIDES][PC_BUILDING_LEVELS][PC_WALL_LEANS];
+} PC_BUILDING_ART;
+
 /* The scene's state. Zero it once before loading (static storage is enough). */
 typedef struct PC_DRIVE_SCENE {
     PC_WORLD world;
@@ -98,6 +110,8 @@ typedef struct PC_DRIVE_SCENE {
     PC_POST_ART signal, lamps[2]; /* for the curb, for medians */
     PC_TEXTURE *lens_texture;     /* the signal's lit lamps, or NULL */
     PC_TREE_ART trees[PC_TREE_KINDS];
+    /* By quarters turned clockwise, those that the level uses. */
+    PC_BUILDING_ART buildings[PC_DRAWN_LOOKS][4];
     PC_LEVEL level; /* no zones or roads until loaded */
     PC_ROAD_NETWORK roads;
     PC_GROUND_PICTURE ground;
