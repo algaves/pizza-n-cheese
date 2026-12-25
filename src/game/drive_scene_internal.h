@@ -42,15 +42,21 @@ void _pc_draw_buildings(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                         const PC_VEC2 center, float cx, float cy, float radius,
                         float scale);
 
-/* The atlas's reduced copies and cell size; false on failure. */
+/* Every kind's atlases that are in assets/sprites; false if one is broken. */
+bool _pc_load_vehicle_art(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
+/* The atlas's reduced copies; false on failure. */
 bool _pc_set_body_atlas(PC_VEHICLE_ART *art, PC_GRAPHICS *g,
-                        const PC_IMAGE *atlas);
+                        PC_DAMAGE_LOOK look, const PC_IMAGE *atlas);
 bool _pc_set_shadow_atlas(PC_VEHICLE_ART *art, PC_GRAPHICS *g,
                           const PC_IMAGE *atlas);
 void _pc_unload_vehicle_art(PC_DRIVE_SCENE *scene);
-/* A vehicle at pose, zoom screen pixels per world pixel, and its shadow. */
+/*
+ * A vehicle at pose, zoom screen pixels per world pixel, and its shadow. A
+ * look without a picture is drawn as the next milder one.
+ */
 void _pc_draw_vehicle(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
-                      PC_FLEET_KIND kind, const PC_POSE *pose, float zoom);
+                      PC_FLEET_KIND kind, PC_DAMAGE_LOOK look,
+                      const PC_POSE *pose, float zoom);
 void _pc_draw_vehicle_shadow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                              PC_FLEET_KIND kind, const PC_POSE *pose);
 

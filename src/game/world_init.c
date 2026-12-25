@@ -47,14 +47,16 @@ void pc_init_world(PC_WORLD *w)
 {
     static const float cones[PC_WORLD_CONES][2] = {
         {110.0f, -45.0f}, {160.0f, 45.0f}, {210.0f, -45.0f}, {260.0f, 45.0f}};
+    const PC_FLEET_VEHICLE *player = &pc_fleet[PC_FLEET_SEDAN];
     PC_POLYGON body;
     PC_VEC2 sensor_position = {50.0f, 0.0f};
     PC_VEC2 origin = {0.0f, 0.0f};
     int i;
 
-    pc_init_rectangle_polygon(&body, 40.0f, 15.0f);
+    pc_init_rectangle_polygon(&body, player->length, player->width);
     pc_init_vehicle(&w->car, 1.2, 15.0, &body);
     init_arcade_handling(&w->handling);
+    w->handling.mass = player->mass;
     /* The car starts at the origin, where chassis.position is. */
     pc_set_polygon_position(&w->car.collider, origin);
 

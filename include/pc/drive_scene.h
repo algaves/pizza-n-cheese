@@ -10,6 +10,7 @@
 #include "pc/audio.h"
 #include "pc/bake.h"
 #include "pc/camera.h"
+#include "pc/damage.h"
 #include "pc/graphics.h"
 #include "pc/node.h"
 #include "pc/sprite.h"
@@ -32,11 +33,14 @@ enum {
 /* A body atlas's copies, each half of the one before. */
 #define PC_CAR_LEVELS 4
 
-/* A kind of vehicle's atlases; a cell's size is in world pixels. */
+/*
+ * A kind of vehicle's atlases, of any size: pc_fleet has what a cell covers.
+ * The shadow's cells have a fixed density instead.
+ */
 typedef struct PC_VEHICLE_ART {
-    PC_TEXTURE *levels[PC_CAR_LEVELS]; /* NULL without an atlas */
-    PC_TEXTURE *shadow;                /* or NULL */
-    float width, height, shadow_width, shadow_height;
+    PC_TEXTURE *levels[PC_LOOKS][PC_CAR_LEVELS]; /* NULL without an atlas */
+    PC_TEXTURE *shadow;                          /* or NULL */
+    float shadow_width, shadow_height;           /* a cell's, world pixels */
 } PC_VEHICLE_ART;
 
 /* The scene's state. Zero it once before loading (static storage is enough). */

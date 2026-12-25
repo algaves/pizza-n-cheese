@@ -4,10 +4,10 @@
 #include "level_internal.h"
 
 const PC_FLEET_VEHICLE pc_fleet[PC_FLEET_KINDS] = {
-    {"sedan", 40.0f, 15.0f},
-    {"delivery_a", 41.0f, 16.0f},
-    {"delivery_b", 42.0f, 16.0f},
-    {"delivery_c", 38.0f, 16.0f},
+    {"sedan", 40.0f, 15.0f, 1200.0f, 6.75f, 48.0f, 24.0f},
+    {"delivery_a", 41.0f, 16.0f, 1200.0f, 6.75f, 51.0f, 25.5f},
+    {"delivery_b", 42.0f, 16.0f, 1200.0f, 6.75f, 51.0f, 25.5f},
+    {"delivery_c", 38.0f, 16.0f, 1200.0f, 6.75f, 48.0f, 24.0f},
 };
 
 const char *_pc_add_parked(PC_LEVEL *level, char *const *words, int count)

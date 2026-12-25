@@ -215,6 +215,7 @@ endif()
 # The demo as a scene: ties the simulation to the drawable and entity layers
 add_library(pc_demo STATIC
     src/game/vehicle_art.c
+    src/game/vehicle_art_load.c
     src/game/draw_buildings.c
     src/game/draw_terrain.c
     src/game/draw_world.c
