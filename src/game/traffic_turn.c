@@ -85,14 +85,37 @@ static void trace_turn(_PC_LINE *line, const TIP *a, const TIP *b)
     _pc_add_line_point(line, b->at[0], b->at[1]);
 }
 
-/* False if exit is not reached from lane; else in which way it is. */
+/*
+ * The lanes that leave each junction, in order: those of junction i are
+ * lanes[first[i]] to lanes[first[i + 1] - 1].
+ */
+typedef struct EXITS {
+    uint16_t first[PC_MAX_JUNCTIONS + 1], lanes[PC_MAX_TRACKS];
+} EXITS;
+
+static void list_exits(EXITS *exits, const PC_TRAFFIC_MAP *map)
+{
+    int junction, lane, count = 0;
+
+    for (junction = 0; junction < map->junction_count; junction++) {
+        exits->first[junction] = (uint16_t)count;
+        for (lane = 0; lane < map->lane_count; lane++) {
+            if (map->tracks[lane].from == junction) {
+                exits->lanes[count++] = (uint16_t)lane;
+            }
+        }
+    }
+    exits->first[junction] = (uint16_t)count;
+}
+
+/* False if it is back where lane comes from; else in which way exit is. */
 static bool get_way(const PC_TRAFFIC_MAP *map, int lane, int exit, WAY *way)
 {
     const PC_TRACK *a = &map->tracks[lane], *b = &map->tracks[exit];
     TIP from, to;
 
-    if (b->from != a->junction || (a->road == b->road && a->back != b->back)) {
-        return false; /* elsewhere, or back where it comes from */
+    if (a->road == b->road && a->back != b->back) {
+        return false;
     }
     from = get_tip(map, lane, true);
     to = get_tip(map, exit, false);
@@ -139,7 +162,10 @@ static bool add_turn(PC_TRAFFIC_MAP *map, int lane, int exit, WAY way)
     trace_turn(&line, &from, &to);
     turn = _pc_add_track(map, &line,
                          way == STRAIGHT ? limit : fminf(limit, BEND_LIMIT));
-    if (turn == NULL || junction->turns == PC_MAX_TURNS) {
+    if (junction->turns == PC_MAX_TURNS) {
+        map->full = "too many turns in a junction";
+    }
+    if (turn == NULL || map->full != NULL) {
         return false;
     }
     turn->turn = (int8_t)junction->turns++;
@@ -155,20 +181,25 @@ static bool add_turn(PC_TRAFFIC_MAP *map, int lane, int exit, WAY way)
 
 bool _pc_add_turns(PC_TRAFFIC_MAP *map, const PC_ROAD_NETWORK *network)
 {
-    int lane, exit;
+    EXITS exits;
+    int lane, i;
 
+    list_exits(&exits, map);
     for (lane = 0; lane < map->lane_count; lane++) {
         const PC_TRACK *a = &map->tracks[lane];
         const int lanes = _pc_count_lanes(&network->paths[a->road], a->back);
+        const int first = exits.first[a->junction];
+        const int end = exits.first[a->junction + 1];
         bool open[3] = {false, false, false};
         WAY way;
 
-        for (exit = 0; exit < map->lane_count; exit++) {
-            if (get_way(map, lane, exit, &way)) {
+        for (i = first; i < end; i++) {
+            if (get_way(map, lane, exits.lanes[i], &way)) {
                 open[way] = true;
             }
         }
-        for (exit = 0; exit < map->lane_count; exit++) {
+        for (i = first; i < end; i++) {
+            const int exit = exits.lanes[i];
             const PC_TRACK *b = &map->tracks[exit];
 
             if (get_way(map, lane, exit, &way) &&

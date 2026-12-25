@@ -14,11 +14,11 @@
 #include "pc/types.h"
 #include "pc/vehicle.h"
 
-#define PC_MAX_TRACKS 512
-#define PC_MAX_TRACK_POINTS 8192
-#define PC_MAX_JUNCTIONS 64
+#define PC_MAX_TRACKS 4096
+#define PC_MAX_TRACK_POINTS 65535 /* so that 16 bits hold any */
+#define PC_MAX_JUNCTIONS 320
 #define PC_MAX_TURNS 64        /* in one junction */
-#define PC_MAX_LIGHTS 128
+#define PC_MAX_LIGHTS 512
 #define PC_TRACK_STEP 16.0f    /* longest distance between two points */
 #define PC_STOP_CLEAR 24.0f    /* a lane stops this far before the crossing road */
 #define PC_LEAST_RADIUS 45.0f  /* of a turn */
@@ -63,7 +63,9 @@ typedef struct PC_LIGHT {
     int8_t phase;
 } PC_LIGHT;
 
+/* About 1 MiB. */
 typedef struct PC_TRAFFIC_MAP {
+    const char *full; /* what did not fit, so that there is no map; or NULL */
     int track_count, lane_count, point_count, junction_count;
     PC_TRACK tracks[PC_MAX_TRACKS];
     PC_TRACK_POINT points[PC_MAX_TRACK_POINTS];
@@ -74,8 +76,8 @@ typedef struct PC_TRAFFIC_MAP {
 
 /*
  * False, and an empty map, if the roads do not form a network: no junctions,
- * two so near that no lane fits between, a lane that leads nowhere, or more
- * than fits. Vehicles drive on the right. Bare roads and dead ends past the
+ * two so near that no lane fits between, a lane that leads nowhere; or, with
+ * full set, more than fits. Vehicles drive on the right. Bare roads and dead ends past the
  * last junction have no tracks.
  */
 bool pc_build_traffic_map(PC_TRAFFIC_MAP *map, const PC_ROAD_NETWORK *network);

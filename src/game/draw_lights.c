@@ -73,10 +73,12 @@ static void draw_posts(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 {
     const PC_TRAFFIC *t = &scene->world.traffic;
     const PC_PROPS *props = &scene->world.props;
-    int i;
+    uint16_t found[PC_MAX_CELL_ITEMS];
+    int i, count;
 
-    for (i = 0; i < props->count; i++) {
-        const PC_PROP *prop = &props->items[i];
+    count = _pc_find_in_sight(&scene->world.prop_cells, scope, found);
+    for (i = 0; i < count; i++) {
+        const PC_PROP *prop = &props->items[found[i]];
 
         if (!pc_is_tree(prop->kind)) {
             const int kind = prop->kind - PC_PROP_LAMP;
@@ -85,8 +87,9 @@ static void draw_posts(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                       prop->foot, prop->angle, scope);
         }
     }
-    for (i = 0; i < t->map.light_count; i++) {
-        const PC_LIGHT *light = &t->map.lights[i];
+    count = _pc_find_in_sight(&scene->world.light_cells, scope, found);
+    for (i = 0; i < count; i++) {
+        const PC_LIGHT *light = &t->map.lights[found[i]];
 
         draw_post(g, &scene->signal, shadow, signal_post, light->foot,
                   light->angle, scope);

@@ -6,13 +6,12 @@
 
 #include "drive_scene_internal.h"
 
-#define LEVEL_BYTES 16384
 /* Far from every zone and road of a level: plain paving. */
 #define OUTER_PIXEL 100000.0f
 
 static bool read_level(PC_DRIVE_SCENE *scene)
 {
-    static char text[LEVEL_BYTES];
+    static char text[PC_MAX_LEVEL_BYTES];
     char path[1024], error[128];
 
     if (!pc_get_asset_path(path, sizeof(path), "level.txt")) {
@@ -26,8 +25,10 @@ static bool read_level(PC_DRIVE_SCENE *scene)
         fprintf(stderr, "%s: %s\n", path, error);
         return false;
     }
-    pc_build_road_network(&scene->roads, &scene->level);
-
+    if (!pc_build_road_network(&scene->roads, &scene->level)) {
+        fprintf(stderr, "%s: road %d is too long\n", path, scene->roads.count);
+        return false;
+    }
     return true;
 }
 

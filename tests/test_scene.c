@@ -136,18 +136,19 @@ static void test_ground(PC_GRAPHICS *g, const PC_IMAGE *target)
 {
     const PC_CAMERA view = state.world.view, previous = state.previous_view;
     const PC_GROUND_CACHE *cache = &state.ground.cache;
+    const int middle = PC_GROUND_CHUNKS / 2, pond = middle - 3;
     int row, column, steps = 0;
 
     CHECK(count_baked() == 9);
-    for (row = 2; row < 5; row++) {
-        for (column = 2; column < 5; column++) {
+    for (row = middle - 1; row <= middle + 1; row++) {
+        for (column = middle - 1; column <= middle + 1; column++) {
             CHECK(pc_get_ground_slot(cache, column, row) >= 0);
         }
     }
     turn_to(-920.0f, -820.0f);
-    CHECK(pc_get_ground_slot(cache, 0, 0) < 0);
+    CHECK(pc_get_ground_slot(cache, pond, pond) < 0);
     CHECK(is_pond_drawn(g, target));
-    while (pc_get_ground_slot(cache, 0, 0) < 0 && steps < 1000) {
+    while (pc_get_ground_slot(cache, pond, pond) < 0 && steps < 1000) {
         _pc_step_ground(&state);
         steps++;
     }
@@ -184,7 +185,7 @@ static void test_picture(PC_GRAPHICS *g, const PC_IMAGE *target)
     CHECK(is_pond_drawn(g, target));
 
     /* Past the baked chunks the paving goes on. */
-    c = pixel_at(g, target, -3000.0f, -3000.0f);
+    c = pixel_at(g, target, -6000.0f, -6000.0f);
     CHECK(c.r > c.b);
 }
 
@@ -354,6 +355,7 @@ static void test_lights(PC_GRAPHICS *g, const PC_IMAGE *target)
     CHECK(t->map.light_count > 0 && state.signal.post != NULL && lens != NULL);
     light->foot[0] = -60.0f; /* in the open */
     light->foot[1] = 40.0f;
+    pc_index_world(&state.world);
     for (heading = 0; heading < 16; heading++) {
         bool seen[3] = {false, false, false};
 
@@ -388,6 +390,7 @@ static void test_lights(PC_GRAPHICS *g, const PC_IMAGE *target)
         CHECK(seen[0] && seen[1] && seen[2]);
     }
     *light = was;
+    pc_index_world(&state.world);
     t->step = step;
 }
 

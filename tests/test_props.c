@@ -1,6 +1,7 @@
 /* Trees and street lamps: where they are placed, and a car that hits one. */
 #include "check.h"
 #include "pc/world.h"
+#include "read_level.h"
 
 #define SIDEWAYS 18.0f /* pixels: half the widest vehicle, a pot and some room */
 
@@ -10,17 +11,11 @@ static PC_WORLD world, again;
 
 static void read_file(void)
 {
-    static char text[16384];
     char error[128];
-    FILE *file = fopen(PC_LEVEL_FILE, "rb");
 
-    CHECK(file != NULL);
-    if (file != NULL) {
-        text[fread(text, 1, sizeof(text) - 1, file)] = '\0';
-        fclose(file);
-        CHECK(pc_parse_level(&level, text, error, sizeof(error)));
-        pc_build_road_network(&network, &level);
-    }
+    CHECK(pc_parse_level(&level, read_level_text(PC_LEVEL_FILE), error,
+                         sizeof(error)));
+    CHECK(pc_build_road_network(&network, &level));
 }
 
 static float get_wall_distance(const PC_PROP *prop)
@@ -171,6 +166,7 @@ static void test_hit(void)
     world.props.items[0] = lamp; /* it drives through it */
     world.props.items[1] = tree;
     world.props.count = 2;
+    pc_index_world(&world);
     pc_set_polygon_position(&car->collider, start);
     car->chassis.position[0] = start[0] / car->ppu;
     car->chassis.position[1] = start[1] / car->ppu;

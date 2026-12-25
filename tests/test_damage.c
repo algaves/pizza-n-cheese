@@ -301,6 +301,7 @@ static void test_seam(void)
             pc_set_polygon_position(&w.buildings[1].shape, below);
             below[1] = 400.5f;
             pc_set_polygon_position(&w.buildings[0].shape, below);
+            pc_index_world(&w);
         }
         place_car(570.0f, 450.0f, 0.0f, 10.0f);
         CHECK(step_to_hit(0.0f) && w.hit_count == k + 1);
@@ -334,6 +335,7 @@ static void test_pinned(void)
 
     init_world();
     pc_set_polygon_position(&w.buildings[0].shape, position);
+    pc_index_world(&w);
     place_car(-2.0f, 200.0f, 0.0f, 0.0f);
     position[0] = -45.0f;
     pc_set_polygon_position(&w.bodies[PC_WORLD_BOULDER].shape, position);

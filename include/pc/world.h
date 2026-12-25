@@ -6,6 +6,7 @@
 
 #include "pc/body.h"
 #include "pc/camera.h"
+#include "pc/cells.h"
 #include "pc/contact.h"
 #include "pc/controls.h"
 #include "pc/damage.h"
@@ -16,7 +17,7 @@
 #include "pc/traffic.h"
 #include "pc/vehicle.h"
 
-#define PC_MAP_SIDE 224       /* tiles per row and per column */
+#define PC_MAP_SIDE 896       /* tiles per row and per column */
 #define PC_TILE_SIZE 10.0f    /* pixels */
 
 /* Indices into PC_WORLD.bodies. The car is not one of them. */
@@ -30,7 +31,10 @@ typedef enum PC_WORLD_BODY {
 
 #define PC_WORLD_CONES (PC_WORLD_CRATE - PC_WORLD_CONE)
 
-/* Plain data: a copy is a complete, independent world. */
+/*
+ * Plain data: a copy is a complete, independent world. About 2 MiB: keep it in
+ * static storage, also what a function returns.
+ */
 typedef struct PC_WORLD {
     PC_VEHICLE car;
     PC_HANDLING handling;
@@ -39,6 +43,8 @@ typedef struct PC_WORLD {
     int building_count;
     PC_BODY buildings[PC_MAX_BUILDINGS];
     PC_PROPS props; /* the trees are solid */
+    /* Where those and the traffic lights are: see pc_index_world. */
+    PC_CELLS building_cells, prop_cells, light_cells;
     int parked_count;
     PC_BODY parked[PC_MAX_PARKED];
     PC_TRAFFIC traffic;
@@ -56,6 +62,7 @@ typedef struct PC_WORLD {
      */
     int hit_count;
     PC_HIT hits[PC_MAX_CONTACTS];
+    int crowded; /* steps with more contacts, or things near, than fit */
     uint8_t tiles[PC_MAP_SIDE * PC_MAP_SIDE]; /* PC_TERRAIN_TYPE */
 } PC_WORLD;
 
@@ -64,10 +71,17 @@ void pc_init_world(PC_WORLD *w);
 /*
  * Replaces the terrain with the level's: each tile gets what
  * pc_get_level_spot gives at its center, and adds its buildings, its
- * parked vehicles, its traffic and the props that pc/prop.h places.
+ * parked vehicles, its traffic and the props that pc/prop.h places. Returns
+ * NULL, or what of the level did not fit: then the world lacks some of it.
  */
-void pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
+const char *pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
                     const PC_ROAD_NETWORK *network);
+
+/*
+ * Finds again where the buildings, the props and the traffic lights are. Call
+ * it after changing any of them by hand, and before the next step or frame.
+ */
+void pc_index_world(PC_WORLD *w);
 
 /* Advances one fixed step of PC_STEP_MS. */
 void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input);

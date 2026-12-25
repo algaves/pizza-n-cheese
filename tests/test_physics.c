@@ -377,7 +377,7 @@ static void test_camera_zoom(void)
  */
 static void test_camera_smooth(void)
 {
-    PC_WORLD w;
+    static PC_WORLD w;
     PC_CONTROLS input = {1.0f, 0.0f, false, 0};
     float angle, spin = 0.0f, x = 0.0f, y = 0.0f;
     float jerk = 0.0f, side = 0.0f, moved = 0.0f;
@@ -462,7 +462,7 @@ static void test_slow_frames(void)
 /* The camera must keep the car on screen while driving. */
 static void test_camera_keeps_car_visible(void)
 {
-    PC_WORLD w;
+    static PC_WORLD w;
     PC_CONTROLS input = {1, 0, false, 0};
     float worst = 0.0f;
     int step;
@@ -497,7 +497,7 @@ static float random_axis(void)
 /* A minute of random driving: nothing blows up or sinks into anything. */
 static void test_world_random_drive(void)
 {
-    PC_WORLD w;
+    static PC_WORLD w;
     PC_CONTROLS input = {0.0f, 0.0f, false, 0};
     float worst = 0.0f, travelled = 0.0f;
     int step, i, car_hits = 0;
@@ -569,7 +569,7 @@ static void place_car(PC_WORLD *w, float x, float y)
 static void test_world_boulder_shoves_parked_car(void)
 {
     const PC_CONTROLS idle = {0.0f, 0.0f, false, 0};
-    PC_WORLD w;
+    static PC_WORLD w;
     int step;
 
     pc_init_world(&w);
@@ -585,7 +585,7 @@ static void test_world_boulder_shoves_parked_car(void)
 static void test_world_wall_pushes_car(void)
 {
     const PC_CONTROLS idle = {0.0f, 0.0f, false, 0};
-    PC_WORLD w;
+    static PC_WORLD w;
     float worst = 0.0f;
     int step;
 
@@ -622,7 +622,7 @@ static void test_world_wall_pushes_car(void)
 static float speed_after_hitting(int target)
 {
     const PC_CONTROLS idle = {0.0f, 0.0f, false, 0};
-    PC_WORLD w;
+    static PC_WORLD w;
     PC_VEC2 position = {60.0f, 0.0f};
     int step;
 
@@ -651,7 +651,7 @@ static void test_world_analog_and_copies(void)
 {
     const PC_CONTROLS half = {0.3f, 0.0f, false, 0};
     const PC_CONTROLS full = {1.0f, 0.0f, false, 0};
-    PC_WORLD a, b;
+    static PC_WORLD a, b;
     int step;
 
     pc_init_world(&a);
@@ -665,36 +665,33 @@ static void test_world_analog_and_copies(void)
 }
 
 /* Runs the scene at a given frame rate until it has simulated "steps". */
-static PC_WORLD simulate(double fps, int steps)
+static void simulate(PC_WORLD *w, double fps, int steps)
 {
     const PC_CONTROLS input = {1, 1, false, 0};
     PC_TIMESTEP timestep = {0.0};
-    PC_WORLD w;
     int done = 0;
 
-    pc_init_world(&w);
+    pc_init_world(w);
     while (done < steps) {
         int pending = pc_advance_timestep(&timestep, 1000.0 / fps);
 
         while (pending-- > 0 && done < steps) {
-            pc_step_world(&w, &input);
+            pc_step_world(w, &input);
             done++;
         }
     }
-
-    return w;
 }
 
 static void test_frame_rate_independence(void)
 {
     static const double rates[] = {30.0, 60.0, 144.0, 500.0};
-    const PC_WORLD reference = simulate(120.0, 600);
+    static PC_WORLD reference, w;
     PC_TIMESTEP timestep = {0.0};
     int i, steps = 0;
 
+    simulate(&reference, 120.0, 600);
     for (i = 0; i < COUNT(rates); i++) {
-        const PC_WORLD w = simulate(rates[i], 600);
-
+        simulate(&w, rates[i], 600);
         CLOSE(w.car.chassis.position[0], reference.car.chassis.position[0], 0);
         CLOSE(w.car.chassis.position[1], reference.car.chassis.position[1], 0);
         CLOSE(w.car.chassis.angle, reference.car.chassis.angle, 0);

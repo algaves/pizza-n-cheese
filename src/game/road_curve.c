@@ -109,7 +109,7 @@ static bool add_span(PC_ROAD_PATH *path, const SPAN *span)
     return add_sample(path, last) && add_sample(path, span->to);
 }
 
-void pc_build_road_network(PC_ROAD_NETWORK *network, const PC_LEVEL *level)
+bool pc_build_road_network(PC_ROAD_NETWORK *network, const PC_LEVEL *level)
 {
     int r, i;
 
@@ -136,9 +136,11 @@ void pc_build_road_network(PC_ROAD_NETWORK *network, const PC_LEVEL *level)
             init_span(&span, road, i);
             if (!add_span(path, &span)) {
                 path->closed = false; /* too long: it ends here */
-                break;
+                _pc_set_road_bounds(path);
+                return false;
             }
         }
         _pc_set_road_bounds(path);
     }
+    return true;
 }

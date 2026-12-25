@@ -20,6 +20,7 @@
 #define REJOIN_AIM 45.0f    /* pixels ahead, at least */
 #define AVOIDED 45.0f       /* pixels/s: slower ahead, it passes beside, */
 #define ASIDE 40.0f         /* if it may go as fast so many degrees aside */
+#define STRETCH 100.0f      /* pixels that it looks for walls at a time */
 #define BLOCKED 60          /* steps standing before it backs away, */
 #define REVERSE 180         /* and for how many */
 
@@ -131,24 +132,31 @@ static float look_along(const PC_WORLD *w, int index, const _PC_PIECE *piece)
     const PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
     const PC_FLEET_VEHICLE *size = &pc_fleet[car->kind];
     const float half = size->length / 2.0f;
-    float speed = _pc_look_ahead(w, index, piece, 1);
+    float speed = _pc_look_ahead(w, index, piece, 1), from;
     PC_HIT_REF refs[_PC_MAX_OBSTACLES];
-    const int count = _pc_find_obstacles(
-        w, piece->at, piece->length + size->width / 2.0f, refs,
-        _PC_MAX_OBSTACLES);
     int i;
 
-    for (i = 0; i < count; i++) {
-        const _PC_PIECE *hit = NULL;
-        PC_BODY body;
-        float at;
+    /* By stretches: around a long piece there may be more than refs holds. */
+    for (from = 0.0f; from < piece->length; from += STRETCH) {
+        const PC_VEC2 middle = {
+            piece->at[0] + piece->way[0] * (from + STRETCH / 2.0f),
+            piece->at[1] + piece->way[1] * (from + STRETCH / 2.0f)};
+        const int count =
+            _pc_find_obstacles(w, middle, (STRETCH + size->width) / 2.0f,
+                               refs, _PC_MAX_OBSTACLES);
 
-        _pc_get_obstacle(w, refs[i], &body);
-        at = _pc_sweep_path(piece, 1, half, size->width / 2.0f, &body.shape,
-                            &hit);
-        if (hit != NULL) {
-            speed = fminf(speed,
-                          _pc_get_braking_speed(0.0f, at - half - 4.0f));
+        for (i = 0; i < count; i++) {
+            const _PC_PIECE *hit = NULL;
+            PC_BODY body;
+            float at;
+
+            _pc_get_obstacle(w, refs[i], &body);
+            at = _pc_sweep_path(piece, 1, half, size->width / 2.0f,
+                                &body.shape, &hit);
+            if (hit != NULL) {
+                speed = fminf(speed,
+                              _pc_get_braking_speed(0.0f, at - half - 4.0f));
+            }
         }
     }
     return speed;

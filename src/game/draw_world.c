@@ -14,6 +14,8 @@
 #define VIEW_HEIGHT 480.0f
 /* What a node draws comes no farther from it: the largest shadow's corner. */
 #define REACH 80.0f
+/* The same for a prop or a light, on any side of the screen. */
+#define PROP_REACH 180.0f
 
 void _pc_draw_posed_polygon(PC_GRAPHICS *g, const PC_POLYGON *shape,
                             const PC_POSE *pose, PC_COLOR color)
@@ -79,6 +81,16 @@ bool _pc_is_in_sight(const _PC_SCOPE *scope, const PC_VEC2 point, float reach)
 
     return x > -room && y > -room && x < scope->width + room &&
            y < scope->height + room;
+}
+
+int _pc_find_in_sight(const PC_CELLS *cells, const _PC_SCOPE *scope,
+                      uint16_t *found)
+{
+    const float reach = scope->radius + PROP_REACH;
+    const PC_VEC2 low = {scope->center[0] - reach, scope->center[1] - reach};
+    const PC_VEC2 high = {scope->center[0] + reach, scope->center[1] + reach};
+
+    return pc_find_in_cells(cells, low, high, found);
 }
 
 static void draw_node(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,

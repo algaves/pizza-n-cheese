@@ -74,10 +74,13 @@ static void draw_under(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 {
     const PC_PROPS *props = &scene->world.props;
     const float side = shadow ? SHADOW_SIDE : BASE_SIDE;
+    uint16_t found[PC_MAX_CELL_ITEMS];
+    const int count =
+        _pc_find_in_sight(&scene->world.prop_cells, scope, found);
     int i;
 
-    for (i = 0; i < props->count; i++) {
-        const PC_PROP *tree = &props->items[i];
+    for (i = 0; i < count; i++) {
+        const PC_PROP *tree = &props->items[found[i]];
         const PC_TREE_ART *art;
         const float *middle;
 
@@ -113,8 +116,12 @@ static float get_distance(const PC_PROP *tree, const PC_VEC2 car)
                   tree->foot[1] + middle[1] - car[1]);
 }
 
-/* How near the car a canopy must be to be among the nearest allowed. */
-static float find_limit(const PC_PROPS *props, const PC_VEC2 car,
+/*
+ * How near the car a canopy must be to be among the nearest allowed. which
+ * holds the props that may be in sight.
+ */
+static float find_limit(const PC_PROPS *props, const uint16_t *which,
+                        int which_count, const PC_VEC2 car,
                         const _PC_SCOPE *scope)
 {
     const float side = CANOPY_SIDE * scope->zoom;
@@ -124,8 +131,8 @@ static float find_limit(const PC_PROPS *props, const PC_VEC2 car,
     float nearest[CPU_CANOPIES + 1];
     int i, k, count = 0;
 
-    for (i = 0; i < props->count; i++) {
-        const PC_PROP *tree = &props->items[i];
+    for (i = 0; i < which_count; i++) {
+        const PC_PROP *tree = &props->items[which[i]];
 
         if (pc_is_tree(tree->kind) &&
             is_cell_in_sight(scope, tree, canopy_middles[tree->kind],
@@ -147,11 +154,15 @@ void _pc_draw_canopies(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 {
     const PC_PROPS *props = &scene->world.props;
     const bool software = is_software(g);
-    const float limit = software ? find_limit(props, car, scope) : INFINITY;
+    uint16_t found[PC_MAX_CELL_ITEMS];
+    const int count =
+        _pc_find_in_sight(&scene->world.prop_cells, scope, found);
+    const float limit =
+        software ? find_limit(props, found, count, car, scope) : INFINITY;
     int i;
 
-    for (i = 0; i < props->count; i++) {
-        const PC_PROP *tree = &props->items[i];
+    for (i = 0; i < count; i++) {
+        const PC_PROP *tree = &props->items[found[i]];
         const PC_TREE_ART *art;
         const float *middle;
         float distance, opacity;

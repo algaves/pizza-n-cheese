@@ -93,12 +93,20 @@ void _pc_draw_buildings(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                         float scale)
 {
     const PC_LEVEL *level = &scene->level;
+    /* Roofs lean away from center: if one shows, its walls lead back to it. */
+    const PC_VEC2 low = {fminf(cx - radius, center[0]),
+                         fminf(cy - radius, center[1])};
+    const PC_VEC2 high = {fmaxf(cx + radius, center[0]),
+                          fmaxf(cy + radius, center[1])};
+    uint16_t found[PC_MAX_CELL_ITEMS];
+    const int near =
+        pc_find_in_cells(&scene->world.building_cells, low, high, found);
     int which[PC_MAX_BUILDINGS], order[PC_MAX_BUILDINGS];
     int count = 0, i, side;
 
-    for (i = 0; i < level->building_count; i++) {
-        if (is_in_view(&level->buildings[i], center, cx, cy, radius)) {
-            which[count++] = i;
+    for (i = 0; i < near; i++) {
+        if (is_in_view(&level->buildings[found[i]], center, cx, cy, radius)) {
+            which[count++] = found[i];
         }
     }
     if (count == 0) {

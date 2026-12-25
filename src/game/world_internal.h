@@ -15,8 +15,11 @@
 
 void _pc_add_parked_bodies(PC_WORLD *w, const PC_LEVEL *level);
 void _pc_add_buildings(PC_WORLD *w, const PC_LEVEL *level);
-/* Trees and street lamps, by rules. Call it once everything else is placed. */
-void _pc_add_props(PC_WORLD *w, const PC_LEVEL *level,
+/*
+ * Trees and street lamps, by rules. Call it once everything else is placed and
+ * indexed. False if there were more than fit.
+ */
+bool _pc_add_props(PC_WORLD *w, const PC_LEVEL *level,
                    const PC_ROAD_NETWORK *network);
 
 /* --- Static obstacles: the buildings and the trees --- */
@@ -25,8 +28,9 @@ void _pc_add_props(PC_WORLD *w, const PC_LEVEL *level,
 #define _PC_MAX_OBSTACLES 128 /* near everything that moves, in one step */
 
 /*
- * Those with a side within reach pixels of the point, by type and index: at
- * most max, and how many. The only place that searches for them.
+ * Those with a side within reach pixels of the point, by type and index: the
+ * first max, and how many. The only place that searches for them; it looks at
+ * the cells near the point alone.
  */
 int _pc_find_obstacles(const PC_WORLD *w, const PC_VEC2 point, float reach,
                        PC_HIT_REF *out, int max);
@@ -44,6 +48,7 @@ typedef struct _PC_SCRATCH {
                    _PC_MAX_OBSTACLES + 1];
     int parked, traffic, obstacles, player;
     PC_HIT_REF obstacle_refs[_PC_MAX_OBSTACLES];
+    bool full; /* more obstacles were near than fit */
 } _PC_SCRATCH;
 
 /*
@@ -66,8 +71,11 @@ void _pc_step_bodies(PC_WORLD *w, const PC_TERRAIN_MAP *map, float dt);
 #define _PC_SIGHT 340.0f  /* pixels: to stop from the fastest road's speed */
 #define _PC_BRAKING 27.0f /* pixels/s^2, 3 m/s^2: comfortable */
 
-/* Builds the tracks and places the level's vehicles; none if it cannot. */
-void _pc_add_traffic(PC_WORLD *w, const PC_LEVEL *level,
+/*
+ * Builds the tracks and places the level's vehicles; none if it cannot.
+ * Returns what did not fit, or NULL.
+ */
+const char *_pc_add_traffic(PC_WORLD *w, const PC_LEVEL *level,
                      const PC_ROAD_NETWORK *network);
 void _pc_get_traffic_handling(PC_HANDLING *h, PC_FLEET_KIND kind);
 /* Each vehicle looks around 15 times a second. */

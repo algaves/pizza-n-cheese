@@ -30,8 +30,8 @@ enum {
     PC_DRIVE_PICTURES
 };
 
-/* Ground chunks along each side of the map. */
-#define PC_GROUND_CHUNKS 7
+/* Ground chunks along each side of the map. Odd: one is under the start. */
+#define PC_GROUND_CHUNKS 29
 
 /* The ground, baked a little in each step around the camera. */
 typedef struct PC_GROUND_PICTURE {

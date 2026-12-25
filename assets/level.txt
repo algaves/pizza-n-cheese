@@ -1,5 +1,5 @@
 # The demo's level: a small city. The format is described in include/pc/level.h.
-# World pixels, y down; the map spans -1120..1120 and the car starts at 0 0.
+# World pixels, y down; the city spans -1120..1120 and the car starts at 0 0.
 
 # --- Roads ----------------------------------------------------------------
 

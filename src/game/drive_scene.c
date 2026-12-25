@@ -2,6 +2,7 @@
 
 #include <math.h>
 #include <stddef.h>
+#include <stdio.h>
 
 #include "drive_scene_internal.h"
 
@@ -71,12 +72,21 @@ static void mirror_world(PC_STAGE *s)
 static bool init_scene(PC_STAGE *s)
 {
     PC_DRIVE_SCENE *scene = s->state;
+    const char *problem = NULL;
     int i;
 
     pc_init_world(&scene->world);
     if (scene->level.zone_count > 0 || scene->level.road_count > 0 ||
         scene->level.building_count > 0 || scene->level.parked_count > 0) {
-        pc_apply_level(&scene->world, &scene->level, &scene->roads);
+        problem = pc_apply_level(&scene->world, &scene->level, &scene->roads);
+    }
+    if (problem != NULL) {
+        fprintf(stderr, "The level: %s\n", problem);
+        return false;
+    }
+    if (scene->world.traffic.count < scene->level.traffic_count) {
+        fprintf(stderr, "The level: room for %d of its %d vehicles\n",
+                scene->world.traffic.count, scene->level.traffic_count);
     }
     scene->previous_view = scene->world.view;
     pc_init_smoke(&scene->smoke);
@@ -111,10 +121,14 @@ static void step_scene(PC_STAGE *s, const PC_CONTROLS *input, float dt)
 {
     PC_DRIVE_SCENE *scene = s->state;
     const bool was_hit = scene->world.sensor_hit;
+    const int crowded = scene->world.crowded;
 
     (void)dt; /* always PC_STEP_MS, as pc_step_world's */
     scene->previous_view = scene->world.view;
     pc_step_world(&scene->world, input);
+    if (crowded == 0 && scene->world.crowded > 0) { /* once is enough */
+        fprintf(stderr, "More things touch, or are near, than fit\n");
+    }
     _pc_step_smoke(scene);
     _pc_step_ground(scene);
     mirror_world(s);

@@ -83,6 +83,7 @@ static bool add_post(PC_TRAFFIC_MAP *map, const PC_ROAD_PATH *path,
     const float ahead = PC_STOP_CLEAR - SET_BACK;
 
     if (map->light_count == PC_MAX_LIGHTS) {
+        map->full = "too many traffic lights";
         return false;
     }
     light->foot[0] = end[0] - way[1] * aside + way[0] * ahead;

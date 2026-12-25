@@ -4,7 +4,8 @@
  * pc_get_level_spot, so what is seen is what grips. No SDL.
  *
  * Positions are world pixels, y down. File format, one statement per line,
- * '#' starts a comment:
+ * '#' starts a comment. Everything must be within 4480 of the origin, where
+ * the map ends:
  *
  *   zone <terrain> <left> <top> <width> <height> [square]
  *       terrain: asphalt, dirt, gravel, grass, sand, mud, water, ice or
@@ -23,10 +24,9 @@
  *   building <left> <top> <width> <height> [floors <1-4>]
  *            [home|shop|office|warehouse|clock|market]
  *       A solid block, 1 floor unless said, with a flat roof, walls seen as
- *       the car passes and a shadow to the south east. Keep it within
- *       1120 of the origin, where the ground is baked, and keep
- *       it clear of roads: it covers whatever is under it. In the demo, keep
- *       the boulder's way clear too: y 200, x -270 to 270.
+ *       the car passes and a shadow to the south east. Keep it clear
+ *       of roads: it covers whatever is under it. In the demo, keep the
+ *       boulder's way clear too: y 200, x -270 to 270.
  *   road <width> [street|avenue|boulevard] [lanes <n>] [oneway]
  *        [parking [left|right]]
  *       Without a kind it is a street. A street has 2 lanes, an avenue and a
@@ -50,15 +50,16 @@
 #include "pc/terrain.h"
 #include "pc/types.h"
 
+#define PC_MAX_LEVEL_BYTES 262144 /* of its text, with a final 0 */
 #define PC_MAX_ZONES 64
-#define PC_MAX_ROADS 24
-#define PC_MAX_BUILDINGS 64
+#define PC_MAX_ROADS 128
+#define PC_MAX_BUILDINGS 768
 #define PC_MAX_PARKED 16
 #define PC_MAX_TRAFFIC 48
 #define PC_ROAD_RUN 32 /* segments that share a bounding box */
 #define PC_SHADOW 12.0f /* pixels a building's shadow reaches */
-#define PC_MAX_ROAD_POINTS 64
-#define PC_MAX_ROAD_SAMPLES 2048
+#define PC_MAX_ROAD_POINTS 128
+#define PC_MAX_ROAD_SAMPLES 2560 /* some 18000 px; whole runs */
 #define PC_ROAD_SAMPLE_STEP 8.0f /* longest distance between two samples */
 
 #define PC_MEDIAN_HALF 16.0f   /* a boulevard's median, from its centerline */
@@ -118,6 +119,7 @@ typedef struct PC_ROAD {
     bool oneway;
 } PC_ROAD;
 
+/* Big (about 150 KiB), as the next two: keep them in static storage. */
 typedef struct PC_LEVEL {
     int zone_count, road_count;
     PC_ZONE zones[PC_MAX_ZONES];
@@ -148,7 +150,7 @@ typedef struct PC_ROAD_PATH {
     float runs[PC_MAX_ROAD_SAMPLES / PC_ROAD_RUN][4];
 } PC_ROAD_PATH;
 
-/* Big (about 600 KiB): keep it in static storage. */
+/* About 4 MiB. */
 typedef struct PC_ROAD_NETWORK {
     int count;
     PC_ROAD_PATH paths[PC_MAX_ROADS];
@@ -188,7 +190,11 @@ typedef struct PC_SPOT {
 bool pc_parse_level(PC_LEVEL *level, const char *text, char *error,
                     size_t error_size);
 
-void pc_build_road_network(PC_ROAD_NETWORK *network, const PC_LEVEL *level);
+/*
+ * False if a road is longer than PC_MAX_ROAD_SAMPLES: the last of the network,
+ * which is cut there and lacks the rest.
+ */
+bool pc_build_road_network(PC_ROAD_NETWORK *network, const PC_LEVEL *level);
 
 /* With no road near, edge is large and roads is 0. */
 void pc_find_road(PC_ROAD_HIT *hit, const PC_ROAD_NETWORK *network, float x,

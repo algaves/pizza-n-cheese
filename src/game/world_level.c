@@ -1,25 +1,101 @@
-/* The level's terrain on the world's tile grid. */
+/* The level's terrain on the world's tile grid, and all that stands on it. */
+#include <math.h>
+#include <stddef.h>
+
+#include "pc/bake.h"
 #include "pc/world.h"
 
 #include "world_internal.h"
 
-void pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
-                    const PC_ROAD_NETWORK *network)
+#define BLOCK 32 /* tiles each way that are looked at together: a chunk */
+#define MAP_REACH (PC_MAP_SIDE * PC_TILE_SIZE / 2.0f)
+
+static bool is_on_map(float left, float top, float right, float bottom)
 {
+    return left >= -MAP_REACH && top >= -MAP_REACH && right <= MAP_REACH &&
+           bottom <= MAP_REACH;
+}
+
+/* What is past the map would have no tiles, and no ground of its own. */
+static bool is_all_on_map(const PC_LEVEL *level,
+                          const PC_ROAD_NETWORK *network)
+{
+    int i;
+
+    for (i = 0; i < level->zone_count; i++) {
+        const PC_ZONE *z = &level->zones[i];
+
+        if (!is_on_map(z->left, z->top, z->left + z->width,
+                       z->top + z->height)) {
+            return false;
+        }
+    }
+    for (i = 0; i < level->building_count; i++) {
+        const PC_BUILDING *b = &level->buildings[i];
+
+        if (!is_on_map(b->left, b->top, b->left + b->width,
+                       b->top + b->height)) {
+            return false;
+        }
+    }
+    for (i = 0; i < network->count; i++) {
+        const PC_ROAD_PATH *path = &network->paths[i];
+        const float half = path->width / 2.0f;
+
+        if (!is_on_map(path->min_x - half, path->min_y - half,
+                       path->max_x + half, path->max_y + half)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* Each block from what is near it: from all of a city it would take seconds. */
+static void set_tiles(PC_WORLD *w, const PC_LEVEL *level,
+                      const PC_ROAD_NETWORK *network)
+{
+    static PC_NEARBY nearby;
     const PC_TERRAIN_MAP map = pc_get_world_map(w);
-    PC_SPOT spot;
-    int column, row;
+    int column, row, i;
+
+    for (row = 0; row < map.rows; row += BLOCK) {
+        for (column = 0; column < map.columns; column += BLOCK) {
+            pc_find_nearby(&nearby, level, network,
+                           map.origin_x + (float)column * map.tile_size,
+                           map.origin_y + (float)row * map.tile_size);
+            for (i = 0; i < BLOCK * BLOCK; i++) {
+                const int x = column + i % BLOCK, y = row + i / BLOCK;
+                PC_SPOT spot;
+
+                pc_get_level_spot(&spot, &nearby.level, &nearby.roads,
+                                  map.origin_x + (x + 0.5f) * map.tile_size,
+                                  map.origin_y + (y + 0.5f) * map.tile_size);
+                w->tiles[y * map.columns + x] = (uint8_t)spot.terrain;
+            }
+        }
+    }
+}
+
+const char *pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
+                           const PC_ROAD_NETWORK *network)
+{
+    const char *problem = is_all_on_map(level, network)
+                              ? NULL
+                              : "something is past the edge of the map";
+    const char *full;
 
     _pc_add_buildings(w, level);
     _pc_add_parked_bodies(w, level);
-    for (row = 0; row < map.rows; row++) {
-        for (column = 0; column < map.columns; column++) {
-            pc_get_level_spot(&spot, level, network,
-                              map.origin_x + (column + 0.5f) * map.tile_size,
-                              map.origin_y + (row + 0.5f) * map.tile_size);
-            w->tiles[row * map.columns + column] = (uint8_t)spot.terrain;
-        }
+    set_tiles(w, level, network);
+    w->props.count = 0;
+    pc_index_world(w); /* the next two look for the buildings */
+    full = _pc_add_traffic(w, level, network);
+    problem = problem == NULL ? full : problem;
+    /* Clear of all the rest. */
+    if (!_pc_add_props(w, level, network) && problem == NULL) {
+        problem = "too many trees and lamps";
     }
-    _pc_add_traffic(w, level, network);
-    _pc_add_props(w, level, network); /* clear of all the rest */
+    pc_index_world(w);
+
+    return problem;
 }

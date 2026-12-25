@@ -221,6 +221,7 @@ add_library(pc_game STATIC
     src/game/world_level.c
     src/game/world_bodies.c
     src/game/world_buildings.c
+    src/game/world_cells.c
     src/game/world_obstacles.c
     src/game/world_parked.c
     src/game/world_hits.c
@@ -348,6 +349,8 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
         target_compile_definitions(test_${name} PRIVATE
             PC_LEVEL_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
     endforeach()
+    add_project_test(limits pc_game)
+    target_include_directories(test_limits PRIVATE src/game)
     add_project_test(road pc_game)
     add_project_test(bake pc_game)
 endif()

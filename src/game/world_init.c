@@ -73,6 +73,7 @@ void pc_init_world(PC_WORLD *w)
     w->props.count = 0;
     w->parked_count = 0;
     memset(&w->traffic, 0, sizeof(w->traffic));
+    pc_index_world(w);
     memset(w->traffic_damage, 0, sizeof(w->traffic_damage));
     w->patrol = 1.0f;
     w->throttle = 0.0f;
@@ -80,6 +81,7 @@ void pc_init_world(PC_WORLD *w)
     memset(w->parked_damage, 0, sizeof(w->parked_damage));
     memset(w->hits, 0, sizeof(w->hits));
     w->hit_count = 0;
+    w->crowded = 0;
 
     pc_init_rectangle_polygon(&w->sensor, 60.0f, 15.0f);
     pc_set_polygon_position(&w->sensor, sensor_position);

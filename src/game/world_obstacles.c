@@ -17,24 +17,28 @@ static bool is_near(const PC_BODY *box, const PC_VEC2 point, float reach)
            fabsf(point[1] - shape->center[1]) < half_y + reach;
 }
 
-/* shortcut: looks at all of them; index them by cell for thousands of trees. */
 int _pc_find_obstacles(const PC_WORLD *w, const PC_VEC2 point, float reach,
                        PC_HIT_REF *out, int max)
 {
-    int i, count = 0;
+    const float limit = _PC_TREE_RADIUS + reach;
+    const PC_VEC2 low = {point[0] - limit, point[1] - limit};
+    const PC_VEC2 high = {point[0] + limit, point[1] + limit};
+    uint16_t found[PC_MAX_CELL_ITEMS];
+    int i, near, count = 0;
 
-    for (i = 0; i < w->building_count && count < max; i++) {
-        if (is_near(&w->buildings[i], point, reach)) {
-            out[count++] = (PC_HIT_REF){PC_HIT_BUILDING, (int16_t)i};
+    near = pc_find_in_cells(&w->building_cells, low, high, found);
+    for (i = 0; i < near && count < max; i++) {
+        if (is_near(&w->buildings[found[i]], point, reach)) {
+            out[count++] = (PC_HIT_REF){PC_HIT_BUILDING, (int16_t)found[i]};
         }
     }
-    for (i = 0; i < w->props.count && count < max; i++) {
-        const PC_PROP *prop = &w->props.items[i];
-        const float limit = _PC_TREE_RADIUS + reach;
+    near = pc_find_in_cells(&w->prop_cells, low, high, found);
+    for (i = 0; i < near && count < max; i++) {
+        const PC_PROP *prop = &w->props.items[found[i]];
 
         if (pc_is_tree(prop->kind) && fabsf(point[0] - prop->foot[0]) < limit &&
             fabsf(point[1] - prop->foot[1]) < limit) {
-            out[count++] = (PC_HIT_REF){PC_HIT_TREE, (int16_t)i};
+            out[count++] = (PC_HIT_REF){PC_HIT_TREE, (int16_t)found[i]};
         }
     }
     return count;
@@ -65,15 +69,19 @@ static bool is_before(PC_HIT_REF a, PC_HIT_REF b)
 }
 
 /* Keeps them in order, so that who found one first does not matter. */
-static int insert(PC_HIT_REF *refs, int count, PC_HIT_REF ref)
+static int insert(_PC_SCRATCH *s, int count, PC_HIT_REF ref)
 {
+    PC_HIT_REF *refs = s->obstacle_refs;
     int at = count, i;
 
     while (at > 0 && is_before(ref, refs[at - 1])) {
         at--;
     }
-    if (count == _PC_MAX_OBSTACLES ||
-        (at > 0 && !is_before(refs[at - 1], ref))) { /* it is there already */
+    if (at > 0 && !is_before(refs[at - 1], ref)) { /* it is there already */
+        return count;
+    }
+    if (count == _PC_MAX_OBSTACLES) {
+        s->full = true;
         return count;
     }
     for (i = count; i > at; i--) {
@@ -90,6 +98,7 @@ void _pc_add_near_obstacles(const PC_WORLD *w, const PC_BODY *player,
     PC_HIT_REF near[_PC_MAX_OBSTACLES];
     int i, k, count = 0;
 
+    s->full = false;
     for (i = -1; i < s->obstacles; i++) { /* the player's first: none is lost */
         const PC_BODY *body = i < 0 ? player : &s->bodies[i];
         /* They only matter to what can move, but for who keeps to its lane. */
@@ -103,8 +112,9 @@ void _pc_add_near_obstacles(const PC_WORLD *w, const PC_BODY *player,
         }
         found = _pc_find_obstacles(w, body->shape.center, REACH, near,
                                    _PC_MAX_OBSTACLES);
+        s->full = s->full || found == _PC_MAX_OBSTACLES;
         for (k = 0; k < found; k++) {
-            count = insert(s->obstacle_refs, count, near[k]);
+            count = insert(s, count, near[k]);
         }
     }
     for (i = 0; i < count; i++) {

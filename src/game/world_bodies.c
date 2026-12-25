@@ -63,6 +63,7 @@ void _pc_step_bodies(PC_WORLD *w, const PC_TERRAIN_MAP *map, float dt)
     count = pc_find_contacts(s.bodies, s.player + 1, contacts,
                              PC_MAX_CONTACTS);
     pc_solve_contacts_measured(s.bodies, contacts, count, ppm, impulses);
+    w->crowded += s.full || count == PC_MAX_CONTACTS;
     _pc_record_hits(w, &s, contacts, impulses, count, dt);
 
     for (i = 0; i < PC_WORLD_BODY_COUNT; i++) {

@@ -3,6 +3,7 @@
 
 #include "check.h"
 #include "pc/traffic.h"
+#include "read_level.h"
 
 static PC_LEVEL level;
 static PC_ROAD_NETWORK network; /* too big for the stack */
@@ -149,18 +150,10 @@ static int count_reached(int start, bool forward)
 
 static void test_file(void)
 {
-    static char text[16384];
-    FILE *file = fopen(PC_LEVEL_FILE, "rb");
     float length = 0.0f;
     int i, most = 0;
 
-    CHECK(file != NULL);
-    if (file == NULL) {
-        return;
-    }
-    text[fread(text, 1, sizeof(text) - 1, file)] = '\0';
-    fclose(file);
-    CHECK(build(text));
+    CHECK(build(read_level_text(PC_LEVEL_FILE)));
     for (i = 0; i < map.junction_count; i++) {
         most = map.junctions[i].turns > most ? map.junctions[i].turns : most;
     }

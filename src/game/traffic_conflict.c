@@ -55,12 +55,14 @@ void _pc_find_conflicts(PC_TRAFFIC_MAP *map)
     for (i = map->lane_count; i < map->track_count; i++) {
         for (k = i + 1; k < map->track_count; k++) {
             PC_TRACK *a = &map->tracks[i], *b = &map->tracks[k];
-            const float room =
-                is_bend(map, i) || is_bend(map, k) ? BEND_ROOM : ROOM;
+            float room;
 
             /* From the same lane one follows the other. */
-            if (a->junction == b->junction && a->from != b->from &&
-                (is_near(map, a, b, room) || is_near(map, b, a, room))) {
+            if (a->junction != b->junction || a->from == b->from) {
+                continue;
+            }
+            room = is_bend(map, i) || is_bend(map, k) ? BEND_ROOM : ROOM;
+            if (is_near(map, a, b, room) || is_near(map, b, a, room)) {
                 a->conflicts |= (uint64_t)1 << b->turn;
                 b->conflicts |= (uint64_t)1 << a->turn;
             }

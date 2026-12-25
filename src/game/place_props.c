@@ -22,7 +22,7 @@ static float get_random(float x, float y, float salt)
     return pc_get_noise(floorf(x) + salt * 5003.0f, floorf(y));
 }
 
-static void add(PC_WORLD *w, const _PC_SITE *site, PC_PROP_KIND kind, float x,
+static void add(PC_WORLD *w, _PC_SITE *site, PC_PROP_KIND kind, float x,
                 float y, float angle)
 {
     PC_PROP prop = {{x, y}, angle, (uint8_t)kind, 0};
@@ -33,13 +33,18 @@ static void add(PC_WORLD *w, const _PC_SITE *site, PC_PROP_KIND kind, float x,
             (uint8_t)fminf(get_random(x, y, 1.0f) * PC_TREE_SHAPES,
                            PC_TREE_SHAPES - 1.0f);
     }
-    if (w->props.count < PC_MAX_PROPS && _pc_is_place_free(w, site, &prop)) {
-        w->props.items[w->props.count++] = prop;
+    if (!_pc_is_place_free(w, site, &prop)) {
+        return;
     }
+    if (w->props.count == PC_MAX_PROPS) {
+        site->full = true;
+        return;
+    }
+    w->props.items[w->props.count++] = prop;
 }
 
 /* Both curbs, taking turns, and the median. */
-static void add_along_road(PC_WORLD *w, const _PC_SITE *site,
+static void add_along_road(PC_WORLD *w, _PC_SITE *site,
                            const PC_ROAD_PATH *path)
 {
     const float half = path->width / 2.0f;
@@ -75,7 +80,7 @@ static void add_along_road(PC_WORLD *w, const _PC_SITE *site,
 }
 
 /* A row around a paved square, just outside. */
-static void add_around(PC_WORLD *w, const _PC_SITE *site, const PC_ZONE *z)
+static void add_around(PC_WORLD *w, _PC_SITE *site, const PC_ZONE *z)
 {
     int side, i;
 
@@ -98,7 +103,7 @@ static void add_around(PC_WORLD *w, const _PC_SITE *site, const PC_ZONE *z)
 }
 
 /* The cells are the world's, so zones that overlap share them. */
-static void add_on_grass(PC_WORLD *w, const _PC_SITE *site, const PC_ZONE *z)
+static void add_on_grass(PC_WORLD *w, _PC_SITE *site, const PC_ZONE *z)
 {
     const int left = (int)floorf(z->left / GRASS_CELL);
     const int top = (int)floorf(z->top / GRASS_CELL);
@@ -121,10 +126,10 @@ static void add_on_grass(PC_WORLD *w, const _PC_SITE *site, const PC_ZONE *z)
     }
 }
 
-void _pc_add_props(PC_WORLD *w, const PC_LEVEL *level,
+bool _pc_add_props(PC_WORLD *w, const PC_LEVEL *level,
                    const PC_ROAD_NETWORK *network)
 {
-    const _PC_SITE site = {level, network};
+    _PC_SITE site = {level, network, false};
     int i;
 
     w->props.count = 0;
@@ -140,4 +145,5 @@ void _pc_add_props(PC_WORLD *w, const PC_LEVEL *level,
             add_around(w, &site, z);
         }
     }
+    return !site.full;
 }

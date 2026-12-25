@@ -1,6 +1,7 @@
 /* Traffic that is hit, pushed or broken: it comes back, or is taken away. */
 #include "check.h"
 #include "pc/world.h"
+#include "read_level.h"
 
 #define SECOND 120 /* steps */
 
@@ -14,17 +15,11 @@ static PC_TRAFFIC_CAR *const car = &world.traffic.cars[0];
 
 static void read_file(void)
 {
-    static char text[16384];
     char error[128];
-    FILE *file = fopen(PC_LEVEL_FILE, "rb");
 
-    CHECK(file != NULL);
-    if (file != NULL) {
-        text[fread(text, 1, sizeof(text) - 1, file)] = '\0';
-        fclose(file);
-        CHECK(pc_parse_level(&level, text, error, sizeof(error)));
-        pc_build_road_network(&network, &level);
-    }
+    CHECK(pc_parse_level(&level, read_level_text(PC_LEVEL_FILE), error,
+                         sizeof(error)));
+    CHECK(pc_build_road_network(&network, &level));
 }
 
 static void start(int count)
@@ -270,6 +265,7 @@ static void test_beside(bool at_line)
 
     start(40);
     world.props.count = 0; /* a tree could be where it is put */
+    pc_index_world(&world);
     while (map->tracks[lane].lane != 0 || map->tracks[lane].length < 800.0f) {
         lane++; /* the ring's, where many pass */
     }

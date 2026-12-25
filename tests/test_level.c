@@ -3,6 +3,7 @@
 
 #include "check.h"
 #include "pc/world.h"
+#include "read_level.h"
 
 static PC_LEVEL level;
 static PC_ROAD_NETWORK network; /* too big for the stack */
@@ -21,7 +22,8 @@ static void rejects(const char *text, const char *line)
 
 static void test_parser(void)
 {
-    char error[128], many[4096] = "", line[16];
+    static char many[32768];
+    char error[128], line[16];
     int i;
 
     CHECK(pc_parse_level(&level,
@@ -89,7 +91,8 @@ static void test_parser(void)
     for (i = 0; i <= PC_MAX_ROAD_POINTS; i++) {
         strcat(many, "0 0\n");
     }
-    rejects(many, "line 66:");
+    snprintf(line, sizeof(line), "line %d:", PC_MAX_ROAD_POINTS + 2);
+    rejects(many, line);
     memset(many, ' ', 200);
     many[200] = '\0';
     rejects(many, "line 1:");
@@ -347,20 +350,13 @@ static void check_parked_room(void)
 /* The shipped level. */
 static void test_file(void)
 {
-    static char text[16384];
     char error[128] = "";
-    FILE *file = fopen(PC_LEVEL_FILE, "rb");
     PC_TERRAIN_MAP map;
     int i, j, types = 0, bays = 0, oneways = 0, closed = 0, wide_oneway = 0, junctions = 0, medians = 0, wrong = 0;
 
-    CHECK(file != NULL);
-    if (file == NULL) {
-        return;
-    }
-    text[fread(text, 1, sizeof(text) - 1, file)] = '\0';
-    fclose(file);
-    CHECK(pc_parse_level(&level, text, error, sizeof(error)));
-    pc_build_road_network(&network, &level);
+    CHECK(pc_parse_level(&level, read_level_text(PC_LEVEL_FILE), error,
+                         sizeof(error)));
+    CHECK(pc_build_road_network(&network, &level));
 
     for (i = 0; i < network.count; i++) {
         types |= 1 << network.paths[i].type;
@@ -389,7 +385,7 @@ static void test_file(void)
     CHECK(spot_at(0.0f, 0.0f).terrain == PC_TERRAIN_ASPHALT);
 
     pc_init_world(&world);
-    pc_apply_level(&world, &level, &network);
+    CHECK(pc_apply_level(&world, &level, &network) == NULL);
     map = pc_get_world_map(&world);
     for (i = 0; i < PC_MAP_SIDE * PC_MAP_SIDE; i++) {
         const float x = map.origin_x + (i % PC_MAP_SIDE + 0.5f) * PC_TILE_SIZE;

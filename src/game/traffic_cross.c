@@ -54,6 +54,18 @@ static bool may_cross(const PC_ROAD_PATH *a, const PC_ROAD_PATH *b)
            a->min_y - reach < b->max_y && b->min_y - reach < a->max_y;
 }
 
+/* True if segment i of a, drawn out by extra, may touch a run of b. */
+static bool is_run_near(const PC_ROAD_PATH *a, int i, const float *run,
+                        float extra)
+{
+    const PC_ROAD_SAMPLE *s = &a->samples[i];
+
+    return fminf(s[0].x, s[1].x) - extra <= run[2] &&
+           fmaxf(s[0].x, s[1].x) + extra >= run[0] &&
+           fminf(s[0].y, s[1].y) - extra <= run[3] &&
+           fmaxf(s[0].y, s[1].y) + extra >= run[1];
+}
+
 int _pc_find_crossings(const PC_ROAD_NETWORK *network, _PC_CROSSING *out,
                        int max)
 {
@@ -67,6 +79,12 @@ int _pc_find_crossings(const PC_ROAD_NETWORK *network, _PC_CROSSING *out,
 
             for (i = 0; may_cross(p, q) && i < p->count - 1; i++) {
                 for (k = 0; k < q->count - 1; k++) {
+                    if (k % PC_ROAD_RUN == 0 &&
+                        !is_run_near(p, i, q->runs[k / PC_ROAD_RUN],
+                                     (p->width + q->width) / 2.0f + 1.0f)) {
+                        k += PC_ROAD_RUN - 1;
+                        continue;
+                    }
                     if (!cross_segments(p, i, q, k, &found)) {
                         continue;
                     }

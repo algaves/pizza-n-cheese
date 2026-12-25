@@ -5,6 +5,8 @@
 
 #define LANE_START 40.0f /* pixels it is kept from a lane's ends */
 #define LANE_END 60.0f
+#define HALF_LENGTH 25.0f /* of the largest vehicle */
+#define HALF_WIDTH 10.0f
 #define ROOM 70.0f /* pixels between the middles of two vehicles */
 #define TRIES 200  /* per vehicle, then there is one less */
 #define OUT_OF_SIGHT 900.0f /* pixels from the camera's place */
@@ -17,7 +19,33 @@ static bool is_far(const PC_VEC2 a, const PC_VEC2 b, float room)
     return hypotf(a[0] - b[0], a[1] - b[1]) > room;
 }
 
-static bool is_free(const PC_WORLD *w, int index, const PC_VEC2 place)
+/* True if the largest vehicle would touch a building or a tree there. */
+static bool is_obstructed(const PC_WORLD *w, const PC_VEC2 place,
+                          const PC_VEC2 way)
+{
+    const _PC_PIECE under = {{place[0] - way[0] * HALF_LENGTH,
+                              place[1] - way[1] * HALF_LENGTH},
+                             {way[0], way[1]},
+                             0.0f,
+                             2.0f * HALF_LENGTH,
+                             0.0f};
+    PC_HIT_REF refs[_PC_MAX_OBSTACLES];
+    const int count = _pc_find_obstacles(w, place, HALF_LENGTH + HALF_WIDTH,
+                                         refs, _PC_MAX_OBSTACLES);
+    const _PC_PIECE *hit = NULL;
+    int i;
+
+    for (i = 0; i < count && hit == NULL; i++) {
+        PC_BODY body;
+
+        _pc_get_obstacle(w, refs[i], &body);
+        _pc_sweep_path(&under, 1, 0.0f, HALF_WIDTH, &body.shape, &hit);
+    }
+    return hit != NULL;
+}
+
+static bool is_free(const PC_WORLD *w, int index, const PC_VEC2 place,
+                    const PC_VEC2 way)
 {
     int i;
 
@@ -41,7 +69,8 @@ static bool is_free(const PC_WORLD *w, int index, const PC_VEC2 place)
             return false;
         }
     }
-    return is_far(place, w->car.collider.center, ROOM);
+    return is_far(place, w->car.collider.center, ROOM) &&
+           !is_obstructed(w, place, way);
 }
 
 /*
@@ -75,7 +104,7 @@ static int choose_place(const PC_WORLD *w, int index, uint32_t *random,
     }
     pc_get_track_point(map, i, *along, at, way);
 
-    return is_free(w, index, at) ? i : -1;
+    return is_free(w, index, at, way) ? i : -1;
 }
 
 static void place_car(PC_WORLD *w, int index, int lane, float along)
@@ -135,17 +164,19 @@ static void choose_vehicle(PC_TRAFFIC_CAR *car, int i)
     car->paint = citizen / count % PC_PAINTS;
 }
 
-void _pc_add_traffic(PC_WORLD *w, const PC_LEVEL *level,
-                     const PC_ROAD_NETWORK *network)
+const char *_pc_add_traffic(PC_WORLD *w, const PC_LEVEL *level,
+                            const PC_ROAD_NETWORK *network)
 {
     PC_TRAFFIC *t = &w->traffic;
     uint32_t random = 1;
     int i, tries;
 
     t->count = 0;
-    if (level->traffic_count == 0 ||
-        !pc_build_traffic_map(&t->map, network)) {
-        return;
+    if (level->traffic_count == 0) {
+        return NULL;
+    }
+    if (!pc_build_traffic_map(&t->map, network)) {
+        return t->map.full;
     }
     for (i = 0; i < level->traffic_count; i++) {
         PC_TRAFFIC_CAR *car = &t->cars[t->count];
@@ -164,6 +195,7 @@ void _pc_add_traffic(PC_WORLD *w, const PC_LEVEL *level,
             }
         }
     }
+    return NULL;
 }
 
 void _pc_relocate_traffic(PC_WORLD *w)

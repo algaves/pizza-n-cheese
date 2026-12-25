@@ -4,6 +4,7 @@
 #include "check.h"
 #include "pc/timestep.h"
 #include "pc/world.h"
+#include "read_level.h"
 
 #define SECOND 120 /* steps */
 
@@ -48,16 +49,8 @@ static void test_statement(void)
 
 static void read_file(void)
 {
-    static char text[16384];
-    FILE *file = fopen(PC_LEVEL_FILE, "rb");
-
-    CHECK(file != NULL);
-    if (file != NULL) {
-        text[fread(text, 1, sizeof(text) - 1, file)] = '\0';
-        fclose(file);
-        CHECK(parse(text));
-        pc_build_road_network(&network, &level);
-    }
+    CHECK(parse(read_level_text(PC_LEVEL_FILE)));
+    CHECK(pc_build_road_network(&network, &level));
 }
 
 static float get_speed(const PC_TRAFFIC_CAR *car)

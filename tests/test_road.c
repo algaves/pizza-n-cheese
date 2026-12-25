@@ -95,7 +95,7 @@ int main(void)
     level.road_count = 2;
     level.roads[0] = loop;
     level.roads[1] = across;
-    pc_build_road_network(&network, &level);
+    CHECK(pc_build_road_network(&network, &level));
     CHECK(network.count == 2);
     test_samples(&loop, &network.paths[0]);
     test_samples(&across, &network.paths[1]);
@@ -109,14 +109,15 @@ int main(void)
     CLOSE(hit.edge, -30.0, 1e-3);
     CLOSE(hit.along, 0.0, 1e-3);
 
-    /* a road too long for the samples ends early */
+    /* a road too long for the samples ends early, and it is told */
     level.road_count = 1;
     level.roads[0].count = PC_MAX_ROAD_POINTS;
     for (i = 0; i < PC_MAX_ROAD_POINTS; i++) {
         level.roads[0].points[i][0] = (float)i * 1000.0f;
         level.roads[0].points[i][1] = 0.0f;
     }
-    pc_build_road_network(&network, &level);
+    CHECK(!pc_build_road_network(&network, &level));
+    CHECK(network.count == 1);
     CHECK(path->count == PC_MAX_ROAD_SAMPLES && !path->closed);
 
     return report();

@@ -35,6 +35,13 @@ typedef struct _PC_SCOPE {
 /* True if something within reach of the point, in any direction, may show. */
 bool _pc_is_in_sight(const _PC_SCOPE *scope, const PC_VEC2 point, float reach);
 
+/*
+ * Those of prop_cells or light_cells whose picture may show, in order, and
+ * others near. found has room for PC_MAX_CELL_ITEMS.
+ */
+int _pc_find_in_sight(const PC_CELLS *cells, const _PC_SCOPE *scope,
+                      uint16_t *found);
+
 /* The node's blended pose; false if it is NULL or out of sight. */
 bool _pc_get_visible_pose(const PC_NODE *node, const _PC_SCOPE *scope,
                           PC_POSE *pose);

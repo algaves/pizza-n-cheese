@@ -86,9 +86,14 @@ PC_TRACK *_pc_add_track(PC_TRAFFIC_MAP *map, const _PC_LINE *line,
     PC_TRACK_POINT *points = &map->points[map->point_count];
     PC_TRACK *track = &map->tracks[map->track_count];
 
-    if (line->count < 2 || line->count == _PC_MAX_LINE || !(length > 1.0f) ||
-        map->track_count == PC_MAX_TRACKS ||
-        map->point_count + count > PC_MAX_TRACK_POINTS) {
+    if (line->count == _PC_MAX_LINE) {
+        map->full = "a lane between two junctions is too long";
+    } else if (map->track_count == PC_MAX_TRACKS) {
+        map->full = "too many lanes and turns";
+    } else if (map->point_count + count > PC_MAX_TRACK_POINTS) {
+        map->full = "the lanes and turns are too long in all";
+    }
+    if (map->full != NULL || line->count < 2 || !(length > 1.0f)) {
         return NULL;
     }
     *track = none;

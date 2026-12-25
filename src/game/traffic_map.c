@@ -166,6 +166,7 @@ bool pc_build_traffic_map(PC_TRAFFIC_MAP *map, const PC_ROAD_NETWORK *network)
     map->track_count = map->lane_count = map->point_count = 0;
     map->junction_count = count > 0 ? count : 0;
     map->controller_count = map->light_count = 0;
+    map->full = count < 0 ? "too many junctions" : NULL;
     for (i = 0; i < map->junction_count; i++) {
         map->junctions[i].center[0] = crossings[i].center[0];
         map->junctions[i].center[1] = crossings[i].center[1];

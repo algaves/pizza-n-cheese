@@ -1,6 +1,7 @@
 /* The lights, and who passes a junction, on the shipped level. */
 #include "check.h"
 #include "pc/world.h"
+#include "read_level.h"
 
 #define SECOND 120  /* steps */
 #define CREPT 4.0f /* pixels past its line that it may stop */
@@ -22,17 +23,11 @@ static void start(int count)
 
 static void read_file(void)
 {
-    static char text[16384];
     char error[128];
-    FILE *file = fopen(PC_LEVEL_FILE, "rb");
 
-    CHECK(file != NULL);
-    if (file != NULL) {
-        text[fread(text, 1, sizeof(text) - 1, file)] = '\0';
-        fclose(file);
-        CHECK(pc_parse_level(&level, text, error, sizeof(error)));
-        pc_build_road_network(&network, &level);
-    }
+    CHECK(pc_parse_level(&level, read_level_text(PC_LEVEL_FILE), error,
+                         sizeof(error)));
+    CHECK(pc_build_road_network(&network, &level));
 }
 
 /* Each phase has its turn, never both, and an amber before every red. */

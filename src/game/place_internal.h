@@ -8,6 +8,7 @@
 typedef struct _PC_SITE {
     const PC_LEVEL *level;
     const PC_ROAD_NETWORK *network;
+    bool full; /* one did not fit */
 } _PC_SITE;
 
 /*
