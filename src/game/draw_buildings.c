@@ -101,6 +101,9 @@ void _pc_draw_buildings(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
             which[count++] = i;
         }
     }
+    if (count == 0) {
+        return;
+    }
     pc_sort_buildings(level->buildings, which, count, center, order);
     for (i = 0; i < count; i++) {
         const PC_BUILDING *b = &level->buildings[order[i]];
