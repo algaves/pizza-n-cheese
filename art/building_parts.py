@@ -93,6 +93,27 @@ MATERIALS = {
     "lilac": ((0.42, 0.26, 0.58), 0.0, 0.4, 0.6, 0.0),
     "sky": ((0.24, 0.46, 0.62), 0.0, 0.6, 0.2, 0.0),
     "water": ((0.02, 0.32, 0.42), 0.0, 0.08, 1.0, 0.0),
+    "mint": ((0.33, 0.62, 0.47), 0.0, 0.3, 0.9, 0.0),
+    "powder": ((0.36, 0.55, 0.70), 0.0, 0.3, 0.9, 0.0),
+    "rose": ((0.80, 0.27, 0.25), 0.0, 0.3, 0.9, 0.0),
+    "ivory": ((0.86, 0.78, 0.62), 0.0, 0.3, 0.9, 0.0),
+    "slatetile": ((0.10, 0.145, 0.20), 0.0, 0.32, 0.6, 0.0),
+    "slateridge": ((0.06, 0.09, 0.13), 0.0, 0.32, 0.6, 0.0),
+    "fur": ((0.78, 0.30, 0.055), 0.0, 0.55, 0.1, 0.0),
+    "stripe": ((0.36, 0.10, 0.02), 0.0, 0.55, 0.1, 0.0),
+    "cactus": ((0.07, 0.30, 0.09), 0.0, 0.4, 0.5, 0.0),
+    "waffle": ((0.66, 0.33, 0.10), 0.0, 0.45, 0.4, 0.0),
+    "leather": ((0.33, 0.115, 0.04), 0.0, 0.3, 0.8, 0.0),
+    "rope": ((0.62, 0.42, 0.20), 0.0, 0.7, 0.0, 0.0),
+    "barnred": ((0.40, 0.035, 0.022), 0.0, 0.4, 0.5, 0.0),
+    "straw": ((0.80, 0.52, 0.13), 0.0, 0.6, 0.1, 0.0),
+    "pane": ((0.30, 0.52, 0.48), 0.1, 0.12, 1.0, 0.0),
+    "basil": ((0.10, 0.34, 0.12), 0.0, 0.5, 0.3, 0.0),
+    "turf": ((0.10, 0.30, 0.055), 0.0, 0.7, 0.1, 0.0),
+    "mown": ((0.17, 0.42, 0.085), 0.0, 0.7, 0.1, 0.0),
+    "putt": ((0.30, 0.60, 0.13), 0.0, 0.7, 0.1, 0.0),
+    "dimple": ((0.62, 0.62, 0.60), 0.0, 0.4, 0.3, 0.0),
+    "lamp": ((1.0, 0.72, 0.28), 0.0, 0.4, 0.0, 0.0),
     "paving": ((0.32, 0.30, 0.26), 0.0, 0.9, 0.0, 0.0),
 }
 # These stay clean; the rest is stained and sun-bleached, like the fleet.
@@ -401,20 +422,25 @@ class Building:
 
     def slopes(self, name, colour, *levels):
         """As block, for a large part whose sides slope or curve. levels, from
-        the bottom, are (height, width, depth, x, y). Between two of them the
-        game stretches the roof's picture; the top one is a flat block."""
+        the bottom, are (height, width, depth, x, y) or, if round, (height,
+        outline). Between two of them the game stretches the roof's picture;
+        the top one is a flat block."""
         self.blocked.update(k for k in self.parts if k.startswith("block"))
-        for i, (z, width, depth, x, y) in enumerate(levels):
+        for i, (z, *shape) in enumerate(levels):
             last = i == len(levels) - 1
+            if len(shape) == 1:
+                ring = shape[0]
+            else:
+                width, depth, x, y = shape
+                ring = [(x + sx * width / 2, y + sy * depth / 2)
+                        for sx, sy in ((1, -1), (1, 1), (-1, 1), (-1, -1))]
             self.blocks.append({
                 "name": name, "low": z,
                 "high": z if last else levels[i + 1][0],
                 "colour": [vehicle["encode"](0.85 * c) for c in MATERIALS[
                     self.swap.get(colour, colour)][0]] if last else None,
-                "outline": [(round(2 * (x + sx * width / 2)) / 2,
-                             round(2 * (sy * depth / 2 - y)) / 2)
-                            for sx, sy in ((1, 1), (1, -1), (-1, -1),
-                                           (-1, 1))]})
+                "outline": [(round(2 * x) / 2, round(-2 * y) / 2)
+                            for x, y in ring]})
 
     def stairs(self, x, y, z, width, depth, wall, lid):
         """The hut at the head of the stairs."""
