@@ -31,6 +31,11 @@ typedef struct _PC_SCRATCH {
 void _pc_add_near_buildings(const PC_WORLD *w, const PC_BODY *player,
                             _PC_SCRATCH *s);
 
+/* Fills w->hits. Call it before the solved bodies are copied back. */
+void _pc_record_hits(PC_WORLD *w, const _PC_SCRATCH *s,
+                     const PC_CONTACT *contacts, float (*impulses)[2],
+                     int count);
+
 /* Steps the loose bodies, then collides them and the car. */
 void _pc_step_bodies(PC_WORLD *w, const PC_TERRAIN_MAP *map, float dt);
 

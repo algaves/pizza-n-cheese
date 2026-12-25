@@ -1,0 +1,58 @@
+/* The solved contacts as hits between things of the world. */
+#include <math.h>
+
+#include "world_internal.h"
+
+/* The one place that knows what each slot of the scratch bodies holds. */
+static PC_HIT_REF get_ref(const _PC_SCRATCH *s, int i)
+{
+    PC_HIT_REF ref = {PC_HIT_PROP, (int16_t)i};
+
+    if (i == s->player) {
+        ref.type = PC_HIT_CAR;
+        ref.index = 0;
+    } else if (i >= s->buildings) {
+        ref.type = PC_HIT_BUILDING;
+        ref.index = (int16_t)s->building_index[i - s->buildings];
+    } else if (i >= s->parked) {
+        ref.type = PC_HIT_PARKED;
+        ref.index = (int16_t)(i - s->parked);
+    }
+    return ref;
+}
+
+static void init_hit(PC_HIT *hit, const _PC_SCRATCH *s, const PC_CONTACT *c)
+{
+    const int last = c->count - 1;
+
+    hit->a = get_ref(s, c->a);
+    hit->b = get_ref(s, c->b);
+    hit->point[0] = (c->points[0][0] + c->points[last][0]) / 2.0f;
+    hit->point[1] = (c->points[0][1] + c->points[last][1]) / 2.0f;
+    hit->normal[0] = c->normal[0];
+    hit->normal[1] = c->normal[1];
+}
+
+void _pc_record_hits(PC_WORLD *w, const _PC_SCRATCH *s,
+                     const PC_CONTACT *contacts, float (*impulses)[2],
+                     int count)
+{
+    int i;
+
+    w->hit_count = 0;
+    for (i = 0; i < count; i++) {
+        const PC_CONTACT *c = &contacts[i];
+        const float impulse = (impulses[i][0] + impulses[i][1]) /
+                              w->handling.pixels_per_meter;
+        const float a = impulse * s->bodies[c->a].inverse_mass;
+        const float b = impulse * s->bodies[c->b].inverse_mass;
+
+        if (fmaxf(a, b) >= PC_LEAST_HIT) {
+            PC_HIT *hit = &w->hits[w->hit_count++];
+
+            init_hit(hit, s, c);
+            hit->severity[0] = a;
+            hit->severity[1] = b;
+        }
+    }
+}

@@ -19,6 +19,7 @@ void _pc_add_parked_bodies(PC_WORLD *w, const PC_LEVEL *level)
         pc_init_body(&w->parked[i], PC_BODY_DYNAMIC, &shape, v->mass);
         w->parked[i].ground_friction = BRAKES;
         pc_set_polygon_angle(&w->parked[i].shape, p->angle);
+        pc_init_damage(&w->parked_damage[i], p->kind);
     }
     w->parked_count = level->parked_count;
 }

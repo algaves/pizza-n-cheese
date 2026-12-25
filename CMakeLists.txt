@@ -184,6 +184,7 @@ add_library(pc_game STATIC
     src/game/bake_weather.c
     src/game/building_view.c
     src/game/camera.c
+    src/game/damage.c
     src/game/ground_at.c
     src/game/level_parse.c
     src/game/level_statement.c
@@ -197,9 +198,11 @@ add_library(pc_game STATIC
     src/game/world_bodies.c
     src/game/world_buildings.c
     src/game/world_parked.c
+    src/game/world_hits.c
     src/game/world_init.c
     src/game/world_map.c
     src/game/world_step.c
+    src/game/world_vehicle.c
 )
 target_link_libraries(pc_game PUBLIC pc_physics pc_controls)
 set_project_warnings(pc_game)
@@ -282,7 +285,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     endfunction()
 
     foreach(name physics trace controls terrain bodies contacts ground
-                 vehicle_body buildings)
+                 vehicle_body buildings damage)
         add_project_test(${name} pc_game)
     endforeach()
     foreach(name node event stage)

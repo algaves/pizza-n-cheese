@@ -22,6 +22,7 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
 
     pc_sample_ground(&ground, &w->car, &w->handling, &map);
     pc_drive_vehicle_on(&w->car, &w->handling, &ground, input, dt);
+    w->throttle = input->throttle;
     _pc_step_bodies(w, &map, dt);
 
     moved[0] += car->center[0];

@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "pc/world.h"
 
 #include "world_internal.h"
@@ -76,6 +78,11 @@ void pc_init_world(PC_WORLD *w)
     w->building_count = 0;
     w->parked_count = 0;
     w->patrol = 1.0f;
+    w->throttle = 0.0f;
+    pc_init_damage(&w->car_damage, PC_FLEET_SEDAN);
+    memset(w->parked_damage, 0, sizeof(w->parked_damage));
+    memset(w->hits, 0, sizeof(w->hits));
+    w->hit_count = 0;
 
     pc_init_rectangle_polygon(&w->sensor, 60.0f, 15.0f);
     pc_set_polygon_position(&w->sensor, sensor_position);

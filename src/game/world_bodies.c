@@ -34,6 +34,7 @@ void _pc_step_bodies(PC_WORLD *w, const PC_TERRAIN_MAP *map, float dt)
     _PC_SCRATCH s;
     PC_BODY loaded;
     PC_CONTACT contacts[PC_MAX_CONTACTS];
+    float impulses[PC_MAX_CONTACTS][2];
     int i, count;
 
     drive_boulder(w);
@@ -53,7 +54,8 @@ void _pc_step_bodies(PC_WORLD *w, const PC_TERRAIN_MAP *map, float dt)
 
     count = pc_find_contacts(s.bodies, s.player + 1, contacts,
                              PC_MAX_CONTACTS);
-    pc_solve_contacts(s.bodies, contacts, count, ppm);
+    pc_solve_contacts_measured(s.bodies, contacts, count, ppm, impulses);
+    _pc_record_hits(w, &s, contacts, impulses, count);
 
     for (i = 0; i < PC_WORLD_BODY_COUNT; i++) {
         w->bodies[i] = s.bodies[i];

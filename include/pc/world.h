@@ -6,7 +6,9 @@
 
 #include "pc/body.h"
 #include "pc/camera.h"
+#include "pc/contact.h"
 #include "pc/controls.h"
+#include "pc/damage.h"
 #include "pc/handling.h"
 #include "pc/level.h"
 #include "pc/terrain.h"
@@ -41,6 +43,15 @@ typedef struct PC_WORLD {
     PC_POLYGON sensor; /* follows the car and detects what is ahead */
     bool sensor_hit;
     PC_CAMERA view;
+    float throttle; /* the player's, in the last step */
+    PC_DAMAGE car_damage;
+    PC_DAMAGE parked_damage[PC_MAX_PARKED];
+    /*
+     * The last step's contacts of at least PC_LEAST_HIT. Read them right after
+     * pc_step_world: a frame may run several steps, or none.
+     */
+    int hit_count;
+    PC_HIT hits[PC_MAX_CONTACTS];
     uint8_t tiles[PC_MAP_SIDE * PC_MAP_SIDE]; /* PC_TERRAIN_TYPE */
 } PC_WORLD;
 
@@ -48,13 +59,27 @@ void pc_init_world(PC_WORLD *w);
 
 /*
  * Replaces the terrain with the level's: each tile gets what
- * pc_get_level_spot gives at its center, and adds its buildings' and parked vehicles' bodies.
+ * pc_get_level_spot gives at its center, and adds its buildings' and parked
+ * vehicles' bodies.
  */
 void pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
                     const PC_ROAD_NETWORK *network);
 
 /* Advances one fixed step of PC_STEP_MS. */
 void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input);
+
+/* The state of a vehicle of the world, whichever array it is in. */
+typedef struct PC_WORLD_VEHICLE {
+    const PC_POLYGON *shape; /* these two point into the world */
+    const PC_DAMAGE *damage;
+    PC_VEC2 velocity; /* pixels/s */
+    float throttle;   /* 0 for a parked one */
+    PC_FLEET_KIND kind;
+} PC_WORLD_VEHICLE;
+
+/* False, and *out unchanged, if ref is not a vehicle. */
+bool pc_get_world_vehicle(const PC_WORLD *w, PC_HIT_REF ref,
+                          PC_WORLD_VEHICLE *out);
 
 /* The terrain of the world. It points into w, so do not keep it past w. */
 PC_TERRAIN_MAP pc_get_world_map(const PC_WORLD *w);
