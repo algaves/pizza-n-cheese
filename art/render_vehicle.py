@@ -3,7 +3,7 @@ exported from Sculta to <name>.obj beside it.
 
     blender -b --factory-startup -P art/render_vehicle.py -- <name>
         [--states intact,dented,wrecked] [--shadow 1] [--frames 0,16]
-        [--width 1024] [--preview DIR]
+        [--width 1024] [--samples 160] [--preview DIR]
 
 Every vehicle faces +x. Frame i is the world heading i * 5.625 degrees,
 clockwise on screen from east, so only the sun and the sky turn, counter
@@ -16,13 +16,14 @@ base + colour * paint; see tint(). With --preview only tinted frames are
 written, to DIR.
 
 Damage is warped into the model here, by zones: front and rear are beyond
-|x| = 0.75 m, left and right are the middle, split at y = 0. It dies out at
-those cuts, so a game may take each zone from another state's atlas.
+the vehicle's cut (cut_of), left and right are the middle, split at y = 0. It
+dies out at those cuts, so a game may take each zone from another state's
+atlas. The damaged ones are shown at half size, where 64 samples are enough.
 
 Of an ornament on the roof, only pieces that lie in one zone are taken away.
 
-Needs Blender 4.3 or newer (Cycles), and SIGN_FONT for the delivery fleet. No
-numpy.
+Needs Blender 4.3 or newer (Cycles), SIGN_FONT for the delivery fleet and
+ROOF_FONT for the ambulance. No numpy.
 """
 
 import array
@@ -63,10 +64,16 @@ FLEET = {
     "pickup": {"collider": (48, 17), "cell": (57, 28.5),
                "model": (5.333, 1.889), "paint": (0.62, 0.33, 0.004),
                "shadow": (90, 60)},
+    # An old ambulance: fixed colours only, so "paint" tints nothing.
     "ambulance": {"collider": (50, 19), "cell": (60, 30),
-                  "model": (5.556, 2.111), "paint": (0.78, 0.79, 0.8),
-                  "shadow": (99, 66), "hood": (0.62, 0.92), "boxy": True,
-                  "lettering": [("black", "AMBULANCE", 0.45, 0.2)]},
+                  "model": (50 / 9.0, 19 / 9.0), "paint": (0.86, 0.17, 0.008),
+                  "shadow": (99, 66), "worn": True, "boxy": True,
+                  "hood": (0.755, 0.93),
+                  "hooded": ("trim_lines", "plaster", "sack"),
+                  "roof_sign": {"material": "signmatte", "text": "AMBULANCE",
+                                "at": (-1.14, 0.0), "height": 0.8,
+                                "widest": 2.86, "stretch": 1.85,
+                                "bold": 0.014}},
     # The pizza delivery fleet: old, chipped paint ("worn") and a roof ornament.
     # A sign also has its greatest width, and how much it may be stretched to
     # reach its height. "bites" are the holes a crash leaves in the ornament:
@@ -98,11 +105,75 @@ FLEET = {
                                   1.8)],
                    "bites": [(-0.02, 0.5, 0.12, 0.27),
                              (-0.28, -0.51, 0.12, 0.29)]},
+    # Citizens' cars, for traffic. "wear": how much rarer the chips are than on
+    # the delivery fleet, and how much dust there is. "tints": other colours.
+    # "hooded": what a sprung hood takes along. "loose": pieces that a crash
+    # shakes or knocks off, all inside one zone: their names, the point they
+    # turn about, and for dented and for wrecked the way they go and the angle
+    # in degrees, or None when they are gone.
+    "hatchback": {"collider": (35, 15), "cell": (48, 24),
+                  "model": (35 / 9.0, 15 / 9.0), "paint": (0.3, 0.62, 0.36),
+                  "tints": {"ivory": (0.8, 0.77, 0.66),
+                            "red": (0.42, 0.035, 0.03),
+                            "blue": (0.18, 0.36, 0.6)},
+                  "shadow": (90, 60), "worn": True, "boxy": True,
+                  "wear": (0.045, 0.6),
+                  "hood": (0.53, 0.8), "hooded": ("trim_lines",),
+                  "bites": [(-0.3, 0.33, 0.1, 0.27),
+                            (-0.12, -0.36, 0.09, 0.24)],
+                  "loose": [(("paint_lip",), (-1.55, 0.0, 1.47),
+                             ((0.06, 0.0, 0.0), 4.0),
+                             ((0.02, 0.12, -0.1), 17.0))]},
+    "familiar": {"collider": (41, 16), "cell": (51, 25.5),
+                 "model": (41 / 9.0, 16 / 9.0), "paint": (0.03, 0.12, 0.36),
+                 "tints": {"silver": (0.5, 0.52, 0.55),
+                           "burgundy": (0.2, 0.012, 0.02),
+                           "champagne": (0.55, 0.45, 0.28)},
+                 "shadow": (90, 60), "worn": True, "boxy": True,
+                 "wear": (0.07, 0.35),
+                 "hood": (0.5, 0.79), "hooded": ("trim_lines", "chrome_crease")},
+    "wagon": {"collider": (42, 16), "cell": (51, 25.5),
+              "model": (42 / 9.0, 16 / 9.0), "paint": (0.86, 0.68, 0.36),
+              "tints": {"green": (0.02, 0.1, 0.07),
+                        "terracotta": (0.42, 0.11, 0.04),
+                        "blue": (0.16, 0.28, 0.38)},
+              "shadow": (90, 60), "worn": True, "boxy": True,
+              "wear": (0.02, 1.0),
+              "hood": (0.53, 0.78), "hooded": ("trim_lines",),
+              "loose": [(("luggage", "trim_straps"), (-1.42, 0.06, 1.77),
+                         ((-0.06, 0.1, 0.0), 13.0), None),
+                        (("duffel", "trim_bagstraps"), (-1.0, -0.04, 1.78),
+                         ((-0.06, 0.0, 0.0), -8.0),
+                         ((-0.42, 0.14, -0.03), 52.0))]},
+    "suv": {"collider": (43, 17), "cell": (51, 25.5),
+            "model": (43 / 9.0, 17 / 9.0), "paint": (0.42, 0.1, 0.03),
+            "tints": {"silver": (0.62, 0.63, 0.64),
+                      "black": (0.02, 0.022, 0.026),
+                      "olive": (0.11, 0.125, 0.045)},
+            "shadow": (90, 60), "worn": True, "boxy": True,
+            "wear": (0.04, 1.7),
+            "hood": (0.5, 0.79),
+            "hooded": ("trim_lines", "chrome_latches", "paint_scoop"),
+            "loose": [(("trim_spare", "chrome_spare"), (-2.2, 0.12, 0.98),
+                       ((0.09, -0.02, 0.0), 11.0), None)]},
+    "minivan": {"collider": (44, 17), "cell": (51, 25.5),
+                "model": (44 / 9.0, 17 / 9.0), "paint": (0.2, 0.09, 0.27),
+                "tints": {"silver": (0.42, 0.45, 0.48),
+                          "teal": (0.02, 0.15, 0.17),
+                          "bronze": (0.5, 0.34, 0.14)},
+                "shadow": (90, 60), "worn": True, "boxy": True,
+                "wear": (0.05, 0.6),
+                "hood": (0.74, 0.88), "hooded": ("trim_lines",),
+                "bends": ("lamp",),
+                "bites": [(-1.5, 0.2, 0.13, 0.34), (-0.3, 0.44, 0.1, 0.24)]},
 }
 
 # Signs are set in URW Bookman Demi Italic (AGPL-3 with a font exception; the
 # package fonts-urw-base35). Only pictures of the letters are shipped.
 SIGN_FONT = "/usr/share/fonts/opentype/urw-base35/URWBookman-DemiItalic.otf"
+# The ambulance's name is in Noto Serif Black Italic (OFL, package
+# fonts-noto-core or fonts-noto-extra).
+ROOF_FONT = "/usr/share/fonts/truetype/noto/NotoSerif-BlackItalic.ttf"
 
 # A part's prefix, or its whole name: base colour (linear), metallic,
 # roughness, clear coat, emission.
@@ -141,11 +212,22 @@ MATERIALS = {
     # Printed on cardboard, so without a gloss.
     "print": ((0.5, 0.008, 0.006), 0.0, 0.8, 0.0, 0.0),
     "check": ((0.55, 0.01, 0.008), 0.0, 0.8, 0.0, 0.0),
+    # The ambulance and the citizens' cars.
+    "signmatte": ((0.55, 0.008, 0.006), 0.0, 0.5, 0.0, 0.0),
+    "beacon_dome": ((0.85, 0.004, 0.004), 0.0, 0.08, 1.0, 0.55),
+    "plaster": ((0.8, 0.42, 0.24), 0.0, 0.7, 0.0, 0.0),
+    "sack": ((0.8, 0.7, 0.52), 0.0, 0.85, 0.0, 0.0),
+    "canvas": ((0.05, 0.043, 0.036), 0.0, 0.85, 0.0, 0.0),
+    "duffel": ((0.12, 0.115, 0.05), 0.0, 0.85, 0.0, 0.0),
+    "flare": ((0.028, 0.029, 0.031), 0.0, 0.55, 0.0, 0.0),
+    "roofbox": ((0.06, 0.063, 0.07), 0.0, 0.35, 0.4, 0.0),
+    "luggage": ((0.12, 0.135, 0.15), 0.0, 0.45, 0.3, 0.0),
 }
 
 # Worn body colours that are never tinted. Primer and cardboard have no gloss.
 FIXED = {"cream": (0.95, 0.8, 0.52), "primer": (0.27, 0.28, 0.29),
-         "card": (0.72, 0.62, 0.44)}
+         "card": (0.72, 0.62, 0.44),
+         "enamel": (0.84, 0.83, 0.78), "livery": (0.95, 0.19, 0.006)}
 MATTE = ("primer", "card")
 
 # Food: light and dark colour, grain, where the dark begins and ends,
@@ -163,6 +245,12 @@ FOOD = {
               8.0, 0.4, 0.65, 0.35, 0.4, 0.01),
 }
 TOPPINGS = ("pepperoni", "basil", "black_olives")
+# As FOOD, but it does not break like a pizza.
+GRAINED = {"wood": ((0.42, 0.22, 0.09), (0.17, 0.08, 0.035),
+                    5.5, 0.38, 0.7, 0.55, 0.15, 0.015)}
+# Plastic, which a crash scratches pale, and what it breaks holes in.
+PLASTIC = ("flare", "roofbox", "luggage")
+BRITTLE = ("roofbox", "canvas")
 
 
 def smooth(low, high, value):
@@ -362,10 +450,12 @@ def surface_of(made):
     return tree, shader, where
 
 
-def worn(name, damaged, flat, fixed, matte):
+def worn(name, damaged, flat, fixed, matte, wear=(0.0, 1.0)):
     """The fleet's paint after years of deliveries: chips down to primer with
     a rusty edge, and road dust low on the flanks. A fixed colour is not
-    tinted; a matte one has no lacquer."""
+    tinted; a matte one has no lacquer. wear: how much rarer the chips are and
+    how much dust there is."""
+    rarer, dusty = wear
     made = paint(name, damaged, flat)
     tree, shader, where = surface_of(made)
     if fixed:
@@ -384,17 +474,18 @@ def worn(name, damaged, flat, fixed, matte):
              1.2, 2.2))
     field = math_node(tree, "ADD", grain(tree, where, 6.5, 5.0, 0.4),
                       math_node(tree, "MULTIPLY", edge, 0.075))
-    rust = rise(tree, field, 0.7, 0.715)
+    rust = rise(tree, field, 0.7 + rarer, 0.715 + rarer)
     colour = blend(tree, rust, shader.inputs["Base Color"].links[0].from_socket,
                    (0.16, 0.05, 0.018))
-    colour = blend(tree, rise(tree, field, 0.72, 0.73), colour,
+    colour = blend(tree, rise(tree, field, 0.72 + rarer, 0.73 + rarer), colour,
                    (0.10, 0.095, 0.09))
     low = math_node(tree, "SUBTRACT", 1.0,
                     rise(tree, split.outputs["Z"], 0.45, 1.05))
     dust = math_node(tree, "MULTIPLY",
                      rise(tree, grain(tree, where, 2.2, 6.0, 0.6), 0.36, 0.7),
-                     math_node(tree, "ADD", 0.07,
-                               math_node(tree, "MULTIPLY", low, 0.6)))
+                     math_node(tree, "ADD", 0.07 * dusty,
+                               math_node(tree, "MULTIPLY", low,
+                                         min(0.6 * dusty, 0.9))))
     tree.links.new(blend(tree, dust, colour, (0.15, 0.10, 0.06)),
                    shader.inputs["Base Color"])
     if matte:
@@ -416,7 +507,7 @@ def worn(name, damaged, flat, fixed, matte):
 def food(name, damaged):
     """Baked, glossy food. After a crash it is smeared with road dirt."""
     light, dark, scale, low, high, rough, coat, height = (
-        FOOD[name.split("_")[0]])
+        {**FOOD, **GRAINED}[name.split("_")[0]])
     made = material(name, light, 0.0, rough, coat, 0.0)
     tree, shader, where = surface_of(made)
     spots = grain(tree, where, scale, 5.0, 0.4)
@@ -434,18 +525,30 @@ def food(name, damaged):
     return made
 
 
-def make(name, damaged, flat=None, old=False):
+def scratched_plastic(name, values):
+    made = material(name, *values)
+    tree, shader, where = surface_of(made)
+    marks = rise(tree, grain(tree, where, 5.0, 7.0, 2.5), 0.56, 0.62)
+    tree.links.new(blend(tree, marks, values[0], (0.2, 0.2, 0.2)),
+                   shader.inputs["Base Color"])
+    return made
+
+
+def make(name, damaged, flat=None, old=False, wear=(0.0, 1.0)):
     prefix = name.split("_")[0]
     label = name + ("_hurt" if damaged else "")
-    if prefix in FOOD:
+    if prefix in FOOD or prefix in GRAINED:
         return food(label, damaged)
     if prefix in FIXED or (old and prefix == "paint"):
-        return worn(label, damaged, flat, FIXED.get(prefix), prefix in MATTE)
+        return worn(label, damaged, flat, FIXED.get(prefix), prefix in MATTE,
+                    wear)
     if prefix == "paint":
         return paint(label, damaged, flat)
     if prefix == "glass":
         return glass(label, damaged)
     values = MATERIALS.get(name, MATERIALS.get(prefix))
+    if damaged and prefix in PLASTIC:
+        return scratched_plastic(label, values)
     if damaged and prefix in ("lamp", "tail", "amber", "beacon"):
         values = ((0.02, 0.02, 0.02), 0.2, 0.7, 0.0, 0.0)   # smashed
     return material(label, *values)
@@ -500,18 +603,72 @@ def sign(text, height, widest, stretch=1.0):
     return mesh
 
 
-def lettering(parts, items):
-    """Lays (material, text, x, height) across the body, read from behind.
-    With a greatest width as well, it is set in the sign font."""
+def roof_sign(parts, spec):
+    """A line that runs along the vehicle, for a roof too long and narrow for
+    letters read from behind. The font's outlines overlap, so a curve offset
+    tears them: bolder letters are eight shifted copies."""
+    curve = bpy.data.curves.new("text", "FONT")
+    curve.font = bpy.data.fonts.load(ROOF_FONT, check_existing=True)
+    curve.body = spec["text"]
+    curve.space_character = 1.06
+    mesh = flat_mesh(curve)
+    low, high = ([pick(v.co[axis] for v in mesh.verts) for axis in (0, 1)]
+                 for pick in (min, max))
+    tall = spec["height"] / (high[1] - low[1])
+    wide = min(tall, spec["widest"] / (high[0] - low[0]))
+    tall = min(tall, wide * spec["stretch"])
+    for vertex in mesh.verts:
+        vertex.co = Vector(((vertex.co.x - (low[0] + high[0]) / 2.0) * wide,
+                            (vertex.co.y - (low[1] + high[1]) / 2.0) * tall,
+                            0.0))
+    for _ in range(5):
+        long = [e for e in mesh.edges if e.calc_length() > 0.05]
+        bmesh.ops.subdivide_edges(mesh, edges=long, cuts=1)
+        bmesh.ops.triangulate(mesh, faces=mesh.faces)
+    single = mesh.copy()
+    data = bpy.data.meshes.new("copy")
+    for k in range(8):
+        other = single.copy()
+        for vertex in other.verts:
+            vertex.co += Vector((spec["bold"] * math.cos(k * math.pi / 4.0),
+                                 spec["bold"] * math.sin(k * math.pi / 4.0),
+                                 0.0003 * (k + 1)))
+        other.to_mesh(data)
+        other.free()
+        mesh.from_mesh(data)
+    body = surface_under(parts)
+    for vertex in mesh.verts:
+        spot = Vector((spec["at"][0] + vertex.co.x, spec["at"][1] + vertex.co.y,
+                       0.0))
+        hit = body.ray_cast(spot + Vector((0.0, 0.0, 10.0)),
+                            Vector((0.0, 0.0, -1.0)))[0]
+        vertex.co = (spot.x, spot.y,
+                     (hit.z if hit else 0.0) + 0.012 + vertex.co.z)
+    name = spec["material"] + "_roof"
+    data = bpy.data.meshes.new(name)
+    mesh.to_mesh(data)
+    mesh.free()
+    parts[name] = bpy.data.objects.new(name, data)
+    bpy.context.scene.collection.objects.link(parts[name])
+
+
+def surface_under(parts):
+    """The painted body, for laying letters on it."""
     under = [ob.data for name, ob in parts.items()
              if name.split("_")[0] in ("paint", "white", "orange", "cream",
-                                       "card")]
+                                       "card", "enamel")]
     points, faces = [], []
     for data in under:
         offset = len(points)
         points += [v.co.copy() for v in data.vertices]
         faces += [[offset + i for i in f.vertices] for f in data.polygons]
-    body = BVHTree.FromPolygons(points, faces)
+    return BVHTree.FromPolygons(points, faces)
+
+
+def lettering(parts, items):
+    """Lays (material, text, x, height) across the body, read from behind.
+    With a greatest width as well, it is set in the sign font."""
+    body = surface_under(parts)
     for index, (colour, text, x, height, *fit) in enumerate(items):
         mesh = sign(text, height, *fit) if fit else block_text(text, height)
         for vertex in mesh.verts:
@@ -541,6 +698,8 @@ def load_car(spec, name):
             vertex.co.y *= stretch[1]
         parts[part] = ob
     lettering(parts, spec.get("lettering", ()))
+    if "roof_sign" in spec:
+        roof_sign(parts, spec["roof_sign"])
     return parts
 
 
@@ -596,9 +755,13 @@ def warp(point, half, level):
 # Pieces bolted on to the body: they move and lean, but do not bend.
 RIGID = ("paint_spoiler", "paint_stands", "paint_duct", "paint_mirrors",
          "paint_handles", "trim_vents", "trim_louvres", "trim_ductedge",
-         "trim_antenna", "lamp", "beacon", "chrome", "cabin_wheel", "cabin_screen")
+         "trim_antenna", "lamp", "beacon", "chrome", "cabin_wheel",
+         "cabin_screen", "enamel_mirrors", "flare_mirrors", "black_sockets",
+         "paint_lids", "livery_bowls")
 # Long pieces that would be rigid by their names, but reach across the zones.
-BENDS = ("chrome_belt", "chrome_bumpers", "chrome_boards", "chrome_screen")
+BENDS = ("chrome_belt", "chrome_bumpers", "chrome_boards", "chrome_screen",
+         "chrome_arms", "chrome_chest", "chrome_neck", "chrome_frame",
+         "chrome_crease", "chrome_spears", "chrome_rack", "chrome_strip")
 # The lid of delivery_c's box, hinged at this x and z and tilted back.
 LID = ("card_lid", "check_lid", "print")
 LID_HINGE = (-0.766, 1.695)
@@ -621,6 +784,27 @@ def shift(piece, part, half, level):
         if lean:
             vertex.co = lean @ (vertex.co - centre) + centre
         vertex.co += offset
+
+
+def shake(mesh, name, spec, half, level):
+    """Moves or removes the loose pieces. Returns whether it did."""
+    for names, pivot, *states in spec.get("loose", ()):
+        if not name.startswith(names):
+            continue
+        if not one_zone(mesh.verts, half):
+            sys.exit(name + " is loose but reaches over a zone's cut")
+        if states[level - 1] is None:
+            bmesh.ops.delete(mesh, geom=mesh.verts[:], context="VERTS")
+            return True
+        way, angle = states[level - 1]
+        turn = Matrix.Rotation(math.radians(angle), 3, "Z")
+        for vertex in mesh.verts:
+            vertex.co = (turn @ (vertex.co - Vector(pivot)) + Vector(pivot) +
+                         Vector(way))
+        if not one_zone(mesh.verts, half):
+            sys.exit(name + " is shaken over a zone's cut")
+        return True
+    return False
 
 
 def one_zone(piece, half):
@@ -723,6 +907,8 @@ def torn_off(part, centre, half, level):
         chance = 0.35 if level == 1 else 0.8
     elif "mirrors" in part or "handles" in part or "wipers" in part:
         chance = 0.0 if level == 1 else 0.9
+    elif part.startswith("flare_arches"):
+        chance = 0.0 if level == 1 else 0.5
     else:
         return False
     if "mirrors" in part or "wipers" in part:
@@ -770,22 +956,24 @@ def dress(parts, spec, level):
     half = (spec["collider"][0] / METRE / 2.0,
             spec["collider"][1] / METRE / 2.0)
     old = spec.get("worn", False)
+    wear = spec.get("wear", (0.0, 1.0))
     hood = None
     for name, ob in parts.items():
         data = ob.data
         data.materials.clear()
-        data.materials.append(make(name, False, old=old))
+        data.materials.append(make(name, False, old=old, wear=wear))
         if level:
             # Glass only breaks in a wreck.
-            data.materials.append(make(name, name != "glass" or level == 2,
+            data.materials.append(make(name, not name.startswith("glass") or
+                                       level == 2,
                                        half if spec.get("boxy") else None,
-                                       old))
+                                       old, wear))
             data.materials.append(material("engine", (0.006, 0.006, 0.007),
                                            0.4, 0.6, 0.0, 0.0))
         mesh = bmesh.new()
         mesh.from_mesh(data)
         if level:
-            edible = name.startswith((*FOOD, *TOPPINGS))
+            edible = name.startswith((*FOOD, *TOPPINGS, *BRITTLE))
             fine = 0.045 if edible or name.startswith(LID) else 0.09
             for _ in range(5):
                 long = [e for e in mesh.edges if e.calc_length() > fine]
@@ -794,7 +982,8 @@ def dress(parts, spec, level):
             gone = []
             for piece in islands(mesh):
                 centre = sum((v.co for v in piece), Vector()) / len(piece)
-                if torn_off(name, centre, half, level):
+                if torn_off(name, centre, half, level) and (
+                        not name.startswith("flare") or one_zone(piece, half)):
                     gone += piece
             bmesh.ops.delete(mesh, geom=gone, context="VERTS")
             if edible:
@@ -806,13 +995,16 @@ def dress(parts, spec, level):
                 hit = max(weight.values())
                 face.material_index = 1 if hit > (0.6 if level == 1
                                                   else 0.25) else 0
-            if name.startswith(RIGID) and not name.startswith(BENDS):
+            if shake(mesh, name, spec, half, level):
+                pass
+            elif (name.startswith(RIGID) and not name.startswith(BENDS) and
+                    not name.startswith(spec.get("bends", ()))):
                 for piece in islands(mesh):
                     shift(piece, name, half, level)
             else:
                 for vertex in mesh.verts:
                     vertex.co = warp(vertex.co.copy(), half, level)
-                if name == "paint_body" and level == 2:
+                if name in ("paint_body", "livery_body") and level == 2:
                     hood = pop_hood(mesh, half, spec.get("hood", (0.52, 0.88)))
                 # Signs come last in parts, so the hood has moved by now.
                 if hood and name.startswith("signcream"):
@@ -827,6 +1019,11 @@ def dress(parts, spec, level):
             data = rebuilt(ob)
         data.shade_smooth()
         data.set_sharp_from_angle(angle=math.radians(50.0))
+    for name in [n for n in parts if n.startswith(spec.get("hooded", ()))]:
+        for vertex in parts[name].data.vertices if hood else ():
+            if (spec["hood"][0] * half[0] < vertex.co.x and
+                    abs(vertex.co.y) < 0.7 * half[1]):
+                vertex.co = hood(vertex.co)
 
 
 def sun_direction():
@@ -927,6 +1124,7 @@ class Studio:
         scene.cycles.seed = 0
         scene.cycles.filter_width = 1.2
         scene.render.film_transparent = True
+        scene.render.use_persistent_data = True
         scene.render.image_settings.file_format = "PNG"
         scene.render.image_settings.color_mode = "RGBA"
         scene.view_settings.view_transform = "Standard"
@@ -1080,6 +1278,7 @@ def main():
         sys.exit("an atlas needs all 64 frames; use --preview")
     states = options.get("--states", ",".join(STATES)).split(",")
     width = int(options.get("--width", round(spec["cell"][0] * TEXELS)))
+    samples = int(options.get("--samples", 160))
     out = os.path.abspath(preview or os.path.join(HERE, "atlas"))
     os.makedirs(out, exist_ok=True)
     with tempfile.TemporaryDirectory() as temporary:
@@ -1092,7 +1291,7 @@ def main():
                 both = []
                 for value in ((0.0, 0.0, 0.0), (1.0, 1.0, 1.0)):
                     studio.colour(value)
-                    both.append(studio.frame(spec["cell"], width, 160,
+                    both.append(studio.frame(spec["cell"], width, samples,
                                              scratch))
                 layer = split_paint(*both)
                 if preview:
