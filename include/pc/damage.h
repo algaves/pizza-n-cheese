@@ -80,7 +80,8 @@ typedef enum PC_HIT_CLASS {
     PC_HIT_PARKED,
     PC_HIT_TRAFFIC, /* PC_WORLD.traffic.cars */
     PC_HIT_PROP,    /* PC_WORLD.bodies */
-    PC_HIT_BUILDING
+    PC_HIT_BUILDING,
+    PC_HIT_TREE     /* PC_WORLD.props */
 } PC_HIT_CLASS;
 
 typedef struct PC_HIT_REF {

@@ -193,6 +193,8 @@ add_library(pc_game STATIC
     src/game/level_parked.c
     src/game/level_kind.c
     src/game/noise.c
+    src/game/place_props.c
+    src/game/place_rules.c
     src/game/road_bounds.c
     src/game/road_curve.c
     src/game/road_find.c
@@ -214,6 +216,7 @@ add_library(pc_game STATIC
     src/game/world_level.c
     src/game/world_bodies.c
     src/game/world_buildings.c
+    src/game/world_obstacles.c
     src/game/world_parked.c
     src/game/world_hits.c
     src/game/world_init.c
@@ -245,10 +248,12 @@ add_library(pc_demo STATIC
     src/game/draw_shadows.c
     src/game/draw_smoke.c
     src/game/draw_terrain.c
+    src/game/draw_trees.c
     src/game/draw_world.c
     src/game/drive_scene.c
     src/game/drive_scene_load.c
     src/game/drive_scene_ground.c
+    src/game/prop_art_load.c
 )
 target_link_libraries(pc_demo PUBLIC pc_game pc_entity pc_hardware)
 set_project_warnings(pc_demo)
@@ -330,7 +335,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_project_test(level pc_game)
     target_compile_definitions(test_level PRIVATE
         PC_LEVEL_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
-    foreach(name traffic traffic_map junctions recover)
+    foreach(name traffic traffic_map junctions recover props)
         add_project_test(${name} pc_game)
         target_compile_definitions(test_${name} PRIVATE
             PC_LEVEL_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")

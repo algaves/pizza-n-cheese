@@ -7,6 +7,7 @@
 #include "world_internal.h"
 
 #define ZOOM_NOTCHES_PER_S 6.0f /* with the key or stick held */
+#define SENSOR_REACH 40.0f /* farther than its corners from its center */
 
 void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
 {
@@ -15,8 +16,9 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
     PC_POLYGON *car = &w->car.collider;
     PC_GROUND ground;
     PC_HANDLING handling; /* as the damage leaves it */
+    PC_HIT_REF refs[_PC_MAX_OBSTACLES];
     PC_VEC2 moved, move;
-    int i;
+    int i, count;
 
     moved[0] = -car->center[0];
     moved[1] = -car->center[1];
@@ -50,10 +52,13 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
             pc_collide_polygons(&w->sensor, &w->traffic.cars[i].vehicle.collider,
                                 move);
     }
-    for (i = 0; i < w->building_count; i++) {
-        w->sensor_hit = w->sensor_hit ||
-                        pc_collide_polygons(&w->sensor, &w->buildings[i].shape,
-                                            move);
+    count = _pc_find_obstacles(w, w->sensor.center, SENSOR_REACH, refs,
+                               _PC_MAX_OBSTACLES);
+    for (i = 0; i < count && !w->sensor_hit; i++) {
+        PC_BODY body;
+
+        _pc_get_obstacle(w, refs[i], &body);
+        w->sensor_hit = pc_collide_polygons(&w->sensor, &body.shape, move);
     }
 
     pc_zoom_camera(&w->view, input->zoom * ZOOM_NOTCHES_PER_S * dt);

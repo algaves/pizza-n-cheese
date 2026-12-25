@@ -269,6 +269,7 @@ static void test_beside(bool at_line)
     int i, k, lane = 0, passed = 0;
 
     start(40);
+    world.props.count = 0; /* a tree could be where it is put */
     while (map->tracks[lane].lane != 0 || map->tracks[lane].length < 800.0f) {
         lane++; /* the ring's, where many pass */
     }

@@ -13,6 +13,8 @@
 
 #define NEAR 64.0f /* pixels */
 #define CURB 5.0f  /* pixels from the road's edge to the foot */
+/* And from the crossing road's: the head clears who waits at the line. */
+#define SET_BACK 16.0f
 
 PC_LAMP pc_get_lamp(int controller, int phase, uint32_t step)
 {
@@ -78,12 +80,13 @@ static bool add_post(PC_TRAFFIC_MAP *map, const PC_ROAD_PATH *path,
     const float offset = _pc_get_lane_offset(path, lane->back, 0);
     const float aside =
         path->width / 2.0f - (lane->back ? -offset : offset) + CURB;
+    const float ahead = PC_STOP_CLEAR - SET_BACK;
 
     if (map->light_count == PC_MAX_LIGHTS) {
         return false;
     }
-    light->foot[0] = end[0] - way[1] * aside;
-    light->foot[1] = end[1] + way[0] * aside;
+    light->foot[0] = end[0] - way[1] * aside + way[0] * ahead;
+    light->foot[1] = end[1] + way[0] * aside + way[1] * ahead;
     light->angle = atan2f(way[1], way[0]) * _PC_DEGREES;
     light->controller = (int16_t)map->junctions[lane->junction].controller;
     light->phase = lane->phase;

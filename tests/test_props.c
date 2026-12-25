@@ -1,0 +1,205 @@
+/* Trees and street lamps: where they are placed, and a car that hits one. */
+#include "check.h"
+#include "pc/world.h"
+
+#define SIDEWAYS 18.0f /* pixels: half the widest vehicle, a pot and some room */
+
+static PC_LEVEL level;
+static PC_ROAD_NETWORK network;
+static PC_WORLD world, again;
+
+static void read_file(void)
+{
+    static char text[16384];
+    char error[128];
+    FILE *file = fopen(PC_LEVEL_FILE, "rb");
+
+    CHECK(file != NULL);
+    if (file != NULL) {
+        text[fread(text, 1, sizeof(text) - 1, file)] = '\0';
+        fclose(file);
+        CHECK(pc_parse_level(&level, text, error, sizeof(error)));
+        pc_build_road_network(&network, &level);
+    }
+}
+
+static float get_wall_distance(const PC_PROP *prop)
+{
+    float nearest = 1e6f;
+    int i;
+
+    for (i = 0; i < level.building_count; i++) {
+        const PC_BUILDING *b = &level.buildings[i];
+        const float x = fmaxf(fmaxf(b->left - prop->foot[0],
+                                    prop->foot[0] - b->left - b->width), 0.0f);
+        const float y = fmaxf(fmaxf(b->top - prop->foot[1],
+                                    prop->foot[1] - b->top - b->height), 0.0f);
+
+        nearest = fminf(nearest, hypotf(x, y));
+    }
+    return nearest;
+}
+
+static bool is_far(const PC_PROP *prop, const PC_VEC2 at, float room)
+{
+    return hypotf(prop->foot[0] - at[0], prop->foot[1] - at[1]) >= room;
+}
+
+/* Clear of all that moves, stands or is built, in any level. */
+static void check_places(const PC_WORLD *w)
+{
+    const PC_TRAFFIC_MAP *map = &w->traffic.map;
+    int i, k;
+
+    for (i = 0; i < w->props.count; i++) {
+        const PC_PROP *prop = &w->props.items[i];
+        const float radius = pc_is_tree(prop->kind) ? 7.0f : 3.0f;
+        PC_ROAD_HIT road;
+        PC_SPOT spot;
+
+        CHECK(prop->kind < PC_PROP_KINDS && prop->shape < PC_TREE_SHAPES);
+        pc_get_level_spot(&spot, &level, &network, prop->foot[0],
+                          prop->foot[1]);
+        pc_find_road(&road, &network, prop->foot[0], prop->foot[1]);
+        /* The bays are inside the road's edge. */
+        CHECK(road.edge > radius || (spot.median && spot.border > radius));
+        CHECK(spot.median || road.roads == 0);
+        CHECK(road.other > 40.0f || road.edge > 30.0f);
+        CHECK(pc_is_tree(prop->kind) ||
+              spot.median == (prop->kind == PC_PROP_LAMP_DOUBLE));
+        CHECK(spot.paved || spot.terrain == PC_TERRAIN_GRASS);
+        CHECK(get_wall_distance(prop) > radius);
+        /* The boulder's way, and half of it. */
+        CHECK(fabsf(prop->foot[0]) > 270.0f + 17.0f + radius ||
+              fabsf(prop->foot[1] - 200.0f) > 17.0f + radius);
+        CHECK(is_far(prop, w->car.collider.center, 100.0f));
+        for (k = 0; k < PC_WORLD_BODY_COUNT; k++) {
+            CHECK(is_far(prop, w->bodies[k].shape.center, 50.0f));
+        }
+        for (k = 0; k < w->parked_count; k++) {
+            CHECK(is_far(prop, w->parked[k].shape.center, 35.0f));
+        }
+        for (k = 0; k < map->light_count; k++) {
+            CHECK(is_far(prop, map->lights[k].foot, 25.0f));
+        }
+        for (k = 0; k < i; k++) {
+            CHECK(is_far(prop, w->props.items[k].foot, 25.0f));
+        }
+        if (pc_is_tree(prop->kind)) {
+            for (k = 0; k < map->point_count; k++) {
+                const PC_VEC2 at = {map->points[k].x, map->points[k].y};
+
+                CHECK(is_far(prop, at, SIDEWAYS));
+            }
+        } else {
+            /* Its road is on its left, where it reaches out. */
+            const float angle = prop->angle / 57.29578f;
+
+            pc_find_road(&road, &network,
+                         prop->foot[0] + sinf(angle) * 19.5f,
+                         prop->foot[1] - cosf(angle) * 19.5f);
+            CHECK(road.roads == 1);
+        }
+    }
+}
+
+static void test_shipped_level(void)
+{
+    int kinds[PC_PROP_KINDS] = {0}, i;
+
+    pc_init_world(&world);
+    CHECK(world.props.count == 0);
+    pc_apply_level(&world, &level, &network);
+    for (i = 0; i < world.props.count; i++) {
+        kinds[world.props.items[i].kind]++;
+    }
+    printf("%d basils, %d firs, %d palms, %d lamps, %d double\n", kinds[0],
+           kinds[1], kinds[2], kinds[3], kinds[4]);
+    for (i = 0; i < PC_PROP_KINDS; i++) {
+        CHECK(kinds[i] > 0);
+    }
+    CHECK(world.props.count < PC_MAX_PROPS);
+    check_places(&world);
+
+    pc_init_world(&again);
+    pc_apply_level(&again, &level, &network);
+    CHECK(again.props.count == world.props.count);
+    for (i = 0; i < world.props.count; i++) {
+        const PC_PROP *a = &world.props.items[i], *b = &again.props.items[i];
+
+        CHECK(a->foot[0] == b->foot[0] && a->foot[1] == b->foot[1]);
+        CHECK(a->angle == b->angle && a->kind == b->kind);
+        CHECK(a->shape == b->shape);
+    }
+}
+
+/* Curved and diagonal roads, and no traffic to put signals. */
+static void test_diagonal_level(void)
+{
+    static const char text[] = "zone grass -900 -900 500 500\n"
+                               "building 100 -420 90 60\n"
+                               "road 200 boulevard lanes 4\n"
+                               "-900 -500\n 0 -350\n 900 300\nend\n"
+                               "road 90 street parking\n"
+                               "-500 700\n -300 100\n -250 -800\nend\n";
+    char error[128];
+    int i, turned = 0;
+
+    CHECK(pc_parse_level(&level, text, error, sizeof(error)));
+    pc_build_road_network(&network, &level);
+    pc_init_world(&world);
+    pc_apply_level(&world, &level, &network);
+    for (i = 0; i < world.props.count; i++) {
+        turned += fabsf(remainderf(world.props.items[i].angle, 90.0f)) > 5.0f;
+    }
+    CHECK(world.props.count > 40 && turned > 20);
+    check_places(&world);
+}
+
+/* A tree stops the car, and the hit names it. */
+static void test_hit(void)
+{
+    const PC_CONTROLS idle = {0};
+    const PC_PROP tree = {{600.0f, 450.0f}, 0.0f, PC_PROP_FIR, 0};
+    const PC_PROP lamp = {{560.0f, 450.0f}, 0.0f, PC_PROP_LAMP, 0};
+    PC_VEC2 start = {530.0f, 450.0f};
+    PC_VEHICLE *car = &world.car;
+    bool hit = false;
+    int i;
+
+    pc_init_world(&world);
+    world.props.items[0] = lamp; /* it drives through it */
+    world.props.items[1] = tree;
+    world.props.count = 2;
+    pc_set_polygon_position(&car->collider, start);
+    car->chassis.position[0] = start[0] / car->ppu;
+    car->chassis.position[1] = start[1] / car->ppu;
+    car->velocity[0] = 100.0f / car->ppu;
+    for (i = 0; i < 120 && !hit; i++) {
+        pc_step_world(&world, &idle);
+        hit = world.hit_count > 0;
+    }
+    CHECK(hit);
+    CHECK(world.hits[0].a.type == PC_HIT_TREE && world.hits[0].a.index == 1);
+    CHECK(world.hits[0].b.type == PC_HIT_CAR);
+    CHECK(world.hits[0].zone[0] == -1 &&
+          world.hits[0].zone[1] == PC_ZONE_FRONT);
+    CHECK(world.hits[0].severity[1] > 5.0f);
+    /* Its nose on the pot. */
+    CLOSE(car->collider.center[0], 600.0 - 7.0 - 20.0, 3.0);
+    for (i = 0; i < 120; i++) {
+        pc_step_world(&world, &idle);
+        CHECK(car->collider.center[0] < 580.0f);
+    }
+    CHECK(world.car_damage.zones[PC_ZONE_FRONT] > 0.0f);
+}
+
+int main(void)
+{
+    read_file();
+    test_shipped_level();
+    test_hit();
+    test_diagonal_level();
+
+    return report();
+}

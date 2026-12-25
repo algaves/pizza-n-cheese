@@ -18,6 +18,8 @@
 #define FULL_LOCK 25.0f     /* degrees to where it goes, for all the steering */
 #define REJOIN_SPEED 30.0f  /* pixels/s */
 #define REJOIN_AIM 45.0f    /* pixels ahead, at least */
+#define AVOIDED 45.0f       /* pixels/s: slower ahead, it passes beside, */
+#define ASIDE 40.0f         /* if it may go as fast so many degrees aside */
 #define BLOCKED 60          /* steps standing before it backs away, */
 #define REVERSE 180         /* and for how many */
 
@@ -123,27 +125,55 @@ void _pc_update_state(PC_WORLD *w, int index, float offset, float turned)
     }
 }
 
-/* How fast it may go straight along the piece, for walls too. */
+/* How fast it may go straight along the piece, for walls and trees too. */
 static float look_along(const PC_WORLD *w, int index, const _PC_PIECE *piece)
 {
     const PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
     const PC_FLEET_VEHICLE *size = &pc_fleet[car->kind];
     const float half = size->length / 2.0f;
     float speed = _pc_look_ahead(w, index, piece, 1);
+    PC_HIT_REF refs[_PC_MAX_OBSTACLES];
+    const int count = _pc_find_obstacles(
+        w, piece->at, piece->length + size->width / 2.0f, refs,
+        _PC_MAX_OBSTACLES);
     int i;
 
-    for (i = 0; i < w->building_count; i++) {
-        const PC_POLYGON *shape = &w->buildings[i].shape;
+    for (i = 0; i < count; i++) {
         const _PC_PIECE *hit = NULL;
-        const float at = _pc_sweep_path(piece, 1, half, size->width / 2.0f,
-                                        shape, &hit);
+        PC_BODY body;
+        float at;
 
+        _pc_get_obstacle(w, refs[i], &body);
+        at = _pc_sweep_path(piece, 1, half, size->width / 2.0f, &body.shape,
+                            &hit);
         if (hit != NULL) {
             speed = fminf(speed,
                           _pc_get_braking_speed(0.0f, at - half - 4.0f));
         }
     }
     return speed;
+}
+
+/* The steering that passes beside what is ahead, or the one it had. */
+static float find_way(const PC_WORLD *w, int index, const _PC_PIECE *ahead,
+                      float steering)
+{
+    const float first = steering < 0.0f ? -1.0f : 1.0f; /* the way it goes */
+    int i;
+
+    for (i = 0; i < 2; i++) {
+        const float side = i == 0 ? first : -first;
+        const float c = cosf(ASIDE / _PC_DEGREES);
+        const float s = sinf(ASIDE / _PC_DEGREES) * side;
+        _PC_PIECE piece = *ahead;
+
+        piece.way[0] = ahead->way[0] * c - ahead->way[1] * s;
+        piece.way[1] = ahead->way[1] * c + ahead->way[0] * s;
+        if (look_along(w, index, &piece) >= AVOIDED) {
+            return side;
+        }
+    }
+    return steering;
 }
 
 void _pc_rejoin(PC_WORLD *w, int index, float offset, PC_CONTROLS *controls)
@@ -153,6 +183,7 @@ void _pc_rejoin(PC_WORLD *w, int index, float offset, PC_CONTROLS *controls)
     const float aim = fmaxf(REJOIN_AIM, 1.5f * fabsf(offset));
     const float angle = car->vehicle.collider.angle / _PC_DEGREES;
     _PC_PIECE pieces[_PC_MAX_PIECES], ahead = {0}, behind;
+    float speed;
     const int count = _pc_get_path(&w->traffic.map, car, aim, pieces);
     const _PC_PIECE *last = &pieces[count - 1];
     const float dx =
@@ -184,5 +215,9 @@ void _pc_rejoin(PC_WORLD *w, int index, float offset, PC_CONTROLS *controls)
             -fminf(REJOIN_SPEED, look_along(w, index, &behind));
         return;
     }
-    car->target_speed = fminf(REJOIN_SPEED, look_along(w, index, &ahead));
+    speed = look_along(w, index, &ahead);
+    if (speed < AVOIDED) {
+        controls->steering = find_way(w, index, &ahead, controls->steering);
+    }
+    car->target_speed = fminf(REJOIN_SPEED, speed);
 }

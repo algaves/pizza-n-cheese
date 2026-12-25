@@ -70,6 +70,7 @@ void pc_init_world(PC_WORLD *w)
              3000.0f, 120.0f, -130.0f);
     init_boulder(&w->bodies[PC_WORLD_BOULDER]);
     w->building_count = 0;
+    w->props.count = 0;
     w->parked_count = 0;
     memset(&w->traffic, 0, sizeof(w->traffic));
     memset(w->traffic_damage, 0, sizeof(w->traffic_damage));

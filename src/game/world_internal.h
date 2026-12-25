@@ -15,25 +15,41 @@
 
 void _pc_add_parked_bodies(PC_WORLD *w, const PC_LEVEL *level);
 void _pc_add_buildings(PC_WORLD *w, const PC_LEVEL *level);
+/* Trees and street lamps, by rules. Call it once everything else is placed. */
+void _pc_add_props(PC_WORLD *w, const PC_LEVEL *level,
+                   const PC_ROAD_NETWORK *network);
+
+/* --- Static obstacles: the buildings and the trees --- */
+
+#define _PC_TREE_RADIUS 7.0f /* pixels, of its pot */
+#define _PC_MAX_OBSTACLES 128 /* near everything that moves, in one step */
+
+/*
+ * Those with a side within reach pixels of the point, by type and index: at
+ * most max, and how many. The only place that searches for them.
+ */
+int _pc_find_obstacles(const PC_WORLD *w, const PC_VEC2 point, float reach,
+                       PC_HIT_REF *out, int max);
+/* The static body of one of them. */
+void _pc_get_obstacle(const PC_WORLD *w, PC_HIT_REF ref, PC_BODY *out);
 
 /*
  * The bodies one step solves together: PC_WORLD.bodies from 0, the parked
- * vehicles from parked, the traffic from traffic, copies of the buildings near
- * something that may touch them from buildings, and the player's car last, at
+ * vehicles from parked, the traffic from traffic, the buildings and trees near
+ * something that may touch them from obstacles, and the player's car last, at
  * player.
  */
 typedef struct _PC_SCRATCH {
     PC_BODY bodies[PC_WORLD_BODY_COUNT + PC_MAX_PARKED + PC_MAX_TRAFFIC +
-                   PC_MAX_BUILDINGS + 1];
-    int parked, traffic, buildings, player;
-    int building_index[PC_MAX_BUILDINGS]; /* in PC_WORLD.buildings */
+                   _PC_MAX_OBSTACLES + 1];
+    int parked, traffic, obstacles, player;
+    PC_HIT_REF obstacle_refs[_PC_MAX_OBSTACLES];
 } _PC_SCRATCH;
 
 /*
- * Copies to s the buildings that the player or a body before s->buildings may
- * be touching, and sets s->player just after them.
+ * Copies to s what the player or a body before s->obstacles may be touching, and sets s->player just after them.
  */
-void _pc_add_near_buildings(const PC_WORLD *w, const PC_BODY *player,
+void _pc_add_near_obstacles(const PC_WORLD *w, const PC_BODY *player,
                             _PC_SCRATCH *s);
 
 /* Fills w->hits and damages the vehicles. Call it before the solved bodies are copied back. */

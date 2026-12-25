@@ -236,34 +236,146 @@ static void test_traffic(PC_GRAPHICS *g, const PC_IMAGE *target)
     state.world.traffic_damage[0].zones[PC_ZONE_FRONT] = 0.0f;
 }
 
-/* The lamp that the light shows, on its post. */
+/* Where the lit lens goes: as in DESIGN.md, from the foot. */
+static void get_lens_place(const PC_LIGHT *light, float along, float left,
+                           PC_VEC2 out)
+{
+    const float angle = light->angle / 57.29578f;
+
+    out[0] = light->foot[0] + cosf(angle) * along + sinf(angle) * left;
+    out[1] = light->foot[1] + sinf(angle) * along - cosf(angle) * left;
+}
+
+/* The lights alone, on white, from so near that a whole pixel is little. */
+static PC_COLOR light_pixel_at(PC_GRAPHICS *g, const PC_IMAGE *target,
+                               const PC_VEC2 at)
+{
+    const PC_COLOR white = {255, 255, 255, 255};
+    _PC_SCOPE scope = {.zoom = 4.0f, .width = WIDTH, .height = HEIGHT};
+
+    pc_identity_transform(&scope.view);
+    pc_translate_transform(&scope.view, -at[0], -at[1]);
+    pc_scale_transform(&scope.view, scope.zoom, scope.zoom);
+    pc_translate_transform(&scope.view, WIDTH / 2.0f, HEIGHT / 2.0f);
+    pc_clear_graphics(g, white);
+    pc_set_graphics_view(g, &scope.view);
+    _pc_draw_lights(g, &state, &scope);
+    pc_set_graphics_view(g, NULL);
+
+    return pc_get_image_pixel(target, WIDTH / 2, HEIGHT / 2);
+}
+
+/* The lamp that the light shows, on its signal, whatever its heading. */
 static void test_lights(PC_GRAPHICS *g, const PC_IMAGE *target)
 {
-    static const float along[] = {29.8f, 23.6f, 17.4f}; /* as in DESIGN.md */
+    static const float around[4][2] = {{3, 0}, {0, 3}, {-3, 0}, {0, -3}};
     PC_TRAFFIC *t = &state.world.traffic;
-    const PC_LIGHT *light = &t->map.lights[0];
-    const float angle = light->angle / 57.29578f;
+    PC_LIGHT *light = &t->map.lights[0];
+    PC_TEXTURE *lens = state.lens_texture;
+    const PC_LIGHT was = *light;
     const uint32_t step = t->step;
-    bool seen[3] = {false, false, false};
+    int heading, i;
 
-    CHECK(t->map.light_count > 0);
-    for (t->step = 0; t->step < 2000; t->step += 60) {
-        const PC_LAMP lamp =
-            pc_get_lamp(light->controller, light->phase, t->step);
-        const float x = light->foot[0] + cosf(angle) * along[lamp] +
-                        sinf(angle) * 3.1f;
-        const float y = light->foot[1] + sinf(angle) * along[lamp] -
-                        cosf(angle) * 3.1f;
-        const PC_COLOR c = pixel_at(g, target, x, y);
+    CHECK(t->map.light_count > 0 && state.signal.post != NULL && lens != NULL);
+    light->foot[0] = -60.0f; /* in the open */
+    light->foot[1] = 40.0f;
+    for (heading = 0; heading < 16; heading++) {
+        bool seen[3] = {false, false, false};
 
-        seen[lamp] = true;
-        CHECK(c.r > 150 || c.g > 150); /* it shines */
-        CHECK(lamp != PC_LAMP_RED || c.r > c.g + 80);
-        CHECK(lamp != PC_LAMP_GREEN || c.g > c.r + 50);
-        CHECK(lamp != PC_LAMP_AMBER || (c.r > c.b + 80 && c.g > c.b + 40));
+        light->angle = heading * 22.5f - 180.0f;
+        for (t->step = 0; t->step < 2000; t->step += 120) {
+            const PC_LAMP lamp =
+                pc_get_lamp(light->controller, light->phase, t->step);
+            int r = 0, green = 0, b = 0;
+
+            for (i = 0; i < COUNT(around); i++) { /* its mark is white */
+                PC_VEC2 at;
+                PC_COLOR c;
+
+                get_lens_place(light, 15.81f + around[i][0],
+                               24.3f + around[i][1], at);
+                /* Under it is the head's dark lamp. */
+                state.lens_texture = NULL;
+                c = light_pixel_at(g, target, at);
+                CHECK(c.r < 130 && c.r + c.g + c.b < 480);
+                state.lens_texture = lens;
+                c = light_pixel_at(g, target, at);
+                r += c.r;
+                green += c.g;
+                b += c.b;
+            }
+            seen[lamp] = true;
+            CHECK(r > 600 || green > 600); /* it shines */
+            CHECK(lamp != PC_LAMP_RED || r > green + 200);
+            CHECK(lamp != PC_LAMP_GREEN || green > r + 100);
+            CHECK(lamp != PC_LAMP_AMBER || (r > b + 300 && green > b + 100));
+        }
+        CHECK(seen[0] && seen[1] && seen[2]);
     }
-    CHECK(seen[0] && seen[1] && seen[2]);
+    *light = was;
     t->step = step;
+}
+
+static int count_bright(const PC_IMAGE *target)
+{
+    int x, y, sum = 0;
+
+    for (y = HEIGHT / 2 - 6; y < HEIGHT / 2 + 6; y++) {
+        for (x = WIDTH / 2 - 6; x < WIDTH / 2 + 6; x++) {
+            const PC_COLOR c = pc_get_image_pixel(target, x, y);
+
+            sum += c.g - c.r;
+        }
+    }
+    return sum;
+}
+
+/* A tree's canopy is leafy, and thinner over the car. */
+static void test_trees(PC_GRAPHICS *g, const PC_IMAGE *target)
+{
+    const PC_PROPS *props = &state.world.props;
+    PC_NODE *car = pc_get_node(&stage.nodes, state.sprite);
+    const PC_POSE previous = car->previous, world = car->world;
+    PC_TEXTURE *canopy = state.trees[PC_PROP_BASIL].canopy.texture;
+    PC_TEXTURE *faded = state.trees[PC_PROP_BASIL].faded.texture;
+    float x, y;
+    int i = 0, alone, over, none;
+
+    while (i < props->count - 1 && props->items[i].kind != PC_PROP_BASIL) {
+        i++;
+    }
+    CHECK(props->items[i].kind == PC_PROP_BASIL && canopy != NULL);
+    x = props->items[i].foot[0] + 11.0f;
+    y = props->items[i].foot[1] - 8.0f;
+    pixel_at(g, target, x, y);
+    alone = count_bright(target);
+    car->world.position[0] = car->previous.position[0] = x - 24.0f;
+    car->world.position[1] = car->previous.position[1] = y;
+    pixel_at(g, target, x, y);
+    over = count_bright(target);
+    state.trees[PC_PROP_BASIL].canopy.texture = NULL;
+    state.trees[PC_PROP_BASIL].faded.texture = NULL;
+    pixel_at(g, target, x, y);
+    none = count_bright(target);
+    state.trees[PC_PROP_BASIL].canopy.texture = canopy;
+    state.trees[PC_PROP_BASIL].faded.texture = faded;
+    CHECK(alone > over + 500 && over > none + 500);
+    car->previous = previous;
+    car->world = world;
+}
+
+/* Without any of their pictures the scene is drawn all the same. */
+static void test_missing_pictures(PC_GRAPHICS *g, const PC_IMAGE *target)
+{
+    static PC_DRIVE_SCENE whole;
+
+    whole = state;
+    memset(&state.signal, 0, sizeof(state.signal));
+    memset(state.lamps, 0, sizeof(state.lamps));
+    memset(state.trees, 0, sizeof(state.trees));
+    state.lens_texture = NULL;
+    CHECK(pixel_at(g, target, -140.0f, -485.0f).r > 0);
+    state = whole;
 }
 
 /* An atlas of one colour, as large as asked. */
@@ -620,6 +732,8 @@ int main(void)
         test_picture(g, target);
         test_traffic(g, target);
         test_lights(g, target);
+        test_trees(g, target);
+        test_missing_pictures(g, target);
         test_blending(g, target);
         test_exhaust(g, target);
         test_engine_smoke(g, target);

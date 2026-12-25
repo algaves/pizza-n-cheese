@@ -21,4 +21,5 @@ void pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
         }
     }
     _pc_add_traffic(w, level, network);
+    _pc_add_props(w, level, network); /* clear of all the rest */
 }

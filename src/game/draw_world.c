@@ -70,6 +70,17 @@ bool _pc_get_visible_pose(const PC_NODE *node, const _PC_SCOPE *scope,
            scope->radius + REACH;
 }
 
+bool _pc_is_in_sight(const _PC_SCOPE *scope, const PC_VEC2 point, float reach)
+{
+    const float room = reach * scope->zoom;
+    float x = point[0], y = point[1];
+
+    pc_transform_coordinates(&scope->view, &x, &y);
+
+    return x > -room && y > -room && x < scope->width + room &&
+           y < scope->height + room;
+}
+
 static void draw_node(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                       const PC_NODE *node, const _PC_SCOPE *scope)
 {
@@ -108,6 +119,8 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
     PC_GRAPHICS *g = context;
     const PC_DRIVE_SCENE *scene = s->state;
     PC_CAMERA camera;
+    const PC_NODE *car = pc_get_node((PC_NODES *)&s->nodes, scene->sprite);
+    PC_POSE pose; /* the car's, as it is drawn */
     uint16_t order[PC_MAX_NODES];
     PC_TRANSFORM view;
     _PC_SCOPE scope;
@@ -129,6 +142,9 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
     scope.radius = radius;
     scope.zoom = zoom;
     scope.alpha = alpha;
+    if (car != NULL) {
+        pc_mix_pose(&car->previous, &car->world, alpha, &pose);
+    }
 
     pc_identity_transform(&view);
     pc_translate_transform(&view, -camera.position[0], -camera.position[1]);
@@ -136,6 +152,9 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
     pc_scale_transform(&view, zoom, zoom);
     pc_translate_transform(&view, width / 2.0f, height / 2.0f);
     pc_set_graphics_view(g, &view);
+    scope.view = view;
+    scope.width = (float)width;
+    scope.height = (float)height;
 
     count = pc_sort_nodes(&s->nodes, order, PC_MAX_NODES);
     for (i = 0; i < count; i++) {
@@ -151,15 +170,13 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
             _pc_draw_smoke(g, scene, node->kind == _PC_DRIVE_ENGINE_SMOKE,
                            alpha);
         } else if (node->kind == _PC_DRIVE_LIGHTS) {
-            _pc_draw_lights(g, scene, &scope);
+            if (car != NULL) {
+                _pc_draw_canopies(g, scene, pose.position, &scope);
+            }
+            _pc_draw_lights(g, scene, &scope); /* no tree hides a lamp */
         } else if (node->kind == _PC_DRIVE_BUILDINGS) {
             /* Walls lean away from where the car is drawn: never over it. */
-            const PC_NODE *car = pc_get_node(
-                (PC_NODES *)&s->nodes, scene->sprite);
-            PC_POSE pose;
-
             if (car != NULL) {
-                pc_mix_pose(&car->previous, &car->world, alpha, &pose);
                 _pc_draw_buildings(g, scene, pose.position,
                                    camera.position[0], camera.position[1],
                                    radius, zoom);

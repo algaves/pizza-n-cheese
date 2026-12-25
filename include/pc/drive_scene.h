@@ -44,6 +44,22 @@ typedef struct PC_VEHICLE_ART {
     float shadow_width, shadow_height;           /* a cell's, world pixels */
 } PC_VEHICLE_ART;
 
+/* 16 headings of what stands on a curb; each may be NULL. */
+typedef struct PC_POST_ART {
+    PC_TEXTURE *post, *shadow;
+} PC_POST_ART;
+
+/* PC_TREE_SHAPES cells in a row, mostly empty. */
+typedef struct PC_TREE_PICTURE {
+    PC_TEXTURE *texture;            /* or NULL */
+    float left, top, right, bottom; /* of a cell, 0 to 1: all that shows */
+} PC_TREE_PICTURE;
+
+typedef struct PC_TREE_ART {
+    PC_TREE_PICTURE canopy, base, shadow;
+    PC_TREE_PICTURE faded; /* the canopy over the car, on the CPU renderer */
+} PC_TREE_ART;
+
 /* The scene's state. Zero it once before loading (static storage is enough). */
 typedef struct PC_DRIVE_SCENE {
     PC_WORLD world;
@@ -61,8 +77,9 @@ typedef struct PC_DRIVE_SCENE {
     /* Each kind's other colours, without the shadow. */
     PC_VEHICLE_ART paints[PC_FLEET_KINDS][PC_PAINTS - 1];
     PC_TEXTURE *smoke_texture; /* or NULL */
-    /* The traffic lights' posts, their shadows and lit lamps; or NULL */
-    PC_TEXTURE *pole_texture, *pole_shadow_texture, *lens_texture;
+    PC_POST_ART signal, lamps[2]; /* for the curb, for medians */
+    PC_TEXTURE *lens_texture;     /* the signal's lit lamps, or NULL */
+    PC_TREE_ART trees[PC_TREE_KINDS];
     PC_LEVEL level; /* no zones or roads until loaded */
     PC_ROAD_NETWORK roads;
     PC_TEXTURE *chunks[PC_GROUND_CHUNKS * PC_GROUND_CHUNKS + 1];

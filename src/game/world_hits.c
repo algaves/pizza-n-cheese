@@ -11,9 +11,8 @@ static PC_HIT_REF get_ref(const _PC_SCRATCH *s, int i)
     if (i == s->player) {
         ref.type = PC_HIT_CAR;
         ref.index = 0;
-    } else if (i >= s->buildings) {
-        ref.type = PC_HIT_BUILDING;
-        ref.index = (int16_t)s->building_index[i - s->buildings];
+    } else if (i >= s->obstacles) {
+        ref = s->obstacle_refs[i - s->obstacles];
     } else if (i >= s->traffic) {
         ref.type = PC_HIT_TRAFFIC;
         ref.index = (int16_t)(i - s->traffic);

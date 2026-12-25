@@ -28,7 +28,12 @@ typedef struct _PC_SCOPE {
     float radius; /* world pixels, for any rotation */
     float zoom;   /* screen pixels per world pixel */
     float alpha;  /* between the last two steps */
+    PC_TRANSFORM view;
+    float width, height; /* of the screen, screen pixels */
 } _PC_SCOPE;
+
+/* True if something within reach of the point, in any direction, may show. */
+bool _pc_is_in_sight(const _PC_SCOPE *scope, const PC_VEC2 point, float reach);
 
 /* The node's blended pose; false if it is NULL or out of sight. */
 bool _pc_get_visible_pose(const PC_NODE *node, const _PC_SCOPE *scope,
@@ -39,13 +44,30 @@ void _pc_draw_posed_polygon(PC_GRAPHICS *g, const PC_POLYGON *shape,
 void _pc_draw_shadows(PC_GRAPHICS *g, const PC_STAGE *s,
                       const _PC_SCOPE *scope);
 
-/* Without the posts' pictures no lights show; false if one is broken. */
+/*
+ * The traffic lights and the street lamps. A missing picture is not drawn;
+ * false if one is broken.
+ */
 bool _pc_load_lights(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
+void _pc_unload_lights(PC_DRIVE_SCENE *scene);
 void _pc_draw_lights(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                      const _PC_SCOPE *scope);
 /* Nothing on the CPU renderer. */
 void _pc_draw_light_shadows(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                             const _PC_SCOPE *scope);
+
+#define _PC_FADED 0.4f /* how much of a canopy is left over the car */
+/* The trees, as the lights: no shadows on the CPU renderer either. */
+bool _pc_load_trees(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
+void _pc_unload_trees(PC_DRIVE_SCENE *scene);
+void _pc_draw_tree_shadows(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                           const _PC_SCOPE *scope);
+/* Pots and trunks. */
+void _pc_draw_tree_bases(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                         const _PC_SCOPE *scope);
+/* See-through over the car, which is drawn at car. */
+void _pc_draw_canopies(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                       const PC_VEC2 car, const _PC_SCOPE *scope);
 
 /*
  * The baked chunks are centred on the map and reach 120 px past it, enough for

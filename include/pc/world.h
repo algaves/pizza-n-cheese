@@ -11,6 +11,7 @@
 #include "pc/damage.h"
 #include "pc/handling.h"
 #include "pc/level.h"
+#include "pc/prop.h"
 #include "pc/terrain.h"
 #include "pc/traffic.h"
 #include "pc/vehicle.h"
@@ -37,6 +38,7 @@ typedef struct PC_WORLD {
     /* Static; only those near something that moves reach the solver. */
     int building_count;
     PC_BODY buildings[PC_MAX_BUILDINGS];
+    PC_PROPS props; /* the trees are solid */
     int parked_count;
     PC_BODY parked[PC_MAX_PARKED];
     PC_TRAFFIC traffic;
@@ -62,7 +64,7 @@ void pc_init_world(PC_WORLD *w);
 /*
  * Replaces the terrain with the level's: each tile gets what
  * pc_get_level_spot gives at its center, and adds its buildings, its
- * parked vehicles and its traffic.
+ * parked vehicles, its traffic and the props that pc/prop.h places.
  */
 void pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
                     const PC_ROAD_NETWORK *network);

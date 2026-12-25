@@ -40,7 +40,7 @@ void _pc_step_bodies(PC_WORLD *w, const PC_TERRAIN_MAP *map, float dt)
     drive_boulder(w);
     s.parked = PC_WORLD_BODY_COUNT;
     s.traffic = s.parked + w->parked_count;
-    s.buildings = s.traffic + w->traffic.count;
+    s.obstacles = s.traffic + w->traffic.count;
     for (i = 0; i < PC_WORLD_BODY_COUNT; i++) {
         step_body(&w->bodies[i], map, ppm, dt);
         s.bodies[i] = w->bodies[i];
@@ -57,7 +57,7 @@ void _pc_step_bodies(PC_WORLD *w, const PC_TERRAIN_MAP *map, float dt)
         s.bodies[s.traffic + i] = traffic[i];
     }
     pc_load_vehicle_body(&loaded, &w->car, &w->handling);
-    _pc_add_near_buildings(w, &loaded, &s);
+    _pc_add_near_obstacles(w, &loaded, &s);
     s.bodies[s.player] = loaded;
 
     count = pc_find_contacts(s.bodies, s.player + 1, contacts,
