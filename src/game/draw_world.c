@@ -12,8 +12,8 @@
 /* The camera's zoom is for this size; other sizes scale the whole view. */
 #define VIEW_WIDTH 640.0f
 #define VIEW_HEIGHT 480.0f
-/* What a node draws comes no farther from it: the spinning wall's corner. */
-#define REACH 170.0f
+/* What a node draws comes no farther from it: the largest shadow's corner. */
+#define REACH 80.0f
 
 void _pc_draw_posed_polygon(PC_GRAPHICS *g, const PC_POLYGON *shape,
                             const PC_POSE *pose, PC_COLOR color)
@@ -34,18 +34,12 @@ void _pc_draw_posed_polygon(PC_GRAPHICS *g, const PC_POLYGON *shape,
     pc_draw_filled_polygon(g, x, y, shape->count, color);
 }
 
-/* The wall has no picture. */
 static void draw_body(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, int body,
                       const PC_POSE *pose)
 {
-    static const PC_COLOR wall = {200, 40, 40, 255};
     int picture;
 
     switch (body) {
-    case PC_WORLD_WALL:
-        _pc_draw_posed_polygon(g, &scene->world.bodies[body].shape, pose,
-                               wall);
-        return;
     case PC_WORLD_CRATE:
         picture = PC_DRIVE_CRATE;
         break;

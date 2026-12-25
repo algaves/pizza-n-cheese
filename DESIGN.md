@@ -49,7 +49,7 @@ Road paint (`src/game/bake_paint.c`): curb `#E0D0A8`, gutter and joint
 `#2C2826`, yellow `#E8B224`, white `#E2DED2`.
 
 Painting colours are in `art/render_ground.py`; its `finish` step sharpens and
-raises contrast. The wall is plain `#C82828`.
+raises contrast.
 
 ## Ground
 

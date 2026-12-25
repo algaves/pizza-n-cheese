@@ -232,7 +232,7 @@ ground is paving, which grips as asphalt. Physics uses it as a 224 by 224 grid o
 drag, and the loose bodies' sliding and damping; see `include/pc/terrain.h`. For
 the art style, see [DESIGN.md](DESIGN.md).
 
-Besides the car, the demo has a kinematic wall that spins, four cones, a light
+Besides the car, the demo has four cones, a light
 crate (200 kg), a heavy crate (3000 kg) and a boulder (4000 kg) that patrols
 back and forth, and the level's parked vehicles (1200 kg). The bodies collide
 with each other and with the car. `traffic <count>` in the level sets how many

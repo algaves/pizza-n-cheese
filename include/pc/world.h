@@ -20,7 +20,6 @@
 
 /* Indices into PC_WORLD.bodies. The car is not one of them. */
 typedef enum PC_WORLD_BODY {
-    PC_WORLD_WALL, /* kinematic, spins */
     PC_WORLD_CONE, /* first of PC_WORLD_CONES */
     PC_WORLD_CRATE = PC_WORLD_CONE + 4,
     PC_WORLD_HEAVY_CRATE,

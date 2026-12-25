@@ -365,11 +365,6 @@ static void test_file(void)
     for (i = 0; i < network.count; i++) {
         types |= 1 << network.paths[i].type;
         bays += network.paths[i].parking != 0;
-        for (j = 0; j < network.paths[i].count; j++) { /* clear of the wall */
-            const PC_ROAD_SAMPLE *s = &network.paths[i].samples[j];
-
-            CHECK(hypotf(s->x - 560.0f, s->y + 560.0f) > 220.0f);
-        }
     }
     CHECK(types == 7 && bays > 0);
     CHECK(level.building_count > 10);

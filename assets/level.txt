@@ -94,7 +94,7 @@ end
 # --- Terrain --------------------------------------------------------------
 
 zone asphalt -180 -180 360 360 square   # the square where the car starts
-zone asphalt  390 -720 340 300 square   # the spinning wall's lot
+zone asphalt  390 -720 340 300 square
 zone water   -995 -975 140 300          # a pond
 zone ice     -265 -975 200 220          # a rink
 zone sand    -995   30 140 180

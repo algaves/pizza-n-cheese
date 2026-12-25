@@ -27,7 +27,6 @@ static bool is_free(const PC_WORLD *w, int index, const PC_VEC2 place)
         }
     }
     for (i = 0; i < PC_WORLD_BODY_COUNT; i++) {
-        /* The wall is much larger, but no road goes near it. */
         if (!is_far(place, w->bodies[i].shape.center, ROOM)) {
             return false;
         }

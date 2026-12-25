@@ -581,7 +581,7 @@ static void test_world_boulder_shoves_parked_car(void)
                  w.car.collider.center[1] - 200.0f) > 40.0f);
 }
 
-/* The kinematic wall pushes a parked car out of its way and never moves. */
+/* A kinematic body pushes a parked car out of its way and never moves. */
 static void test_world_wall_pushes_car(void)
 {
     const PC_CONTROLS idle = {0.0f, 0.0f, false, 0};
@@ -590,6 +590,16 @@ static void test_world_wall_pushes_car(void)
     int step;
 
     pc_init_world(&w);
+    { /* a spinning wall in the north east */
+        PC_BODY *wall = &w.bodies[PC_WORLD_HEAVY_CRATE];
+        PC_POLYGON shape;
+        PC_VEC2 position = {560.0f, -560.0f};
+
+        pc_init_rectangle_polygon(&shape, 240.0f, 240.0f);
+        pc_set_polygon_position(&shape, position);
+        pc_init_body(wall, PC_BODY_KINEMATIC, &shape, 0.0f);
+        wall->angular_velocity = -0.436332313f;
+    }
     place_car(&w, 560.0f, -420.0f); /* inside the circle the wall sweeps */
     for (step = 0; step < 1200; step++) {
         PC_BODY car;
@@ -597,15 +607,15 @@ static void test_world_wall_pushes_car(void)
 
         pc_step_world(&w, &idle);
         pc_load_vehicle_body(&car, &w.car, &w.handling);
-        if (pc_collide_bodies(&w.bodies[PC_WORLD_WALL], &car, &contact)) {
+        if (pc_collide_bodies(&w.bodies[PC_WORLD_HEAVY_CRATE], &car, &contact)) {
             worst = fmaxf(worst, contact.depth[0]);
         }
     }
     CHECK(worst < 4.0f);
     CHECK(hypotf(w.car.collider.center[0] - 560.0f,
                  w.car.collider.center[1] + 420.0f) > 20.0f);
-    CLOSE(w.bodies[PC_WORLD_WALL].shape.center[0], 560.0, 1e-2);
-    CLOSE(w.bodies[PC_WORLD_WALL].shape.center[1], -560.0, 1e-2);
+    CLOSE(w.bodies[PC_WORLD_HEAVY_CRATE].shape.center[0], 560.0, 1e-2);
+    CLOSE(w.bodies[PC_WORLD_HEAVY_CRATE].shape.center[1], -560.0, 1e-2);
 }
 
 /* Speed left 1 s after coasting at 10 m/s into a body. */
@@ -652,8 +662,6 @@ static void test_world_analog_and_copies(void)
         pc_step_world(&b, &full);
     }
     CHECK(a.car.velocity[0] < 0.7f * b.car.velocity[0]);
-    /* The wall keeps its old spin, 25 degrees/s. */
-    CLOSE(a.bodies[PC_WORLD_WALL].shape.angle, -25.0, 0.01);
 }
 
 /* Runs the scene at a given frame rate until it has simulated "steps". */
