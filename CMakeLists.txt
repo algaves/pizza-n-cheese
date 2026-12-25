@@ -196,6 +196,7 @@ add_library(pc_game STATIC
     src/game/road_curve.c
     src/game/road_find.c
     src/game/smoke.c
+    src/game/smoke_emit.c
     src/game/world_level.c
     src/game/world_bodies.c
     src/game/world_buildings.c

@@ -4,10 +4,14 @@ Plan against commit 8d5ae9c; siblings: `damage.md`, `traffic.md`. "Measured" mea
 throwaway code; how and with what limits is under "Cost". SDL facts were read in the source of
 release-3.4.22, the version the project pins.
 
-**As built** (numbers at the top of `src/game/smoke.c`): exhaust lives 1 s, grows from 6 to 20 px, is
+**As built** (numbers at the top of `src/game/smoke_emit.c`): exhaust lives 1 s, grows from 6 to 20 px, is
 pushed at 45 px/s and is born aged by the square of speed / 120, because with the numbers below it hid
 under the bumper and vanished when moving. A puff keeps the age it was born with, for its place and
-for alpha 0. `pc_emit_*` take a `PC_WORLD_VEHICLE`.
+for alpha 0. `pc_emit_*` take a `PC_WORLD_VEHICLE`. Engine
+smoke drifts north east by some 10 px, or a standing car's hood was a flat disc; thick and black puff
+every 10 steps, not 8; and two in five of the thick puffs are white, because the dark grey alone is
+the asphalt's own colour. Measured (Release, CPU renderer, player and two parked engines black plus
+full exhaust, 79 puffs): about 0.7 ms at 640 x 480 and 2.3 ms at 1920 x 1080.
 
 ## What the player sees
 - Light puffs behind the car: a few when idling, more under throttle from a standstill, thinning

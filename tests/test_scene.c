@@ -372,6 +372,79 @@ static void test_exhaust(PC_GRAPHICS *g, const PC_IMAGE *target)
     CHECK(count_smoke(g, target, car[0], car[1]) > 200);
 }
 
+static int count_engine_puffs(void)
+{
+    int i, count = 0;
+
+    for (i = 0; i < PC_MAX_PUFFS; i++) {
+        PC_VEC2 at;
+        float size;
+        int column;
+
+        count += state.smoke.puffs[i].tone != PC_SMOKE_EXHAUST &&
+                 pc_get_puff(&state.smoke, i, 1.0f, at, &size, &column);
+    }
+    return count;
+}
+
+static void step_many(int steps)
+{
+    const PC_CONTROLS input = {0.0f, 0.0f, false, 0};
+
+    while (steps-- > 0) {
+        pc_step_stage(&stage, &input);
+    }
+}
+
+static void move_parked(float distance)
+{
+    int i;
+
+    for (i = 0; i < state.world.parked_count; i++) {
+        PC_VEC2 move = {distance, distance};
+
+        pc_translate_polygon(&state.world.parked[i].shape, move);
+    }
+}
+
+/* Damaged engines in sight smoke until they are repaired. */
+static void test_engine_smoke(PC_GRAPHICS *g, const PC_IMAGE *target)
+{
+    const float *parked = state.world.parked[0].shape.center;
+    PC_EVENT key = {0};
+    int i, one;
+
+    CHECK(state.world.parked_count > 3);
+    CHECK(count_engine_puffs() == 0);
+    state.world.parked_damage[0].engine = 1.0f;
+    step_many(240);
+    one = count_engine_puffs();
+    CHECK(one > 10);
+    CHECK(count_smoke(g, target, parked[0], parked[1]) > 200);
+
+    /* However many there are, the nearest two and the player's. */
+    for (i = 0; i < state.world.parked_count; i++) {
+        state.world.parked_damage[i].engine = 1.0f;
+    }
+    step_many(240);
+    CHECK(count_engine_puffs() > one);
+    CHECK(count_engine_puffs() <= 2 * one + 2);
+
+    /* Too far to be seen; and back. */
+    move_parked(5000.0f);
+    step_many(240);
+    CHECK(count_engine_puffs() == 0);
+    move_parked(-5000.0f);
+    step_many(60);
+    CHECK(count_engine_puffs() > 0);
+
+    key.type = PC_EVENT_KEY_DOWN;
+    key.code = 'r';
+    pc_drive_scene.handle(&stage, &key);
+    step_many(240);
+    CHECK(count_engine_puffs() == 0);
+}
+
 /* A raised roof starts with its own outline, not the paving beside it. */
 static void test_roof_edge(PC_GRAPHICS *g, const PC_IMAGE *target)
 {
@@ -442,6 +515,7 @@ int main(void)
         test_picture(g, target);
         test_blending(g, target);
         test_exhaust(g, target);
+        test_engine_smoke(g, target);
         test_events();
         test_car_atlas(g, target);
         test_damaged_look(g, target);

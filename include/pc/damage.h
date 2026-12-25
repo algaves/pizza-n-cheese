@@ -45,6 +45,10 @@ typedef struct PC_DAMAGE {
 #define PC_WRECKED_FROM 0.6f
 /* The engine starts to lose power here. */
 #define PC_WEAK_ENGINE_FROM 0.3f
+/* And here to smoke: thin and white, thick and dark, then black when dead. */
+#define PC_THIN_SMOKE_FROM 0.35f
+#define PC_THICK_SMOKE_FROM 0.7f
+#define PC_BLACK_SMOKE_FROM 1.0f
 
 /* Undamaged; it also repairs. */
 void pc_init_damage(PC_DAMAGE *d, PC_FLEET_KIND kind);

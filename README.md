@@ -25,7 +25,8 @@ of its own.
 - Buildings with up to 4 floors that lean away from the car.
 - Parked vehicles that can be pushed, and shadows under vehicles and props.
 - Crashes that damage the part of each vehicle that was hit, and its engine.
-- Exhaust behind the car, more when it pulls away and none at speed.
+- Exhaust behind the car, more when it pulls away and none at speed, and smoke
+  from damaged engines.
 - A smooth camera fixed on the car, which turns with it and zooms with speed,
   with manual zoom.
 - Drawing on the CPU or the GPU, chosen at start.
@@ -237,10 +238,11 @@ ahead of the car reports whether anything is in front of it.
 A crash damages the front, rear, left or right of every vehicle in it, by how
 much it changes that vehicle's speed. A wall dents the nose from about 20 km/h
 and wrecks it from about 43; cones and gentle touches do nothing. A damaged
-engine loses power, down to 40%. <kbd>R</kbd> repairs the car and the parked
-vehicles. Dents show only in the kinds of vehicle that have pictures for them
+engine loses power, down to 40%, and smokes: white, then grey, then black.
+<kbd>R</kbd> repairs the car and the parked vehicles. Dents show only in the
+kinds of vehicle that have pictures for them
 (`assets/sprites/<name>_dented.png` and `_wrecked.png`). Tune it at the top of
-`src/game/damage.c`.
+`src/game/damage.c`, and the smoke at the top of `src/game/smoke_emit.c`.
 
 ## Camera
 

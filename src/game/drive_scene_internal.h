@@ -16,6 +16,7 @@ enum {
     _PC_DRIVE_CAR,
     _PC_DRIVE_SENSOR,
     _PC_DRIVE_SPRITE, /* the car's picture, over the sensor's near end */
+    _PC_DRIVE_ENGINE_SMOKE,
     _PC_DRIVE_BUILDINGS /* over everything: they are tall */
 };
 

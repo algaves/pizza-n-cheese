@@ -46,6 +46,8 @@ void pc_step_smoke(PC_SMOKE *s);
  * they do not puff in unison.
  */
 void pc_emit_exhaust(PC_SMOKE *s, int source, const PC_WORLD_VEHICLE *v);
+/* From the hood, as damaged as the engine is: see PC_THIN_SMOKE_FROM. */
+void pc_emit_engine_smoke(PC_SMOKE *s, int source, const PC_WORLD_VEHICLE *v);
 
 /*
  * The place, width and atlas column of puffs[index] between the last step

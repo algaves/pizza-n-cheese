@@ -210,6 +210,86 @@ static void test_repeats(void)
     }
 }
 
+/* The puffs of each tone after two seconds of engine smoke. */
+static void count_tones(float speed, float engine, int tones[PC_SMOKE_TONES])
+{
+    static PC_SMOKE s;
+    int i;
+
+    set_vehicle(speed, 0.0f, 0.0f);
+    damage.engine = engine;
+    pc_init_smoke(&s);
+    for (i = 0; i < SECONDS(2); i++) {
+        pc_step_smoke(&s);
+        pc_emit_engine_smoke(&s, 0, &vehicle);
+    }
+    for (i = 0; i < PC_SMOKE_TONES; i++) {
+        tones[i] = 0;
+    }
+    for (i = 0; i < PC_MAX_PUFFS; i++) {
+        PC_VEC2 at;
+        float size;
+        int column;
+
+        tones[s.puffs[i].tone] += pc_get_puff(&s, i, 1.0f, at, &size, &column);
+    }
+}
+
+static void test_tones(void)
+{
+    int tones[PC_SMOKE_TONES];
+
+    count_tones(0.0f, PC_THIN_SMOKE_FROM - 0.01f, tones);
+    CHECK(tones[0] + tones[1] + tones[2] + tones[3] == 0);
+    count_tones(0.0f, PC_THIN_SMOKE_FROM, tones);
+    CHECK(tones[PC_SMOKE_THIN] > 5);
+    CHECK(tones[PC_SMOKE_THICK] + tones[PC_SMOKE_BLACK] == 0);
+    count_tones(0.0f, PC_THICK_SMOKE_FROM, tones);
+    CHECK(tones[PC_SMOKE_THICK] > 5); /* some white ones among them */
+    CHECK(tones[PC_SMOKE_THIN] > 0 && tones[PC_SMOKE_BLACK] == 0);
+    count_tones(0.0f, PC_BLACK_SMOKE_FROM, tones);
+    CHECK(tones[PC_SMOKE_BLACK] > 10);
+    CHECK(tones[PC_SMOKE_THIN] + tones[PC_SMOKE_THICK] == 0);
+}
+
+/* At full speed the smoke is a trail, not dots. */
+static void test_trail(void)
+{
+    static PC_SMOKE s;
+    int i;
+
+    set_vehicle(270.0f, 0.0f, 0.0f);
+    damage.engine = PC_THIN_SMOKE_FROM;
+    pc_init_smoke(&s);
+    for (i = 0; i < SECONDS(1); i++) {
+        PC_VEC2 moved = {270.0f * DT, 0.0f};
+
+        pc_translate_polygon(&shape, moved);
+        pc_step_smoke(&s);
+        pc_emit_engine_smoke(&s, 0, &vehicle);
+    }
+    CHECK(s.next > 20);
+    for (i = 1; i < s.next; i++) {
+        const float gap = s.puffs[i].origin[0] - s.puffs[i - 1].origin[0];
+
+        CHECK(gap > 0.0f && gap <= 8.0f);
+    }
+}
+
+/* What the scene lets smoke at once fits in the ring, at any speed. */
+static void test_budget(void)
+{
+    float speed;
+
+    for (speed = 0.0f; speed <= 300.0f; speed += 10.0f) {
+        int tones[PC_SMOKE_TONES];
+
+        count_tones(speed, 1.0f, tones);
+        CHECK(3 * tones[PC_SMOKE_BLACK] + count_exhaust(speed, 1.0f) <=
+              PC_MAX_PUFFS);
+    }
+}
+
 int main(void)
 {
     test_amounts();
@@ -218,6 +298,9 @@ int main(void)
     test_ring();
     test_blending();
     test_repeats();
+    test_tones();
+    test_trail();
+    test_budget();
 
     return report();
 }
