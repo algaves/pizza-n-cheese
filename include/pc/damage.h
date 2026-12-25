@@ -27,10 +27,33 @@ typedef struct PC_DAMAGE {
     PC_FLEET_KIND kind;
     float zones[PC_DAMAGE_ZONES]; /* 0 intact to 1 */
     float engine;                 /* 0 sound to 1 dead */
+    /*
+     * A push that lasts is one hit: burst is what the current one has given
+     * each zone, and quiet the seconds since it last did damage.
+     */
+    float burst[PC_DAMAGE_ZONES], quiet[PC_DAMAGE_ZONES];
 } PC_DAMAGE;
+
+/* How damaged a zone is when it starts to look so. */
+#define PC_DENTED_FROM 0.2f
+#define PC_WRECKED_FROM 0.6f
 
 /* Undamaged; it also repairs. */
 void pc_init_damage(PC_DAMAGE *d, PC_FLEET_KIND kind);
+PC_DAMAGE_LOOK pc_get_zone_look(const PC_DAMAGE *d, PC_DAMAGE_ZONE zone);
+
+/* Advances the time since the last hit. Call it once per step. */
+void pc_step_damage(PC_DAMAGE *d, float dt);
+
+/*
+ * Damages a vehicle with one contact: the vehicle's shape as when it was
+ * found, the contact's ends in world pixels (the same twice if it is a point)
+ * and the change of speed it gave, in m/s. The zones it crosses share it.
+ * Returns the zone that took the most, even if the hit was too weak to harm.
+ */
+PC_DAMAGE_ZONE pc_add_damage(PC_DAMAGE *d, const PC_POLYGON *shape,
+                             const PC_VEC2 from, const PC_VEC2 to,
+                             float severity);
 
 typedef enum PC_HIT_CLASS {
     PC_HIT_CAR, /* the player's; index 0 */
@@ -51,6 +74,7 @@ typedef struct PC_HIT {
     PC_VEC2 point;     /* world pixels, the middle of the contact */
     PC_VEC2 normal;    /* unit, from a toward b */
     float severity[2]; /* change of speed of a and b, m/s; 0 if immovable */
+    int8_t zone[2];    /* the PC_DAMAGE_ZONE most hit; -1 if not a vehicle */
 } PC_HIT;
 
 /* m/s of the larger severity; weaker contacts are not hits. */

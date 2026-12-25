@@ -75,6 +75,7 @@ static void test_wall_hit(void)
     CLOSE(w.hits[0].normal[0], -1.0, 1e-3);
     CLOSE(w.hits[0].point[0], 600.0, 1.0);
     CLOSE(w.hits[0].point[1], 450.0, 1.0);
+    CHECK(w.hits[0].zone[0] == -1 && w.hits[0].zone[1] == PC_ZONE_FRONT);
 }
 
 static void test_parked_hit(void)
@@ -118,11 +119,198 @@ static void test_no_hits(void)
     CHECK(w.car.collider.center[0] < 582.0f);
 }
 
+static float get_total(const PC_DAMAGE *d)
+{
+    return d->zones[0] + d->zones[1] + d->zones[2] + d->zones[3];
+}
+
+/* Each side marks its own zone, whatever the heading. */
+static void test_zones(void)
+{
+    static const struct {
+        float x, y; /* the middle of the contact, vehicle's frame */
+        bool along; /* the contact runs along the vehicle, or across it */
+        PC_DAMAGE_ZONE zone;
+    } hits[] = {{20.0f, 0.0f, false, PC_ZONE_FRONT},
+                {-20.0f, 0.0f, false, PC_ZONE_REAR},
+                {0.0f, -7.5f, true, PC_ZONE_LEFT},
+                {0.0f, 7.5f, true, PC_ZONE_RIGHT}};
+    int i, k;
+
+    for (k = 0; k < 8; k++) {
+        const float degrees = k * 50.0f - 170.0f;
+        const float c = cosf(degrees * 3.14159265f / 180.0f);
+        const float s = sinf(degrees * 3.14159265f / 180.0f);
+        PC_VEC2 at = {-300.0f, 40.0f};
+        PC_POLYGON shape;
+
+        pc_init_rectangle_polygon(&shape, 40.0f, 15.0f);
+        pc_set_polygon_position(&shape, at);
+        pc_set_polygon_angle(&shape, degrees);
+        for (i = 0; i < COUNT(hits); i++) {
+            PC_VEC2 points[2];
+            PC_DAMAGE d;
+            int j;
+
+            for (j = 0; j < 2; j++) {
+                const float side = j == 0 ? -5.0f : 5.0f;
+                const float x = hits[i].x + (hits[i].along ? side : 0.0f);
+                const float y = hits[i].y + (hits[i].along ? 0.0f : side);
+
+                points[j][0] = at[0] + c * x - s * y;
+                points[j][1] = at[1] + s * x + c * y;
+            }
+            pc_init_damage(&d, PC_FLEET_SEDAN);
+            CHECK(pc_add_damage(&d, &shape, points[0], points[1],
+                                12.5f) == hits[i].zone);
+            CLOSE(d.zones[hits[i].zone], 0.5, 1e-4);
+            CLOSE(get_total(&d), 0.5, 1e-4);
+            CLOSE(d.engine, i == 0 ? 0.3 : 0.075, 1e-4);
+            CHECK(pc_get_zone_look(&d, hits[i].zone) == PC_DENTED);
+        }
+    }
+}
+
+/* A nose into a door, wider than the middle zone, is almost all door. */
+static void test_side_hit(void)
+{
+    const PC_DAMAGE *van = &w.parked_damage[0];
+
+    init_world(); /* the van heads south: its left is east */
+    place_car(-560.0f, 450.0f, 180.0f, 15.0f);
+    CHECK(step_to_hit(0.0f));
+    CHECK(w.hits[0].zone[0] == PC_ZONE_LEFT);
+    CHECK(w.hits[0].zone[1] == PC_ZONE_FRONT);
+    CHECK(van->zones[PC_ZONE_LEFT] > 0.25f);
+    CHECK(van->zones[PC_ZONE_LEFT] > 0.8f * get_total(van));
+    CHECK(van->zones[PC_ZONE_FRONT] > 0.0f && van->zones[PC_ZONE_REAR] > 0.0f);
+    CLOSE(get_total(&w.car_damage), w.car_damage.zones[PC_ZONE_FRONT], 1e-5);
+}
+
+static void test_weight(void)
+{
+    init_world();
+    w.parked[0].mass = 2400.0f;
+    w.parked[0].inverse_mass /= 2.0f;
+    w.parked[0].inverse_inertia /= 2.0f;
+    place_car(-560.0f, 450.0f, 180.0f, 15.0f);
+    CHECK(step_to_hit(0.0f));
+    CLOSE(w.hits[0].severity[1], 2.0 * w.hits[0].severity[0], 1e-3);
+    CHECK(get_total(&w.car_damage) > 2.0f * get_total(&w.parked_damage[0]));
+    CHECK(get_total(&w.parked_damage[0]) > 0.0f);
+}
+
+/* Speeds at which a wall starts to show, and to wreck. */
+static void test_fragility(void)
+{
+    static const struct {
+        float speed; /* km/h */
+        PC_DAMAGE_LOOK look;
+    } crashes[] = {{6.0f, PC_INTACT},
+                   {17.0f, PC_INTACT},
+                   {23.0f, PC_DENTED},
+                   {40.0f, PC_DENTED},
+                   {46.0f, PC_WRECKED}};
+    int i;
+
+    for (i = 0; i < COUNT(crashes); i++) {
+        init_world();
+        place_car(570.0f, 450.0f, 0.0f, crashes[i].speed / 3.6f);
+        CHECK(step_to_hit(0.0f));
+        CHECK(pc_get_zone_look(&w.car_damage, PC_ZONE_FRONT) ==
+              crashes[i].look);
+        CHECK(i > 0 || get_total(&w.car_damage) == 0.0f);
+    }
+}
+
+static void test_cone(void)
+{
+    PC_VEC2 position = {0.0f, 600.0f};
+
+    init_world();
+    pc_set_polygon_position(&w.bodies[PC_WORLD_CONE].shape, position);
+    place_car(-60.0f, 600.0f, 0.0f, 45.0f);
+    CHECK(step_to_hit(1.0f));
+    CHECK(w.hits[0].a.type == PC_HIT_PROP &&
+          w.hits[0].a.index == PC_WORLD_CONE);
+    CHECK(w.hits[0].zone[0] == -1 && w.hits[0].zone[1] == PC_ZONE_FRONT);
+    CHECK(get_total(&w.car_damage) == 0.0f);
+}
+
+/* The boulder gets its speed back every step, and grinds the car on a wall. */
+static void test_pinned(void)
+{
+    const PC_CONTROLS input = {0.0f, 0.0f, false, 0.0f};
+    PC_VEC2 position = {62.0f, 200.0f};
+    float after = 0.0f;
+    int i, hits = 0;
+
+    init_world();
+    pc_set_polygon_position(&w.buildings[0].shape, position);
+    place_car(-2.0f, 200.0f, 0.0f, 0.0f);
+    position[0] = -45.0f;
+    pc_set_polygon_position(&w.bodies[PC_WORLD_BOULDER].shape, position);
+    /* A quarter of its weight, or it wrecks the car whole at once. */
+    w.bodies[PC_WORLD_BOULDER].inverse_mass *= 4.0f;
+    w.bodies[PC_WORLD_BOULDER].inverse_inertia *= 4.0f;
+    for (i = 0; i < 5 * STEPS_PER_S; i++) {
+        pc_step_world(&w, &input);
+        hits += w.hit_count > 0;
+        if (i == STEPS_PER_S / 2) {
+            after = get_total(&w.car_damage);
+        }
+    }
+    CHECK(hits > 100); /* it was pinned */
+    CHECK(after > 0.1f && after < 1.0f);
+    CLOSE(get_total(&w.car_damage), after, 0.05);
+}
+
+static void test_bursts(void)
+{
+    const float dt = 1.0f / STEPS_PER_S;
+    const PC_VEC2 nose = {20.0f, 0.0f};
+    PC_POLYGON shape;
+    PC_VEC2 origin = {0.0f, 0.0f};
+    PC_DAMAGE d;
+    int i;
+
+    pc_init_rectangle_polygon(&shape, 40.0f, 15.0f);
+    pc_set_polygon_position(&shape, origin);
+    pc_init_damage(&d, PC_FLEET_SEDAN);
+    /* Five seconds of the same push, and a stronger moment in it. */
+    for (i = 0; i < 5 * STEPS_PER_S; i++) {
+        pc_step_damage(&d, dt);
+        pc_add_damage(&d, &shape, nose, nose, i == 300 ? 8.5f : 6.5f);
+    }
+    CLOSE(d.zones[PC_ZONE_FRONT], 0.3, 1e-4);
+    /* A second later it is another hit. */
+    for (i = 0; i < STEPS_PER_S; i++) {
+        pc_step_damage(&d, dt);
+    }
+    pc_add_damage(&d, &shape, nose, nose, 6.5f);
+    CLOSE(d.zones[PC_ZONE_FRONT], 0.5, 1e-4);
+    /* A full zone stays full, but the engine goes on suffering. */
+    for (i = 0; i < 4; i++) {
+        pc_step_damage(&d, 1.0f);
+        pc_add_damage(&d, &shape, nose, nose, 12.5f);
+    }
+    CHECK(d.zones[PC_ZONE_FRONT] == 1.0f && d.engine == 1.0f);
+    CHECK(pc_get_zone_look(&d, PC_ZONE_FRONT) == PC_WRECKED);
+    CHECK(pc_get_zone_look(&d, PC_ZONE_REAR) == PC_INTACT);
+}
+
 int main(void)
 {
     test_wall_hit();
     test_parked_hit();
     test_no_hits();
+    test_zones();
+    test_side_hit();
+    test_weight();
+    test_fragility();
+    test_cone();
+    test_pinned();
+    test_bursts();
 
     return report();
 }

@@ -1,4 +1,4 @@
-/* The solved contacts as hits between things of the world. */
+/* The solved contacts as hits between things of the world, and their damage. */
 #include <math.h>
 
 #include "world_internal.h"
@@ -33,12 +33,43 @@ static void init_hit(PC_HIT *hit, const _PC_SCRATCH *s, const PC_CONTACT *c)
     hit->normal[1] = c->normal[1];
 }
 
-void _pc_record_hits(PC_WORLD *w, const _PC_SCRATCH *s,
-                     const PC_CONTACT *contacts, float (*impulses)[2],
-                     int count)
+/* The most hit zone, or -1 if ref is not a vehicle. */
+static int8_t damage(PC_WORLD *w, PC_HIT_REF ref, const PC_CONTACT *c,
+                     float severity)
+{
+    const float *from = c->points[0];
+    const float *to = c->points[c->count - 1];
+
+    /* The world still has the poses that the contacts were found with. */
+    if (ref.type == PC_HIT_CAR) {
+        return (int8_t)pc_add_damage(&w->car_damage, &w->car.collider,
+                                     from, to, severity);
+    }
+    if (ref.type == PC_HIT_PARKED) {
+        return (int8_t)pc_add_damage(&w->parked_damage[ref.index],
+                                     &w->parked[ref.index].shape, from, to,
+                                     severity);
+    }
+    return -1;
+}
+
+static void step_damage(PC_WORLD *w, float dt)
 {
     int i;
 
+    pc_step_damage(&w->car_damage, dt);
+    for (i = 0; i < w->parked_count; i++) {
+        pc_step_damage(&w->parked_damage[i], dt);
+    }
+}
+
+void _pc_record_hits(PC_WORLD *w, const _PC_SCRATCH *s,
+                     const PC_CONTACT *contacts, float (*impulses)[2],
+                     int count, float dt)
+{
+    int i;
+
+    step_damage(w, dt);
     w->hit_count = 0;
     for (i = 0; i < count; i++) {
         const PC_CONTACT *c = &contacts[i];
@@ -53,6 +84,8 @@ void _pc_record_hits(PC_WORLD *w, const _PC_SCRATCH *s,
             init_hit(hit, s, c);
             hit->severity[0] = a;
             hit->severity[1] = b;
+            hit->zone[0] = damage(w, hit->a, c, a);
+            hit->zone[1] = damage(w, hit->b, c, b);
         }
     }
 }
