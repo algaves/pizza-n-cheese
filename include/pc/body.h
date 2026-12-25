@@ -14,7 +14,8 @@
 #include "pc/polygon.h"
 #include "pc/types.h"
 
-#define PC_MAX_BODIES 32
+/* pc_find_contacts takes more, but works out their circles again and again. */
+#define PC_MAX_BODIES 160
 #define PC_MAX_BODY_SPEED 540.0f /* pixels/s, to prevent tunneling */
 
 typedef enum PC_BODY_TYPE {

@@ -34,19 +34,34 @@ static bool is_near(const PC_BODY *box, const PC_VEC2 point)
            fabsf(point[1] - shape->center[1]) < half_y + REACH;
 }
 
-int _pc_find_near_buildings(const PC_WORLD *w, const PC_BODY *bodies,
-                            int count, PC_BODY *out)
+/* Buildings only matter to what can move. */
+static bool is_needed(const PC_BODY *building, const PC_BODY *player,
+                      const _PC_SCRATCH *s)
 {
-    int i, k, found = 0;
+    int i;
 
-    for (i = 0; i < w->building_count; i++) {
-        for (k = 0; k < count; k++) {
-            if (bodies[k].type == PC_BODY_DYNAMIC &&
-                is_near(&w->buildings[i], bodies[k].shape.center)) {
-                out[found++] = w->buildings[i];
-                break;
-            }
+    if (is_near(building, player->shape.center)) {
+        return true;
+    }
+    for (i = 0; i < s->buildings; i++) {
+        if (s->bodies[i].type == PC_BODY_DYNAMIC &&
+            is_near(building, s->bodies[i].shape.center)) {
+            return true;
         }
     }
-    return found;
+    return false;
+}
+
+void _pc_add_near_buildings(const PC_WORLD *w, const PC_BODY *player,
+                            _PC_SCRATCH *s)
+{
+    int i, found = 0;
+
+    for (i = 0; i < w->building_count; i++) {
+        if (is_needed(&w->buildings[i], player, s)) {
+            s->bodies[s->buildings + found] = w->buildings[i];
+            s->building_index[found++] = i;
+        }
+    }
+    s->player = s->buildings + found;
 }

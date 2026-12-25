@@ -25,12 +25,17 @@ static float bounding_radius(const PC_POLYGON *p)
 int pc_find_contacts(const PC_BODY *bodies, int count, PC_CONTACT *contacts,
                      int max)
 {
+    float radii[PC_MAX_BODIES];
     int found = 0;
     int i, j;
 
+    for (i = 0; i < count && i < PC_MAX_BODIES; i++) {
+        radii[i] = bounding_radius(&bodies[i].shape);
+    }
     for (i = 0; i < count; i++) {
         const PC_BODY *a = &bodies[i];
-        const float radius = bounding_radius(&a->shape);
+        const float radius =
+            i < PC_MAX_BODIES ? radii[i] : bounding_radius(&a->shape);
 
         for (j = i + 1; j < count; j++) {
             const PC_BODY *b = &bodies[j];
@@ -44,7 +49,8 @@ int pc_find_contacts(const PC_BODY *bodies, int count, PC_CONTACT *contacts,
             if (a->type != PC_BODY_DYNAMIC && b->type != PC_BODY_DYNAMIC) {
                 continue;
             }
-            reach = radius + bounding_radius(&b->shape);
+            reach = radius + (j < PC_MAX_BODIES ? radii[j]
+                                                : bounding_radius(&b->shape));
             if (dx * dx + dy * dy > reach * reach) {
                 continue;
             }

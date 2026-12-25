@@ -203,6 +203,45 @@ static void test_find_contacts(void)
  * Many hits between a heavy and a light box: offsets, angles, spins. Energy is
  * not checked above restitution 0.7: see the shortcut in prepare_point.
  */
+/* The circles kept per body find what trying every pair does, in order. */
+static void test_pile(void)
+{
+    enum { PILE = 25, FAR = PC_MAX_BODIES };
+    static PC_BODY bodies[PILE + FAR + 1];
+    static PC_CONTACT contacts[PC_MAX_CONTACTS];
+    const int count = COUNT(bodies);
+    int i, j, found, expected = 0, player = 0;
+
+    /* Twenty five parked vehicles shoved together... */
+    for (i = 0; i < PILE; i++) {
+        bodies[i] = make_box(PC_BODY_DYNAMIC, (float)(i % 5) * 38.0f,
+                             (float)(i / 5) * 14.0f, 40, 15, 1200);
+    }
+    /* ...others far away, past those whose circle is kept, and the player. */
+    for (i = 0; i < FAR; i++) {
+        bodies[PILE + i] = make_box(PC_BODY_DYNAMIC, 1000.0f + i * 60.0f, 0,
+                                    40, 15, 1200);
+    }
+    bodies[count - 1] = make_box(PC_BODY_DYNAMIC, 76, 69, 40, 15, 1200);
+
+    found = pc_find_contacts(bodies, count, contacts, PC_MAX_CONTACTS);
+    CHECK(found > 64 && found < PC_MAX_CONTACTS);
+    for (i = 0; i < count; i++) {
+        for (j = i + 1; j < count; j++) {
+            PC_CONTACT c;
+
+            if (pc_collide_bodies(&bodies[i], &bodies[j], &c)) {
+                CHECK(expected < found && contacts[expected].a == i &&
+                      contacts[expected].b == j);
+                expected++;
+                player += j == count - 1;
+            }
+        }
+    }
+    CHECK(expected == found);
+    CHECK(player > 0);
+}
+
 static void test_conservation(void)
 {
     static const float restitutions[] = {0.0f, 0.2f, 0.5f, 0.7f};
@@ -418,6 +457,7 @@ int main(void)
     test_corner_face();
     test_deep_overlap();
     test_find_contacts();
+    test_pile();
     test_conservation();
     test_restitution();
     test_friction();

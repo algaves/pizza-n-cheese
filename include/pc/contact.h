@@ -6,7 +6,7 @@
 
 #include "pc/types.h"
 
-#define PC_MAX_CONTACTS 64
+#define PC_MAX_CONTACTS 128
 
 typedef struct PC_CONTACT {
     int a; /* indices into the body array */
@@ -30,7 +30,7 @@ bool pc_collide_bodies(const PC_BODY *a, const PC_BODY *b,
 
 /*
  * All touching pairs with at least one dynamic body, in index order with
- * a < b, up to max. Returns how many.
+ * a < b, up to max: the last bodies lose theirs first. Returns how many.
  */
 int pc_find_contacts(const PC_BODY *bodies, int count, PC_CONTACT *contacts,
                      int max);

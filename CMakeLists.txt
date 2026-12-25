@@ -194,6 +194,7 @@ add_library(pc_game STATIC
     src/game/road_curve.c
     src/game/road_find.c
     src/game/world_level.c
+    src/game/world_bodies.c
     src/game/world_buildings.c
     src/game/world_parked.c
     src/game/world_init.c
