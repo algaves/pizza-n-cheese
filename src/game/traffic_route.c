@@ -29,7 +29,7 @@ void _pc_start_route(const PC_TRAFFIC_MAP *map, PC_TRAFFIC_CAR *car,
     }
 }
 
-bool _pc_follow_route(const PC_TRAFFIC_MAP *map, PC_TRAFFIC_CAR *car,
+void _pc_follow_route(const PC_TRAFFIC_MAP *map, PC_TRAFFIC_CAR *car,
                       float *offset, float *turned)
 {
     const float *center = car->vehicle.collider.center;
@@ -50,15 +50,13 @@ bool _pc_follow_route(const PC_TRAFFIC_MAP *map, PC_TRAFFIC_CAR *car,
                              atan2f(way[1], way[0]) * _PC_DEGREES,
                          360.0f);
     if (car->along < length) {
-        return false;
+        return;
     }
     car->along -= length;
     for (i = 1; i < PC_MAX_ROUTE; i++) {
         car->route[i - 1] = car->route[i];
     }
     car->route[i - 1] = choose_next(car, &map->tracks[car->route[i - 2]]);
-
-    return true;
 }
 
 int _pc_get_path(const PC_TRAFFIC_MAP *map, const PC_TRAFFIC_CAR *car,

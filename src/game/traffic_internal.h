@@ -57,11 +57,11 @@ uint32_t _pc_get_random(uint32_t *state);
 void _pc_start_route(const PC_TRAFFIC_MAP *map, PC_TRAFFIC_CAR *car,
                      int track, float along);
 /*
- * Moves along to where the vehicle is now; true if it went on to the next
- * track. offset is how far it is right of the track, in pixels, and turned how
+ * Moves along to where the vehicle is now, on the next track if it went on to
+ * it. offset is how far it is right of the track, in pixels, and turned how
  * much its nose points right of it, in degrees.
  */
-bool _pc_follow_route(const PC_TRAFFIC_MAP *map, PC_TRAFFIC_CAR *car,
+void _pc_follow_route(const PC_TRAFFIC_MAP *map, PC_TRAFFIC_CAR *car,
                       float *offset, float *turned);
 
 /* A straight piece of the way ahead. */

@@ -45,6 +45,20 @@ bool _pc_get_request(const PC_TRAFFIC_MAP *map, const PC_TRAFFIC_CAR *car,
     return true;
 }
 
+/* True if it has left its track, far enough not to be in the way there. */
+static bool is_beside(const PC_TRAFFIC_MAP *map, const PC_TRAFFIC_CAR *car)
+{
+    const float *center = car->vehicle.collider.center;
+    PC_VEC2 at, way;
+
+    if (car->state == PC_TRAFFIC_DRIVING) {
+        return false;
+    }
+    pc_get_track_point(map, car->route[0], car->along, at, way);
+    return hypotf(center[0] - at[0], center[1] - at[1]) >
+           pc_fleet[car->kind].length / 2.0f + GAP;
+}
+
 /* Pixels free at the start of the exit, once those on their way are in. */
 static float get_exit_room(const PC_TRAFFIC *t, int index, int exit)
 {
@@ -55,7 +69,7 @@ static float get_exit_room(const PC_TRAFFIC *t, int index, int exit)
         const PC_TRAFFIC_CAR *car = &t->cars[i];
         float tail = car->along - pc_fleet[car->kind].length / 2.0f - GAP;
 
-        if (i == index) {
+        if (i == index || is_beside(&t->map, car)) {
             continue;
         }
         if (car->route[0] == exit) {

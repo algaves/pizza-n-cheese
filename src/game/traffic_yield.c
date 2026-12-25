@@ -85,7 +85,9 @@ static bool is_behind(const PC_TRAFFIC *t, int index, const _PC_REQUEST *r)
     int i;
 
     for (i = 0; i < t->count; i++) {
-        if (i != index && _pc_get_request(&t->map, &t->cars[i], &other) &&
+        /* One off its lane waits for no line, though it may lie beside it. */
+        if (i != index && t->cars[i].state == PC_TRAFFIC_DRIVING &&
+            _pc_get_request(&t->map, &t->cars[i], &other) &&
             other.lane == r->lane && other.left < r->left) {
             return true;
         }

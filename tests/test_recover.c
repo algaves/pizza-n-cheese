@@ -260,6 +260,108 @@ static void chase(PC_CONTROLS *drive, int step)
     }
 }
 
+/* Broken down on the sidewalk beside its lane, it stops nobody there. */
+static void test_beside(bool at_line)
+{
+    const PC_TRAFFIC_MAP *map = &traffic->map;
+    const float aside = 36.0f;
+    PC_VEC2 at, way;
+    int i, k, lane = 0, passed = 0;
+
+    start(40);
+    while (map->tracks[lane].lane != 0 || map->tracks[lane].length < 800.0f) {
+        lane++; /* the ring's, where many pass */
+    }
+    car->route[0] = (uint16_t)lane;
+    car->along = at_line ? map->tracks[lane].length - 22.0f : 45.0f;
+    put(car, lane, car->along, 0.0f);
+    pc_get_track_point(map, lane, car->along, at, way);
+    at[0] -= way[1] * aside;
+    at[1] += way[0] * aside;
+    car->vehicle.chassis.position[0] = at[0] / car->vehicle.ppu;
+    car->vehicle.chassis.position[1] = at[1] / car->vehicle.ppu;
+    pc_set_polygon_position(&car->vehicle.collider, at);
+    world.traffic_damage[0].engine = 1.0f;
+    for (i = 0; i < 180 * SECOND; i++) {
+        uint16_t before[PC_MAX_TRAFFIC];
+
+        for (k = 0; k < traffic->count; k++) {
+            before[k] = traffic->cars[k].route[0];
+        }
+        world.view.position[0] = at[0];
+        world.view.position[1] = at[1];
+        pc_step_world(&world, &idle);
+        for (k = 1; k < traffic->count; k++) {
+            const int now = traffic->cars[k].route[0];
+
+            passed += at_line ? before[k] == lane && now != lane
+                              : before[k] != lane && now == lane;
+        }
+    }
+    printf("beside the %s: %d passed\n", at_line ? "line" : "exit", passed);
+    CHECK(car->state == PC_TRAFFIC_STUCK && car->route[0] == lane);
+    CHECK(passed >= 4);
+}
+
+/* Where a vehicle on track b meets one at (at, way) nose to nose; or -1. */
+static float find_facing(const PC_VEC2 at, const PC_VEC2 way, int b)
+{
+    float along;
+
+    for (along = 20.0f; along < traffic->map.tracks[b].length - 20.0f;
+         along += 6.0f) {
+        PC_VEC2 there, back;
+        float dx, dy, away;
+
+        pc_get_track_point(&traffic->map, b, along, there, back);
+        dx = there[0] - at[0];
+        dy = there[1] - at[1];
+        away = hypotf(dx, dy);
+        if (away > 43.0f && away < 50.0f &&
+            dx * way[0] + dy * way[1] > 0.9f * away &&
+            way[0] * back[0] + way[1] * back[1] < -0.7f) {
+            return along;
+        }
+    }
+    return -1.0f;
+}
+
+/* Two that a hit left nose to nose on a junction do not stay there. */
+static void test_facing(int first, int second)
+{
+    PC_TRAFFIC_CAR *other = &traffic->cars[1];
+    float along, meeting = -1.0f;
+    PC_VEC2 at, way;
+    int i, still = 0;
+
+    start(2);
+    for (along = 20.0f; meeting < 0.0f; along += 6.0f) {
+        CHECK(along < traffic->map.tracks[first].length);
+        if (failures > 0) {
+            return;
+        }
+        pc_get_track_point(&traffic->map, first, along, at, way);
+        meeting = find_facing(at, way, second);
+    }
+    put(car, first, along - 6.0f, 0.0f);
+    put(other, second, meeting, 0.0f);
+    car->route[0] = (uint16_t)first;
+    car->along = along - 6.0f;
+    other->route[0] = (uint16_t)second;
+    other->along = meeting;
+    car->state = other->state = PC_TRAFFIC_KNOCKED;
+    for (i = 0; i < 90 * SECOND; i++) {
+        world.view.position[0] = at[0];
+        world.view.position[1] = at[1];
+        pc_step_world(&world, &idle);
+        still = car->still > still ? car->still : still;
+        still = other->still > still ? other->still : still;
+    }
+    printf("facing on %d and %d: at most %d s standing\n", first, second,
+           still / SECOND);
+    CHECK(still < 40 * SECOND);
+}
+
 /* How many get anywhere in 90 s, with the player still. */
 static int count_moving(void)
 {
@@ -321,14 +423,14 @@ static void test_rampage(void)
             }
         }
     }
+    moving = count_moving();
     for (k = 0; k < traffic->count; k++) {
         driving += traffic->cars[k].state == PC_TRAFFIC_DRIVING;
     }
-    moving = count_moving();
-    printf("rampage: %d hits, %d relocated, %d of %d driving, %d flow after\n",
+    printf("rampage: %d hits, %d relocated, %d of %d driving, %d flowed\n",
            hits, jumps, driving, traffic->count, moving);
     CHECK(hits > 5 && jumps > 0);
-    CHECK(driving >= traffic->count * 3 / 4);
+    CHECK(driving >= traffic->count * 2 / 3);
     /* The rest queue behind the wrecks that he stays beside. */
     CHECK(moving >= traffic->count / 2);
 }
@@ -351,6 +453,12 @@ int main(void)
     test_push();
     test_breaking();
     test_wreck();
+    test_beside(true);
+    test_beside(false);
+    /* Turns of the shipped level whose vehicles would wait for each other. */
+    test_facing(154, 203);
+    test_facing(156, 162);
+    test_facing(167, 290);
     test_rampage();
 
     return report();

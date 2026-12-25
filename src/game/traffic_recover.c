@@ -21,6 +21,12 @@
 #define BLOCKED 60          /* steps standing before it backs away, */
 #define REVERSE 180         /* and for how many */
 
+/*
+ * Steps standing on a turn that it may not drive: two that face each other
+ * would stay so. The odd ones wait twice as long, so that one gives way.
+ */
+#define FACED 480
+
 static void change_state(PC_TRAFFIC_CAR *car, PC_TRAFFIC_STATE state)
 {
     car->state = state;
@@ -98,10 +104,15 @@ void _pc_update_state(PC_WORLD *w, int index, float offset, float turned)
         if (v->knock > 0.0f || fabsf(offset) > SHOVED ||
             fabsf(turned) > SPUN) {
             change_state(car, PC_TRAFFIC_KNOCKED);
+        } else if (car->route[0] >= w->traffic.map.lane_count &&
+                   car->held_count == 0 &&
+                   car->still > FACED + index % 2 * FACED) {
+            change_state(car, PC_TRAFFIC_REJOINING);
+            car->reversing = REVERSE;
         }
     } else if (speed > 2.0f * REJOIN_SPEED) { /* hit again */
         change_state(car, PC_TRAFFIC_KNOCKED);
-    } else if (fabsf(offset) < BACK_ON && fabsf(turned) < BACK_ANGLE) {
+    } else if (car->reversing == 0 && fabsf(offset) < BACK_ON && fabsf(turned) < BACK_ANGLE) {
         change_state(car, PC_TRAFFIC_DRIVING);
     } else if (car->state_steps > LOST) {
         change_state(car, PC_TRAFFIC_STUCK);
