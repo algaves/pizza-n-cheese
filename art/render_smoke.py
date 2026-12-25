@@ -18,7 +18,7 @@ CELL, AGES = 64, 16
 # tone: (colour, peak opacity)
 ROWS = (((0xC2, 0xC2, 0xC4), .35),   # exhaust
         ((0xEE, 0xEE, 0xEE), .45),   # thin
-        ((0x48, 0x48, 0x48), .60),   # thick
+        ((0x30, 0x30, 0x30), .60),   # thick
         ((0x1C, 0x1C, 0x1C), .75))   # black
 RADIUS = 29.8   # nothing is painted farther from the middle of a cell
 
