@@ -110,8 +110,8 @@ static void place_car(PC_WORLD *w, int index, int lane, float along)
 }
 
 /*
- * The citizens' cars in turn, and every PLAIN-th a delivery. The colours go
- * round more slowly; no sedan is red.
+ * The citizens' cars in turn, and every PLAIN-th one of the deliveries that
+ * the player does not drive. The colours go round more slowly.
  */
 static void choose_vehicle(PC_TRAFFIC_CAR *car, int i)
 {
@@ -126,7 +126,7 @@ static void choose_vehicle(PC_TRAFFIC_CAR *car, int i)
         return;
     }
     if (i % PLAIN == PLAIN - 1) {
-        car->kind = (PC_FLEET_KIND)(PC_FLEET_DELIVERY_A + i / PLAIN % 3);
+        car->kind = (PC_FLEET_KIND)(PC_FLEET_DELIVERY_B + i / PLAIN % 2);
         car->paint = 0;
         return;
     }

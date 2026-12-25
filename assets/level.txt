@@ -146,7 +146,7 @@ building  690  935 280  50 floors 2 home
 # --- Parked vehicles ------------------------------------------------------
 
 # The delivery fleet, on the south side of the square
-parked delivery_a -130 110 90
+parked hatchback -130 110 90
 parked delivery_b  -90 110 90
 parked delivery_c  -50 110 90
 parked sedan        60 110 90

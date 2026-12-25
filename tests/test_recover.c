@@ -423,6 +423,10 @@ static void test_rampage(void)
             }
         }
     }
+    moving = count_moving();
+    for (k = 0; k < traffic->count; k++) {
+        driving += traffic->cars[k].state == PC_TRAFFIC_DRIVING;
+    }
     /* Once he is gone the wrecks he stayed beside are taken away. */
     for (i = 0; i < 60 * SECOND; i++) {
         PC_VEC2 before[PC_MAX_TRAFFIC];
@@ -441,10 +445,6 @@ static void test_rampage(void)
     }
     for (k = 0; k < traffic->count; k++) {
         CHECK(traffic->cars[k].state != PC_TRAFFIC_STUCK);
-    }
-    moving = count_moving();
-    for (k = 0; k < traffic->count; k++) {
-        driving += traffic->cars[k].state == PC_TRAFFIC_DRIVING;
     }
     printf("rampage: %d hits, %d relocated, %d of %d driving, %d flowed\n",
            hits, jumps, driving, traffic->count, moving);
