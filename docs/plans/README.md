@@ -3,6 +3,10 @@
 Review of `damage.md`, `traffic.md` and `effects.md` against commit 8e1a3f6. Where they disagree
 with this file, this file is the proposal. "Estimate" marks this review's arithmetic.
 
+The big map with sea, islands and bridges has its own plan, `map.md`, with its stages, limits and
+level format. It comes after the steps done below, and changes three things said here: see "The big
+map".
+
 ## Where the plans collide, and what to do
 
 1. **`step_bodies` is rewritten twice.** Damage adds the measured solve and `world_hits.c`, which
@@ -97,16 +101,29 @@ Each step leaves the game working and is one commit. `physics-reviewer` after 2 
 | 12 | Vehicles on lanes, with damage, node kind, culling, plain shadow on CPU | traffic 3 |
 | 13 | Junctions and the soak test, then 40 vehicles | traffic 4 |
 | 14 | Knocks, broken down, relocation; traffic smoke | traffic 5, 6 |
-| 15 | Art as it arrives: smoke atlas, delivery looks, sedan paints, new models | all |
+| 15 | Art as it arrives. In: smoke atlas, delivery looks, the citizens' cars and their colours, ambulance. The red sedan is retired | all |
 | 16 | Going around a blocked lane | traffic 7 |
+| 17 | The new traffic signal, trees and street lamps, placed by rules (done) | `DESIGN.md` |
+| 18 | The big map: E1 to E9 and L1 to L5 | `map.md` 11 |
 
 Steps 6, 7 and 11 depend on nothing before them and can run in parallel with 2 to 5.
+
+### The big map
+
+`map.md` replaces what this file and `traffic.md` say of three things, once its stages are built:
+- **Traffic** is 48 vehicles kept around the camera (`map.md` 7), not a fixed 40 over the whole
+  city. The rule that none appears within 900 px of the camera stays.
+- **Statics** are found through one index by cell (`map.md` 8), buildings, trees, posts and rails
+  alike, also by a vehicle that seeks its lane.
+- **The CPU renderer's budget** of point 11 is shared with the ground baked while driving: 30 fps is
+  what the map is held to (`map.md` 9 and 10). Its stage E1 is the measurement of step 9.
 
 ## Decisions (from the user)
 
 - The CPU renderer targets 60 fps and must also play correctly at 30 fps.
 - The player's car keeps at least 40% power; R repairs it.
-- 40 traffic vehicles, with **traffic lights**. Vehicles and lights are sprites.
+- 40 traffic vehicles, with **traffic lights**, on today's city; 48 near the player on the big map.
+  Vehicles and lights are sprites.
 
 ### Traffic lights (adds to traffic.md step 4)
 
@@ -116,7 +133,7 @@ Steps 6, 7 and 11 depend on nothing before them and can run in parallel with 2 t
   the exit. Junctions joined by short links share one controller.
 - At amber a vehicle stops only if it can brake in time.
 - One drawing layer, over vehicles and under buildings; poles stand on the kerb, not solid yet.
-  Sprites: `sprites/traffic_pole*.png`, see "Traffic light post" in `DESIGN.md`.
+  Sprites: `sprites/traffic_signal*.png`, see "Traffic signal" in `DESIGN.md`.
 - Tests: crossing approaches never green together; nobody enters on red; poles clear of roads and
   buildings.
 
