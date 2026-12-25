@@ -1,7 +1,7 @@
 /*
- * The renderer. Everything is drawn as triangles (but thin lines on the CPU),
- * through the view transform, with alpha blending (but for opaque textures,
- * see texture.h). CPU and GPU pictures differ only in filtering and edge
+ * The renderer. Everything is drawn as triangles (but thin lines and upright
+ * parts on the CPU), through the view transform, with alpha blending (but for
+ * opaque textures, see texture.h). CPU and GPU pictures differ only in filtering and edge
  * pixels.
  */
 #ifndef PC_GRAPHICS_H
@@ -51,6 +51,16 @@ void pc_clear_graphics(PC_GRAPHICS *g, PC_COLOR color);
 void pc_draw_geometry(PC_GRAPHICS *g, const struct PC_TEXTURE *texture,
                       const PC_VERTEX *vertices, int vertex_count,
                       const int *indices, int index_count);
+
+/*
+ * A square part of the texture, (u0, v0) to (u1, v1) in whole texels, centred
+ * at (x, y) and size wide in view units, upright on the screen whatever the
+ * view's turn. Much cheaper than a sprite on the CPU, but placed there to the
+ * whole pixel: for smoke, not for vehicles or for tiles that must join.
+ */
+void pc_draw_upright_part(PC_GRAPHICS *g, const struct PC_TEXTURE *texture,
+                          float x, float y, float size, float u0, float v0,
+                          float u1, float v1);
 
 void pc_present_graphics(PC_GRAPHICS *g);
 

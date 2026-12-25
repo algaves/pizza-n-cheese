@@ -158,6 +158,7 @@ add_library(pc_hardware STATIC
     src/hardware/gamepad.c
     src/hardware/graphics.c
     src/hardware/graphics_draw.c
+    src/hardware/graphics_upright.c
     src/hardware/input.c
     src/hardware/keyboard.c
     src/hardware/listener.c

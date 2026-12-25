@@ -11,4 +11,7 @@ struct PC_GRAPHICS {
     bool to_image; /* flushed after each call: the image is always current */
 };
 
+/* graphics_draw.c: call it after drawing anything. */
+void _pc_flush_image(PC_GRAPHICS *g);
+
 #endif

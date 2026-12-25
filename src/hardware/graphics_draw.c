@@ -3,7 +3,7 @@
 
 #include "graphics_internal.h"
 
-static void flush_image(PC_GRAPHICS *g)
+void _pc_flush_image(PC_GRAPHICS *g)
 {
     if (g->to_image) {
         SDL_FlushRenderer(g->renderer);
@@ -23,7 +23,7 @@ void pc_clear_graphics(PC_GRAPHICS *g, PC_COLOR color)
 {
     SDL_SetRenderDrawColor(g->renderer, color.r, color.g, color.b, color.a);
     SDL_RenderClear(g->renderer);
-    flush_image(g);
+    _pc_flush_image(g);
 }
 
 void pc_draw_geometry(PC_GRAPHICS *g, const PC_TEXTURE *texture,
@@ -85,7 +85,7 @@ void pc_draw_geometry(PC_GRAPHICS *g, const PC_TEXTURE *texture,
             SDL_RenderGeometry(g->renderer, handle, triangle, 3, NULL, 0);
         }
     }
-    flush_image(g);
+    _pc_flush_image(g);
 }
 
 bool _pc_draw_thin_line(PC_GRAPHICS *g, float x1, float y1, float x2,
@@ -101,7 +101,7 @@ bool _pc_draw_thin_line(PC_GRAPHICS *g, float x1, float y1, float x2,
     pc_transform_coordinates(t, &x2, &y2);
     SDL_SetRenderDrawColor(g->renderer, color.r, color.g, color.b, color.a);
     SDL_RenderLine(g->renderer, x1, y1, x2, y2);
-    flush_image(g);
+    _pc_flush_image(g);
 
     return true;
 }

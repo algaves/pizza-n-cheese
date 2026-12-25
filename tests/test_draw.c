@@ -236,6 +236,73 @@ static void test_sprite(PC_GRAPHICS *g, const PC_IMAGE *target)
     pc_destroy_image(image);
 }
 
+/* A cell of four quadrants, as in test_sprite, beside a plain green one. */
+static void test_upright(PC_GRAPHICS *g, const PC_IMAGE *target)
+{
+    const PC_COLOR clear = {255, 255, 255, 0};
+    PC_IMAGE *image = pc_create_image(32, 16);
+    PC_TEXTURE *texture;
+    PC_TRANSFORM view;
+    int x, y, wide = 0;
+
+    for (y = 0; y < 16; y++) {
+        for (x = 0; x < 32; x++) {
+            pc_put_image_pixel(image, x, y,
+                               x >= 16 ? green
+                               : y < 8 ? (x < 8 ? red : white)
+                                       : (x < 8 ? blue : clear));
+        }
+    }
+    texture = pc_create_texture(g, image);
+    CHECK(texture != NULL);
+    pc_destroy_image(image);
+    if (texture == NULL) {
+        return;
+    }
+
+    /* 10 units at (5, 0): 20 pixels at (32, 42), and it does not turn. */
+    pc_identity_transform(&view);
+    pc_rotate_transform(&view, QUARTER);
+    pc_scale_transform(&view, 2, 2);
+    pc_translate_transform(&view, 32, 32);
+    pc_set_graphics_view(g, &view);
+    pc_clear_graphics(g, black);
+    pc_draw_upright_part(g, texture, 5, 0, 10, 0, 0, 0.5f, 1);
+    CHECK_PIXEL(target, 24, 34, red);
+    CHECK_PIXEL(target, 39, 34, white);
+    CHECK_PIXEL(target, 24, 49, blue);
+    CHECK_PIXEL(target, 39, 49, black); /* transparent texels */
+    CHECK_PIXEL(target, 20, 42, black);
+    CHECK_PIXEL(target, 43, 36, black);
+    CHECK_PIXEL(target, 27, 30, black);
+    CHECK_PIXEL(target, 27, 53, black);
+    /* The view is still there. */
+    pc_draw_filled_rectangle(g, 14, -1, 16, 1, green);
+    CHECK_PIXEL(target, 32, 62, green);
+    pc_set_graphics_view(g, NULL);
+
+    /* Cut by the edge, the rest is where it was; outside, nothing. */
+    pc_clear_graphics(g, black);
+    pc_draw_upright_part(g, texture, 0, 32, 20, 0, 0, 0.5f, 1);
+    CHECK_PIXEL(target, 4, 26, white);
+    CHECK_PIXEL(target, 4, 38, black);
+    CHECK_PIXEL(target, 11, 26, black);
+    pc_draw_upright_part(g, texture, 64, 32, 20, 0, 0, 0.5f, 1);
+    CHECK_PIXEL(target, 60, 26, red);
+    CHECK_PIXEL(target, 60, 38, blue);
+    pc_draw_upright_part(g, texture, 80, 32, 20, 0, 0, 0.5f, 1);
+    CHECK_PIXEL(target, 63, 20, black);
+
+    /* Never the size of its cell. */
+    pc_clear_graphics(g, black);
+    pc_draw_upright_part(g, texture, 32, 32, 16, 0.5f, 0, 1, 1);
+    for (x = 0; x < 64; x++) {
+        wide += pc_get_image_pixel(target, x, 32).g > 200;
+    }
+    CHECK(wide == 17);
+    pc_destroy_texture(texture);
+}
+
 /* Written as they are, alpha and all: no blending. */
 static void test_opaque(PC_GRAPHICS *g, const PC_IMAGE *target)
 {
@@ -337,6 +404,7 @@ int main(void)
         test_leftover_vertices(g, target);
         test_thin_lines(g, target);
         test_sprite(g, target);
+        test_upright(g, target);
         test_opaque(g, target);
         pc_clear_graphics(g, red);
         pc_present_graphics(g);
