@@ -1,0 +1,13 @@
+# Pizza macros of the delivery vehicles: evaluate this file after common.sculta
+# and before delivery_a, _b or _c. The pizza parts are sectors of radius R
+# between the angles a0 and a1 (radians), at the origin, lying on z = 0.
+def dough(R,a0,a1)=extrude2d([(0,0)]+[((R-0.05)*cos(a0+(a1-a0)*tt/40),(R-0.05)*sin(a0+(a1-a0)*tt/40)) for tt in range(41)], -0.05, 0.02)
+def crustring(R,a0,a1,r)=tube([((R-r+0.012*sin(9*(a0+(a1-a0)*tt/48)))*cos(a0+(a1-a0)*tt/48),(R-r+0.012*sin(9*(a0+(a1-a0)*tt/48)))*sin(a0+(a1-a0)*tt/48),0.05+0.012*sin(6*(a0+(a1-a0)*tt/48))) for tt in range(49)],r=r)
+def topping(R,a0,a1,z,t)=sheet([[(R*qq*cos(a0+(a1-a0)*tt/40),R*qq*sin(a0+(a1-a0)*tt/40),z-0.03*pow(qq,6)+0.006*sin(R*qq*17+5*(a0+(a1-a0)*tt/40))) for qq in [0.13,0.2,0.4,0.55,0.7,0.82,0.92,0.97,1]] for tt in range(41)], t=t)
+def coin(r)=revolve([(0,0),(r,0),(r,0.045),(r-0.025,0.05),(r-0.045,0.032),(0,0.03)],segs=28)
+def leaf(l,w)=sheet([[(l*(ll/8-0.5), w*mm*pow(max(sin(pi*min(max(ll/8,0.02),0.98)),0.02),0.75), 0.05*abs(mm)+0.05*sin(pi*ll/8)) for mm in [-1,-0.5,0,0.5,1]] for ll in range(9)], t=0.005)
+# A van body: like hull(), but its walls stand on z0.
+def vanshell(L,z0,t)=sheet([[(x, s*w, z0+(h-z0)*c) for (s,c) in SV] for (x,w,h) in L], t=t)
+def vanstrip(L,z0,sv,dz)=union([sheet([[(x, sd*(s*w+dz), z0+(h-z0)*(1-0.12*s*s-0.88*pow(s,10))+dz) for s in sv] for (x,w,h) in L], t=0.012) for sd in [-1,1]])
+SV = [(s, 1-0.12*s*s-0.88*pow(abs(s),10)) for s in S]
+def pod(cx,cy,cz,rx,ry,rz)=union([sphere(1,segs=48,rings=28) | scale(rx,ry,rz) | move(cx,sd*cy,cz) for sd in [-1,1]])

@@ -19,7 +19,10 @@ Damage is warped into the model here, by zones: front and rear are beyond
 |x| = 0.75 m, left and right are the middle, split at y = 0. It dies out at
 those cuts, so a game may take each zone from another state's atlas.
 
-Needs Blender 4.3 or newer (Cycles). No numpy.
+Of an ornament on the roof, only pieces that lie in one zone are taken away.
+
+Needs Blender 4.3 or newer (Cycles), and SIGN_FONT for the delivery fleet. No
+numpy.
 """
 
 import array
@@ -64,7 +67,42 @@ FLEET = {
                   "model": (5.556, 2.111), "paint": (0.78, 0.79, 0.8),
                   "shadow": (99, 66), "hood": (0.62, 0.92), "boxy": True,
                   "lettering": [("black", "AMBULANCE", 0.45, 0.2)]},
+    # The pizza delivery fleet: old, chipped paint ("worn") and a roof ornament.
+    # A sign also has its greatest width, and how much it may be stretched to
+    # reach its height. "bites" are the holes a crash leaves in the ornament:
+    # x, y, radius when dented and when wrecked. Keep each inside one zone.
+    "delivery_a": {"collider": (41, 16), "cell": (51, 25.5),
+                   "model": (41 / 9.0, 16 / 9.0),
+                   "paint": (0.85, 0.014, 0.006), "shadow": (90, 60),
+                   "worn": True, "hood": (0.73, 0.87),
+                   "lettering": [("signred", "PIZZA", 0.62, 0.33, 1.14),
+                                 ("signred", "N' CHEESE", -1.72, 0.2, 1.1)],
+                   "bites": [(-1.36, 0.2, 0.17, 0.36), (0.3, 0.38, 0.1, 0.17),
+                             (-0.42, 0.74, 0.12, 0.3),
+                             (-0.4, -0.74, 0.14, 0.34)]},
+    "delivery_b": {"collider": (42, 16), "cell": (51, 25.5),
+                   "model": (42 / 9.0, 16 / 9.0),
+                   "paint": (0.015, 0.27, 0.07), "shadow": (90, 60),
+                   "worn": True, "hood": (0.365, 0.85),
+                   "lettering": [("signcream", "PIZZA", 0.94, 0.3, 0.92)],
+                   "bites": [(-2.12, -0.12, 0.2, 0.42),
+                             (-1.15, 0.38, 0.1, 0.2),
+                             (-0.32, 0.86, 0.14, 0.34),
+                             (-0.2, -0.68, 0.13, 0.32)]},
+    "delivery_c": {"collider": (38, 16), "cell": (48, 24),
+                   "model": (38 / 9.0, 16 / 9.0),
+                   "paint": (0.008, 0.46, 0.48), "shadow": (90, 60),
+                   "worn": True, "hood": (0.8, 0.92), "boxy": True,
+                   "lettering": [("print", "PIZZA", -1.03, 0.44, 1.08, 1.8),
+                                 ("print", "N' CHEESE", -1.41, 0.24, 1.08,
+                                  1.8)],
+                   "bites": [(-0.02, 0.5, 0.12, 0.27),
+                             (-0.28, -0.51, 0.12, 0.29)]},
 }
+
+# Signs are set in URW Bookman Demi Italic (AGPL-3 with a font exception; the
+# package fonts-urw-base35). Only pictures of the letters are shipped.
+SIGN_FONT = "/usr/share/fonts/opentype/urw-base35/URWBookman-DemiItalic.otf"
 
 # A part's prefix, or its whole name: base colour (linear), metallic,
 # roughness, clear coat, emission.
@@ -97,7 +135,34 @@ MATERIALS = {
     "beacon_red": ((0.8, 0.004, 0.004), 0.0, 0.08, 1.0, 0.9),
     "beacon_blue": ((0.004, 0.06, 0.9), 0.0, 0.08, 1.0, 0.9),
     "trim_wheels": ((0.008, 0.008, 0.008), 0.0, 0.85, 0.0, 0.0),
+    "lamp_bulb": ((0.62, 0.7, 0.8), 0.7, 0.08, 1.0, 0.45),
+    "signred": ((0.5, 0.008, 0.006), 0.0, 0.25, 0.8, 0.0),
+    "signcream": ((0.85, 0.7, 0.44), 0.0, 0.25, 0.8, 0.0),
+    # Printed on cardboard, so without a gloss.
+    "print": ((0.5, 0.008, 0.006), 0.0, 0.8, 0.0, 0.0),
+    "check": ((0.55, 0.01, 0.008), 0.0, 0.8, 0.0, 0.0),
 }
+
+# Worn body colours that are never tinted. Primer and cardboard have no gloss.
+FIXED = {"cream": (0.95, 0.8, 0.52), "primer": (0.27, 0.28, 0.29),
+         "card": (0.72, 0.62, 0.44)}
+MATTE = ("primer", "card")
+
+# Food: light and dark colour, grain, where the dark begins and ends,
+# roughness, clear coat, bump.
+FOOD = {
+    "crust": ((0.66, 0.32, 0.09), (0.2, 0.06, 0.012),
+              6.0, 0.5, 0.74, 0.5, 0.25, 0.05),
+    "cheese": ((0.88, 0.5, 0.075), (0.62, 0.17, 0.018),
+               6.5, 0.56, 0.7, 0.3, 0.7, 0.05),
+    "sauce": ((0.45, 0.022, 0.006), (0.2, 0.008, 0.003),
+              9.0, 0.45, 0.65, 0.25, 0.6, 0.03),
+    "pepperoni": ((0.42, 0.018, 0.01), (0.2, 0.006, 0.004),
+                  16.0, 0.5, 0.62, 0.28, 0.6, 0.012),
+    "basil": ((0.035, 0.2, 0.012), (0.012, 0.09, 0.006),
+              8.0, 0.4, 0.65, 0.35, 0.4, 0.01),
+}
+TOPPINGS = ("pepperoni", "basil", "black_olives")
 
 
 def smooth(low, high, value):
@@ -257,9 +322,125 @@ def glass(name, cracked):
     return made
 
 
-def make(name, damaged, flat=None):
+def grain(tree, where, scale, detail, distortion):
+    made = tree.nodes.new("ShaderNodeTexNoise")
+    made.inputs["Scale"].default_value = scale
+    made.inputs["Detail"].default_value = detail
+    made.inputs["Distortion"].default_value = distortion
+    tree.links.new(where, made.inputs["Vector"])
+    return made.outputs["Fac"]
+
+
+def rise(tree, value, low, high):
+    """0 below low, 1 above high and smooth between them."""
+    made = tree.nodes.new("ShaderNodeMapRange")
+    made.interpolation_type = "SMOOTHSTEP"
+    made.inputs["From Min"].default_value = low
+    made.inputs["From Max"].default_value = high
+    tree.links.new(value, made.inputs["Value"])
+    return made.outputs["Result"]
+
+
+def blend(tree, factor, a, b):
+    """Mixes two colours, each a tuple or a socket."""
+    made = tree.nodes.new("ShaderNodeMix")
+    made.data_type = "RGBA"
+    tree.links.new(factor, made.inputs[0])
+    for slot, value in ((6, a), (7, b)):
+        if isinstance(value, tuple):
+            made.inputs[slot].default_value = (*value, 1.0)
+        else:
+            tree.links.new(value, made.inputs[slot])
+    return made.outputs[2]
+
+
+def surface_of(made):
+    """A material's node tree, its shader and the position on the surface."""
+    tree = made.node_tree
+    shader = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED")
+    where = tree.nodes.new("ShaderNodeNewGeometry").outputs["Position"]
+    return tree, shader, where
+
+
+def worn(name, damaged, flat, fixed, matte):
+    """The fleet's paint after years of deliveries: chips down to primer with
+    a rusty edge, and road dust low on the flanks. A fixed colour is not
+    tinted; a matte one has no lacquer."""
+    made = paint(name, damaged, flat)
+    tree, shader, where = surface_of(made)
+    if fixed:
+        node = tree.nodes["colour"]
+        node.name = "fixed"
+        node.outputs["Color"].default_value = (*fixed, 1.0)
+        shader.inputs["Metallic"].default_value = 0.0
+    split = tree.nodes.new("ShaderNodeSeparateXYZ")
+    tree.links.new(where, split.inputs[0])
+    # Chips gather towards the sides and the ends.
+    edge = math_node(
+        tree, "MAXIMUM",
+        rise(tree, math_node(tree, "ABSOLUTE", split.outputs["Y"], 0.0),
+             0.35, 0.85),
+        rise(tree, math_node(tree, "ABSOLUTE", split.outputs["X"], 0.0),
+             1.2, 2.2))
+    field = math_node(tree, "ADD", grain(tree, where, 6.5, 5.0, 0.4),
+                      math_node(tree, "MULTIPLY", edge, 0.075))
+    rust = rise(tree, field, 0.7, 0.715)
+    colour = blend(tree, rust, shader.inputs["Base Color"].links[0].from_socket,
+                   (0.16, 0.05, 0.018))
+    colour = blend(tree, rise(tree, field, 0.72, 0.73), colour,
+                   (0.10, 0.095, 0.09))
+    low = math_node(tree, "SUBTRACT", 1.0,
+                    rise(tree, split.outputs["Z"], 0.45, 1.05))
+    dust = math_node(tree, "MULTIPLY",
+                     rise(tree, grain(tree, where, 2.2, 6.0, 0.6), 0.36, 0.7),
+                     math_node(tree, "ADD", 0.07,
+                               math_node(tree, "MULTIPLY", low, 0.6)))
+    tree.links.new(blend(tree, dust, colour, (0.15, 0.10, 0.06)),
+                   shader.inputs["Base Color"])
+    if matte:
+        for link in list(shader.inputs["Roughness"].links):
+            tree.links.remove(link)
+        shader.inputs["Roughness"].default_value = 0.75
+        shader.inputs["Specular IOR Level"].default_value = 0.2
+        shader.inputs["Coat Weight"].default_value = 0.0
+        return made
+    dull = math_node(tree, "MAXIMUM", dust, rust)
+    tree.links.new(math_node(tree, "ADD", 0.26,
+                             math_node(tree, "MULTIPLY", dull, 0.45)),
+                   shader.inputs["Roughness"])
+    tree.links.new(math_node(tree, "SUBTRACT", 1.0, dull),
+                   shader.inputs["Coat Weight"])
+    return made
+
+
+def food(name, damaged):
+    """Baked, glossy food. After a crash it is smeared with road dirt."""
+    light, dark, scale, low, high, rough, coat, height = (
+        FOOD[name.split("_")[0]])
+    made = material(name, light, 0.0, rough, coat, 0.0)
+    tree, shader, where = surface_of(made)
+    spots = grain(tree, where, scale, 5.0, 0.4)
+    colour = blend(tree, rise(tree, spots, low, high), light, dark)
+    if damaged:
+        colour = blend(tree, math_node(tree, "MULTIPLY", 0.75, rise(
+            tree, grain(tree, where, 3.5, 6.0, 1.0), 0.5, 0.68)),
+            colour, (0.045, 0.03, 0.018))
+    tree.links.new(colour, shader.inputs["Base Color"])
+    bump = tree.nodes.new("ShaderNodeBump")
+    bump.inputs["Distance"].default_value = height
+    tree.links.new(spots, bump.inputs["Height"])
+    for socket in ("Normal", "Coat Normal"):
+        tree.links.new(bump.outputs["Normal"], shader.inputs[socket])
+    return made
+
+
+def make(name, damaged, flat=None, old=False):
     prefix = name.split("_")[0]
     label = name + ("_hurt" if damaged else "")
+    if prefix in FOOD:
+        return food(label, damaged)
+    if prefix in FIXED or (old and prefix == "paint"):
+        return worn(label, damaged, flat, FIXED.get(prefix), prefix in MATTE)
     if prefix == "paint":
         return paint(label, damaged, flat)
     if prefix == "glass":
@@ -270,31 +451,69 @@ def make(name, damaged, flat=None):
     return material(label, *values)
 
 
+def flat_mesh(curve):
+    """A text curve as a mesh in the plane z = 0."""
+    flat = bpy.data.objects.new("flat", curve)
+    bpy.context.scene.collection.objects.link(flat)
+    mesh = bmesh.new()
+    mesh.from_mesh(bpy.data.meshes.new_from_object(
+        flat.evaluated_get(bpy.context.evaluated_depsgraph_get())))
+    bpy.data.objects.remove(flat)
+    bmesh.ops.triangulate(mesh, faces=mesh.faces)
+    return mesh
+
+
+def block_text(text, height):
+    """A line in Blender's own font, centred."""
+    curve = bpy.data.curves.new("text", "FONT")
+    curve.body = text
+    curve.size = height / 0.72      # the cap height of Blender's font
+    curve.offset = height * 0.02    # bolder, to survive at game size
+    curve.align_x = curve.align_y = "CENTER"
+    mesh = flat_mesh(curve)
+    bmesh.ops.subdivide_edges(mesh, edges=mesh.edges, cuts=3,
+                              use_grid_fill=True)
+    return mesh
+
+
+def sign(text, height, widest, stretch=1.0):
+    """A line in the sign font, centred, as large as the height and the width
+    allow. A wide line may be drawn taller by up to stretch."""
+    curve = bpy.data.curves.new("text", "FONT")
+    curve.font = bpy.data.fonts.load(SIGN_FONT, check_existing=True)
+    curve.body = text
+    curve.offset = 0.012
+    mesh = flat_mesh(curve)
+    low, high = ([pick(v.co[axis] for v in mesh.verts) for axis in (0, 1)]
+                 for pick in (min, max))
+    tall = height / (high[1] - low[1])
+    wide = min(tall, widest / (high[0] - low[0]))
+    tall = min(tall, wide * stretch)
+    for vertex in mesh.verts:
+        vertex.co = Vector(((vertex.co.x - (low[0] + high[0]) / 2.0) * wide,
+                            (vertex.co.y - (low[1] + high[1]) / 2.0) * tall,
+                            0.0))
+    for _ in range(4):
+        long = [e for e in mesh.edges if e.calc_length() > 0.05]
+        bmesh.ops.subdivide_edges(mesh, edges=long, cuts=1)
+        bmesh.ops.triangulate(mesh, faces=mesh.faces)
+    return mesh
+
+
 def lettering(parts, items):
-    """Lays (material, text, x, height) across the body, read from behind."""
+    """Lays (material, text, x, height) across the body, read from behind.
+    With a greatest width as well, it is set in the sign font."""
     under = [ob.data for name, ob in parts.items()
-             if name.split("_")[0] in ("paint", "white", "orange")]
+             if name.split("_")[0] in ("paint", "white", "orange", "cream",
+                                       "card")]
     points, faces = [], []
     for data in under:
         offset = len(points)
         points += [v.co.copy() for v in data.vertices]
         faces += [[offset + i for i in f.vertices] for f in data.polygons]
     body = BVHTree.FromPolygons(points, faces)
-    for index, (colour, text, x, height) in enumerate(items):
-        curve = bpy.data.curves.new("text", "FONT")
-        curve.body = text
-        curve.size = height / 0.72      # the cap height of Blender's font
-        curve.offset = height * 0.02    # bolder, to survive at game size
-        curve.align_x = curve.align_y = "CENTER"
-        flat = bpy.data.objects.new("flat", curve)
-        bpy.context.scene.collection.objects.link(flat)
-        mesh = bmesh.new()
-        mesh.from_mesh(bpy.data.meshes.new_from_object(
-            flat.evaluated_get(bpy.context.evaluated_depsgraph_get())))
-        bpy.data.objects.remove(flat)
-        bmesh.ops.triangulate(mesh, faces=mesh.faces)
-        bmesh.ops.subdivide_edges(mesh, edges=mesh.edges, cuts=3,
-                                  use_grid_fill=True)
+    for index, (colour, text, x, height, *fit) in enumerate(items):
+        mesh = sign(text, height, *fit) if fit else block_text(text, height)
         for vertex in mesh.verts:
             spot = Vector((x + vertex.co.y, -vertex.co.x, 0.0))
             hit = body.ray_cast(spot + Vector((0.0, 0.0, 10.0)),
@@ -378,6 +597,12 @@ def warp(point, half, level):
 RIGID = ("paint_spoiler", "paint_stands", "paint_duct", "paint_mirrors",
          "paint_handles", "trim_vents", "trim_louvres", "trim_ductedge",
          "trim_antenna", "lamp", "beacon", "chrome", "cabin_wheel", "cabin_screen")
+# Long pieces that would be rigid by their names, but reach across the zones.
+BENDS = ("chrome_belt", "chrome_bumpers", "chrome_boards", "chrome_screen")
+# The lid of delivery_c's box, hinged at this x and z and tilted back.
+LID = ("card_lid", "check_lid", "print")
+LID_HINGE = (-0.766, 1.695)
+LID_TILT = math.radians(25.0)
 
 
 def shift(piece, part, half, level):
@@ -398,23 +623,94 @@ def shift(piece, part, half, level):
         vertex.co += offset
 
 
+def one_zone(piece, half):
+    """Whether a piece lies in a single damage zone, away from its cuts."""
+    weights = [zones(v.co, half) for v in piece]
+    return any(all(w[zone] > 0.0 for w in weights)
+               for zone in ("front", "rear", "left", "right"))
+
+
+def bitten(point, spec, half, level, scale):
+    """Whether a crash has broken the ornament away at a point."""
+    ragged = 1.0 + 0.55 * noise.noise(Vector((point.x * 7.0, point.y * 7.0,
+                                              1.5)))
+    return (any(math.hypot(point.x - x, point.y - y) <
+                radii[level - 1] * scale * ragged
+                for x, y, *radii in spec.get("bites", ())) and
+            max(zones(point, half).values()) > 0.0)
+
+
+def smash_food(mesh, name, spec, half, level):
+    """Bites chunks off the pizza, the sauce less than what lies on it, and
+    shakes toppings off."""
+    scale = {"sauce": 0.82, "crust": 0.9}.get(name.split("_")[0], 1.0)
+    bmesh.ops.delete(mesh, context="FACES", geom=[
+        f for f in mesh.faces
+        if bitten(f.calc_center_median(), spec, half, level, scale)])
+    if name.startswith(TOPPINGS):
+        gone = []
+        for piece in islands(mesh):
+            centre = sum((v.co for v in piece), Vector()) / len(piece)
+            if (random.Random("%s%.1f%.1f" % (name, centre.x, centre.y))
+                    .random() < 0.3 * level and one_zone(piece, half)):
+                gone += piece
+        bmesh.ops.delete(mesh, geom=gone, context="VERTS")
+    for vertex in mesh.verts:
+        w = max(zones(vertex.co, half).values())
+        vertex.co += 0.05 * level * w * noise.noise_vector(vertex.co * 3.1)
+
+
+def crush_lid(mesh, level):
+    """Folds corners of the cardboard lid over, crumples it and twists it on
+    its hinge. Lengths are along the lid, from the hinge."""
+    tilt = Matrix.Rotation(LID_TILT, 3, "Y")
+    hinge = Vector((LID_HINGE[0], 0.0, LID_HINGE[1]))
+    for vertex in mesh.verts:
+        vertex.co = tilt.inverted() @ (vertex.co - hinge)
+    # A point on each fold and the way to the corner.
+    folds = [((-0.9, 0.45), (-0.8, 0.6))]
+    if level == 2:
+        folds = [((-0.74, 0.36), (-0.8, 0.6)), ((-0.88, -0.45), (-0.5, -0.8))]
+    for spot, away in folds:
+        spot, away = Vector((*spot, 0.0)), Vector((*away, 0.0)).normalized()
+        bmesh.ops.bisect_plane(mesh, geom=mesh.verts[:] + mesh.edges[:] +
+                               mesh.faces[:], plane_co=spot, plane_no=away)
+        for vertex in mesh.verts:
+            far = (vertex.co - spot).dot(away)
+            if far > 1e-4:
+                vertex.co -= 1.9 * far * away
+                vertex.co.z = 0.06 - vertex.co.z + 0.12 * far
+    twist = Matrix.Rotation(math.radians(-10.0 if level == 2 else -2.0), 3,
+                            "Z")
+    for vertex in mesh.verts:
+        bent = twist @ vertex.co
+        bent.z += 0.08 * level * noise.noise(vertex.co * 3.5)
+        vertex.co = (tilt @ vertex.co.lerp(
+            bent, smooth(0.0, 0.4, -vertex.co.x)) + hinge)
+
+
 def pop_hood(mesh, half, span):
-    """A wrecked hood springs open and askew over a dark engine bay."""
+    """A wrecked hood springs open and askew over a dark engine bay. Returns
+    how it moved."""
     faces = [f for f in mesh.faces
              if span[0] * half[0] < f.calc_center_median().x < span[1] * half[0]
              and abs(f.calc_center_median().y) < 0.68 * half[1]]
     if not faces:
-        return
+        return None
     hood = bmesh.ops.duplicate(mesh, geom=faces)["geom"]
     verts = [g for g in hood if isinstance(g, bmesh.types.BMVert)]
     hinge = Vector((span[0] * half[0], 0.0, max(v.co.z for v in verts)))
     lift = (Matrix.Rotation(math.radians(9.0), 3, "Z") @
             Matrix.Rotation(math.radians(-20.0), 3, "Y"))
+
+    def move(point):
+        return lift @ (point - hinge) + hinge + Vector((-0.05, 0.05, 0.05))
+
     for vertex in verts:
-        vertex.co = (lift @ (vertex.co - hinge) + hinge +
-                     Vector((-0.05, 0.05, 0.05)))
+        vertex.co = move(vertex.co)
     for face in faces:
         face.material_index = 2
+    return move
 
 
 def torn_off(part, centre, half, level):
@@ -473,21 +769,26 @@ def dress(parts, spec, level):
     """Gives every part its material, and damages it for level 1 or 2."""
     half = (spec["collider"][0] / METRE / 2.0,
             spec["collider"][1] / METRE / 2.0)
+    old = spec.get("worn", False)
+    hood = None
     for name, ob in parts.items():
         data = ob.data
         data.materials.clear()
-        data.materials.append(make(name, False))
+        data.materials.append(make(name, False, old=old))
         if level:
             # Glass only breaks in a wreck.
             data.materials.append(make(name, name != "glass" or level == 2,
-                                       half if spec.get("boxy") else None))
+                                       half if spec.get("boxy") else None,
+                                       old))
             data.materials.append(material("engine", (0.006, 0.006, 0.007),
                                            0.4, 0.6, 0.0, 0.0))
         mesh = bmesh.new()
         mesh.from_mesh(data)
         if level:
+            edible = name.startswith((*FOOD, *TOPPINGS))
+            fine = 0.045 if edible or name.startswith(LID) else 0.09
             for _ in range(5):
-                long = [e for e in mesh.edges if e.calc_length() > 0.09]
+                long = [e for e in mesh.edges if e.calc_length() > fine]
                 bmesh.ops.subdivide_edges(mesh, edges=long, cuts=1,
                                           use_grid_fill=True)
             gone = []
@@ -496,19 +797,28 @@ def dress(parts, spec, level):
                 if torn_off(name, centre, half, level):
                     gone += piece
             bmesh.ops.delete(mesh, geom=gone, context="VERTS")
+            if edible:
+                smash_food(mesh, name, spec, half, level)
+            elif name.startswith(LID):
+                crush_lid(mesh, level)
             for face in mesh.faces:
                 weight = zones(face.calc_center_median(), half)
                 hit = max(weight.values())
                 face.material_index = 1 if hit > (0.6 if level == 1
                                                   else 0.25) else 0
-            if name.startswith(RIGID):
+            if name.startswith(RIGID) and not name.startswith(BENDS):
                 for piece in islands(mesh):
                     shift(piece, name, half, level)
             else:
                 for vertex in mesh.verts:
                     vertex.co = warp(vertex.co.copy(), half, level)
                 if name == "paint_body" and level == 2:
-                    pop_hood(mesh, half, spec.get("hood", (0.52, 0.88)))
+                    hood = pop_hood(mesh, half, spec.get("hood", (0.52, 0.88)))
+                # Signs come last in parts, so the hood has moved by now.
+                if hood and name.startswith("signcream"):
+                    for vertex in mesh.verts:
+                        if vertex.co.x > spec["hood"][0] * half[0]:
+                            vertex.co = hood(vertex.co)
         mesh.to_mesh(data)
         mesh.free()
         if level:

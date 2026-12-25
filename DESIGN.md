@@ -172,6 +172,23 @@ The atlases go to `art/atlas/`, which is not committed:
   its cells are larger than the vehicle's, at 2 texels per px (sedan: 72 * 48
   px). The three states share it.
 
+The pizza delivery fleet is the face of the game. It shines like the rest, but
+is old and well used: chips down to the primer, rusty edges and road dust. A
+big pizza on the roof tells it from above.
+
+| Vehicle | Body | Ornament | Headlamps | Collider, cell, shadow cell (px) |
+|---|---|---|---|---|
+| `delivery_a`, La Bola | round one-box van, red and cream | whole pizza with a slice pulled out | a single round one | 41 * 16, 51 * 25.5, 90 * 60 |
+| `delivery_b`, La Nonna | 1930s panel van, green with cream fenders | giant slice | teardrops on the fenders | 42 * 16, 51 * 25.5, 90 * 60 |
+| `delivery_c`, La Caja | small box truck, turquoise | pizza in an open box on rails, with the roof showing round it | slices with three projectors | 38 * 16, 48 * 24, 90 * 60 |
+
+- For these, evaluate `pizza.sculta` between `common.sculta` and the vehicle.
+- `cream_`, `primer_`, `card_` and the food parts (`crust_`, `cheese_`...) keep
+  their colours; only `paint_` is tinted.
+- Crashes break pieces off the pizza (`bites` in `FLEET`) and fold the box lid.
+- "PIZZA N' CHEESE" is set in URW Bookman Demi Italic (AGPL-3 with a font
+  exception); the font is not in the repository, only pictures of its letters.
+
 The player's car is `assets/sprites/sedan.png`, an 8 * 8 atlas of 2:1 cells
 with straight alpha, row by row. A cell covers 48 * 24 px, centred on the
 40 * 15 collider, with a transparent margin and no ground shadow; 256 * 128
