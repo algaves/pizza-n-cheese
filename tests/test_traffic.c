@@ -102,7 +102,7 @@ static void test_placing(void)
         CHECK(get_offset(&world, car) < 0.1f);
         CHECK(world.traffic_damage[i].kind == car->kind);
         CHECK(car->paint >= 0 && car->paint < PC_PAINTS);
-        CHECK(car->kind == PC_FLEET_SEDAN || car->paint == 0);
+        CHECK(car->paint == 0 || pc_fleet[car->kind].paints[car->paint - 1]);
         for (k = 0; k < i; k++) {
             const float *near = world.traffic.cars[k].vehicle.collider.center;
 

@@ -105,7 +105,7 @@ bool _pc_load_vehicle_art(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
 {
     bool broken = false;
     char name[32];
-    int i;
+    int i, p;
 
     for (i = 0; i < PC_FLEET_KINDS && !broken; i++) {
         PC_VEHICLE_ART *art = &scene->fleet[i];
@@ -118,11 +118,18 @@ bool _pc_load_vehicle_art(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
         pc_destroy_image(shadow);
         broken = broken || !load_looks(art, g, pc_fleet[i].name, 1);
     }
-    /* At half size: they are never the player's, and there are several. */
-    for (i = 1; i < PC_PAINTS && !broken; i++) {
-        snprintf(name, sizeof(name), "%s_%s", pc_fleet[PC_FLEET_SEDAN].name,
-                 pc_paints[i]);
-        broken = !load_looks(&scene->paints[i], g, name, 2);
+    for (i = 0; i < PC_FLEET_KINDS && !broken; i++) {
+        /* The sedan's come at full size; halved, as they are never the
+         * player's and there are several. */
+        const int divisor = i == PC_FLEET_SEDAN ? 2 : 1;
+
+        for (p = 0; p < PC_PAINTS - 1 && !broken; p++) {
+            if (pc_fleet[i].paints[p] != NULL) {
+                snprintf(name, sizeof(name), "%s_%s", pc_fleet[i].name,
+                         pc_fleet[i].paints[p]);
+                broken = !load_looks(&scene->paints[i][p], g, name, divisor);
+            }
+        }
     }
     return !broken;
 }
@@ -143,12 +150,14 @@ static void unload_art(PC_VEHICLE_ART *art)
 
 void _pc_unload_vehicle_art(PC_DRIVE_SCENE *scene)
 {
-    int i;
+    int i, p;
 
     for (i = 0; i < PC_FLEET_KINDS; i++) {
         unload_art(&scene->fleet[i]);
     }
-    for (i = 0; i < PC_PAINTS; i++) {
-        unload_art(&scene->paints[i]);
+    for (i = 0; i < PC_FLEET_KINDS; i++) {
+        for (p = 0; p < PC_PAINTS - 1; p++) {
+            unload_art(&scene->paints[i][p]);
+        }
     }
 }

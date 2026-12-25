@@ -109,10 +109,11 @@ void _pc_draw_vehicle(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                       const PC_POSE *pose, float zoom)
 {
     const PC_FLEET_KIND drawn = get_drawn_kind(scene, kind);
-    const bool painted = kind == PC_FLEET_SEDAN &&
-                         scene->paints[paint].levels[PC_INTACT][0] != NULL;
+    const bool painted =
+        paint > 0 && drawn == kind &&
+        scene->paints[kind][paint - 1].levels[PC_INTACT][0] != NULL;
     const PC_VEHICLE_ART *art =
-        painted ? &scene->paints[paint] : &scene->fleet[drawn];
+        painted ? &scene->paints[kind][paint - 1] : &scene->fleet[drawn];
     const PC_FLEET_VEHICLE *size = &pc_fleet[drawn];
     PC_DAMAGE_LOOK looks[PC_DAMAGE_ZONES], worst = PC_INTACT;
     PC_TEXTURE *const *levels;

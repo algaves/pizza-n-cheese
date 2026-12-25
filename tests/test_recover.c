@@ -423,6 +423,25 @@ static void test_rampage(void)
             }
         }
     }
+    /* Once he is gone the wrecks he stayed beside are taken away. */
+    for (i = 0; i < 60 * SECOND; i++) {
+        PC_VEC2 before[PC_MAX_TRAFFIC];
+
+        for (k = 0; k < traffic->count; k++) {
+            before[k][0] = traffic->cars[k].vehicle.collider.center[0];
+            before[k][1] = traffic->cars[k].vehicle.collider.center[1];
+        }
+        world.view.position[0] = world.view.position[1] = 5000.0f;
+        pc_step_world(&world, &idle);
+        for (k = 0; k < traffic->count; k++) {
+            const float *at = traffic->cars[k].vehicle.collider.center;
+
+            jumps += hypotf(at[0] - before[k][0], at[1] - before[k][1]) > 20.0f;
+        }
+    }
+    for (k = 0; k < traffic->count; k++) {
+        CHECK(traffic->cars[k].state != PC_TRAFFIC_STUCK);
+    }
     moving = count_moving();
     for (k = 0; k < traffic->count; k++) {
         driving += traffic->cars[k].state == PC_TRAFFIC_DRIVING;

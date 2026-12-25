@@ -8,8 +8,16 @@ typedef enum PC_FLEET_KIND {
     PC_FLEET_DELIVERY_A,
     PC_FLEET_DELIVERY_B,
     PC_FLEET_DELIVERY_C,
+    PC_FLEET_HATCHBACK,
+    PC_FLEET_FAMILIAR,
+    PC_FLEET_WAGON,
+    PC_FLEET_SUV,
+    PC_FLEET_MINIVAN,
     PC_FLEET_KINDS
 } PC_FLEET_KIND;
+
+/* A kind's colours: its own, which has no name, and up to three others. */
+#define PC_PAINTS 4
 
 typedef struct PC_FLEET_VEHICLE {
     const char *name; /* in a level file and in assets/sprites */
@@ -17,16 +25,11 @@ typedef struct PC_FLEET_VEHICLE {
     float mass;          /* kg */
     float cut;           /* the front and rear zones start here, +-px along x */
     float cell_width, cell_height; /* what an atlas cell covers, world pixels */
+    /* For the traffic: assets/sprites/<name>_<paint>.png. NULL if none. */
+    const char *paints[PC_PAINTS - 1];
 } PC_FLEET_VEHICLE;
 
 /* The sizes and the cut are art/render_vehicle.py's. */
 extern const PC_FLEET_VEHICLE pc_fleet[PC_FLEET_KINDS];
-
-/*
- * Other colours of the sedan, for the traffic: assets/sprites/sedan_<name>.png.
- * The first is its own, red, and has no name.
- */
-#define PC_PAINTS 4
-extern const char *const pc_paints[PC_PAINTS];
 
 #endif

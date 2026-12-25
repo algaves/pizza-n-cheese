@@ -108,6 +108,27 @@ static void place_car(PC_WORLD *w, int index, int lane, float along)
     v->velocity[0] = car->target_speed / v->ppu;
 }
 
+/*
+ * The citizens' cars in turn, and every PLAIN-th a delivery. The colours go
+ * round more slowly; no sedan has the player's red.
+ */
+static void choose_vehicle(PC_TRAFFIC_CAR *car, int i)
+{
+    static const PC_FLEET_KIND citizens[] = {
+        PC_FLEET_SEDAN, PC_FLEET_HATCHBACK, PC_FLEET_FAMILIAR,
+        PC_FLEET_WAGON, PC_FLEET_SUV,       PC_FLEET_MINIVAN};
+    const int count = (int)(sizeof(citizens) / sizeof(citizens[0]));
+
+    if (i % PLAIN == PLAIN - 1) {
+        car->kind = (PC_FLEET_KIND)(PC_FLEET_DELIVERY_A + i / PLAIN % 3);
+        car->paint = 0;
+        return;
+    }
+    car->kind = citizens[i % count];
+    car->paint = car->kind == PC_FLEET_SEDAN ? 1 + i / count % (PC_PAINTS - 1)
+                                             : i / count % PC_PAINTS;
+}
+
 void _pc_add_traffic(PC_WORLD *w, const PC_LEVEL *level,
                      const PC_ROAD_NETWORK *network)
 {
@@ -124,10 +145,7 @@ void _pc_add_traffic(PC_WORLD *w, const PC_LEVEL *level,
         PC_TRAFFIC_CAR *car = &t->cars[t->count];
 
         car->random = _pc_get_random(&random);
-        car->kind = i % PLAIN == PLAIN - 1
-                        ? (PC_FLEET_KIND)(PC_FLEET_DELIVERY_A + i / PLAIN % 3)
-                        : PC_FLEET_SEDAN;
-        car->paint = car->kind == PC_FLEET_SEDAN ? 1 + i % (PC_PAINTS - 1) : 0;
+        choose_vehicle(car, i);
         for (tries = 0; tries < TRIES; tries++) {
             float along;
             const int lane = choose_place(w, -1, &random, &along);

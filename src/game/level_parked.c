@@ -5,13 +5,22 @@
 #include "level_internal.h"
 
 const PC_FLEET_VEHICLE pc_fleet[PC_FLEET_KINDS] = {
-    {"sedan", 40.0f, 15.0f, 1200.0f, 6.75f, 48.0f, 24.0f},
-    {"delivery_a", 41.0f, 16.0f, 1200.0f, 6.75f, 51.0f, 25.5f},
-    {"delivery_b", 42.0f, 16.0f, 1200.0f, 6.75f, 51.0f, 25.5f},
-    {"delivery_c", 38.0f, 16.0f, 1200.0f, 6.75f, 48.0f, 24.0f},
+    {"sedan", 40.0f, 15.0f, 1200.0f, 6.75f, 48.0f, 24.0f,
+     {"blue", "green", "silver"}},
+    {"delivery_a", 41.0f, 16.0f, 1200.0f, 6.75f, 51.0f, 25.5f, {NULL}},
+    {"delivery_b", 42.0f, 16.0f, 1200.0f, 6.75f, 51.0f, 25.5f, {NULL}},
+    {"delivery_c", 38.0f, 16.0f, 1200.0f, 6.75f, 48.0f, 24.0f, {NULL}},
+    {"hatchback", 35.0f, 15.0f, 1200.0f, 6.0f, 48.0f, 24.0f,
+     {"ivory", "blue", "red"}},
+    {"familiar", 41.0f, 16.0f, 1200.0f, 6.75f, 51.0f, 25.5f,
+     {"silver", "burgundy", "champagne"}},
+    {"wagon", 42.0f, 16.0f, 1200.0f, 6.75f, 51.0f, 25.5f,
+     {"green", "blue", "terracotta"}},
+    {"suv", 43.0f, 17.0f, 1200.0f, 7.5f, 51.0f, 25.5f,
+     {"silver", "black", "olive"}},
+    {"minivan", 44.0f, 17.0f, 1200.0f, 7.5f, 51.0f, 25.5f,
+     {"silver", "teal", "bronze"}},
 };
-
-const char *const pc_paints[PC_PAINTS] = {"", "blue", "green", "silver"};
 
 const char *_pc_set_traffic(PC_LEVEL *level, char *const *words, int count)
 {

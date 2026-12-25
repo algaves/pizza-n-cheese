@@ -83,7 +83,7 @@ bool _pc_set_shadow_atlas(PC_VEHICLE_ART *art, PC_GRAPHICS *g,
 void _pc_unload_vehicle_art(PC_DRIVE_SCENE *scene);
 /*
  * A vehicle at pose, zoom screen pixels per world pixel, and its shadow.
- * paint is an index into pc_paints. damage NULL is intact. On the CPU renderer a vehicle whose zones differ is
+ * paint 0 is the kind's own colour, else its paints[paint - 1]. damage NULL is intact. On the CPU renderer a vehicle whose zones differ is
  * drawn whole with its worst look.
  */
 void _pc_draw_vehicle(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,

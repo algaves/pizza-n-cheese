@@ -99,7 +99,7 @@ typedef struct PC_TRAFFIC_CAR {
     PC_VEHICLE vehicle;
     PC_CONTROLS controls; /* the last step's */
     PC_FLEET_KIND kind;
-    int paint;                    /* index into pc_paints */
+    int paint;                    /* its kind's colour: 0, or pc_fleet paints[paint - 1] */
     uint16_t route[PC_MAX_ROUTE]; /* the track it is on, then the next ones */
     float along;                  /* its middle's place on route[0] */
     float target_speed;           /* pixels/s; negative in reverse */

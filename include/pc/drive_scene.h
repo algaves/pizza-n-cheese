@@ -58,7 +58,8 @@ typedef struct PC_DRIVE_SCENE {
     PC_TEXTURE *car_texture;
     PC_SPRITE car_sprite;
     PC_VEHICLE_ART fleet[PC_FLEET_KINDS];
-    PC_VEHICLE_ART paints[PC_PAINTS]; /* the sedan's others; 0 is unused */
+    /* Each kind's other colours, without the shadow. */
+    PC_VEHICLE_ART paints[PC_FLEET_KINDS][PC_PAINTS - 1];
     PC_TEXTURE *smoke_texture; /* or NULL */
     /* The traffic lights' posts, their shadows and lit lamps; or NULL */
     PC_TEXTURE *pole_texture, *pole_shadow_texture, *lens_texture;
