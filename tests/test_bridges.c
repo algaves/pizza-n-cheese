@@ -145,7 +145,7 @@ static void test_lanes(void)
 
     CHECK(map->junction_count == 6);
     for (i = 0; i < map->point_count; i++) {
-        if (count_rails(map->points[i].x, map->points[i].y, 12.0f)) printf("near %f %f\n",map->points[i].x, map->points[i].y);
+        CHECK(!count_rails(map->points[i].x, map->points[i].y, 12.0f));
     }
 }
 

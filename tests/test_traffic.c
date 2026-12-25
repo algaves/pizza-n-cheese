@@ -323,6 +323,27 @@ static void test_moving_camera(void)
     CHECK(count_near(&other, -1e6f, 3000.0f) == 0);
 }
 
+/* A level whose roads are all far from the start gets its traffic. */
+static void test_far_roads(void)
+{
+    static PC_LEVEL far_level;
+    static PC_ROAD_NETWORK far_network;
+    static PC_WORLD far_world;
+    char error[128];
+
+    CHECK(pc_parse_level(&far_level,
+                         "traffic 4\n"
+                         "road 80\n2200 -900\n2200 900\nend\n"
+                         "road 80\n3000 -900\n3000 900\nend\n"
+                         "road 80\n1900 -600\n3300 -600\nend\n"
+                         "road 80\n1900 600\n3300 600\nend\n",
+                         error, sizeof(error)));
+    CHECK(pc_build_road_network(&far_network, &far_level));
+    pc_init_world(&far_world);
+    CHECK(pc_apply_level(&far_world, &far_level, &far_network) == NULL);
+    CHECK(far_world.traffic.count == 4);
+}
+
 int main(void)
 {
     test_statement();
@@ -332,6 +353,8 @@ int main(void)
     test_stopping();
     test_repeating();
     test_moving_camera();
+
+    test_far_roads();
 
     return report();
 }

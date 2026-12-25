@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "check.h"
+#include "pc/collision.h"
 #include "pc/world.h"
 
 static PC_LEVEL level;
@@ -148,6 +149,28 @@ static void test_player(void)
     put_player(1700.0f, 100.0f);
     CHECK(sink(&world, 400) == PC_SINK_STEPS);
     check_back();
+
+    /* Nor into one parked along the lane, a little ahead of that place. */
+    {
+        float x, y, way_x, way_y;
+        PC_VEC2 at, push;
+
+        load(ISLAND "traffic 1\nparked ambulance 400 -400 0");
+        put_player(1700.0f, 100.0f);
+        CHECK(sink(&world, 400) == PC_SINK_STEPS);
+        x = world.car.collider.center[0];
+        y = world.car.collider.center[1];
+        way_x = cosf(world.car.collider.angle / 57.29578f);
+        way_y = sinf(world.car.collider.angle / 57.29578f);
+        at[0] = x + 32.0f * way_x;
+        at[1] = y + 32.0f * way_y;
+        pc_set_polygon_position(&world.parked[0].shape, at);
+        pc_set_polygon_angle(&world.parked[0].shape, world.car.collider.angle);
+        put_player(1700.0f, 100.0f);
+        CHECK(sink(&world, 400) == PC_SINK_STEPS);
+        CHECK(!pc_collide_polygons(&world.car.collider, &world.parked[0].shape,
+                                   push));
+    }
 
     /* Out of it in time, the count starts again. */
     put_player(1700.0f, 100.0f);
