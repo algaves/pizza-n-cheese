@@ -5,7 +5,6 @@
 
 #include "draw_building_internal.h"
 
-#define DENSITY 4.0f /* texels per pixel of its picture */
 #define OVERLAP 1.0f /* pixels, or cracks show between two parts */
 
 void _pc_place_on_roof(const _PC_SOLID *solid, PC_VERTEX *v,
@@ -110,8 +109,11 @@ void _pc_draw_roof(PC_GRAPHICS *g, const _PC_SOLID *solid)
     const PC_BUILDING_FORM *form = solid->look->form;
     const float scale =
         solid->zoom * pc_get_height_scale(form->high * solid->stretch[2]);
+    const float density = pc_get_texture_width(solid->art->roof[0]) /
+        ((solid->quarters % 2 ? solid->look->height : solid->look->width) +
+         2.0f * form->overhang);
     const PC_TEXTURE *texture = solid->art->roof[_pc_choose_copy(
-        DENSITY, scale * fmaxf(solid->stretch[0], solid->stretch[1]),
+        density, scale * fmaxf(solid->stretch[0], solid->stretch[1]),
         PC_BUILDING_LEVELS)];
     _PC_RING ring;
 

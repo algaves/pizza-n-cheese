@@ -60,6 +60,39 @@ static const PC_BUILDING_FORM hotel = {
 static const PC_BUILDING_FORM containers = {
     1.0f, 0.0f, 47.0f, 50.0f, 0.0f, 0.0f,
     {{PC_SIDE_SOUTH, 0.0f, 0.0f, 0.0f, 0.0f}}, 0, LIST(containers_type)};
+static const PC_BUILDING_FORM windmill = {
+    28.0f, 8.0f, 83.0f, 91.0f, 0.0f, 0.0f,
+    {{PC_SIDE_SOUTH, 0.0f, 24.0f, 26.0f, 22.0f}}, 1, NULL, 0};
+static const PC_BUILDING_FORM lighthouse = {
+    22.0f, 7.0f, 90.0f, 97.0f, 0.0f, 0.0f,
+    {{PC_SIDE_SOUTH, 0.0f, 22.0f, 26.0f, 22.0f}}, 1, NULL, 0};
+static const PC_BUILDING_FORM hangar = {
+    8.0f, 4.0f, 46.0f, 55.0f, 0.0f, 0.0f,
+    {{PC_SIDE_SOUTH, 0.0f, 0.0f, 0.0f, 0.0f}}, 0, NULL, 0};
+static const PC_BUILDING_FORM terminal = {
+    14.0f, 5.0f, 48.0f, 59.0f, 0.0f, 0.0f,
+    {{PC_SIDE_SOUTH, 0.0f, 168.0f, 29.0f, 22.0f}}, 1, NULL, 0};
+static const PC_BUILDING_FORM clubhouse = {
+    14.0f, 5.0f, 49.0f, 60.0f, 0.0f, 0.0f,
+    {{PC_SIDE_SOUTH, 0.0f, 134.0f, 28.0f, 20.0f}}, 1, NULL, 0};
+static const PC_BUILDING_FORM dancehall = {
+    20.0f, 5.0f, 50.0f, 61.0f, 0.0f, 0.0f,
+    {{PC_SIDE_SOUTH, 0.0f, 64.0f, 30.0f, 23.0f}}, 1, NULL, 0};
+static const PC_BUILDING_FORM arena = {
+    140.0f, 6.0f, 72.0f, 80.0f, 0.0f, 0.0f,
+    {{PC_SIDE_SOUTH, 0.0f, 72.0f, 40.0f, 33.0f}}, 1, NULL, 0};
+static const PC_BUILDING_FORM tower = {
+    30.0f, 8.0f, 90.0f, 98.0f, 0.0f, 0.0f,
+    {{PC_SIDE_SOUTH, 0.0f, 26.0f, 27.0f, 22.0f}}, 1, NULL, 0};
+static const PC_BUILDING_FORM barn = {
+    5.0f, 6.0f, 44.0f, 50.0f, 26.0f, 50.0f,
+    {{PC_SIDE_SOUTH, 0.0f, 54.0f, 42.0f, 37.0f}}, 1, NULL, 0};
+static const PC_BUILDING_FORM greenhouse = {
+    5.0f, 4.0f, 25.0f, 29.0f, 18.0f, 34.0f,
+    {{PC_SIDE_SOUTH, 0.0f, 24.0f, 26.0f, 22.0f}}, 1, NULL, 0};
+static const PC_BUILDING_FORM villa = {
+    12.0f, 5.0f, 23.0f, 33.0f, 0.0f, 0.0f,
+    {{PC_SIDE_SOUTH, 0.0f, 40.0f, 26.0f, 19.0f}}, 1, NULL, 0};
 
 /* Those that stand in for others, by their place in the table. */
 enum {
@@ -172,15 +205,28 @@ const PC_BUILDING_LOOK pc_building_looks[PC_BUILDING_LOOKS] = {
      &bakery, LIST(bakery_gelato_blocks)},
     {"bakery_ices", 84.0f, 60.0f, 1, BAKERY_CAFE,
      &bakery, LIST(bakery_ices_blocks)},
-    /* The landmarks have no design yet. */
-    {"windmill", 56.0f, 56.0f, 4, CLOCK, NULL, NULL, 0},
-    {"lighthouse", 44.0f, 44.0f, 4, CLOCK, NULL, NULL, 0},
-    {"hangar", 200.0f, 150.0f, 2, WAREHOUSE, NULL, NULL, 0},
-    {"terminal", 300.0f, 110.0f, 2, MARKET, NULL, NULL, 0},
-    {"clubhouse", 160.0f, 100.0f, 2, MARKET, NULL, NULL, 0},
-    {"dancehall", 150.0f, 110.0f, 2, MARKET, NULL, NULL, 0},
-    {"arena", 340.0f, 280.0f, 4, MARKET, NULL, NULL, 0},
-    {"tower", 60.0f, 60.0f, 4, OFFICE, NULL, NULL, 0},
+    {"windmill", 56.0f, 56.0f, 4, CLOCK,
+     &windmill, LIST(windmill_blocks)},
+    {"lighthouse", 44.0f, 44.0f, 4, CLOCK,
+     &lighthouse, LIST(lighthouse_blocks)},
+    {"hangar", 200.0f, 150.0f, 2, WAREHOUSE,
+     &hangar, LIST(hangar_blocks)},
+    {"terminal", 300.0f, 110.0f, 2, MARKET,
+     &terminal, LIST(terminal_blocks)},
+    {"clubhouse", 160.0f, 100.0f, 2, MARKET,
+     &clubhouse, LIST(clubhouse_blocks)},
+    {"dancehall", 150.0f, 110.0f, 2, MARKET,
+     &dancehall, LIST(dancehall_blocks)},
+    {"arena", 340.0f, 280.0f, 4, MARKET,
+     &arena, LIST(arena_blocks)},
+    {"tower", 60.0f, 60.0f, 4, OFFICE,
+     &tower, LIST(tower_blocks)},
+    {"barn", 130.0f, 90.0f, 2, HOUSE,
+     &barn, LIST(barn_blocks)},
+    {"greenhouse", 110.0f, 60.0f, 1, BAKERY,
+     &greenhouse, LIST(greenhouse_blocks)},
+    {"villa", 130.0f, 100.0f, 1, HOUSE,
+     &villa, LIST(villa_blocks)},
 };
 
 const PC_BUILDING_LOOK *pc_find_building_look(const char *name)

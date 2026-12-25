@@ -180,8 +180,12 @@ static void test_looks(void)
             const PC_BUILDING_BLOCK *block = pc_get_building_block(drawn, k);
 
             CHECK(block->count >= 3 && block->count <= 24);
-            /* A lid over a slope has no sides of its own. */
+            /*
+             * A slope may also go down, as inside a stadium's bowl. A lid over
+             * a slope has no sides of its own.
+             */
             CHECK(block->high > block->low ||
+                  (block->slope && block->high < block->low) ||
                   (k > 0 && block->high == block->low &&
                    pc_get_building_block(drawn, k - 1)->slope));
         }

@@ -213,6 +213,7 @@ static void test_looks(int width, int height, float zoom, int eighths)
                 const PC_BUILDING *b = &all.level.buildings[0];
                 _PC_SCOPE scope = {0};
                 const PC_VEC2 eye = {-160.0f, 90.0f};
+                float reach;
 
                 snprintf(text, sizeof(text), "building %s 0 0 angle %d",
                          pc_building_looks[look].name, turn * 45);
@@ -234,9 +235,14 @@ static void test_looks(int width, int height, float zoom, int eighths)
                 pc_set_graphics_view(g, &scope.view);
                 pc_clear_graphics(g, nothing);
                 _pc_draw_buildings(g, &all, eye, &scope);
+                /* A round building leaves its footprint's corners bare. */
+                reach = pc_building_looks[look].form->radius >
+                                0.25f * fminf(b->width, b->height)
+                            ? 0.65f
+                            : 0.8f;
                 for (i = 0; i < shape.count; i++) {
-                    float x = 0.8f * shape.x[i];
-                    float y = 0.8f * shape.y[i];
+                    float x = reach * shape.x[i];
+                    float y = reach * shape.y[i];
                     PC_COLOR c;
 
                     pc_transform_coordinates(&scope.view, &x, &y);

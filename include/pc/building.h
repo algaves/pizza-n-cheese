@@ -63,8 +63,8 @@ typedef struct PC_BUILDING_LOOK {
     int block_count;
 } PC_BUILDING_LOOK;
 
-#define PC_DRAWN_LOOKS 38 /* the first ones have a form */
-#define PC_BUILDING_LOOKS 46
+#define PC_DRAWN_LOOKS 49 /* the first ones have a form */
+#define PC_BUILDING_LOOKS 49
 
 extern const PC_BUILDING_LOOK pc_building_looks[PC_BUILDING_LOOKS];
 

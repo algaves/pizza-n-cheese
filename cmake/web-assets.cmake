@@ -1,12 +1,13 @@
 # The assets that the web page carries. Of the buildings' pictures, only those
 # that assets/level.txt needs: all of them would be most of the download.
 
-# Sets out to true if nothing of the set is missing; containers have no awnings.
+# Sets out to true if nothing of the set is missing; containers and hangars have
+# no awnings.
 function(is_whole_set out set)
     set(whole TRUE)
     foreach(part roof wallS wallE wallN wallW awning)
         if(NOT EXISTS ${set}_${part}.png AND
-           NOT "${set}_${part}" MATCHES "/containers[^/]*_awning$")
+           NOT "${set}_${part}" MATCHES "/(containers|hangar)[^/]*_awning$")
             set(whole FALSE)
         endif()
     endforeach()
