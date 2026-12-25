@@ -20,6 +20,7 @@ const PC_FLEET_VEHICLE pc_fleet[PC_FLEET_KINDS] = {
      {"silver", "black", "olive"}},
     {"minivan", 44.0f, 17.0f, 1200.0f, 7.5f, 51.0f, 25.5f,
      {"silver", "teal", "bronze"}},
+    {"ambulance", 50.0f, 19.0f, 1200.0f, 8.25f, 60.0f, 30.0f, {NULL}},
 };
 
 const char *_pc_set_traffic(PC_LEVEL *level, char *const *words, int count)

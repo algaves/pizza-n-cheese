@@ -10,6 +10,7 @@
 #define OUT_OF_SIGHT 900.0f /* pixels from the camera's place */
 #define WAITED 7200         /* steps standing: no queue takes as long */
 #define PLAIN 5    /* one in so many is a delivery vehicle */
+#define AMBULANCE 17 /* the one vehicle that is it */
 
 static bool is_far(const PC_VEC2 a, const PC_VEC2 b, float room)
 {
@@ -119,6 +120,11 @@ static void choose_vehicle(PC_TRAFFIC_CAR *car, int i)
         PC_FLEET_WAGON, PC_FLEET_SUV,       PC_FLEET_MINIVAN};
     const int count = (int)(sizeof(citizens) / sizeof(citizens[0]));
 
+    if (i == AMBULANCE) {
+        car->kind = PC_FLEET_AMBULANCE;
+        car->paint = 0;
+        return;
+    }
     if (i % PLAIN == PLAIN - 1) {
         car->kind = (PC_FLEET_KIND)(PC_FLEET_DELIVERY_A + i / PLAIN % 3);
         car->paint = 0;

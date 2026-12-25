@@ -13,7 +13,7 @@
  *       except with square (and for paving): exact, with a stone border
  *       around a square terrain, as around a park.
  *   parked <sedan|delivery_a|delivery_b|delivery_c|hatchback|familiar|
- *           wagon|suv|minivan> <x> <y> <degrees>
+ *           wagon|suv|minivan|ambulance> <x> <y> <degrees>
  *       A vehicle left standing, which can be pushed. The angle is clockwise
  *       on screen from east.
  *   traffic <count>
