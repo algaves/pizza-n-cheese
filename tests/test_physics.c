@@ -443,6 +443,22 @@ static void test_camera_look_ahead(void)
     CHECK(pc_get_heading_frame(354.375f + 720.0f) == 63);
 }
 
+/* Slow, uneven frames, around 30 per second, still simulate in real time. */
+static void test_slow_frames(void)
+{
+    PC_TIMESTEP timestep = {0.0};
+    double elapsed = 0.0;
+    int i, steps = 0;
+
+    for (i = 0; i < 900; i++) {
+        const double frame = 28.0 + (i * 7) % 18; /* 28 to 45 ms */
+
+        elapsed += frame;
+        steps += pc_advance_timestep(&timestep, frame);
+    }
+    CLOSE(steps, elapsed / PC_STEP_MS, 1.0);
+}
+
 /* The camera must keep the car on screen while driving. */
 static void test_camera_keeps_car_visible(void)
 {
@@ -701,6 +717,7 @@ int main(void)
     test_camera_smooth();
     test_camera_look_ahead();
     test_camera_keeps_car_visible();
+    test_slow_frames();
     test_world_random_drive();
     test_world_boulder_shoves_parked_car();
     test_world_heavy_things_hit_harder();

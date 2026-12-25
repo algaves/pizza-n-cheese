@@ -11,7 +11,7 @@ with throwaway code against that commit, `-O2`, one desktop core.
   needed) and goes on, or stays there, broken down.
 - No vehicle appears or vanishes in sight, in windows up to 16:9.
 
-Not in the first version: traffic lights, horns, lane changes, pedestrians, chases, parking.
+Traffic lights are in: see "Decisions" in `README.md`. Not in the first version: horns, lane changes, pedestrians, chases, parking.
 
 ## Design
 ### 1. Fixed population, no spawning around the player
@@ -192,7 +192,7 @@ update .` after all; the documents change in the step that affects them.
    clear, oncoming vehicles included. Test: a parked crate is passed.
 
 ## Open questions
-1. Are junctions without lights fine for now? Planned: yes, lights need art.
+1. Answered: traffic lights, see `README.md`.
 2. How dense: 40 vehicles, or fewer and calmer? One line of the level.
 3. May broken down traffic come back repaired, out of sight? Planned: yes.
 4. Should police and ambulance be ordinary traffic, or wait for a role? Planned: rare, no sirens.

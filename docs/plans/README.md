@@ -100,7 +100,25 @@ Each step leaves the game working and is one commit. `physics-reviewer` after 2 
 
 Steps 6, 7 and 11 depend on nothing before them and can run in parallel with 2 to 5.
 
-## Questions before coding
+## Decisions (from the user)
+
+- The CPU renderer targets 60 fps and must also play correctly at 30 fps.
+- The player's car keeps at least 40% power; R repairs it.
+- 40 traffic vehicles, with **traffic lights**. Vehicles and lights are sprites.
+
+### Traffic lights (adds to traffic.md step 4)
+
+- A fixed cycle counted in steps and held in `PC_WORLD`: green, amber, all red.
+- Lights go on junctions with an avenue or boulevard; small ones stay first come, first served.
+- The grants stay underneath: a vehicle enters with a green, a conflict-free grant and room at
+  the exit. Junctions joined by short links share one controller.
+- At amber a vehicle stops only if it can brake in time.
+- One drawing layer, over vehicles and under buildings; poles stand on the kerb, not solid yet.
+  Sprite: `sprites/traffic_light.png`, cells red, amber, green.
+- Tests: crossing approaches never green together; nobody enters on red; poles clear of roads and
+  buildings.
+
+## Questions before coding (answered above where they overlap)
 
 1. **CPU renderer's target?** Default: 60 fps at 640 x 480 with three vehicles in sight; larger
    windows are best effort. Decides points 11 and 9. (traffic 5 is part of it: plain shadows, yes.)
@@ -108,7 +126,7 @@ Steps 6, 7 and 11 depend on nothing before them and can run in parallel with 2 t
 3. **What repairs?** Default: R for the player; traffic comes back repaired out of sight; parked
    vehicles only with R or a restart, so a wrecked one smokes until then.
 4. **Fragility:** a wall wrecks the nose at 43 km/h, dents at 20. Default: keep, tune after step 8.
-5. **Traffic density and junctions:** default 40 vehicles, no lights.
+5. **Traffic density and junctions:** 40 vehicles, with traffic lights.
 6. **Who shows exhaust?** Default: the player always, traffic when the ring has room.
 7. **Picture budget:** which skins get dented and wrecked looks? Default: sedan and delivery fleet;
    traffic paints and new models intact only, all at half size; no full-size damage for the player.
