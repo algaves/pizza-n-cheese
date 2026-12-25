@@ -5,6 +5,7 @@
 #include <math.h>
 
 #include "bake_internal.h"
+#include "level_internal.h"
 
 #define DASH_PERIOD 40.0f
 #define DASH_LENGTH 22.0f
@@ -68,20 +69,18 @@ static void paint_two_way(float color[3], const PC_ROAD_HIT *road,
                           float paint, float dash, int side)
 {
     const float d = road->offset;
-    const bool boulevard = road->type == PC_ROAD_BOULEVARD;
-    const float start = boulevard ? PC_MEDIAN_HALF : 0.0f;
-    const float depth = _pc_get_bay_depth(road, side);
-    const float outer = road->half - (depth > 0.0f ? depth : PC_EDGE_MARGIN);
-    const int lanes = road->lanes / 2;
+    const _PC_LANES strip = _pc_get_side_lanes(
+        road->type, road->lanes, road->parking, side, road->half);
     int i;
 
-    for (i = 1; i < lanes; i++) {
+    for (i = 1; i < strip.count; i++) {
         paint_line(color, white, dash, d,
-                   start + (outer - start) * (float)i / (float)lanes);
+                   strip.from + (strip.to - strip.from) * (float)i /
+                                    (float)strip.count);
     }
-    if (boulevard) {
+    if (road->type == PC_ROAD_BOULEVARD) {
         paint_line(color, yellow, paint, d, PC_MEDIAN_HALF + 5.3f);
-    } else if (lanes > 1) {
+    } else if (strip.count > 1) {
         _pc_mix_color(color, yellow, paint * _pc_cover(d, 1.2f, 3.6f));
     } else {
         _pc_mix_color(color, white, dash * _pc_cover(d, -9.0f, LINE));
@@ -106,12 +105,10 @@ static void paint_one_way(float color[3], const PC_ROAD_HIT *road,
                           float paint, float dash)
 {
     const float u = road->right ? road->offset : -road->offset;
-    const float left = _pc_get_bay_depth(road, PC_PARKING_LEFT);
-    const float right = _pc_get_bay_depth(road, PC_PARKING_RIGHT);
-    const float from =
-        -(road->half - (left > 0.0f ? left : PC_EDGE_MARGIN));
-    const float to = road->half - (right > 0.0f ? right : PC_EDGE_MARGIN);
-    const float width = (to - from) / (float)road->lanes;
+    const _PC_LANES strip =
+        _pc_get_oneway_lanes(road->lanes, road->parking, road->half);
+    const float from = strip.from;
+    const float width = (strip.to - from) / (float)road->lanes;
     const int lane = (int)floorf((u - from) / width);
     int i;
 

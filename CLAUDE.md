@@ -70,6 +70,8 @@ emcmake cmake -S . -B build-web && cmake --build build-web   # WASM, needs emsdk
 - The grid spans -1120..1120 and the chunks, centred on it, -1120..1120: a zone past the grid is drawn but grips as asphalt.
 - Most 8 x 8 texel blocks of the bake are told from their corners (`bake_blocks.c`): plain ones, and lanes, whose road distances are interpolated. Anything new that is painted or changes the ground must be reflected in `_pc_classify_block`.
 
+- **Traffic tracks** (`pc/traffic.h`, `traffic_*.c`): `pc_build_traffic_map` cuts the roads at their crossings (`traffic_cross.c`) into lanes (`traffic_map.c`) and joins them with turns (`traffic_turn.c`), noting which turns conflict (`traffic_conflict.c`). `road_lane.c` says where lanes are, for the paint and the traffic alike. A road must meet others straight, or its turns get tighter than 45 px, which no vehicle can follow: `test_traffic_map` checks it on the shipped level, with its count of junctions and lanes.
+
 ### Input and audio
 
 - `controls.h` is device independent (`PC_CONTROLS`, analog throttle and steering). `pc_map_gamepad` applies dead zones (0.15 stick, 0.05 triggers) and a 0.35 steering curve; `pc_combine_controls` joins devices, larger magnitude per axis.
@@ -96,7 +98,7 @@ emcmake cmake -S . -B build-web && cmake --build build-web   # WASM, needs emsdk
 ## Tests
 
 - One binary per module; they use `CHECK` (`tests/check.h`) rather than `assert`, so they also run in release builds. By the library they link:
-  - `pc_game`: `physics` (golden collision results, a golden `pc_process_vehicle` trace, zero `dt`, `pc_drive_vehicle` handling, frame rate independence), `trace`, `controls`, `terrain`, `bodies`, `contacts`, `ground`, `vehicle_body`, `level`, `road`, `bake`, `buildings`, `damage` (hits, zones, bursts, engine, repair), `smoke` (when puffs are born, move and end). `level` also checks the shipped `assets/level.txt` (every road kind, one-way, 1, 4 and 8 lanes, a junction, a median, a closed ring, buildings clear of roads and of the central square, and roads clear of the spinning wall), so a redesigned level may need that test changed.
+  - `pc_game`: `physics` (golden collision results, a golden `pc_process_vehicle` trace, zero `dt`, `pc_drive_vehicle` handling, frame rate independence), `trace`, `controls`, `terrain`, `bodies`, `contacts`, `ground`, `vehicle_body`, `level`, `road`, `bake`, `buildings`, `damage` (hits, zones, bursts, engine, repair), `smoke` (when puffs are born, move and end), `traffic_map` (tracks on the shipped level: on their road, wide enough turns, every lane reaching every other). `level` also checks the shipped `assets/level.txt` (every road kind, one-way, 1, 4 and 8 lanes, a junction, a median, a closed ring, buildings clear of roads and of the central square, and roads clear of the spinning wall), so a redesigned level may need that test changed.
   - `pc_entity`: `node`, `event`, `stage`.
   - `pc_hardware`: `transform`, `listener`, `draw` (software renderer into an image, no window).
   - `pc_demo`: `scene` (the demo without window or audio; needs the `assets` target; it sees `src/game/`'s private header, to draw on the CPU the mixed vehicles only the GPU shows).

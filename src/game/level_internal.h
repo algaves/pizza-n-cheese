@@ -11,10 +11,29 @@ typedef struct _PC_PARSER {
     int road_line;
 } _PC_PARSER;
 
-/* Each takes a line's words and returns what is wrong with them, or NULL. */
+/* A strip of lanes across a road, in pixels from its centerline. */
+typedef struct _PC_LANES {
+    float from, to;
+    int count;
+} _PC_LANES;
+
+/* One side of a two way road, outwards; side is PC_PARKING_LEFT or RIGHT. */
+_PC_LANES _pc_get_side_lanes(PC_ROAD_TYPE type, int lanes, int parking,
+                             int side, float half);
+/* The whole of a one way road, from its left, which is negative. */
+_PC_LANES _pc_get_oneway_lanes(int lanes, int parking, float half);
+/* How many go that way; back is against the road's own direction. */
+int _pc_count_lanes(const PC_ROAD_PATH *path, bool back);
+/*
+ * The middle of a lane, counted from the rightmost as its drivers see it, 0:
+ * pixels to the right of the centerline, going forward.
+ */
+float _pc_get_lane_offset(const PC_ROAD_PATH *path, bool back, int lane);
+
 /* Fills the boxes of a path, which has at least one sample. */
 void _pc_set_road_bounds(PC_ROAD_PATH *path);
 
+/* Each takes a line's words and returns what is wrong with them, or NULL. */
 const char *_pc_add_building(PC_LEVEL *level, char *const *words, int count);
 /* Reads count finite numbers. */
 bool _pc_to_numbers(char *const *words, float *numbers, int count);

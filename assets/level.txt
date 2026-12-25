@@ -69,7 +69,8 @@ road 90 street lanes 2 oneway parking left
  335  1065
 end
 
-# A one lane alley, a two way street with bays and a winding road.
+# A one lane alley, a two way street with bays and a winding road, which
+# meets the others straight, so that traffic can turn there.
 road 70 street lanes 1 oneway parking right
 -340 -600
  335 -600
@@ -80,10 +81,13 @@ road 90 street parking
 end
 road 80
  600 -300
- 600 -180
- 700  -40
- 700  100
- 600  250
+ 600 -185
+ 604 -148
+ 638  -70
+ 652   20
+ 638  110
+ 604  188
+ 600  225
  600  440
 end
 

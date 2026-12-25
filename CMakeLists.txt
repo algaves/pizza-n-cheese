@@ -195,8 +195,14 @@ add_library(pc_game STATIC
     src/game/road_bounds.c
     src/game/road_curve.c
     src/game/road_find.c
+    src/game/road_lane.c
     src/game/smoke.c
     src/game/smoke_emit.c
+    src/game/traffic_conflict.c
+    src/game/traffic_cross.c
+    src/game/traffic_map.c
+    src/game/traffic_track.c
+    src/game/traffic_turn.c
     src/game/world_level.c
     src/game/world_bodies.c
     src/game/world_buildings.c
@@ -209,13 +215,14 @@ add_library(pc_game STATIC
 )
 target_link_libraries(pc_game PUBLIC pc_physics pc_controls)
 set_project_warnings(pc_game)
-# The ground's bake runs per texel at load: too slow without optimization.
+# Per texel, or per pair of points, at load: too slow without optimization.
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     set_source_files_properties(
         src/game/bake_ground.c src/game/bake_paint.c src/game/bake_tiling.c
         src/game/bake_weather.c src/game/road_find.c src/game/ground_at.c
         src/game/noise.c src/game/bake_lanes.c src/game/bake_roof.c
-        src/game/bake_blocks.c
+        src/game/bake_blocks.c src/game/road_lane.c
+        src/game/traffic_conflict.c src/game/traffic_cross.c
         PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O2>")
 endif()
 
@@ -310,6 +317,9 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_dependencies(test_scene assets) # it loads the pictures
     add_project_test(level pc_game)
     target_compile_definitions(test_level PRIVATE
+        PC_LEVEL_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
+    add_project_test(traffic_map pc_game)
+    target_compile_definitions(test_traffic_map PRIVATE
         PC_LEVEL_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
     add_project_test(road pc_game)
     add_project_test(bake pc_game)

@@ -4,12 +4,6 @@
 
 #include "pc/bake.h"
 
-/* The parking depth of one side of a road, 0 without bays there. */
-static inline float _pc_get_bay_depth(const PC_ROAD_HIT *road, int side)
-{
-    return road->parking & side ? PC_PARKING_DEPTH : 0.0f;
-}
-
 /* World pixels the curb reaches outside a road, and a border inside a zone. */
 #define _PC_CURB_REACH 5.0f
 
