@@ -13,12 +13,30 @@ enum {
     _PC_DRIVE_EXHAUST, /* on the ground, under every vehicle */
     _PC_DRIVE_BODY,    /* link: index into PC_WORLD.bodies */
     _PC_DRIVE_PARKED,  /* link: index into PC_WORLD.parked */
+    _PC_DRIVE_TRAFFIC, /* link: index into PC_WORLD.traffic.cars */
     _PC_DRIVE_CAR,
     _PC_DRIVE_SENSOR,
     _PC_DRIVE_SPRITE, /* the car's picture, over the sensor's near end */
     _PC_DRIVE_ENGINE_SMOKE,
     _PC_DRIVE_BUILDINGS /* over everything: they are tall */
 };
+
+/* What a frame shows. */
+typedef struct _PC_SCOPE {
+    PC_VEC2 center;
+    float radius; /* world pixels, for any rotation */
+    float zoom;   /* screen pixels per world pixel */
+    float alpha;  /* between the last two steps */
+} _PC_SCOPE;
+
+/* The node's blended pose; false if it is NULL or out of sight. */
+bool _pc_get_visible_pose(const PC_NODE *node, const _PC_SCOPE *scope,
+                          PC_POSE *pose);
+/* Turns and moves the polygon from its own pose to the given one. */
+void _pc_draw_posed_polygon(PC_GRAPHICS *g, const PC_POLYGON *shape,
+                            const PC_POSE *pose, PC_COLOR color);
+void _pc_draw_shadows(PC_GRAPHICS *g, const PC_STAGE *s,
+                      const _PC_SCOPE *scope);
 
 /*
  * The baked chunks are centred on the map and reach 120 px past it, enough for
@@ -56,11 +74,11 @@ bool _pc_set_shadow_atlas(PC_VEHICLE_ART *art, PC_GRAPHICS *g,
 void _pc_unload_vehicle_art(PC_DRIVE_SCENE *scene);
 /*
  * A vehicle at pose, zoom screen pixels per world pixel, and its shadow.
- * damage NULL is intact. On the CPU renderer a vehicle whose zones differ is
+ * paint is an index into pc_paints. damage NULL is intact. On the CPU renderer a vehicle whose zones differ is
  * drawn whole with its worst look.
  */
 void _pc_draw_vehicle(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
-                      PC_FLEET_KIND kind, const PC_DAMAGE *damage,
+                      PC_FLEET_KIND kind, int paint, const PC_DAMAGE *damage,
                       const PC_POSE *pose, float zoom);
 void _pc_draw_vehicle_shadow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                              PC_FLEET_KIND kind, const PC_POSE *pose);

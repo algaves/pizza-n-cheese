@@ -1,4 +1,5 @@
-/* A level's parked vehicles, and the fleet they come from. */
+/* A level's vehicles, parked or driving, and the fleet they come from. */
+#include <math.h>
 #include <string.h>
 
 #include "level_internal.h"
@@ -9,6 +10,21 @@ const PC_FLEET_VEHICLE pc_fleet[PC_FLEET_KINDS] = {
     {"delivery_b", 42.0f, 16.0f, 1200.0f, 6.75f, 51.0f, 25.5f},
     {"delivery_c", 38.0f, 16.0f, 1200.0f, 6.75f, 48.0f, 24.0f},
 };
+
+const char *const pc_paints[PC_PAINTS] = {"", "blue", "green", "silver"};
+
+const char *_pc_set_traffic(PC_LEVEL *level, char *const *words, int count)
+{
+    float n;
+
+    if (count != 2 || !_pc_to_numbers(words + 1, &n, 1) || n != floorf(n) ||
+        !(n >= 0.0f && n <= PC_MAX_TRAFFIC)) {
+        return "expected: traffic <0-48>";
+    }
+    level->traffic_count = (int)n;
+
+    return NULL;
+}
 
 const char *_pc_add_parked(PC_LEVEL *level, char *const *words, int count)
 {

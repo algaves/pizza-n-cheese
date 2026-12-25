@@ -15,6 +15,10 @@
  *   parked <sedan|delivery_a|delivery_b|delivery_c> <x> <y> <degrees>
  *       A vehicle left standing, which can be pushed. The angle is clockwise
  *       on screen from east.
+ *   traffic <count>
+ *       How many vehicles drive around, 0 to 48; without it, none. They need
+ *       roads that cross and lead from one to another: a closed ring around
+ *       the rest is the simple way.
  *   building <left> <top> <width> <height> [floors <1-4>]
  *            [home|shop|office|warehouse|clock|market]
  *       A solid block, 1 floor unless said, with a flat roof, walls seen as
@@ -49,6 +53,7 @@
 #define PC_MAX_ROADS 24
 #define PC_MAX_BUILDINGS 64
 #define PC_MAX_PARKED 16
+#define PC_MAX_TRAFFIC 48
 #define PC_ROAD_RUN 32 /* segments that share a bounding box */
 #define PC_SHADOW 12.0f /* pixels a building's shadow reaches */
 #define PC_MAX_ROAD_POINTS 64
@@ -119,6 +124,7 @@ typedef struct PC_LEVEL {
     PC_BUILDING buildings[PC_MAX_BUILDINGS];
     int parked_count;
     PC_PARKED parked[PC_MAX_PARKED];
+    int traffic_count;
     PC_ROAD roads[PC_MAX_ROADS];
 } PC_LEVEL;
 

@@ -41,4 +41,34 @@ bool _pc_add_turns(PC_TRAFFIC_MAP *map, const PC_ROAD_NETWORK *network);
 /* Which turns of each junction cannot be driven at once. */
 void _pc_find_conflicts(PC_TRAFFIC_MAP *map);
 
+#define _PC_DEGREES 57.29577951308232f /* in a radian */
+
+/* 0 to 65535. */
+uint32_t _pc_get_random(uint32_t *state);
+
+/* Puts the vehicle's route on a track, going on at random. */
+void _pc_start_route(const PC_TRAFFIC_MAP *map, PC_TRAFFIC_CAR *car,
+                     int track, float along);
+/*
+ * Moves along to where the vehicle is now; true if it went on to the next
+ * track. offset is how far it is right of the track, in pixels, and turned how
+ * much its nose points right of it, in degrees.
+ */
+bool _pc_follow_route(const PC_TRAFFIC_MAP *map, PC_TRAFFIC_CAR *car,
+                      float *offset, float *turned);
+
+/* A straight piece of the way ahead. */
+typedef struct _PC_PIECE {
+    PC_VEC2 at, way; /* its start, and its unit direction */
+    float start;     /* pixels along the route from the vehicle's middle */
+    float length;
+    float speed;     /* allowed at its start */
+} _PC_PIECE;
+
+#define _PC_MAX_PIECES 64
+
+/* The route's pieces up to reach pixels ahead, the first under the vehicle. */
+int _pc_get_path(const PC_TRAFFIC_MAP *map, const PC_TRAFFIC_CAR *car,
+                 float reach, _PC_PIECE *pieces);
+
 #endif

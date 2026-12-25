@@ -65,6 +65,11 @@ static void test_mirror(void)
     for (i = 0; i < PC_WORLD_BODY_COUNT; i++) {
         check_node(state.bodies[i], &expected.bodies[i].shape);
     }
+    CHECK(expected.traffic.count > 0);
+    for (i = 0; i < expected.traffic.count; i++) {
+        check_node(state.traffic[i],
+                   &expected.traffic.cars[i].vehicle.collider);
+    }
     check_node(state.car, &expected.car.collider);
     check_node(state.sprite, &expected.car.collider);
     check_node(state.sensor, &expected.sensor);
@@ -207,6 +212,27 @@ static void test_car_atlas(PC_GRAPHICS *g, const PC_IMAGE *target)
     CHECK(pixel_at(g, target, car->world.position[0],
                    car->world.position[1] + 22.0f).r == 16 * 4);
     pc_destroy_image(atlas);
+}
+
+/* A vehicle of the traffic shows in its own colour, damaged or not. */
+static void test_traffic(PC_GRAPHICS *g, const PC_IMAGE *target)
+{
+    PC_NODE *node = pc_get_node(&stage.nodes, state.traffic[0]);
+    const PC_TRAFFIC_CAR *car = &state.world.traffic.cars[0];
+    int look;
+
+    CHECK(node != NULL && car->kind == PC_FLEET_SEDAN && car->paint == 1);
+    node->world.position[0] = node->previous.position[0] = -40.0f;
+    node->world.position[1] = node->previous.position[1] = -40.0f;
+    node->world.angle = node->previous.angle = 0.0f;
+    for (look = 0; look < 2; look++) {
+        /* The hood; the player's, under the same light, is red. */
+        const PC_COLOR c = pixel_at(g, target, -26.0f, -40.0f);
+
+        CHECK(c.b > c.r + 20);
+        state.world.traffic_damage[0].zones[PC_ZONE_FRONT] = 1.0f;
+    }
+    state.world.traffic_damage[0].zones[PC_ZONE_FRONT] = 0.0f;
 }
 
 /* An atlas of one colour, as large as asked. */
@@ -513,6 +539,7 @@ int main(void)
         test_mirror();
         test_zoom_event();
         test_picture(g, target);
+        test_traffic(g, target);
         test_blending(g, target);
         test_exhaust(g, target);
         test_engine_smoke(g, target);

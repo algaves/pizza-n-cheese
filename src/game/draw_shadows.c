@@ -1,0 +1,67 @@
+/* The layer of shadows on the ground, under everything that casts one. */
+#include <string.h>
+
+#include "drive_scene_internal.h"
+
+static const PC_COLOR shade = {0, 0, 0, 80};
+
+/* An outline cast to the south east. */
+static void draw_plain(PC_GRAPHICS *g, const PC_POLYGON *shape, PC_POSE pose)
+{
+    pose.position[0] += 5.0f;
+    pose.position[1] += 5.0f;
+    _pc_draw_posed_polygon(g, shape, &pose, shade);
+}
+
+/* On the CPU the traffic's are plain: there may be many, and theirs are big. */
+static void draw_traffic(PC_GRAPHICS *g, const PC_STAGE *s,
+                         const _PC_SCOPE *scope)
+{
+    const PC_DRIVE_SCENE *scene = s->state;
+    const bool plain = strcmp(pc_get_graphics_name(g), "software") == 0;
+    PC_POSE pose;
+    int i;
+
+    for (i = 0; i < scene->world.traffic.count; i++) {
+        const PC_TRAFFIC_CAR *car = &scene->world.traffic.cars[i];
+
+        if (!_pc_get_visible_pose(
+                pc_get_node((PC_NODES *)&s->nodes, scene->traffic[i]), scope,
+                &pose)) {
+            continue;
+        }
+        if (plain) {
+            draw_plain(g, &car->vehicle.collider, pose);
+        } else {
+            _pc_draw_vehicle_shadow(g, scene, car->kind, &pose);
+        }
+    }
+}
+
+void _pc_draw_shadows(PC_GRAPHICS *g, const PC_STAGE *s,
+                      const _PC_SCOPE *scope)
+{
+    const PC_DRIVE_SCENE *scene = s->state;
+    PC_NODES *nodes = (PC_NODES *)&s->nodes;
+    PC_POSE pose;
+    int i;
+
+    for (i = PC_WORLD_CONE; i < PC_WORLD_BODY_COUNT; i++) {
+        if (_pc_get_visible_pose(pc_get_node(nodes, scene->bodies[i]), scope,
+                                 &pose)) {
+            draw_plain(g, &scene->world.bodies[i].shape, pose);
+        }
+    }
+    for (i = 0; i < scene->world.parked_count; i++) {
+        if (_pc_get_visible_pose(pc_get_node(nodes, scene->parked[i]), scope,
+                                 &pose)) {
+            _pc_draw_vehicle_shadow(g, scene, scene->level.parked[i].kind,
+                                    &pose);
+        }
+    }
+    draw_traffic(g, s, scope);
+    if (_pc_get_visible_pose(pc_get_node(nodes, scene->sprite), scope,
+                             &pose)) {
+        _pc_draw_vehicle_shadow(g, scene, PC_FLEET_SEDAN, &pose);
+    }
+}

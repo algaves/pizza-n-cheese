@@ -12,10 +12,11 @@
 /* The camera's zoom is for this size; other sizes scale the whole view. */
 #define VIEW_WIDTH 640.0f
 #define VIEW_HEIGHT 480.0f
+/* What a node draws comes no farther from it: the spinning wall's corner. */
+#define REACH 170.0f
 
-/* Turns and moves the polygon from its own pose to the given one. */
-static void draw_polygon(PC_GRAPHICS *g, const PC_POLYGON *shape,
-                         const PC_POSE *pose, PC_COLOR color)
+void _pc_draw_posed_polygon(PC_GRAPHICS *g, const PC_POLYGON *shape,
+                            const PC_POSE *pose, PC_COLOR color)
 {
     float x[PC_MAX_VERTICES], y[PC_MAX_VERTICES];
     PC_TRANSFORM place;
@@ -42,7 +43,8 @@ static void draw_body(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, int body,
 
     switch (body) {
     case PC_WORLD_WALL:
-        draw_polygon(g, &scene->world.bodies[body].shape, pose, wall);
+        _pc_draw_posed_polygon(g, &scene->world.bodies[body].shape, pose,
+                               wall);
         return;
     case PC_WORLD_CRATE:
         picture = PC_DRIVE_CRATE;
@@ -61,61 +63,45 @@ static void draw_body(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, int body,
                    pose->position[1], pose->angle * DEG_TO_RAD);
 }
 
-/*
- * The vehicles' shadows, and a plain one under each loose body: its outline
- * cast to the south east.
- */
-static void draw_shadows(PC_GRAPHICS *g, const PC_STAGE *s, float alpha)
+bool _pc_get_visible_pose(const PC_NODE *node, const _PC_SCOPE *scope,
+                          PC_POSE *pose)
 {
-    static const PC_COLOR shade = {0, 0, 0, 80};
-    const PC_DRIVE_SCENE *scene = s->state;
-    const PC_NODE *node = pc_get_node((PC_NODES *)&s->nodes, scene->sprite);
-    PC_POSE pose;
-    int i;
-
-    for (i = PC_WORLD_CONE; i < PC_WORLD_BODY_COUNT; i++) {
-        const PC_NODE *body =
-            pc_get_node((PC_NODES *)&s->nodes, scene->bodies[i]);
-
-        if (body != NULL) {
-            pc_mix_pose(&body->previous, &body->world, alpha, &pose);
-            pose.position[0] += 5.0f;
-            pose.position[1] += 5.0f;
-            draw_polygon(g, &scene->world.bodies[i].shape, &pose, shade);
-        }
+    if (node == NULL) {
+        return false;
     }
-    for (i = 0; i < scene->world.parked_count; i++) {
-        const PC_NODE *parked =
-            pc_get_node((PC_NODES *)&s->nodes, scene->parked[i]);
+    pc_mix_pose(&node->previous, &node->world, scope->alpha, pose);
 
-        if (parked != NULL) {
-            pc_mix_pose(&parked->previous, &parked->world, alpha, &pose);
-            _pc_draw_vehicle_shadow(g, scene, scene->level.parked[i].kind,
-                                    &pose);
-        }
-    }
-    if (node != NULL) {
-        pc_mix_pose(&node->previous, &node->world, alpha, &pose);
-        _pc_draw_vehicle_shadow(g, scene, PC_FLEET_SEDAN, &pose);
-    }
+    return hypotf(pose->position[0] - scope->center[0],
+                  pose->position[1] - scope->center[1]) <
+           scope->radius + REACH;
 }
 
 static void draw_node(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
-                      const PC_NODE *node, float alpha, float zoom)
+                      const PC_NODE *node, const _PC_SCOPE *scope)
 {
+    const float zoom = scope->zoom;
     PC_POSE pose;
 
-    pc_mix_pose(&node->previous, &node->world, alpha, &pose);
+    if (!_pc_get_visible_pose(node, scope, &pose)) {
+        return;
+    }
     switch (node->kind) {
     case _PC_DRIVE_BODY:
         draw_body(g, scene, node->link, &pose);
         break;
     case _PC_DRIVE_PARKED:
-        _pc_draw_vehicle(g, scene, scene->level.parked[node->link].kind,
+        _pc_draw_vehicle(g, scene, scene->level.parked[node->link].kind, 0,
                          &scene->world.parked_damage[node->link], &pose, zoom);
         break;
+    case _PC_DRIVE_TRAFFIC:
+        _pc_draw_vehicle(g, scene,
+                         scene->world.traffic.cars[node->link].kind,
+                         scene->world.traffic.cars[node->link].paint,
+                         &scene->world.traffic_damage[node->link], &pose,
+                         zoom);
+        break;
     case _PC_DRIVE_SPRITE:
-        _pc_draw_vehicle(g, scene, PC_FLEET_SEDAN, &scene->world.car_damage,
+        _pc_draw_vehicle(g, scene, PC_FLEET_SEDAN, 0, &scene->world.car_damage,
                          &pose, zoom);
         break;
     default:
@@ -130,6 +116,7 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
     PC_CAMERA camera;
     uint16_t order[PC_MAX_NODES];
     PC_TRANSFORM view;
+    _PC_SCOPE scope;
     float radius, zoom;
     int width, height, count, i;
 
@@ -142,6 +129,12 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
            fminf(width / VIEW_WIDTH, height / VIEW_HEIGHT);
     /* Half the screen diagonal covers every rotation. */
     radius = hypotf((float)width, (float)height) / 2.0f / zoom;
+
+    scope.center[0] = camera.position[0];
+    scope.center[1] = camera.position[1];
+    scope.radius = radius;
+    scope.zoom = zoom;
+    scope.alpha = alpha;
 
     pc_identity_transform(&view);
     pc_translate_transform(&view, -camera.position[0], -camera.position[1]);
@@ -158,7 +151,7 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
             _pc_draw_terrain(g, scene, &view, camera.position[0],
                              camera.position[1], radius);
         } else if (node->kind == _PC_DRIVE_SHADOWS) {
-            draw_shadows(g, s, alpha);
+            _pc_draw_shadows(g, s, &scope);
         } else if (node->kind == _PC_DRIVE_EXHAUST ||
                    node->kind == _PC_DRIVE_ENGINE_SMOKE) {
             _pc_draw_smoke(g, scene, node->kind == _PC_DRIVE_ENGINE_SMOKE,
@@ -176,7 +169,7 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
                                    radius, zoom);
             }
         } else {
-            draw_node(g, scene, node, alpha, zoom);
+            draw_node(g, scene, node, &scope);
         }
     }
     pc_set_graphics_view(g, NULL);

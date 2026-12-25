@@ -1,4 +1,5 @@
-/* The kinds of vehicle: the player's and those a level can have parked. No SDL. */
+/* The kinds of vehicle: the player's and those a level can have parked or driving
+ * around. No SDL. */
 #ifndef PC_FLEET_H
 #define PC_FLEET_H
 
@@ -20,5 +21,12 @@ typedef struct PC_FLEET_VEHICLE {
 
 /* The sizes and the cut are art/render_vehicle.py's. */
 extern const PC_FLEET_VEHICLE pc_fleet[PC_FLEET_KINDS];
+
+/*
+ * Other colours of the sedan, for the traffic: assets/sprites/sedan_<name>.png.
+ * The first is its own, red, and has no name.
+ */
+#define PC_PAINTS 4
+extern const char *const pc_paints[PC_PAINTS];
 
 #endif

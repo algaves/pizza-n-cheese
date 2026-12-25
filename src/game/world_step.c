@@ -25,6 +25,7 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
     pc_sample_ground(&ground, &w->car, &handling, &map);
     pc_drive_vehicle_on(&w->car, &handling, &ground, input, dt);
     w->throttle = input->throttle;
+    _pc_drive_traffic(w, &map, dt);
     _pc_step_bodies(w, &map, dt);
 
     moved[0] += car->center[0];
@@ -42,6 +43,12 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
         w->sensor_hit = w->sensor_hit ||
                         pc_collide_polygons(&w->sensor, &w->parked[i].shape,
                                             move);
+    }
+    for (i = 0; i < w->traffic.count; i++) {
+        w->sensor_hit =
+            w->sensor_hit ||
+            pc_collide_polygons(&w->sensor, &w->traffic.cars[i].vehicle.collider,
+                                move);
     }
     for (i = 0; i < w->building_count; i++) {
         w->sensor_hit = w->sensor_hit ||

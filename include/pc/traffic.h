@@ -1,6 +1,6 @@
 /*
- * The traffic's tracks, built from the roads: what the vehicles that are not
- * the player's follow. Plain data, in world pixels, y down. No SDL.
+ * The traffic: the tracks its vehicles follow, built from the roads, and the
+ * vehicles. Plain data, in world pixels, y down. No SDL.
  */
 #ifndef PC_TRAFFIC_H
 #define PC_TRAFFIC_H
@@ -8,8 +8,11 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "pc/controls.h"
+#include "pc/fleet.h"
 #include "pc/level.h"
 #include "pc/types.h"
+#include "pc/vehicle.h"
 
 #define PC_MAX_TRACKS 512
 #define PC_MAX_TRACK_POINTS 8192
@@ -67,5 +70,26 @@ bool pc_build_traffic_map(PC_TRAFFIC_MAP *map, const PC_ROAD_NETWORK *network);
 /* The point at a distance along the track, and its unit direction. */
 void pc_get_track_point(const PC_TRAFFIC_MAP *map, int track, float along,
                         PC_VEC2 point, PC_VEC2 direction);
+
+#define PC_MAX_ROUTE 8 /* enough to cross every short lane in a row */
+
+/* One vehicle of the traffic, driven as the player's is, by PC_CONTROLS. */
+typedef struct PC_TRAFFIC_CAR {
+    PC_VEHICLE vehicle;
+    PC_CONTROLS controls; /* the last step's */
+    PC_FLEET_KIND kind;
+    int paint;                    /* index into pc_paints */
+    uint16_t route[PC_MAX_ROUTE]; /* the track it is on, then the next ones */
+    float along;                  /* its middle's place on route[0] */
+    float target_speed;           /* pixels/s */
+    uint32_t random;              /* its own, so that the others do not change it */
+} PC_TRAFFIC_CAR;
+
+typedef struct PC_TRAFFIC {
+    PC_TRAFFIC_MAP map;
+    uint32_t step; /* counts them; everything timed comes from it */
+    int count;     /* 0 also if the level's roads form no map */
+    PC_TRAFFIC_CAR cars[PC_MAX_TRAFFIC];
+} PC_TRAFFIC;
 
 #endif

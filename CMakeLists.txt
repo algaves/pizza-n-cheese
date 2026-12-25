@@ -200,7 +200,10 @@ add_library(pc_game STATIC
     src/game/smoke_emit.c
     src/game/traffic_conflict.c
     src/game/traffic_cross.c
+    src/game/traffic_drive.c
     src/game/traffic_map.c
+    src/game/traffic_route.c
+    src/game/traffic_sense.c
     src/game/traffic_track.c
     src/game/traffic_turn.c
     src/game/world_level.c
@@ -211,6 +214,7 @@ add_library(pc_game STATIC
     src/game/world_init.c
     src/game/world_map.c
     src/game/world_step.c
+    src/game/world_traffic.c
     src/game/world_vehicle.c
 )
 target_link_libraries(pc_game PUBLIC pc_physics pc_controls)
@@ -232,6 +236,7 @@ add_library(pc_demo STATIC
     src/game/vehicle_art_load.c
     src/game/draw_buildings.c
     src/game/draw_damage.c
+    src/game/draw_shadows.c
     src/game/draw_smoke.c
     src/game/draw_terrain.c
     src/game/draw_world.c
@@ -318,9 +323,11 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_project_test(level pc_game)
     target_compile_definitions(test_level PRIVATE
         PC_LEVEL_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
-    add_project_test(traffic_map pc_game)
-    target_compile_definitions(test_traffic_map PRIVATE
-        PC_LEVEL_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
+    foreach(name traffic traffic_map)
+        add_project_test(${name} pc_game)
+        target_compile_definitions(test_${name} PRIVATE
+            PC_LEVEL_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
+    endforeach()
     add_project_test(road pc_game)
     add_project_test(bake pc_game)
 endif()

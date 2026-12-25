@@ -105,11 +105,14 @@ static void draw_mixed(PC_GRAPHICS *g, const PC_VEHICLE_ART *art,
 }
 
 void _pc_draw_vehicle(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
-                      PC_FLEET_KIND kind, const PC_DAMAGE *damage,
+                      PC_FLEET_KIND kind, int paint, const PC_DAMAGE *damage,
                       const PC_POSE *pose, float zoom)
 {
     const PC_FLEET_KIND drawn = get_drawn_kind(scene, kind);
-    const PC_VEHICLE_ART *art = &scene->fleet[drawn];
+    const bool painted = kind == PC_FLEET_SEDAN &&
+                         scene->paints[paint].levels[PC_INTACT][0] != NULL;
+    const PC_VEHICLE_ART *art =
+        painted ? &scene->paints[paint] : &scene->fleet[drawn];
     const PC_FLEET_VEHICLE *size = &pc_fleet[drawn];
     PC_DAMAGE_LOOK looks[PC_DAMAGE_ZONES], worst = PC_INTACT;
     PC_TEXTURE *const *levels;

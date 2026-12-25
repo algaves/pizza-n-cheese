@@ -70,53 +70,85 @@ PC_IMAGE *_pc_load_optional_image(const char *name, const char *suffix,
     return image;
 }
 
-/*
- * Without them the player's car keeps its one picture, and a parked kind looks
- * like the sedan.
- */
-bool _pc_load_vehicle_art(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
+/* The looks of assets/sprites/<name>*.png; false if one is broken. */
+static bool load_looks(PC_VEHICLE_ART *art, PC_GRAPHICS *g, const char *name,
+                       int divisor)
 {
     static const char *const suffixes[PC_LOOKS] = {"", "_dented", "_wrecked"};
     bool broken = false;
-    int kind, look;
+    int look;
 
-    for (kind = 0; kind < PC_FLEET_KINDS && !broken; kind++) {
-        PC_VEHICLE_ART *art = &scene->fleet[kind];
+    for (look = 0; look < PC_LOOKS && !broken; look++) {
+        PC_IMAGE *body = _pc_load_optional_image(name, suffixes[look], &broken);
+
+        if (body != NULL && divisor > 1) {
+            PC_IMAGE *reduced = pc_create_reduced_image(
+                body, pc_get_image_width(body) / divisor);
+
+            pc_destroy_image(body);
+            body = reduced;
+            broken = body == NULL;
+        }
+        if (body != NULL) {
+            broken = !_pc_set_body_atlas(art, g, (PC_DAMAGE_LOOK)look, body);
+        }
+        pc_destroy_image(body);
+    }
+    return !broken;
+}
+
+/*
+ * Without them the player's car keeps its one picture, another kind looks like
+ * the sedan and a paint like the red one.
+ */
+bool _pc_load_vehicle_art(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
+{
+    bool broken = false;
+    char name[32];
+    int i;
+
+    for (i = 0; i < PC_FLEET_KINDS && !broken; i++) {
+        PC_VEHICLE_ART *art = &scene->fleet[i];
         PC_IMAGE *shadow =
-            _pc_load_optional_image(pc_fleet[kind].name, "_shadow", &broken);
+            _pc_load_optional_image(pc_fleet[i].name, "_shadow", &broken);
 
         if (shadow != NULL) {
             broken = !_pc_set_shadow_atlas(art, g, shadow) || broken;
         }
         pc_destroy_image(shadow);
-        for (look = 0; look < PC_LOOKS && !broken; look++) {
-            PC_IMAGE *body = _pc_load_optional_image(
-                pc_fleet[kind].name, suffixes[look], &broken);
-
-            if (body != NULL) {
-                broken = !_pc_set_body_atlas(art, g, (PC_DAMAGE_LOOK)look,
-                                             body);
-            }
-            pc_destroy_image(body);
-        }
+        broken = broken || !load_looks(art, g, pc_fleet[i].name, 1);
+    }
+    /* At half size: they are never the player's, and there are several. */
+    for (i = 1; i < PC_PAINTS && !broken; i++) {
+        snprintf(name, sizeof(name), "%s_%s", pc_fleet[PC_FLEET_SEDAN].name,
+                 pc_paints[i]);
+        broken = !load_looks(&scene->paints[i], g, name, 2);
     }
     return !broken;
 }
 
+static void unload_art(PC_VEHICLE_ART *art)
+{
+    int look, i;
+
+    for (look = 0; look < PC_LOOKS; look++) {
+        for (i = 0; i < PC_CAR_LEVELS; i++) {
+            pc_destroy_texture(art->levels[look][i]);
+            art->levels[look][i] = NULL;
+        }
+    }
+    pc_destroy_texture(art->shadow);
+    art->shadow = NULL;
+}
+
 void _pc_unload_vehicle_art(PC_DRIVE_SCENE *scene)
 {
-    int kind, look, i;
+    int i;
 
-    for (kind = 0; kind < PC_FLEET_KINDS; kind++) {
-        PC_VEHICLE_ART *art = &scene->fleet[kind];
-
-        for (look = 0; look < PC_LOOKS; look++) {
-            for (i = 0; i < PC_CAR_LEVELS; i++) {
-                pc_destroy_texture(art->levels[look][i]);
-                art->levels[look][i] = NULL;
-            }
-        }
-        pc_destroy_texture(art->shadow);
-        art->shadow = NULL;
+    for (i = 0; i < PC_FLEET_KINDS; i++) {
+        unload_art(&scene->fleet[i]);
+    }
+    for (i = 0; i < PC_PAINTS; i++) {
+        unload_art(&scene->paints[i]);
     }
 }

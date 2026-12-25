@@ -6,7 +6,10 @@
 #include <stdint.h>
 
 #include "pc/body.h"
+#include "pc/vehicle_body.h"
 #include "pc/world.h"
+
+#include "traffic_internal.h"
 
 #define _PC_BOULDER_LANE 200.0f /* y it patrols along */
 
@@ -15,12 +18,13 @@ void _pc_add_buildings(PC_WORLD *w, const PC_LEVEL *level);
 
 /*
  * The bodies one step solves together: PC_WORLD.bodies from 0, the parked
- * vehicles from parked, copies of the buildings near something that moves from
+ * vehicles from parked, the traffic from traffic, copies of the buildings near something that moves from
  * buildings, and the player's car last, at player.
  */
 typedef struct _PC_SCRATCH {
-    PC_BODY bodies[PC_WORLD_BODY_COUNT + PC_MAX_PARKED + PC_MAX_BUILDINGS + 1];
-    int parked, buildings, player;
+    PC_BODY bodies[PC_WORLD_BODY_COUNT + PC_MAX_PARKED + PC_MAX_TRAFFIC +
+                   PC_MAX_BUILDINGS + 1];
+    int parked, traffic, buildings, player;
     int building_index[PC_MAX_BUILDINGS]; /* in PC_WORLD.buildings */
 } _PC_SCRATCH;
 
@@ -38,6 +42,32 @@ void _pc_record_hits(PC_WORLD *w, const _PC_SCRATCH *s,
 
 /* Steps the loose bodies, then collides them and the car. */
 void _pc_step_bodies(PC_WORLD *w, const PC_TERRAIN_MAP *map, float dt);
+
+/* --- Traffic --- */
+
+#define _PC_NO_HIT 1e6f
+#define _PC_SIGHT 340.0f  /* pixels: to stop from the fastest road's speed */
+#define _PC_BRAKING 27.0f /* pixels/s^2, 3 m/s^2: comfortable */
+
+/* Builds the tracks and places the level's vehicles; none if it cannot. */
+void _pc_add_traffic(PC_WORLD *w, const PC_LEVEL *level,
+                     const PC_ROAD_NETWORK *network);
+void _pc_get_traffic_handling(PC_HANDLING *h, PC_FLEET_KIND kind);
+/* Thinks for each vehicle and moves it, before the bodies' step. */
+void _pc_drive_traffic(PC_WORLD *w, const PC_TERRAIN_MAP *ground, float dt);
+
+/* The fastest from which it brakes to ahead, pixels/s, in distance pixels. */
+float _pc_get_braking_speed(float ahead, float distance);
+/*
+ * How far along the path, from its pixel from on, the shape first comes within
+ * half_width of it, and the piece where; or _PC_NO_HIT, and hit as it was.
+ */
+float _pc_sweep_path(const _PC_PIECE *pieces, int count, float from,
+                     float half_width, const PC_POLYGON *shape,
+                     const _PC_PIECE **hit);
+/* The speed that everything in the way ahead leaves to a vehicle. */
+float _pc_look_ahead(const PC_WORLD *w, int index, const _PC_PIECE *pieces,
+                     int count);
 
 /* Fills the PC_MAP_SIDE by PC_MAP_SIDE terrain grid of the demo. */
 void _pc_init_tiles(uint8_t *tiles);

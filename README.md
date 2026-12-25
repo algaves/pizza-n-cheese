@@ -23,6 +23,8 @@ of its own.
 - A city read from a text file, with streets, avenues, boulevards, parks and buildings, and a ground
   composed from it at load.
 - Buildings with up to 4 floors that lean away from the car.
+- Traffic that follows the lanes, turns at the junctions and brakes for what is
+  in its way, driven with the same tire model as the player's car.
 - Parked vehicles that can be pushed, and shadows under vehicles and props.
 - Crashes that damage the part of each vehicle that was hit, and its engine.
 - Exhaust behind the car, more when it pulls away and none at speed, and smoke
@@ -230,7 +232,8 @@ the art style, see [DESIGN.md](DESIGN.md).
 Besides the car, the demo has a kinematic wall that spins, four cones, a light
 crate (200 kg), a heavy crate (3000 kg) and a boulder (4000 kg) that patrols
 back and forth, and the level's parked vehicles (1200 kg). The bodies collide
-with each other and with the car. A sensor
+with each other and with the car. `traffic <count>` in the level sets how many
+vehicles drive around. A sensor
 ahead of the car reports whether anything is in front of it.
 
 ## Damage
@@ -239,7 +242,7 @@ A crash damages the front, rear, left or right of every vehicle in it, by how
 much it changes that vehicle's speed. A wall dents the nose from about 20 km/h
 and wrecks it from about 43; cones and gentle touches do nothing. A damaged
 engine loses power, down to 40%, and smokes: white, then grey, then black.
-<kbd>R</kbd> repairs the car and the parked vehicles. Dents show only in the
+<kbd>R</kbd> repairs the car, the parked vehicles and the traffic. Dents show only in the
 kinds of vehicle that have pictures for them
 (`assets/sprites/<name>_dented.png` and `_wrecked.png`). Tune it at the top of
 `src/game/damage.c`, and the smoke at the top of `src/game/smoke_emit.c`.

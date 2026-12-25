@@ -33,10 +33,13 @@ static const char *parse_line(_PC_PARSER *p, char *line, int number)
     if (strcmp(words[0], "parked") == 0) {
         return _pc_add_parked(p->level, words, count);
     }
+    if (strcmp(words[0], "traffic") == 0) {
+        return _pc_set_traffic(p->level, words, count);
+    }
     if (strcmp(words[0], "road") == 0) {
         return _pc_start_road(p, words, count, number);
     }
-    return "expected: zone, building, parked or road";
+    return "expected: zone, building, parked, traffic or road";
 }
 
 bool pc_parse_level(PC_LEVEL *level, const char *text, char *error,

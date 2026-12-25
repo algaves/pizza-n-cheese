@@ -1,6 +1,5 @@
 /* What is done to any vehicle, whichever array it is in. */
-#include "pc/vehicle_body.h"
-#include "pc/world.h"
+#include "world_internal.h"
 
 bool pc_get_world_vehicle(const PC_WORLD *w, PC_HIT_REF ref,
                           PC_WORLD_VEHICLE *out)
@@ -20,6 +19,17 @@ bool pc_get_world_vehicle(const PC_WORLD *w, PC_HIT_REF ref,
         out->shape = &body->shape;
         out->damage = &w->parked_damage[ref.index];
         out->throttle = 0.0f;
+    } else if (ref.type == PC_HIT_TRAFFIC && ref.index >= 0 &&
+               ref.index < w->traffic.count) {
+        const PC_TRAFFIC_CAR *driven = &w->traffic.cars[ref.index];
+        PC_HANDLING handling;
+
+        _pc_get_traffic_handling(&handling, driven->kind);
+        pc_load_vehicle_body(&car, &driven->vehicle, &handling);
+        body = &car;
+        out->shape = &driven->vehicle.collider;
+        out->damage = &w->traffic_damage[ref.index];
+        out->throttle = driven->controls.throttle;
     } else {
         return false;
     }
@@ -37,5 +47,8 @@ void pc_repair_world(PC_WORLD *w)
     pc_init_damage(&w->car_damage, w->car_damage.kind);
     for (i = 0; i < w->parked_count; i++) {
         pc_init_damage(&w->parked_damage[i], w->parked_damage[i].kind);
+    }
+    for (i = 0; i < w->traffic.count; i++) {
+        pc_init_damage(&w->traffic_damage[i], w->traffic_damage[i].kind);
     }
 }

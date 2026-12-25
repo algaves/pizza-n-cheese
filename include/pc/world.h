@@ -12,6 +12,7 @@
 #include "pc/handling.h"
 #include "pc/level.h"
 #include "pc/terrain.h"
+#include "pc/traffic.h"
 #include "pc/vehicle.h"
 
 #define PC_MAP_SIDE 224       /* tiles per row and per column */
@@ -39,6 +40,7 @@ typedef struct PC_WORLD {
     PC_BODY buildings[PC_MAX_BUILDINGS];
     int parked_count;
     PC_BODY parked[PC_MAX_PARKED];
+    PC_TRAFFIC traffic;
     float patrol;      /* the boulder's direction along x, 1 or -1 */
     PC_POLYGON sensor; /* follows the car and detects what is ahead */
     bool sensor_hit;
@@ -46,6 +48,7 @@ typedef struct PC_WORLD {
     float throttle; /* the player's, in the last step */
     PC_DAMAGE car_damage;
     PC_DAMAGE parked_damage[PC_MAX_PARKED];
+    PC_DAMAGE traffic_damage[PC_MAX_TRAFFIC];
     /*
      * The last step's contacts of at least PC_LEAST_HIT. Read them right after
      * pc_step_world: a frame may run several steps, or none.
@@ -59,8 +62,8 @@ void pc_init_world(PC_WORLD *w);
 
 /*
  * Replaces the terrain with the level's: each tile gets what
- * pc_get_level_spot gives at its center, and adds its buildings' and parked
- * vehicles' bodies.
+ * pc_get_level_spot gives at its center, and adds its buildings, its
+ * parked vehicles and its traffic.
  */
 void pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
                     const PC_ROAD_NETWORK *network);

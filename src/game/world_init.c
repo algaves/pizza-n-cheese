@@ -77,6 +77,8 @@ void pc_init_world(PC_WORLD *w)
     init_boulder(&w->bodies[PC_WORLD_BOULDER]);
     w->building_count = 0;
     w->parked_count = 0;
+    memset(&w->traffic, 0, sizeof(w->traffic));
+    memset(w->traffic_damage, 0, sizeof(w->traffic_damage));
     w->patrol = 1.0f;
     w->throttle = 0.0f;
     pc_init_damage(&w->car_damage, PC_FLEET_SEDAN);

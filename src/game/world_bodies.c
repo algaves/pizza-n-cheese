@@ -1,6 +1,5 @@
 /* The step of everything that collides. */
 #include "pc/contact.h"
-#include "pc/vehicle_body.h"
 
 #include "world_internal.h"
 
@@ -32,14 +31,16 @@ void _pc_step_bodies(PC_WORLD *w, const PC_TERRAIN_MAP *map, float dt)
 {
     const float ppm = w->handling.pixels_per_meter;
     _PC_SCRATCH s;
-    PC_BODY loaded;
+    PC_BODY loaded, traffic[PC_MAX_TRAFFIC];
+    PC_HANDLING handling;
     PC_CONTACT contacts[PC_MAX_CONTACTS];
     float impulses[PC_MAX_CONTACTS][2];
     int i, count;
 
     drive_boulder(w);
     s.parked = PC_WORLD_BODY_COUNT;
-    s.buildings = s.parked + w->parked_count;
+    s.traffic = s.parked + w->parked_count;
+    s.buildings = s.traffic + w->traffic.count;
     for (i = 0; i < PC_WORLD_BODY_COUNT; i++) {
         step_body(&w->bodies[i], map, ppm, dt);
         s.bodies[i] = w->bodies[i];
@@ -47,6 +48,13 @@ void _pc_step_bodies(PC_WORLD *w, const PC_TERRAIN_MAP *map, float dt)
     for (i = 0; i < w->parked_count; i++) {
         step_body(&w->parked[i], map, ppm, dt);
         s.bodies[s.parked + i] = w->parked[i];
+    }
+    for (i = 0; i < w->traffic.count; i++) {
+        const PC_TRAFFIC_CAR *car = &w->traffic.cars[i];
+
+        _pc_get_traffic_handling(&handling, car->kind);
+        pc_load_vehicle_body(&traffic[i], &car->vehicle, &handling);
+        s.bodies[s.traffic + i] = traffic[i];
     }
     pc_load_vehicle_body(&loaded, &w->car, &w->handling);
     _pc_add_near_buildings(w, &loaded, &s);
@@ -62,6 +70,13 @@ void _pc_step_bodies(PC_WORLD *w, const PC_TERRAIN_MAP *map, float dt)
     }
     for (i = 0; i < w->parked_count; i++) {
         w->parked[i] = s.bodies[s.parked + i];
+    }
+    for (i = 0; i < w->traffic.count; i++) {
+        PC_TRAFFIC_CAR *car = &w->traffic.cars[i];
+
+        _pc_get_traffic_handling(&handling, car->kind);
+        pc_store_vehicle_body(&s.bodies[s.traffic + i], &traffic[i],
+                              &car->vehicle, &handling);
     }
     pc_store_vehicle_body(&s.bodies[s.player], &loaded, &w->car,
                           &w->handling);

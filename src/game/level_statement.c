@@ -151,7 +151,8 @@ const char *_pc_continue_road(_PC_PARSER *p, char *const *words, int count)
 
     if (strcmp(words[0], "zone") == 0 || strcmp(words[0], "road") == 0 ||
         strcmp(words[0], "building") == 0 ||
-        strcmp(words[0], "parked") == 0) {
+        strcmp(words[0], "parked") == 0 ||
+        strcmp(words[0], "traffic") == 0) {
         return "unterminated road: expected a point, close or end";
     }
     if (count == 1 && (strcmp(words[0], "close") == 0 ||

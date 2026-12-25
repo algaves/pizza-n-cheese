@@ -45,6 +45,10 @@ static void mirror_world(PC_STAGE *s)
     for (i = 0; i < w->parked_count; i++) {
         mirror_polygon(&s->nodes, scene->parked[i], &w->parked[i].shape);
     }
+    for (i = 0; i < w->traffic.count; i++) {
+        mirror_polygon(&s->nodes, scene->traffic[i],
+                       &w->traffic.cars[i].vehicle.collider);
+    }
     mirror_polygon(&s->nodes, scene->car, &w->car.collider);
     mirror_polygon(&s->nodes, scene->sensor, &w->sensor);
     mirror_polygon(&s->nodes, scene->sprite, &w->car.collider);
@@ -77,6 +81,9 @@ static bool init_scene(PC_STAGE *s)
     }
     for (i = 0; i < scene->world.parked_count; i++) {
         scene->parked[i] = add_node(s, _PC_DRIVE_PARKED, i);
+    }
+    for (i = 0; i < scene->world.traffic.count; i++) {
+        scene->traffic[i] = add_node(s, _PC_DRIVE_TRAFFIC, i);
     }
     scene->car = add_node(s, _PC_DRIVE_CAR, 0);
     scene->sensor = add_node(s, _PC_DRIVE_SENSOR, 0);

@@ -14,6 +14,9 @@ static PC_HIT_REF get_ref(const _PC_SCRATCH *s, int i)
     } else if (i >= s->buildings) {
         ref.type = PC_HIT_BUILDING;
         ref.index = (int16_t)s->building_index[i - s->buildings];
+    } else if (i >= s->traffic) {
+        ref.type = PC_HIT_TRAFFIC;
+        ref.index = (int16_t)(i - s->traffic);
     } else if (i >= s->parked) {
         ref.type = PC_HIT_PARKED;
         ref.index = (int16_t)(i - s->parked);
@@ -50,6 +53,11 @@ static int8_t damage(PC_WORLD *w, PC_HIT_REF ref, const PC_CONTACT *c,
                                      &w->parked[ref.index].shape, from, to,
                                      severity);
     }
+    if (ref.type == PC_HIT_TRAFFIC) {
+        return (int8_t)pc_add_damage(
+            &w->traffic_damage[ref.index],
+            &w->traffic.cars[ref.index].vehicle.collider, from, to, severity);
+    }
     return -1;
 }
 
@@ -60,6 +68,9 @@ static void step_damage(PC_WORLD *w, float dt)
     pc_step_damage(&w->car_damage, dt);
     for (i = 0; i < w->parked_count; i++) {
         pc_step_damage(&w->parked_damage[i], dt);
+    }
+    for (i = 0; i < w->traffic.count; i++) {
+        pc_step_damage(&w->traffic_damage[i], dt);
     }
 }
 

@@ -51,12 +51,14 @@ typedef struct PC_DRIVE_SCENE {
     PC_SMOKE smoke;
     PC_NODE_ID bodies[PC_WORLD_BODY_COUNT];
     PC_NODE_ID parked[PC_MAX_PARKED];
+    PC_NODE_ID traffic[PC_MAX_TRAFFIC];
     PC_NODE_ID car, sensor, sprite;
 
     /* Loaded; they outlive a restart of the scene */
     PC_TEXTURE *car_texture;
     PC_SPRITE car_sprite;
     PC_VEHICLE_ART fleet[PC_FLEET_KINDS];
+    PC_VEHICLE_ART paints[PC_PAINTS]; /* the sedan's others; 0 is unused */
     PC_TEXTURE *smoke_texture; /* or NULL */
     PC_LEVEL level; /* no zones or roads until loaded */
     PC_ROAD_NETWORK roads;

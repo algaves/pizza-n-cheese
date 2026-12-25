@@ -20,4 +20,5 @@ void pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
             w->tiles[row * map.columns + column] = (uint8_t)spot.terrain;
         }
     }
+    _pc_add_traffic(w, level, network);
 }
