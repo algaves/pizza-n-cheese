@@ -1,10 +1,9 @@
 /* The kinds of vehicle: the player's and those a level can have parked or driving
- * around. No SDL. */
+ * around. A kind without pictures looks like the player's. No SDL. */
 #ifndef PC_FLEET_H
 #define PC_FLEET_H
 
 typedef enum PC_FLEET_KIND {
-    PC_FLEET_SEDAN, /* any kind's picture if it has none */
     PC_FLEET_DELIVERY_A,
     PC_FLEET_DELIVERY_B,
     PC_FLEET_DELIVERY_C,

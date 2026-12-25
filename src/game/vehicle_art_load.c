@@ -71,8 +71,7 @@ PC_IMAGE *_pc_load_optional_image(const char *name, const char *suffix,
 }
 
 /* The looks of assets/sprites/<name>*.png; false if one is broken. */
-static bool load_looks(PC_VEHICLE_ART *art, PC_GRAPHICS *g, const char *name,
-                       int divisor)
+static bool load_looks(PC_VEHICLE_ART *art, PC_GRAPHICS *g, const char *name)
 {
     static const char *const suffixes[PC_LOOKS] = {"", "_dented", "_wrecked"};
     bool broken = false;
@@ -81,14 +80,6 @@ static bool load_looks(PC_VEHICLE_ART *art, PC_GRAPHICS *g, const char *name,
     for (look = 0; look < PC_LOOKS && !broken; look++) {
         PC_IMAGE *body = _pc_load_optional_image(name, suffixes[look], &broken);
 
-        if (body != NULL && divisor > 1) {
-            PC_IMAGE *reduced = pc_create_reduced_image(
-                body, pc_get_image_width(body) / divisor);
-
-            pc_destroy_image(body);
-            body = reduced;
-            broken = body == NULL;
-        }
         if (body != NULL) {
             broken = !_pc_set_body_atlas(art, g, (PC_DAMAGE_LOOK)look, body);
         }
@@ -99,7 +90,7 @@ static bool load_looks(PC_VEHICLE_ART *art, PC_GRAPHICS *g, const char *name,
 
 /*
  * Without them the player's car keeps its one picture, another kind looks like
- * the sedan and a paint like the red one.
+ * the player's and a paint like its kind's own colour.
  */
 bool _pc_load_vehicle_art(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
 {
@@ -116,18 +107,14 @@ bool _pc_load_vehicle_art(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
             broken = !_pc_set_shadow_atlas(art, g, shadow) || broken;
         }
         pc_destroy_image(shadow);
-        broken = broken || !load_looks(art, g, pc_fleet[i].name, 1);
+        broken = broken || !load_looks(art, g, pc_fleet[i].name);
     }
     for (i = 0; i < PC_FLEET_KINDS && !broken; i++) {
-        /* The sedan's come at full size; halved, as they are never the
-         * player's and there are several. */
-        const int divisor = i == PC_FLEET_SEDAN ? 2 : 1;
-
         for (p = 0; p < PC_PAINTS - 1 && !broken; p++) {
             if (pc_fleet[i].paints[p] != NULL) {
                 snprintf(name, sizeof(name), "%s_%s", pc_fleet[i].name,
                          pc_fleet[i].paints[p]);
-                broken = !load_looks(&scene->paints[i][p], g, name, divisor);
+                broken = !load_looks(&scene->paints[i][p], g, name);
             }
         }
     }

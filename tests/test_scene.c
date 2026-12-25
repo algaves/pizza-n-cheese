@@ -221,7 +221,8 @@ static void test_traffic(PC_GRAPHICS *g, const PC_IMAGE *target)
     const PC_TRAFFIC_CAR *car = &state.world.traffic.cars[0];
     int look;
 
-    CHECK(node != NULL && car->kind == PC_FLEET_SEDAN && car->paint == 1);
+    CHECK(node != NULL && car->kind == PC_FLEET_HATCHBACK);
+    state.world.traffic.cars[0].paint = 2; /* blue */
     node->world.position[0] = node->previous.position[0] = -40.0f;
     node->world.position[1] = node->previous.position[1] = -40.0f;
     node->world.angle = node->previous.angle = 0.0f;

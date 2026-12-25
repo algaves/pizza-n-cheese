@@ -5,8 +5,6 @@
 #include "level_internal.h"
 
 const PC_FLEET_VEHICLE pc_fleet[PC_FLEET_KINDS] = {
-    {"sedan", 40.0f, 15.0f, 1200.0f, 6.75f, 48.0f, 24.0f,
-     {"blue", "green", "silver"}},
     {"delivery_a", 41.0f, 16.0f, 1200.0f, 6.75f, 51.0f, 25.5f, {NULL}},
     {"delivery_b", 42.0f, 16.0f, 1200.0f, 6.75f, 51.0f, 25.5f, {NULL}},
     {"delivery_c", 38.0f, 16.0f, 1200.0f, 6.75f, 48.0f, 24.0f, {NULL}},

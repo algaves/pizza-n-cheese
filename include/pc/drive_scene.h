@@ -84,7 +84,7 @@ struct PC_IMAGE;
 
 /*
  * Draws the car from an 8 x 8 atlas of its 64 headings (see DESIGN.md) instead
- * of its one picture. Loading does this with assets/sprites/sedan.png, if
+ * of its one picture. Loading does this with assets/sprites/delivery_a.png, if
  * there is one.
  */
 bool pc_set_drive_car_atlas(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g,

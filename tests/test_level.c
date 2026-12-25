@@ -271,8 +271,8 @@ static bool is_clear(const PC_BUILDING *b)
 static void test_parked(void)
 {
     static const char *const bad[] = {
-        "parked", "parked tank 0 0 0", "parked sedan 0 0",
-        "parked sedan 0 0 north", "road 80\n0 0\nparked sedan 0 0 0"};
+        "parked", "parked tank 0 0 0", "parked wagon 0 0",
+        "parked wagon 0 0 north", "road 80\n0 0\nparked wagon 0 0 0"};
     PC_CONTROLS input = {0.0f, 0.0f, false, 0};
     char error[128];
     PC_BODY *body;
@@ -286,7 +286,7 @@ static void test_parked(void)
         char many[32 * (PC_MAX_PARKED + 1)] = "";
 
         for (i = 0; i <= PC_MAX_PARKED; i++) {
-            strcat(many, "parked sedan 0 0 0\n");
+            strcat(many, "parked wagon 0 0 0\n");
         }
         CHECK(!pc_parse_level(&level, many, error, sizeof(error)));
     }

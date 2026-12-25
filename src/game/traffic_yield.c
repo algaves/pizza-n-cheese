@@ -3,7 +3,7 @@
 
 #include "world_internal.h"
 
-#define KEPT 9.0f       /* pixels from the nose to the stop line, as others */
+#define KEPT 11.0f      /* pixels from the nose to the stop line, as others */
 #define LEAST_KEPT 1.0f /* swing wide past it, but less on a short lane */
 #define FIRM 45.0f      /* pixels/s^2: at amber it stops if it can so */
 #define ASK_EARLY 40.0f /* pixels before it would have to brake */

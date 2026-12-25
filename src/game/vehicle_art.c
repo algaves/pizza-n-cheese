@@ -50,12 +50,12 @@ static void draw_cell(PC_GRAPHICS *g, const PC_TEXTURE *atlas, float width,
         (float)(frame / _PC_ATLAS_COLUMNS + 1) / _PC_ATLAS_COLUMNS - v);
 }
 
-/* A kind without a picture of its own looks like the sedan. */
+/* A kind without a picture of its own looks like the player's. */
 static PC_FLEET_KIND get_drawn_kind(const PC_DRIVE_SCENE *scene,
                                     PC_FLEET_KIND kind)
 {
     return scene->fleet[kind].levels[PC_INTACT][0] != NULL ? kind
-                                                           : PC_FLEET_SEDAN;
+                                                           : PC_PLAYER_KIND;
 }
 
 void _pc_draw_vehicle_shadow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,

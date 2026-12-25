@@ -160,7 +160,7 @@ static void test_zones(void)
                 points[j][0] = at[0] + c * x - s * y;
                 points[j][1] = at[1] + s * x + c * y;
             }
-            pc_init_damage(&d, PC_FLEET_SEDAN);
+            pc_init_damage(&d, PC_PLAYER_KIND);
             CHECK(pc_add_damage(&d, &shape, points[0], points[1],
                                 12.5f) == hits[i].zone);
             CLOSE(d.zones[hits[i].zone], 0.5, 1e-4);
@@ -234,7 +234,7 @@ static void test_split_crash(void)
 
     pc_init_rectangle_polygon(&shape, 40.0f, 15.0f);
     pc_set_polygon_position(&shape, center);
-    pc_init_damage(&d, PC_FLEET_SEDAN);
+    pc_init_damage(&d, PC_PLAYER_KIND);
     pc_add_damage(&d, &shape, nose, nose, 4.5f);
     for (i = 0; i < 3; i++) {
         pc_step_damage(&d, 1.0f / STEPS_PER_S);
@@ -363,7 +363,7 @@ static void test_bursts(void)
 
     pc_init_rectangle_polygon(&shape, 40.0f, 15.0f);
     pc_set_polygon_position(&shape, origin);
-    pc_init_damage(&d, PC_FLEET_SEDAN);
+    pc_init_damage(&d, PC_PLAYER_KIND);
     /* Five seconds of the same push, and a stronger moment in it. */
     for (i = 0; i < 5 * STEPS_PER_S; i++) {
         pc_step_damage(&d, dt);
@@ -410,7 +410,7 @@ static void test_engine(void)
     int terrain;
 
     pc_init_handling(&h);
-    pc_init_damage(&d, PC_FLEET_SEDAN);
+    pc_init_damage(&d, PC_PLAYER_KIND);
     d.engine = PC_WEAK_ENGINE_FROM;
     pc_apply_damage(&weak, &h, &d);
     CHECK(memcmp(&weak, &h, sizeof(h)) == 0);

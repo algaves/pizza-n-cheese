@@ -116,9 +116,10 @@ static void place_car(PC_WORLD *w, int index, int lane, float along)
 static void choose_vehicle(PC_TRAFFIC_CAR *car, int i)
 {
     static const PC_FLEET_KIND citizens[] = {
-        PC_FLEET_SEDAN, PC_FLEET_HATCHBACK, PC_FLEET_FAMILIAR,
-        PC_FLEET_WAGON, PC_FLEET_SUV,       PC_FLEET_MINIVAN};
+        PC_FLEET_HATCHBACK, PC_FLEET_FAMILIAR, PC_FLEET_WAGON,
+        PC_FLEET_SUV,       PC_FLEET_MINIVAN};
     const int count = (int)(sizeof(citizens) / sizeof(citizens[0]));
+    const int citizen = i - i / PLAIN; /* how many came before it */
 
     if (i == AMBULANCE) {
         car->kind = PC_FLEET_AMBULANCE;
@@ -130,9 +131,8 @@ static void choose_vehicle(PC_TRAFFIC_CAR *car, int i)
         car->paint = 0;
         return;
     }
-    car->kind = citizens[i % count];
-    car->paint = car->kind == PC_FLEET_SEDAN ? 1 + i / count % (PC_PAINTS - 1)
-                                             : i / count % PC_PAINTS;
+    car->kind = citizens[citizen % count];
+    car->paint = citizen / count % PC_PAINTS;
 }
 
 void _pc_add_traffic(PC_WORLD *w, const PC_LEVEL *level,

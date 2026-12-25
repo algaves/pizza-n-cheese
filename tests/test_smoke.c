@@ -13,7 +13,7 @@ static PC_POLYGON shape;
 static PC_DAMAGE damage;
 static PC_WORLD_VEHICLE vehicle;
 
-/* A sedan at the origin going to its front. */
+/* The player's car at the origin going to its front. */
 static void set_vehicle(float speed, float throttle, float angle)
 {
     const PC_FLEET_VEHICLE *size = &pc_fleet[PC_PLAYER_KIND];
