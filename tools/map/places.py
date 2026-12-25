@@ -152,6 +152,22 @@ LANDMARKS = [
     ("market", -933, 3107, 6),
 ]
 
+# Of the types that only have pictures facing south. These take the place of the
+# building that the rules put at x, y, and its angle, the front at its line.
+REBUILT = [
+    ("barn", -2959, 1261), ("barn", -3649, 190), ("barn", -2199, 1785),
+    ("barn", -2839, 1798), ("greenhouse", -3372, 1222),
+    ("villa", 1084, 2165), ("villa", 1251, 2177), ("villa", 122, 2324),
+    ("villa", -2179, -4021), ("villa", -3617, -1881),
+]
+# These go to a new place, where they face south: type, from, to, degrees.
+MOVED = [
+    ("greenhouse", (-3400, 1547), (-3009, 595), 350),
+    ("greenhouse", (-2872, 1580), (-3136, 627), 344),
+    ("greenhouse", (-3993, 1066), (-3734, 344), 331),
+    ("greenhouse", (-3339, 1723), (-2524, 1535), 40),
+]
+
 PARKED = [  # kind, x, y, degrees
     ("delivery_a", -160, -140, 0), ("wagon", 2933, 747, 86),
     ("minivan", 3133, 3053, 87), ("familiar", -2220, 3393, 114),

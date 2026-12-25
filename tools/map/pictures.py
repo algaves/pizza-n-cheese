@@ -4,14 +4,57 @@ Which pictures of buildings a level needs, and how to need fewer.
 A set is the pictures of one name (type and colours) in one of four facings;
 the game draws a building with the nearest. All sets together may take 100 MB
 decoded and 25 MB of download.
+
+The levels only use sets that are in assets/buildings/: SHOWN has them, and
+REPLACED what stands where a type has none. With --texels 2 instead, nothing is
+given and sets are dropped until the rest fits: a wish list, for smaller roofs.
 """
 import math
+import os
+import struct
 
-DECODED, DOWNLOAD = 97, 24.3  # MB, for all sets: a little under the limits
+from buildings import TYPES, change_type
+
+DECODED, DOWNLOAD = 100, 25   # MB, for all sets
+MARGIN = 0.97                 # of them, where the sizes are only estimates
+FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                      "..", "..", "assets", "buildings")
+# Those without an awning.
+BARE = ("containers", "containers_green", "containers_red", "hangar")
+PARTS = ("roof", "wallS", "wallE", "wallN", "wallW", "awning")
+
+# The facings that each name is used in.
+SHOWN = {
+    "pizzeria": "S", "clock": "S", "market": "S",
+    "house": "NE", "house_teal": "SN", "house_ochre": "W",
+    "bakery": "E", "bakery_cafe": "E", "bakery_flowers": "SN",
+    "bakery_sweets": "WN", "bakery_tools": "SW",
+    "bakery_gelato": "W", "bakery_ices": "N",
+    "office": "N", "office_burgundy": "E", "office_navy": "S",
+    "plain": "E", "plain_butter": "N", "plain_dusk": "S",
+    "apartments": "E", "apartments_blue": "W", "apartments_mint": "S",
+    "flats": "SN", "flats_green": "WE",
+    "terrace": "E", "terrace_ochre": "W", "terrace_slate": "S",
+    "hotel": "W", "dock": "S", "dock_navy": "W",
+    "containers": "SE", "containers_green": "N", "containers_red": "SW",
+    "windmill": "S", "lighthouse": "S", "hangar": "S", "terminal": "S",
+    "clubhouse": "S", "dancehall": "S", "arena": "S", "tower": "S",
+    "barn": "S", "greenhouse": "S", "villa": "S",
+}
+# A type in a facing that it has no set for, and the type that stands there.
+REPLACED = {
+    ("hotel", "S"): "office", ("hotel", "N"): "office",
+    ("hotel", "E"): "office", ("office", "W"): "apartments",
+    ("apartments", "N"): "plain", ("plain", "W"): "apartments",
+    ("terrace", "N"): "flats",
+    ("warehouse", "S"): "plain", ("warehouse", "N"): "plain",
+    ("warehouse", "E"): "plain", ("warehouse", "W"): "dock",
+    ("dock", "N"): "containers", ("dock", "E"): "containers",
+    ("gelateria", "S"): "bakery", ("gelateria", "E"): "bakery",
+}
 
 # MB of a set: the roof's download, the rest's, and the same decoded. Measured
-# on the pictures in assets/buildings/ and, from apartments on, on the proposed
-# ones; roofs of 4 texels per pixel.
+# on one name of each type; roofs of 4 texels per pixel, or as COARSE says.
 SIZES = {
     "pizzeria": (0.53, 0.28, 1.25, 0.74), "house": (0.28, 0.09, 0.73, 0.23),
     "bakery": (0.16, 0.09, 0.40, 0.23), "office": (0.37, 0.35, 1.05, 0.98),
@@ -21,7 +64,17 @@ SIZES = {
     "terrace": (0.54, 0.27, 1.26, 0.63), "dock": (0.41, 0.24, 0.98, 0.61),
     "hotel": (0.55, 0.49, 1.38, 1.13), "containers": (0.10, 0.09, 0.23, 0.21),
     "gelateria": (0.17, 0.10, 0.40, 0.23),
+    "windmill": (0.13, 0.15, 0.33, 0.44),
+    "lighthouse": (0.08, 0.13, 0.22, 0.38),
+    "hangar": (0.20, 0.23, 0.53, 0.64), "terminal": (0.21, 0.34, 0.60, 0.97),
+    "clubhouse": (0.41, 0.26, 1.20, 0.66),
+    "dancehall": (0.45, 0.24, 1.23, 0.61), "arena": (0.53, 0.64, 1.65, 1.72),
+    "tower": (0.12, 0.18, 0.37, 0.50), "barn": (0.31, 0.17, 0.93, 0.44),
+    "greenhouse": (0.20, 0.08, 0.51, 0.20), "villa": (0.35, 0.12, 0.99, 0.30),
 }
+COARSE = ("arena", "terminal", "hangar")  # roofs of 2 texels at most
+SOUTH_ONLY = ("windmill", "lighthouse", "hangar", "terminal", "clubhouse",
+              "dancehall", "arena", "tower", "barn", "greenhouse", "villa")
 # What may stand in for a type where its set is dropped: no larger, or it
 # would not fit. In order of likeness.
 LIKE = {
@@ -44,23 +97,21 @@ def get_facing(degrees):
 
 
 def get_set(b):
-    return b.name, get_facing(b.degrees)
+    return b.name, "S" if b.kind in SOUTH_ONLY else get_facing(b.degrees)
 
 
 def get_megabytes(kind, texels):
     """Of one set: to download and decoded; a half roof is a quarter as big."""
     roof, rest, roof_decoded, rest_decoded = SIZES[kind]
-    part = (texels / 4) ** 2
+    part = 1 if kind in COARSE else (texels / 4) ** 2
     return roof * part + rest, roof_decoded * part + rest_decoded
 
 
 def count_sets(buildings):
-    """(name, facing): its type and the buildings that use it. Only of the
-    types that have a design."""
+    """(name, facing): its type and the buildings that use it."""
     sets = {}
     for b in buildings:
-        if b.kind in SIZES:
-            sets.setdefault(get_set(b), (b.kind, []))[1].append(b)
+        sets.setdefault(get_set(b), (b.kind, []))[1].append(b)
     return sets
 
 
@@ -87,12 +138,62 @@ def _find_change(key, sets):
     return None
 
 
-def save_pictures(buildings, types, texels):
+def measure(name, facing):
+    """MB of a set in assets/buildings/, to download and decoded; None if it
+    is not whole."""
+    base = os.path.join(FOLDER, name + ("" if facing == "S" else "_" + facing))
+    download = decoded = 0
+    for part in PARTS:
+        try:
+            with open("%s_%s.png" % (base, part), "rb") as file:
+                data = file.read()
+        except FileNotFoundError:
+            if part == "awning" and name in BARE:
+                continue
+            return None
+        width, height = struct.unpack(">II", data[16:24])
+        download += len(data) / 1e6
+        decoded += width * height * 4 / 1e6
+    return download, decoded
+
+
+def use_pictures(buildings):
+    """Gives every building a name that has a set for its facing."""
+    for b in buildings:
+        kind = REPLACED.get((b.kind, get_facing(b.degrees)))
+        if kind:
+            change_type(b, kind)
+    left = {}
+    for kind, (_, _, _, names) in TYPES.items():
+        for facing in "SWNE":
+            left[kind, facing] = [n for n in names
+                                  if facing in SHOWN.get(n, "")]
+        if kind in SOUTH_ONLY:
+            left.update({(kind, f): names for f in "WNE"})
+    _name(buildings, left)
+
+
+def check_sets(buildings):
+    """Sets that are not there, and the limits, as the files measure."""
+    sizes = []
+    for (name, facing) in count_sets(buildings):
+        size = measure(name, facing)
+        if size:
+            sizes.append(size)
+        else:
+            yield "no pictures of %s facing %s" % (name, facing)
+    for k, most in enumerate((DOWNLOAD, DECODED)):
+        if sum(s[k] for s in sizes) > most:
+            yield "the pictures take %.2f MB, more than %d" % (
+                sum(s[k] for s in sizes), most)
+
+
+def wish_pictures(buildings, texels):
     """Drops the sets that serve fewest for their size, until all fit."""
     while True:
         sets = count_sets(buildings)
         download, decoded = add_up(sets, texels)
-        if download <= DOWNLOAD and decoded <= DECODED:
+        if download <= DOWNLOAD * MARGIN and decoded <= DECODED * MARGIN:
             break
         changes = []
         for key, (kind, users) in sets.items():
@@ -104,34 +205,35 @@ def save_pictures(buildings, types, texels):
             break
         _, key, new = min(changes)
         for b in sets[key][1]:
-            _change(b, sets[new][0], new[0], types)
-    _mix_colours(buildings, types)
+            change_type(b, sets[new][0])
+            b.name = new[0]
+    _share_colours(buildings)
 
 
-def _change(b, kind, name, types):
-    """The front stays at the street, and the walls inside the old ones."""
-    back = (types[b.kind][1] - types[kind][1]) / 2
-    a = math.radians(b.degrees)
-    b.x = round(b.x - back * math.sin(a))
-    b.y = round(b.y + back * math.cos(a))
-    b.kind, b.name = kind, name
-
-
-def _mix_colours(buildings, types):
+def _share_colours(buildings):
     """As many colours in each facing as are left, but not the same ones in
-    all, and never those of the nearest alike."""
-    room, served, left, done = {}, {}, {}, {}
+    all."""
+    room, served, left = {}, {}, {}
     for (_, facing), (kind, users) in sorted(count_sets(buildings).items()):
         count, total = room.get((kind, facing), (0, 0))
         room[kind, facing] = count + 1, total + len(users)
     for (kind, facing), (count, total) in sorted(
             room.items(), key=lambda t: (-t[1][1], t[0])):
-        names = sorted(types[kind][3], key=lambda n: served.get(n, 0))[:count]
+        names = sorted(TYPES[kind][3], key=lambda n: served.get(n, 0))[:count]
         for n in names:
             served[n] = served.get(n, 0) + total / count
         left[kind, facing] = names
+        if kind in SOUTH_ONLY:
+            left.update({(kind, f): names for f in "WNE"})
+    _name(buildings, left)
+
+
+def _name(buildings, left):
+    """One of the names that its type and facing have left, and never that of
+    the nearest alike."""
+    done = {}
     for b in buildings:
-        names = left.get((b.kind, get_facing(b.degrees)), (b.name,))
+        names = left[b.kind, get_facing(b.degrees)]
         before = done.setdefault(b.kind, [])
         near = sorted(before, key=lambda o: math.dist((o.x, o.y), (b.x, b.y)))
         shun = [o.name for o in near[:2]]
@@ -141,33 +243,29 @@ def _mix_colours(buildings, types):
         before.append(b)
 
 
-def write_sets(buildings, stages, proposed):
-    """The list for who renders them: the most used first."""
-    sets = count_sets(buildings)
-    out = ["# The sets of pictures that the levels use, by tools/map. A "
-           "facing is the wall",
-           "# with the door; stage is the first level that needs the set. MB "
-           "to download and",
-           "# decoded, with roofs of 4 texels per pixel, then of 2.",
-           "# name facing buildings stage design  4: MB decoded  2: MB decoded"]
+def write_sets(buildings, stages, texels):
+    """What the levels use, the most used first."""
+    sets, rows = count_sets(buildings), []
     for (name, facing), (kind, users) in sorted(
             sets.items(), key=lambda t: (-len(t[1][1]), t[0])):
-        out.append("%-16s %s %3d %d %-8s  %.2f %.2f  %.2f %.2f" % (
-            name, facing, len(users),
-            min(i for i, lands in enumerate(stages, 1)
-                for b in users if b.land in lands),
-            "proposed" if name in proposed else "finished",
-            *get_megabytes(kind, 4), *get_megabytes(kind, 2)))
-    names = {n for n, _ in sets}
-    four, two = add_up(sets, 4), add_up(sets, 2)
-    out += ["# %d sets of %d names, %d buildings" % (
-                len(sets), len(names), sum(len(u) for _, u in sets.values())),
-            "# 4 texels per pixel: %.1f MB to download, %.1f MB decoded" % four,
-            "# 2 texels per pixel: %.1f MB to download, %.1f MB decoded" % two]
-    rest = {}
-    for b in buildings:
-        if b.kind not in SIZES:
-            rest[b.kind] = rest.get(b.kind, 0) + 1
-    out.append("# no design yet, drawn as a stretched plain, not counted: " + ", ".join(
-        "%d %s" % (n, k) for k, n in sorted(rest.items())))
-    return "\n".join(out) + "\n"
+        found = measure(name, facing) if texels == 4 else None
+        rows.append((name, facing, len(users),
+                     min(i for i, lands in enumerate(stages, 1)
+                         for b in users if b.land in lands),
+                     "yes" if measure(name, facing) else "no",
+                     *(found or get_megabytes(kind, texels))))
+    return "\n".join(
+        ["# The sets of pictures that the levels use, by tools/map. A facing "
+         "is the wall",
+         "# with the door; stage is the first level that needs the set. MB "
+         "to download and",
+         "# decoded, " + ("measured on the files." if texels == 4 else
+                          "estimated for roofs of 2 texels per pixel: a wish "
+                          "list, not what"),
+         *([] if texels == 4 else ["# the levels use."]),
+         "# name facing buildings stage in-assets MB decoded"]
+        + ["%-17s %s %3d %d %-3s  %.3f %.2f" % row for row in rows]
+        + ["# %d sets of %d names, %d buildings: %.2f MB to download, %.1f "
+           "MB decoded" % (len(rows), len({n for n, _ in sets}),
+                           len(buildings), sum(r[5] for r in rows),
+                           sum(r[6] for r in rows))]) + "\n"

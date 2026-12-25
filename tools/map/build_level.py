@@ -2,15 +2,15 @@
 Writes the level files of the big map, one for each stage of its building.
 
     python3 -B tools/map/build_level.py OUT_DIR [--buildings N] [--no-props]
-        [--texels 4|2] [--finished-only]
+        [--texels 2]
 
 OUT_DIR gets stage_1_old_crust.txt to stage_5_north.txt; each has all of the
 stage before. The last one is the whole map. building_sets.txt there lists the
-pictures of buildings they use, kept within the limits of pictures.py for roofs
-of --texels per pixel (4). --buildings keeps only the N most important ones
-(682). --finished-only leaves out the designs that are only proposed. The format
-and the reasons are in docs/plans/map.md. Needs only Python 3.8 and takes about
-half a minute.
+pictures of buildings they use, all of them in assets/buildings/ (pictures.py).
+--buildings keeps only the N most important ones (682). --texels 2 is only for
+planning: it uses the sets that would fit if roofs had 2 texels per pixel, and
+most of those do not exist. The format and the reasons are in docs/plans/map.md.
+Needs only Python 3.8 and takes about half a minute.
 
 What to edit: coasts.py (land), streets.py (roads), places.py (grounds, piers,
 landmarks, stages), and the tables at the tops of buildings.py and props.py.
@@ -21,12 +21,13 @@ import argparse
 import os
 import sys
 
-from buildings import PROPOSED, TYPES, place_buildings, thin
+from buildings import place_buildings, thin
 from check_level import (check_buildings, check_counts, check_props,
                          check_roads)
 from curves import Road, find_crossings, trace
 from ground import Ground, find_bridges, get_lands
-from pictures import save_pictures, write_sets
+from pictures import (check_sets, use_pictures, wish_pictures,
+                      write_sets)
 from places import AREAS, CUTS, PARKED, PATHS, STAGES
 from props import DRAWN, place_props
 from settle import settle
@@ -130,8 +131,6 @@ def report(roads, buildings, props, ground):
             total.items(), key=lambda t: -t[1]))
 
     print("types:", count(b.kind for b in buildings))
-    print("awaiting art:", count(b.kind for b in buildings
-                                 if TYPES[b.kind][3] is None))
     print("districts:", count(b.district for b in buildings))
     print("props:", count(p[0] for p in props))
     print("props awaiting art:", count(p[0] for p in props
@@ -151,17 +150,20 @@ def main():
     parser.add_argument("--buildings", type=int, default=682, metavar="N")
     parser.add_argument("--no-props", action="store_true")
     parser.add_argument("--texels", type=int, choices=(2, 4), default=4)
-    parser.add_argument("--finished-only", action="store_true")
     options = parser.parse_args()
 
     roads = settle(STREETS)
     ground = Ground(roads)
-    buildings, taken = place_buildings(ground, roads,
-                                       options.finished_only)
+    buildings, taken = place_buildings(ground, roads)
     buildings = thin(buildings, options.buildings)
-    save_pictures(buildings, TYPES, options.texels)
+    if options.texels == 4:
+        use_pictures(buildings)
+    else:
+        wish_pictures(buildings, options.texels)
     os.makedirs(options.out_dir, exist_ok=True)
     problems = list(check_buildings(buildings, roads))
+    if options.texels == 4:
+        problems += check_sets(buildings)
     lands, stages = set(), []
     for number, (name, more) in enumerate(STAGES, 1):
         lands |= set(more)
@@ -183,7 +185,7 @@ def main():
             file.write(text)
         print("%s: %s" % (os.path.basename(path), ", ".join(
             "%d %s" % (v, k) for k, v in counts.items())))
-    sets = write_sets(buildings, stages, PROPOSED)
+    sets = write_sets(buildings, stages, options.texels)
     with open(os.path.join(options.out_dir, "building_sets.txt"), "w",
               encoding="ascii", newline="\n") as file:
         file.write(sets)

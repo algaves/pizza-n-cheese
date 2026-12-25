@@ -14,7 +14,7 @@ The dashed square is today's whole map. North is up, y down, 9 px = 1 m.
 - 8960 x 8960 px, today's city redrawn, built in stages that can be played.
 - About 682 buildings if the game holds 30 fps, else about 400.
 - Buildings turn to face their street from the start, drawn with the nearest of four picture sets.
-- Six new types of building come first. Their designs are proposed, not approved.
+- Six new types of building came first; the landmarks, barns, greenhouses and villas followed.
 - The car sinks in deep water, about 60 px from the shore, where the colour changes, and returns to
   the road.
 - The ground is style C, "Clean and polished", as it is: no pavings that differ by district.
@@ -46,13 +46,13 @@ beach, 15 s to the docks, 19 s to the suburb, 45 s from corner to corner.
 | | Brine Docks | docks and stacked containers | container piers with cranes |
 | | Dough Point | homes on a headland | view of the keys |
 | **Basil Heights** (meadow) | Hills | winding roads, firs | the bends of Thyme Pass |
-| | Farms | strips of wheat and basil | two windmills |
+| | Farms | strips of wheat and basil, barns, greenhouses | two windmills |
 | | Cumin Hill (grass) | loops of houses | Lake Broth in its ring, the arena |
 | **Olive Links** (grass) | | golf: six greens | the clubhouse |
 | **Saltine Bar** (paving) | | containers on a long bar | half way on the causeway |
 | **Caraway** (grass) | | fishing village in a ring road | jetties, a far lighthouse |
 | **Wafer Field** (meadow) | | airfield | driving on the runway, 2080 px |
-| **Shallot, Pearl, Caper Key** (grass) | | houses and palms | the curved bridges |
+| **Shallot, Pearl, Caper Key** (grass) | | villas and palms | the curved bridges |
 | **Crouton** (meadow) | | one stop between two bridges | |
 | **Sage Rock, Pepper Rock** (gravel) | | no road | the lighthouse |
 
@@ -203,25 +203,22 @@ From the signed distance to the waterline, positive on land:
 `DESIGN.md`, "Buildings", rules sizes and looks. The level names types only, so a new size there
 must be changed in `tools/map/buildings.py` too, and the levels written again.
 
-| Finished | Count | Proposed | Count | No design | Count |
+| Type | Count | Type | Count | Facing south only | Count |
 |---|---|---|---|---|---|
-| `bakery`, 5 colours | 187 | `containers` 90 x 40, 2 floors, 3 | 63 | `windmill` 56 x 56, 4 | 2 |
-| `house`, 3 | 172 | `bakery_gelato`, `bakery_ices` 84 x 60, 1 | 38 | `lighthouse` 44 x 44, 4 | 2 |
-| `flats`, 2 | 82 | `apartments` 110 x 110, 3, 3 | 34 | `arena` 340 x 280, 4 | 1 |
-| `office`, 3 | 21 | `dock` 150 x 90, 2, 2 | 24 | `terminal` 300 x 110, 2 | 1 |
-| `plain`, 3 | 17 | `terrace` 200 x 84, 2, 3 | 18 | `hangar` 200 x 150, 2 | 1 |
-| `pizzeria` | 4 | `hotel` 160 x 120, 4, 3 | 6 | `clubhouse` 160 x 100, 2 | 1 |
-| `warehouse`, 3, deep lots | 3 | | | `dancehall` 150 x 110, 2 | 1 |
-| `market` | 2 | | | `tower` 60 x 60, 4 | 1 |
-| `clock` | 1 | | | | |
-| **All** | **489** | | **183** | | **10** |
+| `bakery`, 5 names | 199 | `terrace`, 3 names | 18 | `villa` | 5 |
+| `house`, 3 | 166 | `office`, 3 | 17 | `greenhouse` | 5 |
+| `flats`, 2 | 82 | `dock`, 2 | 14 | `barn` | 4 |
+| `containers`, 3 | 71 | `hotel` | 6 | `windmill`, `lighthouse` | 2 each |
+| `apartments`, 3 | 33 | `pizzeria` | 4 | `arena`, `terminal`, `hangar` | 1 each |
+| `bakery_gelato`, `bakery_ices` | 26 | `market` | 2 | `clubhouse`, `dancehall`, `tower` | 1 each |
+| `plain`, 3 | 19 | `clock` | 1 | **All** | **682** |
 
-- **Counts move** when a street, a size or the picture budget does.
-- **A name without pictures** must be in the engine's table from the first stage, with its size and
-  floors, and is drawn as a `plain` stretched to its footprint. So no level waits for a picture, and
-  nothing moves when it comes.
-- **If the proposed designs are refused**, `build_level.py --finished-only` fills the map with the 22
-  finished names instead.
+- **Counts move** when a street, a size or the picture budget does. `warehouse` is not used: its only
+  set with three buildings gave way to the budget.
+- **South only:** these have no other set. A barn, greenhouse or villa on a street that faces another
+  way is drawn with the light wrong: the villas in the keys, two barns by 49 and 57 degrees. The
+  generator puts all greenhouses and two of the barns where they face south (`MOVED` and `REBUILT` in
+  `places.py`), and turns none away from its street.
 - **Turned drawing.** The footprint, walls, awnings, blocks and roof are built in the building's own
   frame and turned; a wall is seen if its normal points at the car. The set of pictures is the
   nearest of `<name>` (0), `_W` (90), `_N` (180) and `_E` (270), turned by what is left, at most 45
@@ -234,29 +231,29 @@ must be changed in `tools/map/buildings.py` too, and the levels written again.
 ### The budget of pictures
 
 A **set** is the pictures of one name in one facing. All sets together may take **100 MB decoded and
-25 MB of web download** (set by the developer). A set is 0.19 to 1.18 MB to download and 0.44 to 3.2
-MB decoded with roofs of 4 texels per pixel (measured on one name of each type; other colours differ
-by some percent).
+25 MB of web download** (set by the developer). A set takes 0.17 to 1.18 MB to download and 0.44 to
+3.4 MB decoded. Roofs have 4 texels per pixel, those of `arena`, `terminal` and `hangar` 2.
 
-| The whole map | Sets, names | 4 texels: download, decoded | 2 texels |
-|---|---|---|---|
-| **The levels as written** | 49, 34 | **24.2 MB, 61.5 MB** | 13.3, 33.7 |
-| `--texels 2` | 96, 38 | 43.8, 110.4: over | 23.9, 59.7 |
-| `--finished-only` | 56, 22 | 24.0, 63.5 | 12.8, 33.6 |
+**The levels use 53 sets of 44 names: 24.90 MB to download and 66.8 MB decoded**, measured on the
+files. There is room for no other, unless one goes.
 
-- **The download is what limits**, not the memory. The levels fit with either roof, so the choice of
-  texels can wait; at 2, twice the sets would fit.
-- **How the generator keeps to it** (`tools/map/pictures.py`): it drops the set that serves fewest
-  buildings for its size until all fit. They take another colour of their type and facing, or if there
-  is none a type no larger with the front at the same line. Losing a type counts 15 times as much as
-  losing a colour, and what colours are left are shared out between the facings.
-- **Landmarks keep their pictures** and all face south: `pizzeria`, `market` and `clock` cost one set
-  each.
+- **`SHOWN` in `tools/map/pictures.py`** says which facings each name is used in, and `REPLACED` which
+  type stands where a type has no set. `build_level.py` measures the files and ends with status 1 if
+  one is missing or a limit is passed.
+- **What gave way to the last eleven types:**
+
+| Set | Buildings | Now |
+|---|---|---|
+| `office_navy_W` | 4 | `apartments_blue_W` |
+| `apartments_blue_N` | 5 | `plain_butter_N`: three floors too, where a house would break the row |
+| `dock_N`, `dock_navy_E` | 5, 5 | `containers_green_N`, `containers_E`: flats do not suit a harbour. Two of the ten, in the farms, became greenhouses |
+| `bakery_ices_E`, `bakery_gelato_S` | 7, 5 | `bakery_E` and `bakery_cafe_E`, `bakery_flowers_S` and `bakery_tools_S` |
+| `warehouse_W` | 3 | two barns, and a `dock_navy_W` at the airfield |
+
 - **The list** is written beside the levels as `building_sets.txt`: name, facing, buildings, first
-  stage, MB. All but `warehouse_W` are needed from L1 on.
-- The ten landmarks without a design are not counted. Large ones are dear: `arena` would take about
-  2.5 MB at 4 texels (calculated).
-- Load only the sets that the level uses, and check the total at load.
+  stage, MB.
+- **Smaller roofs:** `--texels 2` lists what would fit if every roof had 2 texels per pixel: 94 sets,
+  24.0 MB (estimated). Most of the extra ones do not exist.
 
 ## 7. Traffic
 
@@ -330,14 +327,14 @@ Drive flat out across today's city, at 640 x 480.
 | Constant | Now | The map uses | Set to |
 |---|---|---|---|
 | `PC_MAP_SIDE` | 224 | 896 | 896 (803 KB) |
-| Level text, the scene's and the tests' | 16,384 | 91,231 | 262,144 |
+| Level text, the scene's and the tests' | 16,384 | 91,187 | 262,144 |
 | `PC_MAX_ROADS` | 24 | 75 | 128 |
 | `PC_MAX_ROAD_POINTS` | 64 | 105 | 128 |
 | `PC_MAX_ZONES` | 64 | 0 | 64 |
 | Islands, areas, paths | none | 12, 32, 53 | 16, 64, 96 |
 | Samples of all their curves, 16 px apart, one pool | none | 8100 | 12,288 |
 | `PC_MAX_BUILDINGS` | 64 | 682 | 768 |
-| `PC_MAX_PROPS` | 1024 | 1473 | 2048 |
+| `PC_MAX_PROPS` | 1024 | 1470 | 2048 |
 | `PC_MAX_JUNCTIONS` | 64 | 221 | 320 |
 | `PC_MAX_TRACKS` | 512 | 2867 | 4096 |
 | `PC_MAX_TRACK_POINTS` | 8192 | 37,600 | 65,535, so `uint16_t` stays |
@@ -438,7 +435,7 @@ a wall that is long gone, and must turn with the building.
 ## 13. The generator
 
     python3 -B tools/map/build_level.py OUT_DIR [--buildings N] [--no-props]
-        [--texels 4|2] [--finished-only]
+        [--texels 2]
 
 Needs only Python 3.8, and takes half a minute to some minutes. Edit the sketch, never what it writes:
 
@@ -446,7 +443,7 @@ Needs only Python 3.8, and takes half a minute to some minutes. Edit the sketch,
 |---|---|
 | `coasts.py`, `streets.py`, `places.py` | the drawing: land, roads, grounds, piers, landmarks, stages |
 | `buildings.py`, `props.py` | types and sizes, the mix of each district, rules for trees and lamps |
-| `pictures.py` | the budget of building pictures and its list |
+| `pictures.py` | the building pictures that are used, their budget and its list |
 | `clearance.py` | the room that trees, posts and cranes need from roads, corners and walls |
 | `settle.py` | bends the streets until every crossing is square |
 | `ground.py`, `curves.py` | what is land and free; the game's curve |
@@ -477,6 +474,13 @@ The game's own tests, in a copy of commit 94887ca with the limits raised and tur
   building's angle and keeps a lost wall free. The generator checks turned buildings against roads and
   each other, and found no overlap.
 - **A step** takes 0.18 to 0.23 ms with 448 to 682 buildings, without an index.
+- **The engine of commit 328e9ec**, which reads the level format itself, gives the same tracks. Its
+  `junctions` passes on all five (0 hits, at most 20 s standing). Its `traffic_map` fails only the two
+  fixed counts of today's city (27 junctions, 152 lanes).
+- **Three names to add first:** that engine's `building_looks.c` lacks `barn`, `greenhouse` and `villa`,
+  so it refuses L2 to L5 (`unknown building`). With the three rows added in a copy, all five are read:
+  the results above are from that copy. The rows of the eight landmarks still have no form of their
+  own, and `cmake/web-assets.cmake` asks for an awning that `hangar` does not have.
 - **Not checked:** anything on screen, on either renderer or the web; ground on demand; `sea`,
   `island`, `area`, `path` and `prop`, which the copy leaves out; props and rails as obstacles; the
   relocation of section 7, which the copy only imitates.
@@ -484,8 +488,8 @@ The game's own tests, in a copy of commit 94887ca with the limits raised and tur
 ## 14. Risks
 
 - **The CPU renderer and the web**, until E1 is measured. Everything else here was at least computed.
-- **Art:** 40 of the 49 sets are still to be rendered, 21 of them of proposed designs, and ten
-  landmarks have none. 187 shops in two colours for each facing will look alike.
+- **Building pictures are at their limit:** a new set must take the place of another. 199 shops in two
+  names for each facing will look alike.
 - **Light on turned buildings** is up to 45 degrees wrong. Nobody has seen how much it shows.
 - **The order of turned buildings** may form a ring of three around the viewer; today's rule falls
   back to distance.

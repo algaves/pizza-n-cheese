@@ -4,10 +4,10 @@ import random
 
 from curves import make_box
 from ground import SIZE, Mask
-from places import LANDMARKS, get_district
+from places import LANDMARKS, MOVED, REBUILT, get_district
 
-# Width and depth in pixels, floors, and the variants there are designs of.
-# None: no design yet. The first group is finished: DESIGN.md, "Buildings".
+# Width and depth in pixels, floors, and the names it has: its colours.
+# As in DESIGN.md, "Buildings".
 TYPES = {
     "pizzeria": (140, 120, 2, ("pizzeria",)),
     "house": (100, 90, 1, ("house", "house_teal", "house_ochre")),
@@ -20,7 +20,6 @@ TYPES = {
     "market": (180, 150, 2, ("market",)),
     "flats": (120, 60, 2, ("flats", "flats_green")),
     "plain": (120, 100, 3, ("plain", "plain_butter", "plain_dusk")),
-    # Proposed, not approved yet.
     "apartments": (110, 110, 3, ("apartments", "apartments_mint",
                                  "apartments_blue")),
     "terrace": (200, 84, 2, ("terrace", "terrace_slate", "terrace_ochre")),
@@ -29,20 +28,19 @@ TYPES = {
     "containers": (90, 40, 2, ("containers", "containers_red",
                                "containers_green")),
     "gelateria": (84, 60, 1, ("bakery_gelato", "bakery_ices")),
-    # Landmarks, one or two of each.
-    "windmill": (56, 56, 4, None),
-    "lighthouse": (44, 44, 4, None),
-    "hangar": (200, 150, 2, None),
-    "terminal": (300, 110, 2, None),
-    "clubhouse": (160, 100, 2, None),
-    "dancehall": (150, 110, 2, None),
-    "arena": (340, 280, 4, None),
-    "tower": (60, 60, 4, None),
+    # With pictures that face south only.
+    "windmill": (56, 56, 4, ("windmill",)),
+    "lighthouse": (44, 44, 4, ("lighthouse",)),
+    "hangar": (200, 150, 2, ("hangar",)),
+    "terminal": (300, 110, 2, ("terminal",)),
+    "clubhouse": (160, 100, 2, ("clubhouse",)),
+    "dancehall": (150, 110, 2, ("dancehall",)),
+    "arena": (340, 280, 4, ("arena",)),
+    "tower": (60, 60, 4, ("tower",)),
+    "barn": (130, 90, 2, ("barn",)),
+    "greenhouse": (110, 60, 1, ("greenhouse",)),
+    "villa": (130, 100, 1, ("villa",)),
 }
-# The finished type in place of each proposed one, with --finished-only.
-FINISHED = {"apartments": "plain", "terrace": "flats", "dock": "flats",
-            "hotel": "office", "containers": "bakery", "gelateria": "bakery"}
-PROPOSED = {name for kind in FINISHED for name in TYPES[kind][3]}
 
 # For each district, in the order they are filled: the types in turn, the gap
 # between two buildings, how often a place is used, and how much of it stays
@@ -171,7 +169,7 @@ def _choose_variants(buildings):
     """Each type's variants in turn, but never as the nearest of its type."""
     done = {}
     for b in buildings:
-        variants = TYPES[b.kind][3] or (b.kind,)
+        variants = TYPES[b.kind][3]
         before = done.setdefault(b.kind, [])
         near = sorted(before, key=lambda o: math.dist((o.x, o.y), (b.x, b.y)))
         shun = {o.name for o in near[:min(2, len(variants) - 1)]}
@@ -191,21 +189,48 @@ def _weigh(buildings):
             b.weight = (count[b.district] * 0.618034 % 1) * MIXES[b.district][3]
 
 
-def place_buildings(ground, roads, finished_only=False):
-    """Landmarks first, then rows, the densest districts first."""
-    def get_kinds(text):
-        return [FINISHED.get(k, k) if finished_only else k
-                for k in text.split()]
+def change_type(b, kind):
+    """The front stays at the street."""
+    back = (TYPES[b.kind][1] - TYPES[kind][1]) / 2
+    a = math.radians(b.degrees)
+    b.x = round(b.x - back * math.sin(a))
+    b.y = round(b.y + back * math.cos(a))
+    b.kind = b.name = kind
 
+
+def _rebuild(planner):
+    """The places that are chosen by hand."""
+    def take(x, y):
+        for b in planner.buildings:
+            if math.dist((b.x, b.y), (x, y)) < 3:
+                b.weight = math.inf
+                return b
+        raise ValueError("no building at %d %d" % (x, y))
+
+    for kind, x, y in REBUILT:
+        b = take(x, y)
+        change_type(b, kind)
+        planner.taken.fill(b.get_corners(PAD))
+    for kind, place, (x, y), degrees in MOVED:
+        b = take(*place)
+        b.kind = b.name = kind
+        b.x, b.y, b.degrees = x, y, degrees
+        if not planner.taken.is_free(b.get_corners()):
+            raise ValueError("no room for %s at %d %d" % (kind, x, y))
+        planner.taken.fill(b.get_corners(PAD))
+
+
+def place_buildings(ground, roads):
+    """Landmarks first, then rows, the densest districts first."""
     planner = _Planner(ground, roads)
     for kind, x, y, degrees in LANDMARKS:
         planner.put_near(kind, x, y, degrees)
     places = planner.find_places()
     for district, (kinds, gap, chance, _) in MIXES.items():
-        planner.fill_row(places.get(district, []), get_kinds(kinds), gap,
-                         chance)
+        planner.fill_row(places.get(district, []), kinds.split(), gap, chance)
     for district, kinds in FILLERS.items():
-        planner.fill_row(places[district], get_kinds(kinds), 5, 1)
+        planner.fill_row(places[district], kinds.split(), 5, 1)
+    _rebuild(planner)
     _choose_variants(planner.buildings)
     _weigh(planner.buildings)
     return planner.buildings, planner.taken
