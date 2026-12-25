@@ -60,6 +60,8 @@ typedef struct PC_DRIVE_SCENE {
     PC_VEHICLE_ART fleet[PC_FLEET_KINDS];
     PC_VEHICLE_ART paints[PC_PAINTS]; /* the sedan's others; 0 is unused */
     PC_TEXTURE *smoke_texture; /* or NULL */
+    /* The traffic lights' posts, their shadows and lit lamps; or NULL */
+    PC_TEXTURE *pole_texture, *pole_shadow_texture, *lens_texture;
     PC_LEVEL level; /* no zones or roads until loaded */
     PC_ROAD_NETWORK roads;
     PC_TEXTURE *chunks[PC_GROUND_CHUNKS * PC_GROUND_CHUNKS + 1];

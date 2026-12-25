@@ -89,6 +89,7 @@ static bool init_scene(PC_STAGE *s)
     scene->sensor = add_node(s, _PC_DRIVE_SENSOR, 0);
     scene->sprite = add_node(s, _PC_DRIVE_SPRITE, 0);
     add_node(s, _PC_DRIVE_ENGINE_SMOKE, 0);
+    add_node(s, _PC_DRIVE_LIGHTS, 0);
     add_node(s, _PC_DRIVE_BUILDINGS, 0);
 
     mirror_world(s);

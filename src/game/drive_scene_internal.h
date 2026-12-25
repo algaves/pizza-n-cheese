@@ -18,6 +18,7 @@ enum {
     _PC_DRIVE_SENSOR,
     _PC_DRIVE_SPRITE, /* the car's picture, over the sensor's near end */
     _PC_DRIVE_ENGINE_SMOKE,
+    _PC_DRIVE_LIGHTS,
     _PC_DRIVE_BUILDINGS /* over everything: they are tall */
 };
 
@@ -37,6 +38,14 @@ void _pc_draw_posed_polygon(PC_GRAPHICS *g, const PC_POLYGON *shape,
                             const PC_POSE *pose, PC_COLOR color);
 void _pc_draw_shadows(PC_GRAPHICS *g, const PC_STAGE *s,
                       const _PC_SCOPE *scope);
+
+/* Without the posts' pictures no lights show; false if one is broken. */
+bool _pc_load_lights(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
+void _pc_draw_lights(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                     const _PC_SCOPE *scope);
+/* Nothing on the CPU renderer. */
+void _pc_draw_light_shadows(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                            const _PC_SCOPE *scope);
 
 /*
  * The baked chunks are centred on the map and reach 120 px past it, enough for

@@ -156,6 +156,8 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
                    node->kind == _PC_DRIVE_ENGINE_SMOKE) {
             _pc_draw_smoke(g, scene, node->kind == _PC_DRIVE_ENGINE_SMOKE,
                            alpha);
+        } else if (node->kind == _PC_DRIVE_LIGHTS) {
+            _pc_draw_lights(g, scene, &scope);
         } else if (node->kind == _PC_DRIVE_BUILDINGS) {
             /* Walls lean away from where the car is drawn: never over it. */
             const PC_NODE *car = pc_get_node(

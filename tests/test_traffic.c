@@ -111,10 +111,10 @@ static void test_placing(void)
     }
 }
 
-/* One alone, everywhere it goes, on its lane and never standing still. */
+/* One alone, everywhere it goes: on its lane, and standing only at a line. */
 static void test_following(void)
 {
-    float worst = 0.0f, slowest = 1e6f, fastest = 0.0f;
+    float worst = 0.0f, fastest = 0.0f;
     int i;
 
     start(&world, 1);
@@ -123,12 +123,15 @@ static void test_following(void)
 
         pc_step_world(&world, &idle);
         worst = fmaxf(worst, get_offset(&world, car));
-        slowest = fminf(slowest, get_speed(car));
         fastest = fmaxf(fastest, get_speed(car));
         CHECK(count_hits(&world) == 0);
+        CHECK(get_speed(car) > 20.0f ||
+              (car->route[0] < world.traffic.map.lane_count &&
+               world.traffic.map.tracks[car->route[0]].length - car->along <
+                   60.0f) ||
+              car->route[0] >= world.traffic.map.lane_count);
     }
-    CHECK(worst < 7.0f);
-    CHECK(slowest > 20.0f);
+    CHECK(worst < 3.0f);
     CHECK(fastest > 100.0f && fastest < 140.0f);
 }
 

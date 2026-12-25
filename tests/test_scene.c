@@ -235,6 +235,36 @@ static void test_traffic(PC_GRAPHICS *g, const PC_IMAGE *target)
     state.world.traffic_damage[0].zones[PC_ZONE_FRONT] = 0.0f;
 }
 
+/* The lamp that the light shows, on its post. */
+static void test_lights(PC_GRAPHICS *g, const PC_IMAGE *target)
+{
+    static const float along[] = {29.8f, 23.6f, 17.4f}; /* as in DESIGN.md */
+    PC_TRAFFIC *t = &state.world.traffic;
+    const PC_LIGHT *light = &t->map.lights[0];
+    const float angle = light->angle / 57.29578f;
+    const uint32_t step = t->step;
+    bool seen[3] = {false, false, false};
+
+    CHECK(t->map.light_count > 0);
+    for (t->step = 0; t->step < 2000; t->step += 60) {
+        const PC_LAMP lamp =
+            pc_get_lamp(light->controller, light->phase, t->step);
+        const float x = light->foot[0] + cosf(angle) * along[lamp] +
+                        sinf(angle) * 3.1f;
+        const float y = light->foot[1] + sinf(angle) * along[lamp] -
+                        cosf(angle) * 3.1f;
+        const PC_COLOR c = pixel_at(g, target, x, y);
+
+        seen[lamp] = true;
+        CHECK(c.r > 150 || c.g > 150); /* it shines */
+        CHECK(lamp != PC_LAMP_RED || c.r > c.g + 80);
+        CHECK(lamp != PC_LAMP_GREEN || c.g > c.r + 50);
+        CHECK(lamp != PC_LAMP_AMBER || (c.r > c.b + 80 && c.g > c.b + 40));
+    }
+    CHECK(seen[0] && seen[1] && seen[2]);
+    t->step = step;
+}
+
 /* An atlas of one colour, as large as asked. */
 static void set_plain_atlas(PC_GRAPHICS *g, PC_DAMAGE_LOOK look, int width,
                             PC_COLOR color)
@@ -540,6 +570,7 @@ int main(void)
         test_zoom_event();
         test_picture(g, target);
         test_traffic(g, target);
+        test_lights(g, target);
         test_blending(g, target);
         test_exhaust(g, target);
         test_engine_smoke(g, target);

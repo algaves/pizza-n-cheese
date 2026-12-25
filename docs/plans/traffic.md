@@ -94,7 +94,9 @@ A vehicle needs a **grant** for its turn before passing the stop line, given if:
 - nothing foreign (the player, a crate, a vehicle without a grant) is on the turn. A vehicle that
   resumes on a turn takes its grant back first, before those at the stop line.
 
-**Short links:** 8 of the 45 are under 64 px (42 and 52 px, beside the boulevard and the one way
+**Short links (built otherwise):** one turn is granted at a time. The level was changed so that every
+lane is at least 42 px, which holds a vehicle, and grants for whole chains starved the long queues.
+The first plan was: 8 of the 45 are under 64 px (42 and 52 px, beside the boulevard and the one way
 avenue) and cannot hold a vehicle clear of both junctions. The grant must cover, all or nothing,
 every turn up to the next lane of 64 px or more: at most 3 in this level.
 

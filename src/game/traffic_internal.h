@@ -41,6 +41,13 @@ bool _pc_add_turns(PC_TRAFFIC_MAP *map, const PC_ROAD_NETWORK *network);
 /* Which turns of each junction cannot be driven at once. */
 void _pc_find_conflicts(PC_TRAFFIC_MAP *map);
 
+/*
+ * Lights at the junctions of an avenue or a boulevard. Those with little room
+ * between them share a controller, so that few have to wait there. False if
+ * they do not fit.
+ */
+bool _pc_add_lights(PC_TRAFFIC_MAP *map, const PC_ROAD_NETWORK *network);
+
 #define _PC_DEGREES 57.29577951308232f /* in a radian */
 
 /* 0 to 65535. */

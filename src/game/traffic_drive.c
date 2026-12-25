@@ -7,14 +7,16 @@
 
 #define THINK_STEPS 8     /* each vehicle looks around 15 times a second */
 #define PEDAL 0.08f       /* throttle per pixel/s of difference */
+#define BACK 2.0f         /* how much it steers against being off its track */
 #define CREEP 3.0f        /* pixels/s: asked for less, it stops */
-#define AIM 18.0f         /* pixels ahead of its middle where it steers to, */
-#define AIM_TIME 0.25f    /* and s of travel more: shorter follows closer */
+#define AIM 14.0f         /* pixels ahead of its middle where it steers to, */
+#define AIM_TIME 0.2f     /* and s of travel more: shorter follows closer */
 
 void _pc_get_traffic_handling(PC_HANDLING *h, PC_FLEET_KIND kind)
 {
     pc_init_handling(h); /* not the player's, which is an arcade one */
     h->mass = pc_fleet[kind].mass;
+    h->max_wheel_angle = 45.0f; /* the tightest turns need it */
 }
 
 /* The slowest of what the curves and what is ahead ask for. */
@@ -56,7 +58,8 @@ static float steer_to(const PC_TRAFFIC_CAR *car, const PC_HANDLING *h,
 }
 
 static void follow_track(const PC_TRAFFIC_MAP *map, const PC_TRAFFIC_CAR *car,
-                         const PC_HANDLING *h, PC_CONTROLS *controls)
+                         const PC_HANDLING *h, float offset,
+                         PC_CONTROLS *controls)
 {
     const float speed = car->vehicle.velocity[0] * car->vehicle.ppu;
     const float aim = AIM + AIM_TIME * fmaxf(speed, 0.0f);
@@ -65,8 +68,11 @@ static void follow_track(const PC_TRAFFIC_MAP *map, const PC_TRAFFIC_CAR *car,
     const _PC_PIECE *last = &pieces[count - 1];
     PC_VEC2 point;
 
-    point[0] = last->at[0] + last->way[0] * (aim - last->start);
-    point[1] = last->at[1] + last->way[1] * (aim - last->start);
+    /* To the other side of the track than where it is. */
+    point[0] = last->at[0] + last->way[0] * (aim - last->start) +
+               last->way[1] * offset * BACK;
+    point[1] = last->at[1] + last->way[1] * (aim - last->start) -
+               last->way[0] * offset * BACK;
     controls->steering = steer_to(car, h, point);
     controls->throttle =
         fminf(fmaxf((car->target_speed - speed) * PEDAL, -1.0f), 1.0f);
@@ -94,13 +100,17 @@ void _pc_drive_traffic(PC_WORLD *w, const PC_TERRAIN_MAP *ground, float dt)
         float offset, turned;
 
         _pc_follow_route(&t->map, car, &offset, &turned);
+        _pc_release_passed(&t->map, car);
         if ((t->step + (uint32_t)i) % THINK_STEPS == 0) {
-            car->target_speed = choose_speed(w, i);
+            car->target_speed = fminf(_pc_yield(w, i), choose_speed(w, i));
         }
+        car->still = fabsf(car->vehicle.velocity[0]) * car->vehicle.ppu < CREEP
+                         ? car->still + 1
+                         : 0;
         _pc_get_traffic_handling(&handling, car->kind);
         pc_apply_damage(&left, &handling, &w->traffic_damage[i]);
         car->controls = none;
-        follow_track(&t->map, car, &left, &car->controls);
+        follow_track(&t->map, car, &left, offset, &car->controls);
         pc_sample_ground(&under, &car->vehicle, &left, ground);
         pc_drive_vehicle_on(&car->vehicle, &left, &under, &car->controls, dt);
     }

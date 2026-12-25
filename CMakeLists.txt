@@ -201,11 +201,14 @@ add_library(pc_game STATIC
     src/game/traffic_conflict.c
     src/game/traffic_cross.c
     src/game/traffic_drive.c
+    src/game/traffic_lights.c
     src/game/traffic_map.c
     src/game/traffic_route.c
     src/game/traffic_sense.c
     src/game/traffic_track.c
     src/game/traffic_turn.c
+    src/game/traffic_way.c
+    src/game/traffic_yield.c
     src/game/world_level.c
     src/game/world_bodies.c
     src/game/world_buildings.c
@@ -236,6 +239,7 @@ add_library(pc_demo STATIC
     src/game/vehicle_art_load.c
     src/game/draw_buildings.c
     src/game/draw_damage.c
+    src/game/draw_lights.c
     src/game/draw_shadows.c
     src/game/draw_smoke.c
     src/game/draw_terrain.c
@@ -323,7 +327,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_project_test(level pc_game)
     target_compile_definitions(test_level PRIVATE
         PC_LEVEL_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
-    foreach(name traffic traffic_map)
+    foreach(name traffic traffic_map junctions)
         add_project_test(${name} pc_game)
         target_compile_definitions(test_${name} PRIVATE
             PC_LEVEL_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")

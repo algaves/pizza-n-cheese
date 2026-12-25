@@ -1,0 +1,129 @@
+/* Whether a junction can be passed without stopping on it. */
+#include <math.h>
+
+#include "world_internal.h"
+
+#define GAP 10.0f      /* pixels between two that wait */
+#define TAKEN 52.0f    /* pixels of a lane that each vehicle takes */
+#define PAST 40.0f     /* pixels after the turn that must be free too */
+#define SIDE_ROOM 2.0f
+
+static bool is_held(const PC_TRAFFIC_CAR *car, int turn)
+{
+    int i;
+
+    for (i = 0; i < car->held_count; i++) {
+        if (car->held[i] == turn) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool _pc_get_request(const PC_TRAFFIC_MAP *map, const PC_TRAFFIC_CAR *car,
+                     _PC_REQUEST *out)
+{
+    /* Tracks alternate: a lane, a turn, a lane. */
+    int i = car->route[0] < map->lane_count ? 1 : 0, k;
+    float start = -car->along;
+
+    while (i < PC_MAX_ROUTE && is_held(car, car->route[i])) {
+        i += 2;
+    }
+    if (i + 1 >= PC_MAX_ROUTE) {
+        return false;
+    }
+    for (k = 0; k < i; k++) {
+        start += map->tracks[car->route[k]].length;
+    }
+    out->lane = i > 0 ? car->route[i - 1] : -1;
+    out->turn = car->route[i];
+    out->exit = car->route[i + 1];
+    out->left = start - pc_fleet[car->kind].length / 2.0f;
+    out->reach = start + map->tracks[out->turn].length;
+
+    return true;
+}
+
+/* Pixels free at the start of the exit, once those on their way are in. */
+static float get_exit_room(const PC_TRAFFIC *t, int index, int exit)
+{
+    float room = t->map.tracks[exit].length;
+    int i, k, coming = 0;
+
+    for (i = 0; i < t->count; i++) {
+        const PC_TRAFFIC_CAR *car = &t->cars[i];
+        float tail = car->along - pc_fleet[car->kind].length / 2.0f - GAP;
+
+        if (i == index) {
+            continue;
+        }
+        if (car->route[0] == exit) {
+            /* One that drives off makes room while this one comes. */
+            if (is_held(car, car->route[1])) {
+                tail += fmaxf(car->vehicle.velocity[0] * car->vehicle.ppu,
+                              0.0f);
+            }
+            room = fminf(room, tail);
+            continue;
+        }
+        for (k = 0; k < car->held_count; k++) {
+            coming += t->map.tracks[car->held[k]].next == exit;
+        }
+    }
+    return room - (float)coming * TAKEN;
+}
+
+/* True if something that will not leave by itself is on the turn. */
+static bool is_obstructed(const PC_WORLD *w, int index, const _PC_REQUEST *r)
+{
+    const PC_TRAFFIC *t = &w->traffic;
+    const PC_TRAFFIC_CAR *car = &t->cars[index];
+    const PC_FLEET_VEHICLE *size = &pc_fleet[car->kind];
+    const float half = size->width / 2.0f + SIDE_ROOM;
+    const float from = size->length / 2.0f + fmaxf(r->left, 0.0f);
+    _PC_PIECE pieces[_PC_MAX_PIECES];
+    const _PC_PIECE *hit = NULL;
+    const int count = _pc_get_path(&t->map, car, r->reach + PAST, pieces);
+    int i;
+
+    _pc_sweep_path(pieces, count, from, half, &w->car.collider, &hit);
+    for (i = 0; i < PC_WORLD_BODY_COUNT && hit == NULL; i++) {
+        _pc_sweep_path(pieces, count, from, half, &w->bodies[i].shape, &hit);
+    }
+    for (i = 0; i < w->parked_count && hit == NULL; i++) {
+        _pc_sweep_path(pieces, count, from, half, &w->parked[i].shape, &hit);
+    }
+    for (i = 0; i < t->count && hit == NULL; i++) {
+        const PC_TRAFFIC_CAR *other = &t->cars[i];
+
+        /* The others' turns are told by what they hold. */
+        if (i != index && other->held_count == 0 &&
+            other->route[0] >= t->map.lane_count) {
+            _pc_sweep_path(pieces, count, from, half,
+                           &other->vehicle.collider, &hit);
+        }
+    }
+    return hit != NULL;
+}
+
+bool _pc_is_way_open(const PC_WORLD *w, int index, const _PC_REQUEST *r)
+{
+    const PC_TRAFFIC *t = &w->traffic;
+
+    if (r->lane >= 0 && _pc_get_lane_lamp(t, r->lane) != PC_LAMP_GREEN) {
+        return false;
+    }
+    return get_exit_room(t, index, r->exit) >= PC_LEAST_LANE - 1.0f &&
+           !is_obstructed(w, index, r);
+}
+
+PC_LAMP _pc_get_lane_lamp(const PC_TRAFFIC *t, int lane)
+{
+    const PC_TRACK *track = &t->map.tracks[lane];
+
+    return track->phase < 0
+               ? PC_LAMP_GREEN
+               : pc_get_lamp(t->map.junctions[track->junction].controller,
+                             track->phase, t->step);
+}

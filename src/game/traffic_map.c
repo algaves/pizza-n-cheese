@@ -107,7 +107,7 @@ static bool add_link(PC_TRAFFIC_MAP *map, const PC_ROAD_PATH *path, int road,
         for (lane = 0; lane < lanes; lane++) {
             PC_TRACK *track;
 
-            if (to - from < 1.0f) {
+            if (to - from < PC_LEAST_LANE) {
                 return false;
             }
             trace_lane(&line, path, from, to,
@@ -122,6 +122,7 @@ static bool add_link(PC_TRAFFIC_MAP *map, const PC_ROAD_PATH *path, int road,
             track->road = (uint8_t)road;
             track->lane = (uint8_t)lane;
             track->back = way == 1;
+            track->phase = -1;
         }
     }
     return true;
@@ -164,18 +165,21 @@ bool pc_build_traffic_map(PC_TRAFFIC_MAP *map, const PC_ROAD_NETWORK *network)
 
     map->track_count = map->lane_count = map->point_count = 0;
     map->junction_count = count > 0 ? count : 0;
+    map->controller_count = map->light_count = 0;
     for (i = 0; i < map->junction_count; i++) {
         map->junctions[i].center[0] = crossings[i].center[0];
         map->junctions[i].center[1] = crossings[i].center[1];
         map->junctions[i].turns = 0;
+        map->junctions[i].controller = -1;
     }
     if (count > 0 && add_lanes(map, network, crossings) &&
-        _pc_add_turns(map, network)) {
+        _pc_add_turns(map, network) && _pc_add_lights(map, network)) {
         _pc_find_conflicts(map);
         return true;
     }
     map->track_count = map->lane_count = 0;
     map->point_count = map->junction_count = 0;
+    map->controller_count = map->light_count = 0;
 
     return false;
 }

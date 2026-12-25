@@ -18,11 +18,12 @@
 #define PC_MAX_TRACK_POINTS 8192
 #define PC_MAX_JUNCTIONS 64
 #define PC_MAX_TURNS 64        /* in one junction */
+#define PC_MAX_LIGHTS 128
 #define PC_TRACK_STEP 16.0f    /* longest distance between two points */
 #define PC_STOP_CLEAR 24.0f    /* a lane stops this far before the crossing road */
 #define PC_LEAST_RADIUS 45.0f  /* of a turn */
-/* A lane shorter than this cannot hold a vehicle clear of both junctions. */
-#define PC_SHORT_LANE 64.0f
+/* The shortest lane: a vehicle waits on it clear of both junctions. */
+#define PC_LEAST_LANE 41.0f
 
 typedef struct PC_TRACK_POINT {
     float x, y;
@@ -43,6 +44,7 @@ typedef struct PC_TRACK {
     int16_t from;          /* the junction a lane leaves; a turn's lane */
     uint8_t road, lane;    /* a lane's: 0 is the rightmost */
     bool back;             /* a lane's: against its road's direction */
+    int8_t phase;          /* of the light at a lane's end; -1 without one */
     float length, step;    /* pixels in all, and between points */
     uint64_t conflicts;    /* a turn's: those it may not share the junction with */
 } PC_TRACK;
@@ -50,13 +52,24 @@ typedef struct PC_TRACK {
 typedef struct PC_JUNCTION {
     PC_VEC2 center; /* where the centerlines cross */
     int turns;
+    int controller; /* of its lights; -1 if it has none */
 } PC_JUNCTION;
+
+/* A traffic light, on the curb to the right of the lanes it stops. */
+typedef struct PC_LIGHT {
+    PC_VEC2 foot;
+    float angle; /* the way that traffic goes: degrees clockwise from east */
+    int16_t controller;
+    int8_t phase;
+} PC_LIGHT;
 
 typedef struct PC_TRAFFIC_MAP {
     int track_count, lane_count, point_count, junction_count;
     PC_TRACK tracks[PC_MAX_TRACKS];
     PC_TRACK_POINT points[PC_MAX_TRACK_POINTS];
     PC_JUNCTION junctions[PC_MAX_JUNCTIONS];
+    int controller_count, light_count;
+    PC_LIGHT lights[PC_MAX_LIGHTS];
 } PC_TRAFFIC_MAP;
 
 /*
@@ -71,7 +84,8 @@ bool pc_build_traffic_map(PC_TRAFFIC_MAP *map, const PC_ROAD_NETWORK *network);
 void pc_get_track_point(const PC_TRAFFIC_MAP *map, int track, float along,
                         PC_VEC2 point, PC_VEC2 direction);
 
-#define PC_MAX_ROUTE 8 /* enough to cross every short lane in a row */
+#define PC_MAX_ROUTE 8 /* more than it sees ahead */
+#define PC_MAX_HELD 4
 
 /* One vehicle of the traffic, driven as the player's is, by PC_CONTROLS. */
 typedef struct PC_TRAFFIC_CAR {
@@ -82,6 +96,14 @@ typedef struct PC_TRAFFIC_CAR {
     uint16_t route[PC_MAX_ROUTE]; /* the track it is on, then the next ones */
     float along;                  /* its middle's place on route[0] */
     float target_speed;           /* pixels/s */
+    /*
+     * The turns it may drive, and nobody else a conflicting one. It asks for
+     * one before its stop line and gives it back when its tail leaves it.
+     */
+    int held_count;
+    uint16_t held[PC_MAX_HELD];
+    uint32_t arrived; /* the step it first asked for one; 0 if it is not */
+    int still;        /* steps it has been standing */
     uint32_t random;              /* its own, so that the others do not change it */
 } PC_TRAFFIC_CAR;
 
@@ -91,5 +113,13 @@ typedef struct PC_TRAFFIC {
     int count;     /* 0 also if the level's roads form no map */
     PC_TRAFFIC_CAR cars[PC_MAX_TRAFFIC];
 } PC_TRAFFIC;
+
+typedef enum PC_LAMP { PC_LAMP_RED, PC_LAMP_AMBER, PC_LAMP_GREEN } PC_LAMP;
+
+/*
+ * The lamp lit at a step. Each controller shows green to one phase, then
+ * amber, then red to all, then the same to the other phase.
+ */
+PC_LAMP pc_get_lamp(int controller, int phase, uint32_t step);
 
 #endif

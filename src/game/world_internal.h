@@ -56,6 +56,32 @@ void _pc_get_traffic_handling(PC_HANDLING *h, PC_FLEET_KIND kind);
 /* Thinks for each vehicle and moves it, before the bodies' step. */
 void _pc_drive_traffic(PC_WORLD *w, const PC_TERRAIN_MAP *ground, float dt);
 
+/*
+ * Asks for, takes or gives back the right to pass the junction ahead, and
+ * returns how fast the vehicle may go for its stop line.
+ */
+float _pc_yield(PC_WORLD *w, int index);
+/* Gives back the turns that its tail has left, or all of them. */
+void _pc_release_passed(const PC_TRAFFIC_MAP *map, PC_TRAFFIC_CAR *car);
+void _pc_release_all(PC_TRAFFIC_CAR *car);
+
+/* What its light shows, or green without one. */
+PC_LAMP _pc_get_lane_lamp(const PC_TRAFFIC *t, int lane);
+
+/* What a vehicle asks for at its next stop line. */
+typedef struct _PC_REQUEST {
+    int lane;   /* that ends there; -1 if it is already on the turn */
+    int turn, exit;
+    float left; /* pixels from its nose to where the turn starts */
+    float reach; /* and from its middle to where it ends */
+} _PC_REQUEST;
+
+/* False if it already holds every turn of its route. */
+bool _pc_get_request(const PC_TRAFFIC_MAP *map, const PC_TRAFFIC_CAR *car,
+                     _PC_REQUEST *out);
+/* True if there is room for it, but for those that are passing now. */
+bool _pc_is_way_open(const PC_WORLD *w, int index, const _PC_REQUEST *r);
+
 /* The fastest from which it brakes to ahead, pixels/s, in distance pixels. */
 float _pc_get_braking_speed(float ahead, float distance);
 /*

@@ -24,7 +24,8 @@ of its own.
   composed from it at load.
 - Buildings with up to 4 floors that lean away from the car.
 - Traffic that follows the lanes, turns at the junctions and brakes for what is
-  in its way, driven with the same tire model as the player's car.
+  in its way, driven with the same tire model as the player's car, and traffic
+  lights where the larger roads cross.
 - Parked vehicles that can be pushed, and shadows under vehicles and props.
 - Crashes that damage the part of each vehicle that was hit, and its engine.
 - Exhaust behind the car, more when it pulls away and none at speed, and smoke
@@ -233,7 +234,8 @@ Besides the car, the demo has a kinematic wall that spins, four cones, a light
 crate (200 kg), a heavy crate (3000 kg) and a boulder (4000 kg) that patrols
 back and forth, and the level's parked vehicles (1200 kg). The bodies collide
 with each other and with the car. `traffic <count>` in the level sets how many
-vehicles drive around. A sensor
+vehicles drive around, up to 48; the junctions of its avenues and boulevards get
+traffic lights by themselves. A sensor
 ahead of the car reports whether anything is in front of it.
 
 ## Damage
