@@ -4,7 +4,7 @@
 #define PC_FLEET_H
 
 typedef enum PC_FLEET_KIND {
-    PC_FLEET_SEDAN, /* the player's, and any kind's picture if it has none */
+    PC_FLEET_SEDAN, /* any kind's picture if it has none */
     PC_FLEET_DELIVERY_A,
     PC_FLEET_DELIVERY_B,
     PC_FLEET_DELIVERY_C,
@@ -15,6 +15,8 @@ typedef enum PC_FLEET_KIND {
     PC_FLEET_MINIVAN,
     PC_FLEET_KINDS
 } PC_FLEET_KIND;
+
+#define PC_PLAYER_KIND PC_FLEET_DELIVERY_A
 
 /* A kind's colours: its own, which has no name, and up to three others. */
 #define PC_PAINTS 4

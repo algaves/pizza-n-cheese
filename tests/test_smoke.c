@@ -16,20 +16,20 @@ static PC_WORLD_VEHICLE vehicle;
 /* A sedan at the origin going to its front. */
 static void set_vehicle(float speed, float throttle, float angle)
 {
-    const PC_FLEET_VEHICLE *size = &pc_fleet[PC_FLEET_SEDAN];
+    const PC_FLEET_VEHICLE *size = &pc_fleet[PC_PLAYER_KIND];
     const float radians = angle * 3.14159265f / 180.0f;
     PC_VEC2 origin = {0.0f, 0.0f};
 
     pc_init_rectangle_polygon(&shape, size->length, size->width);
     pc_set_polygon_position(&shape, origin);
     pc_set_polygon_angle(&shape, angle);
-    pc_init_damage(&damage, PC_FLEET_SEDAN);
+    pc_init_damage(&damage, PC_PLAYER_KIND);
     vehicle.shape = &shape;
     vehicle.damage = &damage;
     vehicle.velocity[0] = speed * cosf(radians);
     vehicle.velocity[1] = speed * sinf(radians);
     vehicle.throttle = throttle;
-    vehicle.kind = PC_FLEET_SEDAN;
+    vehicle.kind = PC_PLAYER_KIND;
 }
 
 static void drive(PC_SMOKE *s, int steps)
@@ -90,7 +90,7 @@ static void test_amounts(void)
 /* Behind the tail, on the right, at any heading; and they go away from it. */
 static void test_place(void)
 {
-    const PC_FLEET_VEHICLE *size = &pc_fleet[PC_FLEET_SEDAN];
+    const PC_FLEET_VEHICLE *size = &pc_fleet[PC_PLAYER_KIND];
     float angle;
 
     for (angle = 0.0f; angle < 360.0f; angle += 45.0f) {

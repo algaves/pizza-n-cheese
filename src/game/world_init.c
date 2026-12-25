@@ -47,7 +47,7 @@ void pc_init_world(PC_WORLD *w)
 {
     static const float cones[PC_WORLD_CONES][2] = {
         {110.0f, -45.0f}, {160.0f, 45.0f}, {210.0f, -45.0f}, {260.0f, 45.0f}};
-    const PC_FLEET_VEHICLE *player = &pc_fleet[PC_FLEET_SEDAN];
+    const PC_FLEET_VEHICLE *player = &pc_fleet[PC_PLAYER_KIND];
     PC_POLYGON body;
     PC_VEC2 sensor_position = {50.0f, 0.0f};
     PC_VEC2 origin = {0.0f, 0.0f};
@@ -75,7 +75,7 @@ void pc_init_world(PC_WORLD *w)
     memset(w->traffic_damage, 0, sizeof(w->traffic_damage));
     w->patrol = 1.0f;
     w->throttle = 0.0f;
-    pc_init_damage(&w->car_damage, PC_FLEET_SEDAN);
+    pc_init_damage(&w->car_damage, PC_PLAYER_KIND);
     memset(w->parked_damage, 0, sizeof(w->parked_damage));
     memset(w->hits, 0, sizeof(w->hits));
     w->hit_count = 0;

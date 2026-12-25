@@ -110,7 +110,7 @@ static void place_car(PC_WORLD *w, int index, int lane, float along)
 
 /*
  * The citizens' cars in turn, and every PLAIN-th a delivery. The colours go
- * round more slowly; no sedan has the player's red.
+ * round more slowly; no sedan is red.
  */
 static void choose_vehicle(PC_TRAFFIC_CAR *car, int i)
 {

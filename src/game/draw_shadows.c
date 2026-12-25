@@ -63,6 +63,6 @@ void _pc_draw_shadows(PC_GRAPHICS *g, const PC_STAGE *s,
     draw_traffic(g, s, scope);
     if (_pc_get_visible_pose(pc_get_node(nodes, scene->sprite), scope,
                              &pose)) {
-        _pc_draw_vehicle_shadow(g, scene, PC_FLEET_SEDAN, &pose);
+        _pc_draw_vehicle_shadow(g, scene, PC_PLAYER_KIND, &pose);
     }
 }

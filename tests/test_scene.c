@@ -277,7 +277,7 @@ static void set_plain_atlas(PC_GRAPHICS *g, PC_DAMAGE_LOOK look, int width,
             pc_put_image_pixel(atlas, x, y, color);
         }
     }
-    CHECK(_pc_set_body_atlas(&state.fleet[PC_FLEET_SEDAN], g, look, atlas));
+    CHECK(_pc_set_body_atlas(&state.fleet[PC_PLAYER_KIND], g, look, atlas));
     pc_destroy_image(atlas);
 }
 
@@ -287,7 +287,7 @@ static const PC_COLOR looks[PC_LOOKS] = {
 /* On this renderer a damaged vehicle has one look, the worst there is. */
 static void test_damaged_look(PC_GRAPHICS *g, const PC_IMAGE *target)
 {
-    PC_VEHICLE_ART *art = &state.fleet[PC_FLEET_SEDAN];
+    PC_VEHICLE_ART *art = &state.fleet[PC_PLAYER_KIND];
     const PC_NODE *car = pc_get_node(&stage.nodes, state.sprite);
     const float x = car->world.position[0], y = car->world.position[1];
     PC_TEXTURE *wrecked, *dented;
@@ -330,7 +330,7 @@ static void test_mixed_cell(PC_GRAPHICS *g, const PC_IMAGE *target)
 {
     static const PC_DAMAGE_LOOK zones[PC_DAMAGE_ZONES] = {
         PC_WRECKED, PC_INTACT, PC_DENTED, PC_INTACT};
-    const PC_FLEET_VEHICLE *size = &pc_fleet[PC_FLEET_SEDAN];
+    const PC_FLEET_VEHICLE *size = &pc_fleet[PC_PLAYER_KIND];
     const PC_COLOR black = {0, 0, 0, 255};
     const float zoom = 4.0f;
     const PC_TEXTURE *atlases[PC_DAMAGE_ZONES];
@@ -338,7 +338,7 @@ static void test_mixed_cell(PC_GRAPHICS *g, const PC_IMAGE *target)
     int i, x, y;
 
     for (i = 0; i < PC_DAMAGE_ZONES; i++) {
-        atlases[i] = state.fleet[PC_FLEET_SEDAN].levels[zones[i]][0];
+        atlases[i] = state.fleet[PC_PLAYER_KIND].levels[zones[i]][0];
     }
     for (i = 0; i < 24; i++) {
         const PC_POSE pose = {{0.0f, 0.0f}, i * 17.0f};

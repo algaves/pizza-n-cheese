@@ -97,7 +97,7 @@ static void test_parked_hit(void)
     CLOSE(w.hits[0].severity[1], w.hits[0].severity[0], 1e-3);
 
     CHECK(pc_get_world_vehicle(&w, w.hits[0].b, &v) && v.throttle == 0.25f);
-    CHECK(v.kind == PC_FLEET_SEDAN);
+    CHECK(v.kind == PC_PLAYER_KIND);
     CHECK(pc_get_world_vehicle(&w, w.hits[0].a, &v) && v.throttle == 0.0f);
     CHECK(v.kind == PC_FLEET_DELIVERY_A && v.velocity[0] < -10.0f);
     CHECK(!pc_get_world_vehicle(&w, wall, &v));
@@ -252,7 +252,9 @@ static float crash_sideways(float gap, float speed)
     int i;
 
     init_world();
-    place_car(592.5f - gap, 450.0f, 90.0f, 0.0f);
+    /* At no gap its side is on the wall. */
+    place_car(600.0f - pc_fleet[PC_PLAYER_KIND].width / 2.0f - gap, 450.0f,
+              90.0f, 0.0f);
     w.car.velocity[1] = -speed * w.handling.pixels_per_meter / w.car.ppu;
     for (i = 0; i < STEPS_PER_S / 2; i++) {
         pc_step_world(&w, &input);
@@ -439,7 +441,7 @@ static void test_repair(void)
     CHECK(get_total(&w.car_damage) > 0.0f);
     CHECK(get_total(&w.parked_damage[0]) > 0.0f);
     pc_repair_world(&w);
-    pc_init_damage(&intact, PC_FLEET_SEDAN);
+    pc_init_damage(&intact, PC_PLAYER_KIND);
     CHECK(memcmp(&w.car_damage, &intact, sizeof(intact)) == 0);
     pc_init_damage(&intact, PC_FLEET_DELIVERY_A);
     CHECK(memcmp(&w.parked_damage[0], &intact, sizeof(intact)) == 0);

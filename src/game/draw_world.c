@@ -95,7 +95,7 @@ static void draw_node(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                          zoom);
         break;
     case _PC_DRIVE_SPRITE:
-        _pc_draw_vehicle(g, scene, PC_FLEET_SEDAN, 0, &scene->world.car_damage,
+        _pc_draw_vehicle(g, scene, PC_PLAYER_KIND, 0, &scene->world.car_damage,
                          &pose, zoom);
         break;
     default:
