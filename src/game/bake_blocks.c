@@ -5,12 +5,14 @@
 
 /* Farther inside a road than this, no curb or gutter is near. */
 #define INSIDE 2.0f
+/* And farther outside than this, no curb or rail. */
+#define OUTSIDE (PC_RAIL_WIDTH + 1.0f)
 
 static bool is_alike(const PC_SPOT *a, const PC_SPOT *b)
 {
     return a->surface == b->surface && a->strip.path == b->strip.path &&
            a->median == b->median && a->shadow == b->shadow &&
-           a->building == b->building;
+           a->building == b->building && a->bridge == b->bridge;
 }
 
 /* True if the corner is inside the same single road, on the same side. */
@@ -20,7 +22,7 @@ static bool is_same_lane(const PC_ROAD_HIT *a, const PC_ROAD_HIT *b,
     return b->roads == 1 && b->edge < -INSIDE - reach &&
            a->right == b->right && a->half == b->half && a->type == b->type &&
            a->lanes == b->lanes && a->parking == b->parking &&
-           a->oneway == b->oneway && (a->end > 0.5f) == (b->end > 0.5f) &&
+           a->oneway == b->oneway && a->bridge == b->bridge && (a->end > 0.5f) == (b->end > 0.5f) &&
            fabsf(a->along - b->along) < 2.0f * reach + 2.0f; /* loop seam */
 }
 
@@ -60,7 +62,7 @@ _PC_BLOCK _pc_classify_block(const PC_SPOT corners[4], float reach)
         junction = junction && s->road.roads > 1 &&
                    s->road.edge < -PC_EDGE_MARGIN - reach;
         /* Nothing is painted off the roads, away from any edge. */
-        open = open && s->road.edge >= _PC_CURB_REACH + reach &&
+        open = open && s->road.edge >= OUTSIDE + reach &&
                s->border >= _PC_CURB_REACH + reach && s->building == NULL;
         plain = plain && is_dry(s, reach);
         smooth = smooth && !is_walled(s, reach) &&

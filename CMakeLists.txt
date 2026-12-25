@@ -178,6 +178,7 @@ set_project_warnings(pc_hardware)
 # Demo simulation without SDL, shared with the tests
 add_library(pc_game STATIC
     src/game/bake_blocks.c
+    src/game/bake_bridge.c
     src/game/bake_cull.c
     src/game/bake_ground.c
     src/game/bake_paint.c
@@ -197,6 +198,7 @@ add_library(pc_game STATIC
     src/game/damage.c
     src/game/ground_at.c
     src/game/ground_cache.c
+    src/game/level_bridges.c
     src/game/level_parse.c
     src/game/level_statement.c
     src/game/level_parked.c
@@ -232,6 +234,7 @@ add_library(pc_game STATIC
     src/game/world_cells.c
     src/game/world_obstacles.c
     src/game/world_parked.c
+    src/game/world_rails.c
     src/game/world_hits.c
     src/game/world_init.c
     src/game/world_map.c
@@ -248,6 +251,7 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
         src/game/bake_weather.c src/game/road_find.c src/game/ground_at.c
         src/game/noise.c src/game/bake_lanes.c src/game/bake_roof.c
         src/game/bake_blocks.c src/game/road_lane.c
+        src/game/bake_bridge.c src/game/level_bridges.c
         src/game/bake_cull.c src/game/bake_overview.c
         src/game/bake_marks.c src/game/bake_wear.c
         src/game/bake_shore.c src/game/bake_surface.c src/game/bake_runway.c
@@ -343,7 +347,8 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     endfunction()
 
     foreach(name physics trace controls terrain bodies contacts ground
-                 vehicle_body buildings damage smoke ground_cache shore water)
+                 vehicle_body buildings damage smoke ground_cache shore water
+                 bridges)
         add_project_test(${name} pc_game)
     endforeach()
     foreach(name node event stage)
@@ -372,6 +377,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     endforeach()
     add_project_test(limits pc_game)
     target_include_directories(test_limits PRIVATE src/game)
+    target_include_directories(test_bridges PRIVATE src/game)
     add_project_test(road pc_game)
     add_project_test(bake pc_game)
 endif()

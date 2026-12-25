@@ -62,6 +62,18 @@ static float get_end(const _PC_NEAREST *best)
     return path->closed ? NO_ROAD : fminf(best->along, length - best->along);
 }
 
+static const PC_BRIDGE *get_bridge(const PC_ROAD_PATH *path, float along)
+{
+    int i;
+
+    for (i = 0; i < path->bridge_count; i++) {
+        if (along >= path->bridges[i].from && along <= path->bridges[i].to) {
+            return &path->bridges[i];
+        }
+    }
+    return NULL;
+}
+
 static float get_length(const PC_VEC2 v)
 {
     return fmaxf(sqrtf(v[0] * v[0] + v[1] * v[1]), 1e-6f);
@@ -83,6 +95,7 @@ static void take_road(PC_ROAD_HIT *hit, const _PC_NEAREST *best)
     hit->parking = path->parking;
     hit->lanes = path->lanes;
     hit->oneway = path->oneway;
+    hit->bridge = get_bridge(path, best->along);
 }
 
 /* How the nearest road stands to the second one. */

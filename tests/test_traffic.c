@@ -215,6 +215,114 @@ static void test_repeating(void)
     }
 }
 
+/* Streets each way, 600 px apart, all over the map. */
+static void read_grid(void)
+{
+    static char text[8192] = "traffic 48\n";
+    size_t used = strlen(text);
+    int i;
+
+    for (i = -6; i <= 6; i++) {
+        used += (size_t)snprintf(
+            text + used, sizeof(text) - used,
+            "road 100\n%d -3900\n%d 3900\nend\n"
+            "road 100\n-3900 %d\n3900 %d\nend\n",
+            i * 600, i * 600, i * 600, i * 600);
+    }
+    CHECK(parse(text));
+    CHECK(pc_build_road_network(&network, &level));
+}
+
+static void put_player(PC_WORLD *w, float x, float y)
+{
+    PC_VEC2 at = {x, y};
+
+    w->car.chassis.position[0] = x / w->car.ppu;
+    w->car.chassis.position[1] = y / w->car.ppu;
+    pc_set_polygon_position(&w->car.collider, at);
+    pc_init_camera(&w->view, &w->car);
+}
+
+static int count_near(const PC_WORLD *w, float ahead, float reach)
+{
+    int i, count = 0;
+
+    for (i = 0; i < w->traffic.count; i++) {
+        const float *at = w->traffic.cars[i].vehicle.collider.center;
+        const float x = at[0] - w->view.position[0];
+
+        count += x > ahead && hypotf(x, at[1] - w->view.position[1]) < reach;
+    }
+    return count;
+}
+
+/*
+ * The player crosses the map at full speed between two streets, again and
+ * again: the traffic goes with him, and he sees none come or go.
+ */
+static void test_moving_camera(void)
+{
+    const PC_CONTROLS drive = {1.0f, 0.0f, false, 0.0f};
+    int i, k, moved = 0, ahead = 0, hits = 0;
+
+    read_grid();
+    start(&world, PC_MAX_TRAFFIC);
+    start(&other, PC_MAX_TRAFFIC);
+    CHECK(world.traffic.count == PC_MAX_TRAFFIC);
+    CHECK(count_near(&world, -1e6f, 1610.0f) == PC_MAX_TRAFFIC);
+    for (i = 0; i < 56 * SECOND; i++) {
+        PC_VEC2 before[PC_MAX_TRAFFIC], view;
+
+        if (i % (14 * SECOND) == 0) {
+            put_player(&world, -2900.0f, 300.0f);
+            put_player(&other, -2900.0f, 300.0f);
+        }
+        memcpy(view, world.view.position, sizeof(view));
+        for (k = 0; k < PC_MAX_TRAFFIC; k++) {
+            memcpy(before[k], world.traffic.cars[k].vehicle.collider.center,
+                   sizeof(before[k]));
+        }
+        pc_step_world(&world, &drive);
+        pc_step_world(&other, &drive);
+        hits += count_hits(&world);
+        for (k = 0; k < PC_MAX_TRAFFIC; k++) {
+            const float *at = world.traffic.cars[k].vehicle.collider.center;
+
+            if (hypotf(at[0] - before[k][0], at[1] - before[k][1]) > 20.0f) {
+                const float away = hypotf(at[0] - view[0], at[1] - view[1]);
+
+                moved++;
+                CHECK(hypotf(before[k][0] - view[0], before[k][1] - view[1]) >
+                      2200.0f);
+                CHECK(away > 995.0f && away < 1605.0f);
+            }
+        }
+        if (i % (14 * SECOND) == 13 * SECOND) {
+            ahead += count_near(&world, 0.0f, 1700.0f);
+        }
+    }
+    printf("crossing: %d moved, %d ahead, %d hits\n", moved, ahead / 4, hits);
+    CHECK(moved > 40);
+    CHECK(ahead / 4 >= 10);
+    CHECK(hits == 0);
+    for (k = 0; k < PC_MAX_TRAFFIC; k++) {
+        CHECK(memcmp(&world.traffic.cars[k].vehicle.collider,
+                     &other.traffic.cars[k].vehicle.collider,
+                     sizeof(PC_POLYGON)) == 0);
+    }
+
+    /* Where the ring holds no lane, nothing moves. */
+    memcpy(&other, &world, sizeof(other));
+    for (k = 0; k < PC_MAX_TRAFFIC; k++) {
+        other.traffic.cars[k].state = PC_TRAFFIC_STUCK;
+    }
+    put_player(&other, 9000.0f, 9000.0f);
+    for (i = 0; i < SECOND; i++) {
+        pc_step_world(&other, &idle);
+    }
+    CHECK(count_near(&other, -1e6f, 3000.0f) == 0);
+}
+
 int main(void)
 {
     test_statement();
@@ -223,6 +331,7 @@ int main(void)
     test_following();
     test_stopping();
     test_repeating();
+    test_moving_camera();
 
     return report();
 }

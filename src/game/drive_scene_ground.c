@@ -70,6 +70,8 @@ static bool load_art(PC_GROUND_PICTURE *ground)
         [PC_PICTURE_QUAY] = "quay",
         [PC_PICTURE_PLANKS] = "planks",
         [PC_PICTURE_MARKS] = "runway_marks",
+        [PC_PICTURE_JOINT] = "joint",
+        [PC_PICTURE_RAILING] = "railing",
     };
     int i;
 

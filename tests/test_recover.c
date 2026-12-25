@@ -432,7 +432,8 @@ static void test_rampage(void)
             before[k][0] = traffic->cars[k].vehicle.collider.center[0];
             before[k][1] = traffic->cars[k].vehicle.collider.center[1];
         }
-        world.view.position[0] = world.view.position[1] = 5000.0f;
+        world.view.position[0] = 2100.0f; /* lanes within 1600 px of it */
+        world.view.position[1] = 0.0f;
         pc_step_world(&world, &idle);
         for (k = 0; k < traffic->count; k++) {
             const float *at = traffic->cars[k].vehicle.collider.center;

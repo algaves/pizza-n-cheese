@@ -10,6 +10,8 @@
 #define MEDIAN_END 40.0f
 #define NO_BORDER _PC_FAR
 
+#define BRIDGE_SHADOW 14.0f /* pixels each way: it is higher than a pier */
+
 /* The block over the point moved by (-off, -off), or NULL. */
 static const PC_BUILDING *find_building(const PC_LEVEL *level, float x,
                                         float y, float off)
@@ -117,20 +119,63 @@ static float get_median_depth(const PC_ROAD_HIT *road)
                  fminf(road->other - MEDIAN_CLEAR, road->end - MEDIAN_END));
 }
 
-void pc_get_level_spot(PC_SPOT *spot, const PC_LEVEL *level,
-                       const PC_ROAD_NETWORK *network, float x, float y)
+static void clear_spot(PC_SPOT *spot)
 {
     spot->inward[0] = spot->inward[1] = 0.0f;
     spot->terrain = PC_TERRAIN_ASPHALT;
     spot->surface = PC_SURFACE_ASPHALT;
     spot->paved = false;
-    spot->median = false;
+    spot->median = spot->bridge = false;
     spot->border = NO_BORDER;
     spot->shadow = false;
     spot->shore = NO_BORDER;
     spot->wet = 0.0f;
     spot->strip.path = NULL;
     spot->wall = -NO_BORDER;
+}
+
+/* What there is but for buildings and roads. */
+static void find_ground(PC_SPOT *spot, const PC_LEVEL *level,
+                        const PC_ROAD_NETWORK *network, float x, float y)
+{
+    if (level->sea) {
+        _pc_find_shore(spot, network, x, y);
+    } else {
+        spot->surface = PC_SURFACE_PAVING;
+    }
+    take_cover(spot, level, network, x, y);
+}
+
+bool _pc_is_water(const PC_LEVEL *level, const PC_ROAD_NETWORK *network,
+                  float x, float y)
+{
+    PC_SPOT spot;
+
+    clear_spot(&spot);
+    find_ground(&spot, level, network, x, y);
+
+    return spot.shore <= 0.0f;
+}
+
+/* True on the water where a bridge comes between it and the sun. */
+static bool is_under_bridge(const PC_SPOT *spot,
+                            const PC_ROAD_NETWORK *network, float x, float y)
+{
+    PC_ROAD_HIT road;
+
+    if (spot->shore > 0.0f ||
+        spot->road.edge > PC_RAIL_WIDTH + 1.4143f * BRIDGE_SHADOW) {
+        return false;
+    }
+    pc_find_road(&road, network, x - BRIDGE_SHADOW, y - BRIDGE_SHADOW);
+
+    return road.bridge != NULL && road.edge < PC_RAIL_WIDTH;
+}
+
+void pc_get_level_spot(PC_SPOT *spot, const PC_LEVEL *level,
+                       const PC_ROAD_NETWORK *network, float x, float y)
+{
+    clear_spot(spot);
     spot->building = find_building(level, x, y, 0.0f);
     if (spot->building != NULL) {
         const PC_BUILDING *b = spot->building;
@@ -155,17 +200,22 @@ void pc_get_level_spot(PC_SPOT *spot, const PC_LEVEL *level,
                 spot->inward[0] = -spot->road.away[0];
                 spot->inward[1] = -spot->road.away[1];
             }
+            return;
         }
+        spot->bridge = spot->road.bridge != NULL && spot->road.roads == 1;
+    } else {
+        spot->bridge = _pc_is_rail(&spot->road);
+    }
+    if (spot->bridge) {
+        spot->surface = PC_SURFACE_CONCRETE;
+    }
+    if (spot->bridge || spot->road.roads > 0) {
         return;
     }
-    if (level->sea) {
-        _pc_find_shore(spot, network, x, y);
-    } else {
-        spot->surface = PC_SURFACE_PAVING;
-    }
-    take_cover(spot, level, network, x, y);
+    find_ground(spot, level, network, x, y);
     if (level->sea) {
         _pc_find_wall(spot, network, x, y);
+        spot->shadow = spot->shadow || is_under_bridge(spot, network, x, y);
     }
     spot->paved = spot->surface == PC_SURFACE_PAVING && spot->shore > 0.0f;
 }

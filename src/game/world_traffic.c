@@ -8,6 +8,16 @@
 #define ROOM 70.0f /* pixels between the middles of two vehicles */
 #define TRIES 200  /* per vehicle, then there is one less */
 #define OUT_OF_SIGHT 900.0f /* pixels from the camera's place */
+/*
+ * The traffic is kept around the camera, which sees 816 px far at most: who is
+ * farther than LEFT_BEHIND comes back between NEAREST and FARTHEST, where it
+ * starts too.
+ */
+#define LEFT_BEHIND 2200.0f
+#define NEAREST 1000.0f
+#define FARTHEST 1600.0f
+#define ROOM_TO_COME 150.0f /* as ROOM, for one that comes among moving ones */
+#define TRAVELLING 60.0f    /* pixels/s of the player: they come ahead of him */
 #define WAITED 7200         /* steps standing: no queue takes as long */
 #define PLAIN 5    /* one in so many is a delivery vehicle */
 #define AMBULANCE 17 /* the one vehicle that is it */
@@ -72,38 +82,59 @@ bool _pc_is_place_open(const PC_WORLD *w, int index, const PC_VEC2 place,
            !is_obstructed(w, place, way);
 }
 
+/* What a vehicle can use of a lane that comes that near the camera, or 0. */
+static float get_room(const PC_WORLD *w, int lane, float nearest)
+{
+    const PC_TRACK *t = &w->traffic.map.tracks[lane];
+    const PC_TRACK_POINT *middle =
+        &w->traffic.map.points[t->first + t->count / 2];
+    const float away = hypotf(middle->x - w->view.position[0],
+                              middle->y - w->view.position[1]);
+    const float reach = t->length / 2.0f + t->step;
+
+    return away - reach > FARTHEST || away + reach < nearest
+               ? 0.0f
+               : fmaxf(t->length - _PC_LANE_START - _PC_LANE_END, 0.0f);
+}
+
 /*
- * A place on a lane, any pixel of any of them as likely; -1 if something else
- * than the vehicle index is there.
+ * A place on a lane, from nearest to FARTHEST pixels from the camera, any pixel
+ * of them as likely; -1 if this try found none, or something is within room.
  */
-static int choose_place(const PC_WORLD *w, int index, uint32_t *random,
-                        float *along)
+static int choose_place(const PC_WORLD *w, int index, float nearest,
+                        float room, uint32_t *random, float *along)
 {
     const PC_TRAFFIC_MAP *map = &w->traffic.map;
     float total = 0.0f, chosen;
+    int i, lane = -1;
     PC_VEC2 at, way;
-    int i;
 
     for (i = 0; i < map->lane_count; i++) {
-        total += fmaxf(map->tracks[i].length - _PC_LANE_START - _PC_LANE_END, 0.0f);
+        total += get_room(w, i, nearest);
     }
     chosen = total * (float)_pc_get_random(random) / 65536.0f;
-    for (i = 0; i < map->lane_count - 1; i++) {
-        const float room =
-            fmaxf(map->tracks[i].length - _PC_LANE_START - _PC_LANE_END, 0.0f);
+    for (i = 0; i < map->lane_count; i++) {
+        const float length = get_room(w, i, nearest);
 
-        if (chosen < room) {
-            break;
+        if (length > 0.0f) {
+            lane = i;
+            if (chosen < length) {
+                break;
+            }
+            chosen -= length;
         }
-        chosen -= room;
     }
     *along = _PC_LANE_START + chosen;
-    if (*along > map->tracks[i].length - _PC_LANE_END + 1.0f) {
+    if (lane < 0 || *along > map->tracks[lane].length - _PC_LANE_END + 1.0f) {
         return -1;
     }
-    pc_get_track_point(map, i, *along, at, way);
+    pc_get_track_point(map, lane, *along, at, way);
 
-    return _pc_is_place_open(w, index, at, way, ROOM) ? i : -1;
+    return is_far(at, w->view.position, nearest) &&
+                   !is_far(at, w->view.position, FARTHEST) &&
+                   _pc_is_place_open(w, index, at, way, room)
+               ? lane
+               : -1;
 }
 
 void _pc_stand_vehicle(PC_VEHICLE *v, PC_FLEET_KIND kind, const PC_VEC2 at,
@@ -192,7 +223,7 @@ const char *_pc_add_traffic(PC_WORLD *w, const PC_LEVEL *level,
         choose_vehicle(car, i);
         for (tries = 0; tries < TRIES; tries++) {
             float along;
-            const int lane = choose_place(w, -1, &random, &along);
+            const int lane = choose_place(w, -1, 0.0f, ROOM, &random, &along);
 
             if (lane >= 0) {
                 place_car(w, t->count, lane, along);
@@ -205,6 +236,34 @@ const char *_pc_add_traffic(PC_WORLD *w, const PC_LEVEL *level,
     return NULL;
 }
 
+/* True if a vehicle has the right to a turn into the lane. */
+static bool is_awaited(const PC_TRAFFIC *t, int lane)
+{
+    int i, k;
+
+    for (i = 0; i < t->count; i++) {
+        for (k = 0; k < t->cars[i].held_count; k++) {
+            if (t->map.tracks[t->cars[i].held[k]].next == lane) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+/* The player leaves it behind: at speed the road ahead would be empty. */
+static bool is_behind(const PC_WORLD *w, const PC_VEC2 at)
+{
+    PC_BODY car;
+
+    pc_load_vehicle_body(&car, &w->car, &w->handling);
+
+    return hypotf(car.velocity[0], car.velocity[1]) > TRAVELLING &&
+           (at[0] - w->view.position[0]) * car.velocity[0] +
+                   (at[1] - w->view.position[1]) * car.velocity[1] <
+               0.0f;
+}
+
 void _pc_relocate_traffic(PC_WORLD *w)
 {
     PC_TRAFFIC *t = &w->traffic;
@@ -213,22 +272,23 @@ void _pc_relocate_traffic(PC_WORLD *w)
     for (i = (int)(t->step % _PC_THINK_STEPS); i < t->count;
          i += _PC_THINK_STEPS) {
         PC_TRAFFIC_CAR *car = &t->cars[i];
+        const float *place = car->vehicle.collider.center;
         PC_VEC2 at, way;
         float along;
         int lane;
 
-        if ((car->state != PC_TRAFFIC_STUCK && car->still < WAITED) ||
-            (car->sea_steps < PC_SINK_STEPS &&
-             !is_far(car->vehicle.collider.center, w->view.position,
-                     OUT_OF_SIGHT))) {
+        if (!is_far(place, w->view.position, LEFT_BEHIND) &&
+            ((car->state != PC_TRAFFIC_STUCK && car->still < WAITED) ||
+             (car->sea_steps < PC_SINK_STEPS &&
+              !is_far(place, w->view.position, OUT_OF_SIGHT)))) {
             continue;
         }
-        lane = choose_place(w, i, &car->random, &along);
-        if (lane < 0) {
+        lane = choose_place(w, i, NEAREST, ROOM_TO_COME, &car->random, &along);
+        if (lane < 0 || is_awaited(t, lane)) {
             continue;
         }
         pc_get_track_point(&t->map, lane, along, at, way);
-        if (is_far(at, w->view.position, OUT_OF_SIGHT)) {
+        if (!is_behind(w, at)) {
             place_car(w, i, lane, along);
             pc_init_damage(&w->traffic_damage[i], car->kind);
         }

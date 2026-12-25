@@ -49,6 +49,18 @@ static void fill_world(void)
             0};
     }
     world.props.count = PC_MAX_PROPS;
+    for (i = 0; i < PC_MAX_RAILS; i++) {
+        const int side = i % 3 == 0 ? 600 : 5000;
+        PC_RAIL *rail = &world.rails[i];
+
+        rail->from[0] = get_random(-side, side);
+        rail->from[1] = get_random(-side, side);
+        rail->to[0] = rail->from[0] + get_random(1, 45);
+        rail->to[1] = rail->from[1] + get_random(-45, 45);
+        rail->lap = get_random(1, 50);
+        rail->cut[0] = rail->cut[1] = 2.0f;
+    }
+    world.rail_count = PC_MAX_RAILS;
 }
 
 /* What _pc_find_obstacles has to find, looking at them all. */
@@ -79,12 +91,23 @@ static int find_all(const PC_VEC2 point, float reach, PC_HIT_REF *out)
             out[count++] = (PC_HIT_REF){PC_HIT_TREE, (int16_t)i};
         }
     }
+    for (i = 0; i < world.rail_count; i++) {
+        PC_VEC2 at, way;
+        const float length = _pc_get_rail_way(&world.rails[i], way);
+        const float lap = world.rails[i].lap;
+
+        _pc_get_rail_place(&world.rails[i], point, at);
+        if (at[0] > -lap - reach && at[0] < length + lap + reach &&
+            at[1] > -reach && at[1] < _PC_RAIL_BACK + reach) {
+            out[count++] = (PC_HIT_REF){PC_HIT_RAIL, (int16_t)i};
+        }
+    }
     return count;
 }
 
 static void test_index(void)
 {
-    enum { MOST = PC_MAX_BUILDINGS + PC_MAX_PROPS };
+    enum { MOST = PC_MAX_BUILDINGS + PC_MAX_PROPS + PC_MAX_RAILS };
     static PC_HIT_REF all[MOST], found[MOST];
     int i, k, total = 0;
 

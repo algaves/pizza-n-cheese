@@ -64,6 +64,8 @@
  *   <x> <y>          one point per line, at least two
  *   close            joins the last point to the first; or
  *   end              leaves the road open
+ *       Over the sea it is a bridge, with rails; it has to end on land, as
+ *       there is none across its end.
  */
 #ifndef PC_LEVEL_H
 #define PC_LEVEL_H
@@ -92,6 +94,8 @@
 #define PC_SHADOW 12.0f /* pixels a building's shadow reaches */
 #define PC_MAX_ROAD_POINTS 128
 #define PC_MAX_ROAD_SAMPLES 2560 /* some 18000 px; whole runs */
+#define PC_MAX_BRIDGES 8 /* of one road */
+#define PC_RAIL_WIDTH 6.0f /* pixels, outside the road's edge */
 #define PC_ROAD_SAMPLE_STEP 8.0f /* longest distance between two samples */
 
 #define PC_MEDIAN_HALF 16.0f   /* a boulevard's median, from its centerline */
@@ -129,6 +133,8 @@ typedef enum PC_PICTURE {
     PC_PICTURE_QUAY,
     PC_PICTURE_PLANKS,
     PC_PICTURE_MARKS,
+    PC_PICTURE_JOINT,
+    PC_PICTURE_RAILING,
     PC_PICTURES
 } PC_PICTURE;
 
@@ -253,6 +259,13 @@ typedef struct PC_ROAD_SAMPLE {
     float distance; /* along the road from its first point */
 } PC_ROAD_SAMPLE;
 
+/* Where a road is over the sea, by the distance along it. */
+typedef struct PC_BRIDGE {
+    float from, to;    /* the deck, cut square */
+    float rails[2][2]; /* from and to of the left one, going forward, and the
+                          right one; they stop where there is land beside */
+} PC_BRIDGE;
+
 typedef struct PC_ROAD_PATH {
     float width;
     bool closed; /* then the last sample repeats the first */
@@ -264,6 +277,8 @@ typedef struct PC_ROAD_PATH {
     float min_x, min_y, max_x, max_y; /* of the centerline */
     /* The same for each run of segments: left, top, right, bottom */
     float runs[PC_MAX_ROAD_SAMPLES / PC_ROAD_RUN][4];
+    int bridge_count;
+    PC_BRIDGE bridges[PC_MAX_BRIDGES];
 } PC_ROAD_PATH;
 
 /* A PC_SHAPE as a polyline, its samples in the pool of the network. */
@@ -281,6 +296,7 @@ typedef struct PC_SHAPE_CURVE {
 typedef struct PC_ROAD_NETWORK {
     int count;
     PC_ROAD_PATH paths[PC_MAX_ROADS];
+    bool bridges_full; /* a road has more than PC_MAX_BRIDGES: they lack */
     int island_count, cover_count, sample_count;
     PC_SHAPE_CURVE islands[PC_MAX_ISLANDS];
     PC_SHAPE_CURVE covers[PC_MAX_COVERS];
@@ -302,6 +318,7 @@ typedef struct PC_ROAD_HIT {
     PC_ROAD_TYPE type;
     int parking, lanes;
     bool oneway;
+    const PC_BRIDGE *bridge; /* where that place is on one, or NULL */
     PC_VEC2 away; /* unit vector to the point from the centerline */
     float other;  /* edge of the second nearest road; large if none near */
     float other_end; /* along that one to its nearest open end */
@@ -321,11 +338,12 @@ typedef struct PC_SPOT {
     PC_SURFACE surface;      /* what shows; in shallow water, what is under */
     bool paved;              /* paving slabs, not asphalt */
     bool median;             /* a boulevard's grass median */
+    bool bridge;             /* on a bridge's deck, or on its rail */
     float border; /* inside a square terrain, to its edge; else large */
     PC_VEC2 inward; /* the way border grows; 0, 0 where not known */
     PC_ROAD_HIT road;
     const PC_BUILDING *building; /* the block whose roof this is, or NULL */
-    bool shadow; /* in a block's, or a pier's on the water */
+    bool shadow; /* in a block's, or a pier's or a bridge's on the water */
     /* To the waterline, > 0 on land, where nothing is over it; else large. */
     float shore;
     float wet;   /* how far from the water the sand is wet */

@@ -129,7 +129,7 @@ float _pc_paint_ground(float color[3], const PC_GROUND_ART *art,
     color[0] = color[1] = color[2] = 0.0f;
     if (spot->shore > -FILM) { /* else none of the land shows */
         _pc_sample_ground(color, art, spot->surface, gx, gy);
-        if (!plain && pc_surfaces[spot->surface].painted) {
+        if (!plain && !spot->bridge && pc_surfaces[spot->surface].painted) {
             _pc_paint_surface(color, art, spot, wear, gx, gy);
         }
     }
@@ -139,6 +139,9 @@ float _pc_paint_ground(float color[3], const PC_GROUND_ART *art,
     if (!plain) {
         _pc_paint_wall(color, spot);
         _pc_paint_road(color, spot, wear);
+        if (spot->bridge) {
+            _pc_paint_bridge(color, art, &spot->road);
+        }
     }
     return calm;
 }

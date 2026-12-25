@@ -22,7 +22,21 @@ void _pc_add_buildings(PC_WORLD *w, const PC_LEVEL *level);
 const char *_pc_add_props(PC_WORLD *w, const PC_LEVEL *level,
                           const PC_ROAD_NETWORK *network);
 
-/* --- Static obstacles: the buildings and the trees --- */
+/*
+ * The rails of the bridges, in pieces. Returns what did not fit, or NULL.
+ */
+const char *_pc_add_rails(PC_WORLD *w, const PC_ROAD_NETWORK *network);
+
+/* The unit vector along a piece; returns its length. */
+float _pc_get_rail_way(const PC_RAIL *rail, PC_VEC2 way);
+/* The point as pixels along it, from its start, and out of the road. */
+void _pc_get_rail_place(const PC_RAIL *rail, const PC_VEC2 point,
+                        PC_VEC2 place);
+
+/* --- Static obstacles: the buildings, the trees and the rails --- */
+
+/* A rail is thicker than it looks, over the water: nothing gets through. */
+#define _PC_RAIL_BACK 16.0f
 
 #define _PC_TREE_RADIUS 7.0f /* pixels, of its pot */
 #define _PC_MAX_OBSTACLES 128 /* near everything that moves, in one step */
@@ -39,7 +53,7 @@ void _pc_get_obstacle(const PC_WORLD *w, PC_HIT_REF ref, PC_BODY *out);
 
 /*
  * The bodies one step solves together: PC_WORLD.bodies from 0, the parked
- * vehicles from parked, the traffic from traffic, the buildings and trees near
+ * vehicles from parked, the traffic from traffic, the obstacles near
  * something that may touch them from obstacles, and the player's car last, at
  * player.
  */
@@ -81,9 +95,10 @@ void _pc_get_traffic_handling(PC_HANDLING *h, PC_FLEET_KIND kind);
 /* Each vehicle looks around 15 times a second. */
 #define _PC_THINK_STEPS 8
 /*
- * Moves a vehicle that is stuck, or has stood for long, to a free lane, and
- * repairs it, if the player can see neither place, or if it has sunk where the
- * player sees it. Few are tried in a step.
+ * Moves a vehicle that is stuck, has stood for long, or is far behind the
+ * camera, to a free lane around it, and repairs it, if the player can see
+ * neither place, or if it has sunk where the player sees it. Few are tried in a
+ * step; if there is no lane around, nothing moves.
  */
 void _pc_relocate_traffic(PC_WORLD *w);
 #define _PC_LANE_START 40.0f /* pixels a vehicle is put from a lane's ends */
@@ -130,6 +145,8 @@ typedef struct _PC_REQUEST {
 /* False if it already holds every turn of its route. */
 bool _pc_get_request(const PC_TRAFFIC_MAP *map, const PC_TRAFFIC_CAR *car,
                      _PC_REQUEST *out);
+/* True if something that will not leave by itself is before or on the turn. */
+bool _pc_is_way_obstructed(const PC_WORLD *w, int index, const _PC_REQUEST *r);
 /* True if there is room for it, but for those that are passing now. */
 bool _pc_is_way_open(const PC_WORLD *w, int index, const _PC_REQUEST *r);
 

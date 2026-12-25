@@ -52,6 +52,24 @@ typedef struct _PC_NEAREST {
 void _pc_find_nearest(_PC_NEAREST *best, const _PC_POLYLINE *line, float x,
                       float y);
 
+/* Where the roads go over the sea. Call it with all else built. */
+void _pc_find_bridges(PC_ROAD_NETWORK *network, const PC_LEVEL *level);
+/* True if there is only water at the point, but for roads. */
+bool _pc_is_water(const PC_LEVEL *level, const PC_ROAD_NETWORK *network,
+                  float x, float y);
+/* True if the side's rail, 0 the left one, goes on so far along. */
+static inline bool _pc_has_rail(const PC_BRIDGE *bridge, int side, float along)
+{
+    return along >= bridge->rails[side][0] && along <= bridge->rails[side][1];
+}
+/* True on a rail: no other road crosses it. */
+static inline bool _pc_is_rail(const PC_ROAD_HIT *road)
+{
+    return road->bridge != NULL && road->roads == 0 &&
+           road->edge < PC_RAIL_WIDTH &&
+           _pc_has_rail(road->bridge, road->right, road->along);
+}
+
 #define _PC_FAR 1e6f /* a distance to what is not there */
 
 /* The curve's nearest place; false if there is none nearer than limit. */
@@ -93,6 +111,10 @@ int _pc_count_lanes(const PC_ROAD_PATH *path, bool back);
  * pixels to the right of the centerline, going forward.
  */
 float _pc_get_lane_offset(const PC_ROAD_PATH *path, bool back, int lane);
+
+/* The point so far along the road, and to the right of its centerline. */
+void _pc_get_road_place(const PC_ROAD_PATH *path, float at, float right,
+                        PC_VEC2 point);
 
 /* box: left, top, right, bottom of all, of which there is at least one. */
 void _pc_set_bounds(const PC_ROAD_SAMPLE *samples, int count, float box[4],

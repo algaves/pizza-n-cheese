@@ -9,6 +9,7 @@
 #define ASK_EARLY 40.0f /* pixels before it would have to brake */
 #define TAIL_LEFT 5.0f  /* pixels of its tail still on a turn it has left */
 #define CHANGE_MIND 240 /* steps standing at a green light */
+#define PATIENCE 3600   /* steps standing, then its exit is kept free */
 #define GIVE_UP 360     /* steps standing before the line with the right */
 
 void _pc_release_all(PC_TRAFFIC_CAR *car)
@@ -44,6 +45,18 @@ static bool do_conflict(const PC_TRAFFIC_MAP *map, int a, int b)
 }
 
 /*
+ * True if the exit is to be left to another, that has waited long for it: a
+ * short lane that others fill at its every red is full at its every green.
+ */
+static bool is_exit_kept(const PC_WORLD *w, int other,
+                         const _PC_REQUEST *wanted, int exit)
+{
+    return wanted->exit == exit &&
+           w->traffic.cars[other].still > PATIENCE &&
+           !_pc_is_way_obstructed(w, other, wanted);
+}
+
+/*
  * True if nobody who conflicts is passing, nor has waited longer and only
  * waits for that.
  */
@@ -71,7 +84,8 @@ static bool is_its_turn(const PC_WORLD *w, int index, const _PC_REQUEST *r)
              (other->arrived == arrived && i < index)) &&
             _pc_get_request(&t->map, other, &wanted) &&
             do_conflict(&t->map, r->turn, wanted.turn) &&
-            _pc_is_way_open(w, i, &wanted)) {
+            (_pc_is_way_open(w, i, &wanted) ||
+             is_exit_kept(w, i, &wanted, r->exit))) {
             return false;
         }
     }
@@ -114,7 +128,8 @@ static void reconsider(const PC_TRAFFIC *t, PC_TRAFFIC_CAR *car, float speed)
     for (i = 0; i < car->held_count; i++) {
         if (car->held[i] == car->route[1]) {
             car->held_count = i;
-            car->arrived = 0;
+            /* It keeps its place, or who faces it takes every green. */
+            car->arrived = car->still > GIVE_UP ? 0 : car->waited_from;
         }
     }
 }
@@ -140,6 +155,7 @@ float _pc_yield(PC_WORLD *w, int index)
         if (car->held_count < PC_MAX_HELD && _pc_is_way_open(w, index, &r) &&
             is_its_turn(w, index, &r)) {
             car->held[car->held_count++] = (uint16_t)r.turn;
+            car->waited_from = car->arrived;
             car->arrived = 0;
             car->still = 0;
             if (!_pc_get_request(&t->map, car, &r)) {

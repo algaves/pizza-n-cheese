@@ -27,6 +27,10 @@
 #define PC_PIECE_SIDE 64   /* one Wang, paving or quay piece, or 4 planks */
 #define PC_MARK_WIDTH 40   /* a figure of the runway's marks, */
 #define PC_MARK_HEIGHT 96
+#define PC_JOINT_WIDTH 64  /* across a bridge */
+#define PC_JOINT_HEIGHT 10
+#define PC_RAILING_WIDTH 160 /* along it, 4 texels per pixel */
+#define PC_RAILING_HEIGHT 24
 #define PC_MARKS 13        /* side by side: 0 to 9, L, C, R */
 
 typedef struct PC_SOURCE {
@@ -40,6 +44,7 @@ typedef struct PC_GROUND_ART {
      * and row i / 4, has north colour i & 1, east (i >> 1) & 1, south
      * (i >> 2) & 1, west (i >> 3) & 1. PAVING, QUAY and PLANKS: 4 pieces side
      * by side. DETAIL is grey, of mean 128; FOAM and MARKS are masks.
+     * JOINT and RAILING are laid along a bridge, the road at the foot.
      */
     PC_SOURCE pictures[PC_PICTURES];
 } PC_GROUND_ART;

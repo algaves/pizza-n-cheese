@@ -88,8 +88,7 @@ static float get_exit_room(const PC_TRAFFIC *t, int index, int exit)
     return room - (float)coming * TAKEN;
 }
 
-/* True if something that will not leave by itself is before or on the turn. */
-static bool is_obstructed(const PC_WORLD *w, int index, const _PC_REQUEST *r)
+bool _pc_is_way_obstructed(const PC_WORLD *w, int index, const _PC_REQUEST *r)
 {
     const PC_TRAFFIC *t = &w->traffic;
     const PC_TRAFFIC_CAR *car = &t->cars[index];
@@ -134,7 +133,7 @@ bool _pc_is_way_open(const PC_WORLD *w, int index, const _PC_REQUEST *r)
         return false;
     }
     return get_exit_room(t, index, r->exit) >= PC_LEAST_LANE - 1.0f &&
-           !is_obstructed(w, index, r);
+           !_pc_is_way_obstructed(w, index, r);
 }
 
 PC_LAMP _pc_get_lane_lamp(const PC_TRAFFIC *t, int lane)

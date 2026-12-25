@@ -47,7 +47,8 @@ void _pc_paint_covers(float color[3], const PC_ROAD_HIT *road, int lane,
     const float along = road->along - ((float)cell + 0.5f) * COVER_PERIOD -
                         (float)(h >> 8 & 63);
 
-    if (fabsf(along) > COVER_REACH || fabsf(across) > 9.0f) {
+    if (fabsf(along) > COVER_REACH || fabsf(across) > 9.0f ||
+        road->bridge != NULL) {
         return;
     }
     if ((h & 7) < 3) {

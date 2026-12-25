@@ -125,7 +125,10 @@ static void test_markings(void)
     "path 54 crop\n-700 280\n-450 270\nend\n"                                 \
     "path 26 gravel\n-100 500\n0 700\n-100 760\nclose\n"                      \
     "path 150 runway\n-760 640\n-160 600\nend\n"                              \
-    "road 80\n-300 -900\n-40 0\n-80 900\nend\n"
+    "road 80\n-300 -900\n-40 0\n-80 900\nend\n"                                \
+    /* Two bridges that meet over the sea */                                  \
+    "road 104\n150 -640\n500 -700\n900 -560\n1300 -900\nend\n"              \
+    "road 80\n870 -580\n1000 -200\n1250 300\nend\n"
 
 /*
  * What a block is told to be from its corners is so inside it: plain ones have
@@ -173,7 +176,8 @@ static void test_blocks(const PC_GROUND_ART *art)
                         &even, corners,
                         (float)(i % PC_BAKE_BLOCK) / (PC_BAKE_BLOCK - 1),
                         (float)(i / PC_BAKE_BLOCK) / (PC_BAKE_BLOCK - 1));
-                    off += spot.surface != even.surface ||
+                    off += spot.surface != even.surface || spot.bridge ||
+                           spot.shadow != even.shadow ||
                            spot.strip.path != even.strip.path ||
                            fabsf(spot.shore - even.shore) > 0.7f ||
                            (spot.strip.path != NULL &&
@@ -317,6 +321,8 @@ int main(void)
     art.pictures[PC_PICTURE_QUAY] = (PC_SOURCE){paving, WANG_SIDE * 4};
     art.pictures[PC_PICTURE_PLANKS] = (PC_SOURCE){paving, WANG_SIDE * 4};
     art.pictures[PC_PICTURE_MARKS] = (PC_SOURCE){sea, PC_SEA_SIDE * 4};
+    art.pictures[PC_PICTURE_JOINT] = (PC_SOURCE){paving, WANG_SIDE * 4};
+    art.pictures[PC_PICTURE_RAILING] = (PC_SOURCE){natural, PC_SOURCE_SIDE * 4};
     level.zone_count = 1;
     level.zones[0] = (PC_ZONE){PC_SURFACE_GRASS, -400, -100, 700, 90,
                                false, 0};
@@ -349,6 +355,7 @@ int main(void)
     test_parts(&art);
     test_blocks(&art);
     test_border(&art, 100.0f, 400.0f); /* the coast, and its quay */
+    test_border(&art, 700.0f, -760.0f); /* the bridges */
     test_overview(&art);
 
     return report();

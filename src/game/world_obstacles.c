@@ -1,4 +1,4 @@
-/* What never moves, as static bodies: the buildings and the trees. */
+/* What never moves, as static bodies: buildings, trees and rails. */
 #include <math.h>
 
 #include "world_internal.h"
@@ -23,6 +23,18 @@ static bool is_near(const PC_BODY *box, const PC_VEC2 point, float reach)
         }
     }
     return true;
+}
+
+static bool is_near_rail(const PC_RAIL *rail, const PC_VEC2 point, float reach)
+{
+    PC_VEC2 way, place;
+    const float length = _pc_get_rail_way(rail, way);
+
+    _pc_get_rail_place(rail, point, place);
+
+    return place[0] > -rail->lap - reach &&
+           place[0] < length + rail->lap + reach && place[1] > -reach &&
+           place[1] < _PC_RAIL_BACK + reach;
 }
 
 int _pc_find_obstacles(const PC_WORLD *w, const PC_VEC2 point, float reach,
@@ -51,7 +63,36 @@ int _pc_find_obstacles(const PC_WORLD *w, const PC_VEC2 point, float reach,
             out[count++] = (PC_HIT_REF){PC_HIT_TREE, (int16_t)found[i]};
         }
     }
+    near = pc_find_in_cells(&w->rail_cells, low, high, found);
+    for (i = 0; i < near && count < max; i++) {
+        if (is_near_rail(&w->rails[found[i]], point, reach)) {
+            out[count++] = (PC_HIT_REF){PC_HIT_RAIL, (int16_t)found[i]};
+        }
+    }
     return count;
+}
+
+static void init_rail_body(PC_BODY *body, const PC_RAIL *rail)
+{
+    PC_VEC2 center = {0.0f, 0.0f}, way, middle;
+    const float half = _pc_get_rail_way(rail, way) / 2.0f, end = half + rail->lap;
+    /* Along the piece from its middle, and out of the road */
+    const float corners[6][2] = {{-half, 0.0f},          {half, 0.0f},
+                                 {end, rail->cut[1]},    {end, _PC_RAIL_BACK},
+                                 {-end, _PC_RAIL_BACK},  {-end, rail->cut[0]}};
+    PC_VEC2 points[6];
+    PC_POLYGON shape;
+    int i;
+
+    for (i = 0; i < 6; i++) {
+        points[i][0] = corners[i][0] * way[0] - corners[i][1] * way[1];
+        points[i][1] = corners[i][0] * way[1] + corners[i][1] * way[0];
+    }
+    middle[0] = (rail->from[0] + rail->to[0]) / 2.0f;
+    middle[1] = (rail->from[1] + rail->to[1]) / 2.0f;
+    pc_init_polygon(&shape, points, 6, center);
+    pc_set_polygon_position(&shape, middle);
+    pc_init_body(body, PC_BODY_STATIC, &shape, 0.0f);
 }
 
 void _pc_get_obstacle(const PC_WORLD *w, PC_HIT_REF ref, PC_BODY *out)
@@ -64,6 +105,10 @@ void _pc_get_obstacle(const PC_WORLD *w, PC_HIT_REF ref, PC_BODY *out)
 
     if (ref.type == PC_HIT_BUILDING) {
         *out = w->buildings[ref.index];
+        return;
+    }
+    if (ref.type == PC_HIT_RAIL) {
+        init_rail_body(out, &w->rails[ref.index]);
         return;
     }
     foot[0] = w->props.items[ref.index].foot[0];

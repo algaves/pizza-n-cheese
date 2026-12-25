@@ -230,7 +230,8 @@ have `parking` on either side. The format is described in `include/pc/level.h`.
 Outside every zone and road the
 ground is paving, which grips as asphalt. A level may also have `sea` with
 `island`s, areas and paths of any shape, and its own trees and lamps; the car
-sinks in deep water and comes back on the nearest road. Physics uses the ground as an 896 by 896 grid of
+sinks in deep water and comes back on the nearest road. A road that crosses the
+sea is a bridge with solid rails. Physics uses the ground as an 896 by 896 grid of
 10 px tiles. Each terrain sets the car's grip, stiffness, rolling resistance and
 drag, and the loose bodies' sliding and damping; see `include/pc/terrain.h`. For
 the art style, see [DESIGN.md](DESIGN.md).

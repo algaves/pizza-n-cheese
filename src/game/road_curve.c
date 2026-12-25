@@ -137,6 +137,7 @@ bool pc_build_road_network(PC_ROAD_NETWORK *network, const PC_LEVEL *level)
     int r, i;
 
     network->count = 0;
+    network->bridges_full = false;
     network->island_count = network->cover_count = network->sample_count = 0;
     for (r = 0; r < level->road_count; r++) {
         const PC_ROAD *road = &level->roads[r];
@@ -155,6 +156,7 @@ bool pc_build_road_network(PC_ROAD_NETWORK *network, const PC_LEVEL *level)
         path->parking = road->parking;
         path->lanes = road->lanes > 0 ? road->lanes : 2;
         path->oneway = road->oneway;
+        path->bridge_count = 0;
         trace.samples = path->samples;
         for (i = 0; i < spans; i++) {
             if (!_pc_trace_span(&trace, i)) {
@@ -165,5 +167,11 @@ bool pc_build_road_network(PC_ROAD_NETWORK *network, const PC_LEVEL *level)
         }
         end_path(path, trace.count);
     }
-    return _pc_build_shapes(network, level);
+    if (!_pc_build_shapes(network, level)) {
+        return false;
+    }
+    if (level->sea) {
+        _pc_find_bridges(network, level);
+    }
+    return true;
 }

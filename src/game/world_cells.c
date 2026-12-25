@@ -4,10 +4,10 @@
 #include <math.h>
 #include <string.h>
 
-#include "pc/world.h"
+#include "world_internal.h"
 
 #if PC_MAX_BUILDINGS > PC_MAX_CELL_ITEMS || PC_MAX_PROPS > PC_MAX_CELL_ITEMS || \
-    PC_MAX_LIGHTS > PC_MAX_CELL_ITEMS
+    PC_MAX_LIGHTS > PC_MAX_CELL_ITEMS || PC_MAX_RAILS > PC_MAX_CELL_ITEMS
 #error "PC_MAX_CELL_ITEMS is too small"
 #endif
 
@@ -75,7 +75,7 @@ int pc_find_in_cells(const PC_CELLS *c, const PC_VEC2 low, const PC_VEC2 high,
 void pc_index_world(PC_WORLD *w)
 {
     PC_VEC2 middles[PC_MAX_CELL_ITEMS];
-    float reach = 0.0f;
+    float reach = 0.0f, lap = 0.0f;
     int i, k;
 
     for (i = 0; i < w->building_count; i++) {
@@ -96,6 +96,19 @@ void pc_index_world(PC_WORLD *w)
         middles[i][1] = w->props.items[i].foot[1];
     }
     pc_fill_cells(&w->prop_cells, middles, w->props.count, 0.0f);
+
+    reach = 0.0f;
+    for (i = 0; i < w->rail_count; i++) {
+        const PC_RAIL *rail = &w->rails[i];
+
+        middles[i][0] = (rail->from[0] + rail->to[0]) / 2.0f;
+        middles[i][1] = (rail->from[1] + rail->to[1]) / 2.0f;
+        reach = fmaxf(reach, fmaxf(fabsf(rail->to[0] - middles[i][0]),
+                                   fabsf(rail->to[1] - middles[i][1])));
+        lap = fmaxf(lap, rail->lap);
+    }
+    pc_fill_cells(&w->rail_cells, middles, w->rail_count,
+                  reach + lap + _PC_RAIL_BACK);
 
     for (i = 0; i < w->traffic.map.light_count; i++) {
         middles[i][0] = w->traffic.map.lights[i].foot[0];

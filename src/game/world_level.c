@@ -117,10 +117,12 @@ const char *pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
     problem = is_all_on_map(w, level, network)
                   ? NULL
                   : "something is past the edge of the map";
+    full = _pc_add_rails(w, network);
+    problem = problem == NULL ? full : problem;
     set_tiles(w, level, network);
     w->outside = level->sea ? PC_TERRAIN_SEA : PC_TERRAIN_ASPHALT;
     w->props.count = 0;
-    pc_index_world(w); /* the next two look for the buildings */
+    pc_index_world(w); /* the next two look for buildings and rails */
     full = _pc_add_traffic(w, level, network);
     problem = problem == NULL ? full : problem;
     /* Clear of all the rest. */

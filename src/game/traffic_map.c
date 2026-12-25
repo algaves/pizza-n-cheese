@@ -12,32 +12,6 @@ typedef struct CUT {
     float at, half; /* along the road, and how far the cut reaches */
 } CUT;
 
-/* Extends open roads straight past their ends. */
-static void get_road_point(const PC_ROAD_PATH *path, float at, PC_VEC2 point)
-{
-    const float length = path->samples[path->count - 1].distance;
-    int low = 0, high = path->count - 2;
-    const PC_ROAD_SAMPLE *s;
-    float t;
-
-    if (path->closed) {
-        at = fmodf(at + length, length);
-    }
-    while (low < high) { /* the last segment that starts at or before it */
-        const int middle = (low + high + 1) / 2;
-
-        if (path->samples[middle].distance <= at) {
-            low = middle;
-        } else {
-            high = middle - 1;
-        }
-    }
-    s = &path->samples[low];
-    t = (at - s->distance) / (s[1].distance - s->distance);
-    point[0] = s->x + (s[1].x - s->x) * t;
-    point[1] = s->y + (s[1].y - s->y) * t;
-}
-
 /* The line of a lane, in its own direction, between two cuts of the road. */
 static void trace_lane(_PC_LINE *line, const PC_ROAD_PATH *path, float from,
                        float to, float offset, bool back)
@@ -49,16 +23,10 @@ static void trace_lane(_PC_LINE *line, const PC_ROAD_PATH *path, float from,
     for (i = 0; i <= steps; i++) {
         const float t = (float)(back ? steps - i : i) / (float)steps;
         const float at = from + (to - from) * t;
-        PC_VEC2 before, after, middle;
-        float length;
+        PC_VEC2 point;
 
-        get_road_point(path, at - LINE_STEP, before);
-        get_road_point(path, at + LINE_STEP, after);
-        get_road_point(path, at, middle);
-        length = hypotf(after[0] - before[0], after[1] - before[1]);
-        _pc_add_line_point(
-            line, middle[0] - offset * (after[1] - before[1]) / length,
-            middle[1] + offset * (after[0] - before[0]) / length);
+        _pc_get_road_place(path, at, offset, point);
+        _pc_add_line_point(line, point[0], point[1]);
     }
 }
 

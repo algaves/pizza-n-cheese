@@ -94,6 +94,9 @@ void _pc_sample_part(float color[3], const PC_SOURCE *source, int left,
  */
 float _pc_paint_shore(float color[3], const PC_GROUND_ART *art,
                       const PC_SPOT *spot, int gx, int gy);
+/* A bridge's joints, over the road's paint, and its rail with its shadow. */
+void _pc_paint_bridge(float color[3], const PC_GROUND_ART *art,
+                      const PC_ROAD_HIT *road);
 /* A quay's coping and tyres, near its wall. */
 void _pc_paint_wall(float color[3], const PC_SPOT *spot);
 /*

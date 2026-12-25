@@ -32,6 +32,18 @@ typedef enum PC_WORLD_BODY {
 
 #define PC_WORLD_CONES (PC_WORLD_CRATE - PC_WORLD_CONE)
 
+#define PC_MAX_RAILS 768
+
+/*
+ * A piece of a bridge's rail: its face to the road, the water on its right. It
+ * goes on past both ends, over the next pieces, by lap pixels, and has drawn
+ * back from the road by cut there.
+ */
+typedef struct PC_RAIL {
+    PC_VEC2 from, to;
+    float lap, cut[2];
+} PC_RAIL;
+
 /*
  * Plain data: a copy is a complete, independent world. About 2 MiB: keep it in
  * static storage, also what a function returns.
@@ -44,8 +56,10 @@ typedef struct PC_WORLD {
     int building_count;
     PC_BODY buildings[PC_MAX_BUILDINGS];
     PC_PROPS props; /* the trees are solid */
+    int rail_count;
+    PC_RAIL rails[PC_MAX_RAILS]; /* solid */
     /* Where those and the traffic lights are: see pc_index_world. */
-    PC_CELLS building_cells, prop_cells, light_cells;
+    PC_CELLS building_cells, prop_cells, rail_cells, light_cells;
     int parked_count;
     PC_BODY parked[PC_MAX_PARKED];
     PC_TRAFFIC traffic;
@@ -79,14 +93,14 @@ void pc_init_world(PC_WORLD *w);
 /*
  * Replaces the terrain with the level's: each tile gets what
  * pc_get_level_spot gives at its center, and adds its buildings, its
- * parked vehicles, its traffic and the props that pc/prop.h places. Returns
+ * bridges' rails, its parked vehicles, its traffic and the props that pc/prop.h places. Returns
  * NULL, or what of the level did not fit: then the world lacks some of it.
  */
 const char *pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
                     const PC_ROAD_NETWORK *network);
 
 /*
- * Finds again where the buildings, the props and the traffic lights are. Call
+ * Finds again where the buildings, the props, the rails and the traffic lights are. Call
  * it after changing any of them by hand, and before the next step or frame.
  */
 void pc_index_world(PC_WORLD *w);
