@@ -201,10 +201,6 @@ static void test_find_contacts(void)
     CHECK(!pc_collide_bodies(&bodies[0], &bodies[3], &contacts[0]));
 }
 
-/*
- * Many hits between a heavy and a light box: offsets, angles, spins. Energy is
- * not checked above restitution 0.7: see the shortcut in prepare_point.
- */
 /* The circles kept per body find what trying every pair does, in order. */
 static void test_pile(void)
 {
@@ -244,6 +240,10 @@ static void test_pile(void)
     CHECK(player > 0);
 }
 
+/*
+ * Many hits between a heavy and a light box: offsets, angles, spins. Energy is
+ * not checked above restitution 0.7: see the shortcut in prepare_point.
+ */
 static void test_conservation(void)
 {
     static const float restitutions[] = {0.0f, 0.2f, 0.5f, 0.7f};
