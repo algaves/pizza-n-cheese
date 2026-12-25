@@ -42,7 +42,8 @@ void _pc_init_tiles(uint8_t *tiles)
 PC_TERRAIN_MAP pc_get_world_map(const PC_WORLD *w)
 {
     const PC_TERRAIN_MAP map = {w->tiles,     PC_MAP_SIDE, PC_MAP_SIDE,
-                                PC_TILE_SIZE, MAP_ORIGIN,  MAP_ORIGIN};
+                                PC_TILE_SIZE, MAP_ORIGIN,  MAP_ORIGIN,
+                                w->outside};
 
     return map;
 }

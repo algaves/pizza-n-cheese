@@ -16,11 +16,11 @@
 void _pc_add_parked_bodies(PC_WORLD *w, const PC_LEVEL *level);
 void _pc_add_buildings(PC_WORLD *w, const PC_LEVEL *level);
 /*
- * Trees and street lamps, by rules. Call it once everything else is placed and
- * indexed. False if there were more than fit.
+ * Trees and street lamps: the level's own, or by rules if it has none. Call it
+ * once everything else is placed and indexed. Returns what is wrong, or NULL.
  */
-bool _pc_add_props(PC_WORLD *w, const PC_LEVEL *level,
-                   const PC_ROAD_NETWORK *network);
+const char *_pc_add_props(PC_WORLD *w, const PC_LEVEL *level,
+                          const PC_ROAD_NETWORK *network);
 
 /* --- Static obstacles: the buildings and the trees --- */
 
@@ -82,9 +82,24 @@ void _pc_get_traffic_handling(PC_HANDLING *h, PC_FLEET_KIND kind);
 #define _PC_THINK_STEPS 8
 /*
  * Moves a vehicle that is stuck, or has stood for long, to a free lane, and
- * repairs it, if the player can see neither place. Few are tried in a step.
+ * repairs it, if the player can see neither place, or if it has sunk where the
+ * player sees it. Few are tried in a step.
  */
 void _pc_relocate_traffic(PC_WORLD *w);
+#define _PC_LANE_START 40.0f /* pixels a vehicle is put from a lane's ends */
+#define _PC_LANE_END 60.0f
+#define _PC_PLAYER -2 /* as an index of the traffic, the player's car */
+/*
+ * True if a vehicle may be put there: the traffic but for index is farther
+ * than room pixels, and nothing else is near.
+ */
+bool _pc_is_place_open(const PC_WORLD *w, int index, const PC_VEC2 place,
+                       const PC_VEC2 way, float room);
+/* As new, standing there and facing along way. */
+void _pc_stand_vehicle(PC_VEHICLE *v, PC_FLEET_KIND kind, const PC_VEC2 at,
+                       const PC_VEC2 way);
+/* Counts the steps in the sea, and takes the player's car out of it. */
+void _pc_step_water(PC_WORLD *w, const PC_TERRAIN_MAP *map);
 /* Thinks for each vehicle and moves it, before the bodies' step. */
 void _pc_drive_traffic(PC_WORLD *w, const PC_TERRAIN_MAP *ground, float dt);
 

@@ -46,7 +46,7 @@ Mean colour of each ground picture, `assets/ground/`:
 | gravel | `#8A8682` | ice | `#C2DBE7` |
 | grass | `#6A8646` | detail (grey) | `#808080` |
 
-For the island, beside them and not loaded yet:
+For the island, beside them:
 
 | Ground | Mean | Ground | Mean |
 |---|---|---|---|
@@ -881,7 +881,7 @@ the screen. See `docs/plans/effects.md`.
 
 ## Level file
 
-`assets/level.txt` holds terrain zones and roads as text. The format is in
+`assets/level.txt` holds zones, areas, paths, islands and roads as text. The format is in
 `include/pc/level.h`. The same data drives grip and picture.
 
 ## Asset pipeline

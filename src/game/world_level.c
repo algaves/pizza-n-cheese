@@ -47,6 +47,19 @@ static bool is_all_on_map(const PC_LEVEL *level,
             return false;
         }
     }
+    /* An area may reach past its island, and does not show there. */
+    for (i = 0; i < network->island_count + network->cover_count; i++) {
+        const PC_SHAPE_CURVE *c =
+            i < network->island_count
+                ? &network->islands[i]
+                : &network->covers[i - network->island_count];
+
+        if ((i < network->island_count || c->half > 0.0f || !level->sea) &&
+            !is_on_map(c->box[0] - c->half, c->box[1] - c->half,
+                       c->box[2] + c->half, c->box[3] + c->half)) {
+            return false;
+        }
+    }
     return true;
 }
 
@@ -87,14 +100,14 @@ const char *pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
     _pc_add_buildings(w, level);
     _pc_add_parked_bodies(w, level);
     set_tiles(w, level, network);
+    w->outside = level->sea ? PC_TERRAIN_SEA : PC_TERRAIN_ASPHALT;
     w->props.count = 0;
     pc_index_world(w); /* the next two look for the buildings */
     full = _pc_add_traffic(w, level, network);
     problem = problem == NULL ? full : problem;
     /* Clear of all the rest. */
-    if (!_pc_add_props(w, level, network) && problem == NULL) {
-        problem = "too many trees and lamps";
-    }
+    full = _pc_add_props(w, level, network);
+    problem = problem == NULL ? full : problem;
     pc_index_world(w);
 
     return problem;

@@ -185,6 +185,8 @@ add_library(pc_game STATIC
     src/game/bake_marks.c
     src/game/bake_overview.c
     src/game/bake_roof.c
+    src/game/bake_shore.c
+    src/game/bake_surface.c src/game/bake_runway.c
     src/game/bake_tiling.c
     src/game/bake_wear.c
     src/game/bake_weather.c
@@ -197,6 +199,8 @@ add_library(pc_game STATIC
     src/game/level_statement.c
     src/game/level_parked.c
     src/game/level_kind.c
+    src/game/level_props.c
+    src/game/level_shape.c
     src/game/noise.c
     src/game/place_props.c
     src/game/place_rules.c
@@ -204,6 +208,8 @@ add_library(pc_game STATIC
     src/game/road_curve.c
     src/game/road_find.c
     src/game/road_lane.c
+    src/game/shape_curve.c
+    src/game/shore_find.c src/game/cover_find.c
     src/game/smoke.c
     src/game/smoke_emit.c
     src/game/traffic_conflict.c
@@ -228,7 +234,7 @@ add_library(pc_game STATIC
     src/game/world_init.c
     src/game/world_map.c
     src/game/world_step.c
-    src/game/world_traffic.c
+    src/game/world_traffic.c src/game/world_water.c
     src/game/world_vehicle.c
 )
 target_link_libraries(pc_game PUBLIC pc_physics pc_controls)
@@ -242,6 +248,8 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
         src/game/bake_blocks.c src/game/road_lane.c
         src/game/bake_cull.c src/game/bake_overview.c
         src/game/bake_marks.c src/game/bake_wear.c
+        src/game/bake_shore.c src/game/bake_surface.c src/game/bake_runway.c
+        src/game/shore_find.c src/game/cover_find.c
         src/game/traffic_conflict.c src/game/traffic_cross.c
         PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O2>")
 endif()
@@ -323,7 +331,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     endfunction()
 
     foreach(name physics trace controls terrain bodies contacts ground
-                 vehicle_body buildings damage smoke ground_cache)
+                 vehicle_body buildings damage smoke ground_cache shore water)
         add_project_test(${name} pc_game)
     endforeach()
     foreach(name node event stage)

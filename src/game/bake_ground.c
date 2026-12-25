@@ -42,27 +42,27 @@ static void bake_texel(const CHUNK *chunk, const PC_SPOT *spot, bool plain,
                    (gx - chunk->left) * 4;
     /* Moved, so that it does not repeat in step with the pieces. */
     const uint8_t *detail =
-        _pc_get_texel(&art->detail, PC_SOURCE_SIDE, gx + 97, gy + 31);
+        _pc_get_texel(&art->pictures[PC_PICTURE_DETAIL], PC_SOURCE_SIDE,
+                      gx + 97, gy + 31);
     float scale = (float)detail[0] / 128.0f;
+    float calm = 0.0f;
     float color[3];
 
     if (spot->building != NULL) {
         _pc_paint_roof(color, art, spot, gx, gy);
     } else {
-        _pc_sample_ground(color, art, spot->terrain, spot->paved, gx, gy);
-        if (!plain) {
-            _pc_paint_road(color, spot, w->wear);
-        }
+        calm = _pc_paint_ground(color, art, spot, plain, w->wear, gx, gy);
         if (spot->shadow) {
             scale *= _PC_SHADE;
         }
     }
-    if (spot->building == NULL && spot->terrain == PC_TERRAIN_ASPHALT) {
+    if (spot->building == NULL && spot->shore > 0.0f &&
+        pc_surfaces[spot->surface].terrain == PC_TERRAIN_ASPHALT) {
         scale *= 1.0f - 0.05f * w->wear; /* grime */
     }
-    out[0] = to_byte(color[0] * w->red * scale);
-    out[1] = to_byte(color[1] * w->green * scale);
-    out[2] = to_byte(color[2] * w->blue * scale);
+    out[0] = to_byte(color[0] * (w->red + (1.0f - w->red) * calm) * scale);
+    out[1] = to_byte(color[1] * (w->green + (1.0f - w->green) * calm) * scale);
+    out[2] = to_byte(color[2] * (w->blue + (1.0f - w->blue) * calm) * scale);
     out[3] = 255;
 }
 
@@ -96,6 +96,9 @@ static bool bake_block(const CHUNK *chunk, int left, int top,
                 _pc_mix_road(&spot.road, corners,
                              (float)(gx - left) / (BLOCK - 1),
                              (float)(gy - top) / (BLOCK - 1));
+            } else if (kind == _PC_BLOCK_SMOOTH) {
+                _pc_mix_shore(&spot, corners, (float)(gx - left) / (BLOCK - 1),
+                              (float)(gy - top) / (BLOCK - 1));
             } else if (kind == _PC_BLOCK_DETAILED) {
                 pc_get_level_spot(&spot, chunk->level, chunk->network,
                                   _pc_to_world(gx), _pc_to_world(gy));
@@ -103,7 +106,7 @@ static bool bake_block(const CHUNK *chunk, int left, int top,
             bake_texel(chunk, &spot, kind == _PC_BLOCK_PLAIN, &w, gx, gy);
         }
     }
-    return kind == _PC_BLOCK_DETAILED;
+    return kind == _PC_BLOCK_DETAILED || kind == _PC_BLOCK_SMOOTH;
 }
 
 int pc_bake_chunk_rows(const PC_LEVEL *level, const PC_ROAD_NETWORK *network,

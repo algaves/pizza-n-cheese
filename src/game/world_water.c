@@ -1,0 +1,72 @@
+/* What the deep sea does: the car sinks there, and comes back on a road. */
+#include <math.h>
+
+#include "world_internal.h"
+
+#define ROOM 150.0f /* pixels to the traffic: it comes standing on a lane */
+
+static bool is_in_sea(const PC_TERRAIN_MAP *map, const PC_VEHICLE *v)
+{
+    return pc_get_terrain_at(map, v->collider.center[0],
+                             v->collider.center[1]) == PC_TERRAIN_SEA;
+}
+
+/* The nearest place of a lane with nothing on it, or where the game starts. */
+static void find_road(const PC_WORLD *w, PC_VEC2 at, PC_VEC2 way)
+{
+    const PC_TRAFFIC_MAP *map = &w->traffic.map;
+    const float *car = w->car.collider.center;
+    float nearest = _PC_NO_HIT;
+    int i, k;
+
+    at[0] = at[1] = way[1] = 0.0f;
+    way[0] = 1.0f;
+    for (i = 0; i < map->lane_count; i++) {
+        const PC_TRACK *lane = &map->tracks[i];
+
+        for (k = 0; k < lane->count; k++) {
+            const PC_TRACK_POINT *p = &map->points[lane->first + k];
+            const float along = (float)k * lane->step;
+            const float away = hypotf(p->x - car[0], p->y - car[1]);
+            PC_VEC2 place, facing;
+
+            if (away >= nearest || along < _PC_LANE_START ||
+                along > lane->length - _PC_LANE_END) {
+                continue;
+            }
+            pc_get_track_point(map, i, along, place, facing);
+            if (_pc_is_place_open(w, _PC_PLAYER, place, facing, ROOM)) {
+                nearest = away;
+                at[0] = place[0];
+                at[1] = place[1];
+                way[0] = facing[0];
+                way[1] = facing[1];
+            }
+        }
+    }
+}
+
+void _pc_step_water(PC_WORLD *w, const PC_TERRAIN_MAP *map)
+{
+    PC_VEC2 at, way;
+    int i;
+
+    for (i = 0; i < w->traffic.count; i++) {
+        PC_TRAFFIC_CAR *car = &w->traffic.cars[i];
+
+        car->sea_steps =
+            is_in_sea(map, &car->vehicle) ? car->sea_steps + 1 : 0;
+    }
+    w->sea_steps = is_in_sea(map, &w->car) ? w->sea_steps + 1 : 0;
+    w->sunk = w->sea_steps >= PC_SINK_STEPS;
+    if (w->sunk) {
+        const float zoom = w->view.zoom_factor;
+
+        find_road(w, at, way);
+        _pc_stand_vehicle(&w->car, PC_PLAYER_KIND, at, way);
+        w->sea_steps = 0;
+        pc_init_camera(&w->view, &w->car);
+        w->view.zoom_factor = zoom;
+        w->view.zoom *= zoom;
+    }
+}

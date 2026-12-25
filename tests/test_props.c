@@ -1,4 +1,6 @@
 /* Trees and street lamps: where they are placed, and a car that hits one. */
+#include <string.h>
+
 #include "check.h"
 #include "pc/world.h"
 #include "read_level.h"
@@ -190,12 +192,90 @@ static void test_hit(void)
     CHECK(world.car_damage.zones[PC_ZONE_FRONT] > 0.0f);
 }
 
+static const char *apply(const char *text)
+{
+    char error[128] = "";
+
+    if (!pc_parse_level(&level, text, error, sizeof(error))) {
+        printf("%s\n", error);
+        failures++;
+    }
+    CHECK(pc_build_road_network(&network, &level));
+    pc_init_world(&world);
+
+    return pc_apply_level(&world, &level, &network);
+}
+
+/* A level with props of its own gets those, and none by the rules. */
+static void test_own_props(void)
+{
+    static const char *const bad[] = {
+        "prop", "prop fir 1", "prop oak 1 2", "prop fir 1 2 90",
+        "prop lamp 1 2 360", "prop lamp 1 2 -1", "prop lamp 1 2 1.5",
+        "prop lamp 1 2 3 4", "prop lamp x 2"};
+    static char many[PC_MAX_LEVEL_BYTES];
+    char error[128];
+    const PC_PROP *items = world.props.items;
+    size_t k;
+    int i;
+
+    for (k = 0; k < sizeof(bad) / sizeof(bad[0]); k++) {
+        CHECK(!pc_parse_level(&level, bad[k], error, sizeof(error)));
+    }
+#define LAND "zone grass 300 300 400 400\nroad 120 boulevard\n-900 0\n900 0\nend\n"
+    CHECK(apply(LAND) == NULL && world.props.count > 50);
+    CHECK(apply(LAND "prop fir 400 400\nprop lamp 20 66 180\n"
+                     "prop ship 0 -300 45\nprop crane 0 300\n"
+                     "prop parasol 50 300\nprop boat 90 300 7\n"
+                     "prop palm 100 0\nprop lamp_double -100 0 90") == NULL);
+    /* Those without a picture are read, and stay out of the world. */
+    CHECK(level.prop_count == 8 && level.props[2].kind == PC_PROP_SHIP);
+    CHECK(world.props.count == 4);
+    CHECK(items[0].kind == PC_PROP_FIR && items[0].foot[0] == 400.0f &&
+          items[0].shape < PC_TREE_SHAPES);
+    CHECK(items[1].kind == PC_PROP_LAMP && items[1].angle == 180.0f);
+    CHECK(items[2].kind == PC_PROP_PALM);
+    CHECK(items[3].kind == PC_PROP_LAMP_DOUBLE && items[3].angle == 90.0f);
+
+    /* Even if none of them has. */
+    CHECK(apply(LAND "prop ship 0 -300") == NULL && world.props.count == 0);
+    CHECK(world.props.on_road == 0);
+    /* On the asphalt it would stop the traffic: left out, and told. */
+    CHECK(apply(LAND "prop fir 100 35\nprop fir 500 500") == NULL);
+    CHECK(world.props.count == 1 && items[0].foot[0] == 500.0f);
+    CHECK(world.props.on_road == 1);
+#undef LAND
+
+    strcpy(many, "road 100\n-900 0\n900 0\nend\n");
+    for (i = 0; i < PC_MAX_PROPS; i++) {
+        strcat(many + 10 * i, "prop fir 9 99\n");
+    }
+    CHECK(apply(many) == NULL && world.props.count == PC_MAX_PROPS);
+    strcat(many, "prop boat 9 99\n");
+    CHECK(!pc_parse_level(&level, many, error, sizeof(error)));
+}
+
+/* Those a level places are as solid as the others. */
+static void test_own_tree_hit(void)
+{
+    const PC_CONTROLS throttle = {1.0f, 0.0f, false, 0};
+    int i;
+
+    CHECK(apply("prop basil 60 0") == NULL);
+    for (i = 0; i < 360; i++) {
+        pc_step_world(&world, &throttle);
+    }
+    CHECK(world.car.collider.center[0] < 60.0f);
+}
+
 int main(void)
 {
     read_file();
     test_shipped_level();
     test_hit();
     test_diagonal_level();
+    test_own_props();
+    test_own_tree_hit();
 
     return report();
 }

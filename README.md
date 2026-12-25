@@ -18,7 +18,7 @@ of its own.
 
 - A two-axle tire model in SI units, `pc_drive_vehicle_on`, with weight
   transfer, friction limit, engine power, drag and speed-sensitive steering.
-- Eight terrains, and loose rigid bodies that collide with each other and with
+- Nine terrains, and loose rigid bodies that collide with each other and with
   the car.
 - A city read from a text file, with streets, avenues, boulevards, parks and buildings, and a ground
   composed from it at load.
@@ -228,7 +228,9 @@ and roads through a list of points. A road is a `street`, `avenue` or
 `boulevard` with a grass median, with 1 to 8 `lanes`, and may be `oneway` or
 have `parking` on either side. The format is described in `include/pc/level.h`.
 Outside every zone and road the
-ground is paving, which grips as asphalt. Physics uses it as a 224 by 224 grid of
+ground is paving, which grips as asphalt. A level may also have `sea` with
+`island`s, areas and paths of any shape, and its own trees and lamps; the car
+sinks in deep water and comes back on the nearest road. Physics uses the ground as an 896 by 896 grid of
 10 px tiles. Each terrain sets the car's grip, stiffness, rolling resistance and
 drag, and the loose bodies' sliding and damping; see `include/pc/terrain.h`. For
 the art style, see [DESIGN.md](DESIGN.md).

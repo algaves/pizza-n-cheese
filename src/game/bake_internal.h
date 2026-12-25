@@ -9,6 +9,12 @@
 
 #define _PC_SHADE 0.62f /* what a building's shadow leaves of the light */
 
+#define _PC_OPEN_SEA 67.0f    /* from the shore: only the sea's picture on */
+#define _PC_SHORE_WANDER 8.5f /* pixels the shore strays, at most */
+#define _PC_FOAM 3.0f         /* how far on land the foam comes */
+#define _PC_WALL_IN 9.0f      /* what is painted on a quay's edge, */
+#define _PC_WALL_OUT 7.5f     /* and below it */
+
 /* No bays, arrows or drains this near a junction or an open end. */
 #define _PC_CLEAR 40.0f
 
@@ -50,9 +56,45 @@ static inline _PC_WEATHER _pc_mix_weather(const _PC_WEATHER *a,
     return w;
 }
 
-/* The ground's own colour, before wear and detail. */
+/* A surface's own colour, before paint, wear and detail. */
 void _pc_sample_ground(float color[3], const PC_GROUND_ART *art,
-                       PC_TERRAIN_TYPE terrain, bool paved, int gx, int gy);
+                       PC_SURFACE surface, int gx, int gy);
+/* One of the first PC_NATURAL_PICTURES. */
+void _pc_sample_natural(float color[3], const PC_SOURCE *source, int gx,
+                        int gy);
+/* Low and high bits are both well mixed. */
+uint32_t _pc_hash_cell(int x, int y, uint32_t seed);
+
+/*
+ * What a painted surface has over its picture, along its path, or in the
+ * world's own directions.
+ */
+void _pc_paint_surface(float color[3], const PC_GROUND_ART *art,
+                       const PC_SPOT *spot, float wear, int gx, int gy);
+/* paint: 0 to 1, how much of it is left. */
+void _pc_paint_runway(float color[3], const PC_GROUND_ART *art,
+                      const PC_STRIP *strip, float paint);
+/*
+ * The picture at (x, y), in texels from the corner of its part at (left, top)
+ * of width x height, between texels; it stops at the part's sides.
+ */
+void _pc_sample_part(float color[3], const PC_SOURCE *source, int left,
+                     int top, int width, int height, float x, float y);
+/*
+ * Wet sand, foam, the shallows and the sea over the land's colour. Returns how
+ * far the weather leaves the place alone, 0 to 1: the open sea has no stains.
+ */
+float _pc_paint_shore(float color[3], const PC_GROUND_ART *art,
+                      const PC_SPOT *spot, int gx, int gy);
+/* A quay's coping and tyres, near its wall. */
+void _pc_paint_wall(float color[3], const PC_SPOT *spot);
+/*
+ * All of the ground's colour where there is no building, but for shadows; plain
+ * if nothing is painted there. Returns what _pc_paint_shore does.
+ */
+float _pc_paint_ground(float color[3], const PC_GROUND_ART *art,
+                       const PC_SPOT *spot, bool plain, float wear, int gx,
+                       int gy);
 
 /* A building's roof: a tinted material, a parapet and a unit on top. */
 void _pc_paint_roof(float color[3], const PC_GROUND_ART *art,
@@ -62,6 +104,7 @@ void _pc_paint_roof(float color[3], const PC_GROUND_ART *art,
 typedef enum _PC_BLOCK {
     _PC_BLOCK_PLAIN,   /* one material, nothing painted */
     _PC_BLOCK_LANE,    /* inside one road: only its distances vary */
+    _PC_BLOCK_SMOOTH,  /* on the shore or a path: the same */
     _PC_BLOCK_DETAILED /* each texel needs its own spot */
 } _PC_BLOCK;
 
@@ -74,6 +117,10 @@ _PC_BLOCK _pc_classify_block(const PC_SPOT corners[4], float reach);
  */
 void _pc_mix_road(PC_ROAD_HIT *road, const PC_SPOT corners[4], float tx,
                   float ty);
+
+/* The same for the shore, and for the place on a path. */
+void _pc_mix_shore(PC_SPOT *spot, const PC_SPOT corners[4], float tx,
+                   float ty);
 
 /* The line along the curb, junctions too; paint is 0 to 1. */
 void _pc_paint_edge(float color[3], const PC_ROAD_HIT *road, float paint);

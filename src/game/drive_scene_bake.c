@@ -16,6 +16,14 @@
 #define AHEAD_SECONDS 1.0f /* of travel to be ready for */
 #define STEPS_PER_SECOND 120.0f
 
+void _pc_drop_chunk(PC_GROUND_PICTURE *ground, int slot)
+{
+    if (ground->chunks[slot] != ground->outer) {
+        pc_destroy_texture(ground->chunks[slot]);
+    }
+    ground->chunks[slot] = NULL;
+}
+
 /* Bakes rows of the planned chunk; the last makes its texture. The cost. */
 static int bake_rows(PC_DRIVE_SCENE *scene, int rows)
 {
@@ -30,6 +38,12 @@ static int bake_rows(PC_DRIVE_SCENE *scene, int rows)
     if (cache->row == 0) {
         pc_find_nearby(&ground->nearby, &scene->level, &scene->roads, left,
                        top);
+        if (ground->nearby.open_sea) {
+            slot = pc_finish_ground(cache);
+            _pc_drop_chunk(ground, slot);
+            ground->chunks[slot] = ground->outer;
+            return ROW_COST;
+        }
     }
     slow = pc_bake_chunk_rows(&ground->nearby.level, &ground->nearby.roads,
                               &ground->art, left, top, pixels, pitch,
@@ -37,7 +51,7 @@ static int bake_rows(PC_DRIVE_SCENE *scene, int rows)
     cache->row += rows;
     if (cache->row >= PC_CHUNK_ROWS) {
         slot = pc_finish_ground(cache);
-        pc_destroy_texture(ground->chunks[slot]);
+        _pc_drop_chunk(ground, slot);
         ground->chunks[slot] =
             pc_create_opaque_texture(ground->graphics, ground->chunk);
     }

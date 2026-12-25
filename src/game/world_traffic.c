@@ -3,8 +3,6 @@
 
 #include "world_internal.h"
 
-#define LANE_START 40.0f /* pixels it is kept from a lane's ends */
-#define LANE_END 60.0f
 #define HALF_LENGTH 25.0f /* of the largest vehicle */
 #define HALF_WIDTH 10.0f
 #define ROOM 70.0f /* pixels between the middles of two vehicles */
@@ -44,14 +42,14 @@ static bool is_obstructed(const PC_WORLD *w, const PC_VEC2 place,
     return hit != NULL;
 }
 
-static bool is_free(const PC_WORLD *w, int index, const PC_VEC2 place,
-                    const PC_VEC2 way)
+bool _pc_is_place_open(const PC_WORLD *w, int index, const PC_VEC2 place,
+                       const PC_VEC2 way, float room)
 {
     int i;
 
     for (i = 0; i < w->traffic.count; i++) {
         if (i != index &&
-            !is_far(place, w->traffic.cars[i].vehicle.collider.center, ROOM)) {
+            !is_far(place, w->traffic.cars[i].vehicle.collider.center, room)) {
             return false;
         }
     }
@@ -69,7 +67,8 @@ static bool is_free(const PC_WORLD *w, int index, const PC_VEC2 place,
             return false;
         }
     }
-    return is_far(place, w->car.collider.center, ROOM) &&
+    return (index == _PC_PLAYER ||
+            is_far(place, w->car.collider.center, ROOM)) &&
            !is_obstructed(w, place, way);
 }
 
@@ -86,55 +85,63 @@ static int choose_place(const PC_WORLD *w, int index, uint32_t *random,
     int i;
 
     for (i = 0; i < map->lane_count; i++) {
-        total += fmaxf(map->tracks[i].length - LANE_START - LANE_END, 0.0f);
+        total += fmaxf(map->tracks[i].length - _PC_LANE_START - _PC_LANE_END, 0.0f);
     }
     chosen = total * (float)_pc_get_random(random) / 65536.0f;
     for (i = 0; i < map->lane_count - 1; i++) {
         const float room =
-            fmaxf(map->tracks[i].length - LANE_START - LANE_END, 0.0f);
+            fmaxf(map->tracks[i].length - _PC_LANE_START - _PC_LANE_END, 0.0f);
 
         if (chosen < room) {
             break;
         }
         chosen -= room;
     }
-    *along = LANE_START + chosen;
-    if (*along > map->tracks[i].length - LANE_END + 1.0f) {
+    *along = _PC_LANE_START + chosen;
+    if (*along > map->tracks[i].length - _PC_LANE_END + 1.0f) {
         return -1;
     }
     pc_get_track_point(map, i, *along, at, way);
 
-    return is_free(w, index, at, way) ? i : -1;
+    return _pc_is_place_open(w, index, at, way, ROOM) ? i : -1;
+}
+
+void _pc_stand_vehicle(PC_VEHICLE *v, PC_FLEET_KIND kind, const PC_VEC2 at,
+                       const PC_VEC2 way)
+{
+    const PC_FLEET_VEHICLE *size = &pc_fleet[kind];
+    const float angle = atan2f(way[1], way[0]) * _PC_DEGREES;
+    PC_VEC2 place = {at[0], at[1]};
+    PC_POLYGON shape;
+
+    pc_init_rectangle_polygon(&shape, size->length, size->width);
+    pc_init_vehicle(v, 1.2, 15.0, &shape);
+    v->chassis.position[0] = at[0] / v->ppu;
+    v->chassis.position[1] = at[1] / v->ppu;
+    v->chassis.angle = -angle;
+    pc_set_polygon_position(&v->collider, place);
+    pc_set_polygon_angle(&v->collider, angle);
 }
 
 static void place_car(PC_WORLD *w, int index, int lane, float along)
 {
     PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
     const PC_TRAFFIC_MAP *map = &w->traffic.map;
-    const PC_FLEET_VEHICLE *size = &pc_fleet[car->kind];
     PC_VEHICLE *v = &car->vehicle;
-    PC_POLYGON shape;
     PC_VEC2 at, way;
-    float angle;
 
     _pc_release_all(car);
     car->state = PC_TRAFFIC_DRIVING;
     car->state_steps = car->reversing = car->still = 0;
+    car->sea_steps = 0;
     pc_get_track_point(map, lane, along, at, way);
-    angle = atan2f(way[1], way[0]) * _PC_DEGREES;
-    pc_init_rectangle_polygon(&shape, size->length, size->width);
-    pc_init_vehicle(v, 1.2, 15.0, &shape);
-    v->chassis.position[0] = at[0] / v->ppu;
-    v->chassis.position[1] = at[1] / v->ppu;
-    v->chassis.angle = -angle;
-    pc_set_polygon_position(&v->collider, at);
-    pc_set_polygon_angle(&v->collider, angle);
+    _pc_stand_vehicle(v, car->kind, at, way);
     _pc_start_route(map, car, lane, along);
     /* Already moving, but able to stop at the lane's end. */
     car->target_speed = fminf(
         map->points[map->tracks[lane].first].speed,
         _pc_get_braking_speed(0.0f, map->tracks[lane].length - along -
-                                        size->length));
+                                        pc_fleet[car->kind].length));
     v->velocity[0] = car->target_speed / v->ppu;
 }
 
@@ -211,8 +218,9 @@ void _pc_relocate_traffic(PC_WORLD *w)
         int lane;
 
         if ((car->state != PC_TRAFFIC_STUCK && car->still < WAITED) ||
-            !is_far(car->vehicle.collider.center, w->view.position,
-                    OUT_OF_SIGHT)) {
+            (car->sea_steps < PC_SINK_STEPS &&
+             !is_far(car->vehicle.collider.center, w->view.position,
+                     OUT_OF_SIGHT))) {
             continue;
         }
         lane = choose_place(w, i, &car->random, &along);

@@ -10,9 +10,70 @@
 
 typedef struct _PC_PARSER {
     PC_LEVEL *level;
-    PC_ROAD *road; /* the one still open, or NULL */
-    int road_line;
+    PC_ROAD *road;   /* the one still open, or NULL; */
+    PC_SHAPE *shape; /* or the island, area or path */
+    int open_line;   /* where it started */
 } _PC_PARSER;
+
+/* A curve being sampled; count starts at 0. */
+typedef struct _PC_TRACE {
+    const PC_VEC2 *points;
+    int point_count;
+    bool closed;
+    PC_ROAD_SAMPLE *samples;
+    int count, room;
+    float step; /* longest distance between two samples */
+} _PC_TRACE;
+
+/* Adds the curve from point i to the next one; false when it is full. */
+bool _pc_trace_span(_PC_TRACE *trace, int i);
+
+/* False if they do not fit: then there are none. */
+bool _pc_build_shapes(PC_ROAD_NETWORK *network, const PC_LEVEL *level);
+
+/* A sampled curve, with a box for each PC_ROAD_RUN segments. */
+typedef struct _PC_POLYLINE {
+    const PC_ROAD_SAMPLE *samples;
+    const float (*runs)[4];
+    int count;
+    float step;
+} _PC_POLYLINE;
+
+/* The nearest place of one to a point. */
+typedef struct _PC_NEAREST {
+    float offset; /* before the search: only nearer ones count */
+    float along;
+    bool right;
+    PC_VEC2 away, forward; /* to the point, and along the curve; any length */
+    int segment;
+    const PC_ROAD_PATH *path; /* the caller's */
+} _PC_NEAREST;
+
+void _pc_find_nearest(_PC_NEAREST *best, const _PC_POLYLINE *line, float x,
+                      float y);
+
+#define _PC_FAR 1e6f /* a distance to what is not there */
+
+/* The curve's nearest place; false if there is none nearer than limit. */
+bool _pc_find_side(_PC_NEAREST *best, const PC_ROAD_NETWORK *network,
+                   const PC_SHAPE_CURVE *c, float x, float y, float limit);
+/* True if the point is inside a closed curve. */
+bool _pc_is_inside(const PC_ROAD_NETWORK *network, const PC_SHAPE_CURVE *c,
+                   float x, float y);
+/* The spot's shore, and what is there without areas and paths. */
+void _pc_find_shore(PC_SPOT *spot, const PC_ROAD_NETWORK *network, float x,
+                    float y);
+/*
+ * The last area or path over the point that came after `order` in the file, or
+ * NULL. Ragged ones are tested at (rx, ry). It sets the spot's border or strip;
+ * the shore has to be found.
+ */
+const PC_SHAPE_CURVE *_pc_find_cover(PC_SPOT *spot,
+                                     const PC_ROAD_NETWORK *network, float x,
+                                     float y, float rx, float ry, int order);
+/* The spot's wall, and on water a pier's shadow. */
+void _pc_find_wall(PC_SPOT *spot, const PC_ROAD_NETWORK *network, float x,
+                   float y);
 
 /* A strip of lanes across a road, in pixels from its centerline. */
 typedef struct _PC_LANES {
@@ -33,13 +94,17 @@ int _pc_count_lanes(const PC_ROAD_PATH *path, bool back);
  */
 float _pc_get_lane_offset(const PC_ROAD_PATH *path, bool back, int lane);
 
-/* Fills the boxes of a path, which has at least one sample. */
-void _pc_set_road_bounds(PC_ROAD_PATH *path);
+/* box: left, top, right, bottom of all, of which there is at least one. */
+void _pc_set_bounds(const PC_ROAD_SAMPLE *samples, int count, float box[4],
+                    float (*runs)[4]);
 
 /* Each takes a line's words and returns what is wrong with them, or NULL. */
 const char *_pc_add_building(PC_LEVEL *level, char *const *words, int count);
+const char *_pc_add_prop(PC_LEVEL *level, char *const *words, int count);
 /* Reads count finite numbers. */
 bool _pc_to_numbers(char *const *words, float *numbers, int count);
+/* Whole degrees, 0 to 359. */
+bool _pc_is_heading(float degrees);
 const char *_pc_add_parked(PC_LEVEL *level, char *const *words, int count);
 /* How many vehicles drive around. */
 const char *_pc_set_traffic(PC_LEVEL *level, char *const *words, int count);
@@ -50,5 +115,13 @@ const char *_pc_start_road(_PC_PARSER *p, char *const *words, int count,
 const char *_pc_set_road_kind(PC_ROAD *road, char *const *words, int count);
 /* A line inside a road: a point, "close" or "end". */
 const char *_pc_continue_road(_PC_PARSER *p, char *const *words, int count);
+/* The same for an island, an area or a path. */
+const char *_pc_start_shape(_PC_PARSER *p, char *const *words, int count,
+                            int line);
+const char *_pc_continue_shape(_PC_PARSER *p, char *const *words, int count);
+/* PC_SURFACES if there is no such word. */
+PC_SURFACE _pc_find_surface(const char *word);
+/* True for the first word of a statement. */
+bool _pc_is_statement(const char *word);
 
 #endif

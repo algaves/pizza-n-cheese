@@ -13,6 +13,7 @@ static const PC_TERRAIN terrain_table[PC_TERRAIN_COUNT] = {
     {0.40f, 0.30f, 0.070f, 5.0f, 0.50f, 0.5f}, /* MUD */
     {0.55f, 0.60f, 0.005f, 10.0f, 0.20f, 1.5f}, /* WATER */
     {0.12f, 0.15f, 0.000f, 0.0f, 0.08f, 0.0f}, /* ICE */
+    {0.30f, 0.30f, 0.100f, 60.0f, 0.20f, 4.0f}, /* SEA */
 };
 
 const PC_TERRAIN *pc_get_terrain(PC_TERRAIN_TYPE type)
@@ -31,7 +32,7 @@ PC_TERRAIN_TYPE pc_get_terrain_at(const PC_TERRAIN_MAP *map, float x, float y)
     float fc = floorf((x - map->origin_x) / map->tile_size);
     float fr = floorf((y - map->origin_y) / map->tile_size);
     if (!(fc >= 0.0f && fc < map->columns && fr >= 0.0f && fr < map->rows))
-        return PC_TERRAIN_ASPHALT;
+        return map->outside;
 
     unsigned value = map->tiles[(int)fr * map->columns + (int)fc];
     if (value >= PC_TERRAIN_COUNT)

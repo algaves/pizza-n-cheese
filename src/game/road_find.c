@@ -5,26 +5,18 @@
 
 #define NO_ROAD 1e6f /* the edge distance with no road near */
 
-typedef struct NEAREST {
-    float offset; /* only roads nearer than this count */
-    float along;
-    bool right;
-    PC_VEC2 away, forward; /* to the point, and along the road; any length */
-    const PC_ROAD_PATH *path;
-} NEAREST;
-
 /*
  * Samples are at most a step apart, so from one at distance d nothing nearer
  * than the best can come for (d - best) / step samples: those are skipped.
  */
-static void find_nearest(NEAREST *best, const PC_ROAD_PATH *path, float x,
-                         float y)
+void _pc_find_nearest(_PC_NEAREST *best, const _PC_POLYLINE *line, float x,
+                      float y)
 {
     int i = 0;
 
-    while (i < path->count - 1) {
-        const PC_ROAD_SAMPLE *s = &path->samples[i];
-        const float *run = path->runs[i / PC_ROAD_RUN];
+    while (i < line->count - 1) {
+        const PC_ROAD_SAMPLE *s = &line->samples[i];
+        const float *run = line->runs[i / PC_ROAD_RUN];
         const float px = x - s->x, py = y - s->y;
         float d, sx, sy, square, dot, t, dx, dy;
         int skip;
@@ -35,7 +27,7 @@ static void find_nearest(NEAREST *best, const PC_ROAD_PATH *path, float x,
             continue;
         }
         d = sqrtf(px * px + py * py);
-        skip = (int)((d - best->offset) / PC_ROAD_SAMPLE_STEP);
+        skip = (int)((d - best->offset) / line->step);
 
         if (skip > 0) {
             i += skip;
@@ -56,12 +48,13 @@ static void find_nearest(NEAREST *best, const PC_ROAD_PATH *path, float x,
             best->away[1] = dy;
             best->forward[0] = sx;
             best->forward[1] = sy;
+            best->segment = i;
         }
         i++;
     }
 }
 
-static float get_end(const NEAREST *best)
+static float get_end(const _PC_NEAREST *best)
 {
     const PC_ROAD_PATH *path = best->path;
     const float length = path->samples[path->count - 1].distance;
@@ -74,7 +67,7 @@ static float get_length(const PC_VEC2 v)
     return fmaxf(sqrtf(v[0] * v[0] + v[1] * v[1]), 1e-6f);
 }
 
-static void take_road(PC_ROAD_HIT *hit, const NEAREST *best)
+static void take_road(PC_ROAD_HIT *hit, const _PC_NEAREST *best)
 {
     const PC_ROAD_PATH *path = best->path;
     const float length = get_length(best->away);
@@ -93,14 +86,14 @@ static void take_road(PC_ROAD_HIT *hit, const NEAREST *best)
 }
 
 /* How the nearest road stands to the second one. */
-static void take_other(PC_ROAD_HIT *hit, const NEAREST *best,
-                       const NEAREST *other)
+static void take_other(PC_ROAD_HIT *hit, const _PC_NEAREST *best,
+                       const _PC_NEAREST *other)
 {
     const float dot = other->away[0] * best->forward[0] +
                       other->away[1] * best->forward[1];
 
     /* Its end is told from this road's centerline, the same across it. */
-    NEAREST middle = *other;
+    _PC_NEAREST middle = *other;
 
     middle.along -= (best->away[0] * other->forward[0] +
                      best->away[1] * other->forward[1]) /
@@ -112,7 +105,7 @@ static void take_other(PC_ROAD_HIT *hit, const NEAREST *best,
 void pc_find_road(PC_ROAD_HIT *hit, const PC_ROAD_NETWORK *network, float x,
                   float y)
 {
-    NEAREST first = {.path = NULL}, second = {.path = NULL};
+    _PC_NEAREST first = {.path = NULL}, second = {.path = NULL};
     int r;
 
     *hit = (PC_ROAD_HIT){0};
@@ -122,7 +115,8 @@ void pc_find_road(PC_ROAD_HIT *hit, const PC_ROAD_NETWORK *network, float x,
         const PC_ROAD_PATH *path = &network->paths[r];
         const float half = path->width / 2.0f;
         const float limit = half + _PC_ROAD_NEAR;
-        NEAREST best = {.offset = limit, .path = path};
+        _PC_NEAREST best = {.offset = limit, .path = path};
+        _PC_POLYLINE line;
         float edge;
 
         /* Most roads of a city are nowhere near. */
@@ -130,7 +124,9 @@ void pc_find_road(PC_ROAD_HIT *hit, const PC_ROAD_NETWORK *network, float x,
             y < path->min_y - limit || y > path->max_y + limit) {
             continue;
         }
-        find_nearest(&best, path, x, y);
+        line = (_PC_POLYLINE){path->samples, path->runs, path->count,
+                          PC_ROAD_SAMPLE_STEP};
+        _pc_find_nearest(&best, &line, x, y);
         if (!(best.offset < limit)) {
             continue;
         }

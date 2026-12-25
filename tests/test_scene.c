@@ -442,6 +442,80 @@ static void test_trees(PC_GRAPHICS *g, const PC_IMAGE *target)
     car->world = world;
 }
 
+/* How many of a level's own lamps, all in sight, are drawn at once here. */
+static void test_lamps(PC_GRAPHICS *g, const PC_IMAGE *target)
+{
+    static PC_PROPS before;
+    static PC_COLOR picture[HEIGHT][WIDTH];
+    const float x = -140.0f, y = -485.0f;
+    int i, k, row, column, drawn = 0;
+
+    before = state.world.props;
+    state.world.props.count = 20;
+    for (i = 0; i < 20; i++) {
+        const PC_PROP lamp = {{x + (float)(i % 5 - 2) * 50.0f + (float)i / 7.0f,
+                               y + (float)(i / 5) * 50.0f - 75.0f},
+                              0.0f, PC_PROP_LAMP, 0};
+
+        state.world.props.items[i] = lamp;
+    }
+    state.level.prop_count = 20;
+    pc_index_world(&state.world);
+    pixel_at(g, target, x, y);
+    for (row = 0; row < HEIGHT; row++) {
+        for (column = 0; column < WIDTH; column++) {
+            picture[row][column] = pc_get_image_pixel(target, column, row);
+        }
+    }
+    for (i = 0; i < 20; i++) { /* those that are missed were drawn */
+        const PC_PROP lamp = state.world.props.items[i];
+        bool missed = false;
+
+        state.world.props.items[i].foot[0] += 9000.0f; /* out of sight */
+        pc_index_world(&state.world);
+        pixel_at(g, target, x, y);
+        /* Around it, where no other lamp comes; two pixels are one here. */
+        for (k = 0; k < 16 * 16; k++) {
+            const int sx = (int)(lamp.foot[0] - x) / 2 + WIDTH / 2 + k % 16 - 4;
+            const int sy = (int)(lamp.foot[1] - y) / 2 + HEIGHT / 2 + k / 16 - 12;
+            const PC_COLOR c = pc_get_image_pixel(target, sx, sy);
+
+            missed = missed || memcmp(&c, &picture[sy][sx], sizeof(c)) != 0;
+        }
+        drawn += missed;
+        state.world.props.items[i] = lamp;
+    }
+    CHECK(drawn == 12);
+    state.level.prop_count = 0;
+    state.world.props = before;
+    pc_index_world(&state.world);
+}
+
+/* The car comes back from the sea in a cut, not across the map. */
+static void test_sunk(void)
+{
+    static const PC_CONTROLS still = {0};
+    static PC_WORLD before;
+    const PC_CAMERA previous = state.previous_view;
+    const PC_NODE *car = pc_get_node(&stage.nodes, state.sprite);
+    int i;
+
+    before = state.world;
+    for (i = 0; i < PC_MAP_SIDE * PC_MAP_SIDE; i++) {
+        state.world.tiles[i] = PC_TERRAIN_SEA;
+    }
+    state.world.sea_steps = PC_SINK_STEPS - 1;
+    pc_step_stage(&stage, &still);
+    CHECK(state.world.sunk);
+    CHECK(memcmp(&state.previous_view, &state.world.view,
+                 sizeof(PC_CAMERA)) == 0);
+    CLOSE(car->previous.position[0], car->world.position[0], 0.0);
+    CLOSE(car->previous.position[1], car->world.position[1], 0.0);
+    state.world = before;
+    pc_step_stage(&stage, &still);
+    state.previous_view = previous;
+}
+
 /* Without any of their pictures the scene is drawn all the same. */
 static void test_missing_pictures(PC_GRAPHICS *g, const PC_IMAGE *target)
 {
@@ -814,6 +888,8 @@ int main(void)
         test_lights(g, target);
         test_trees(g, target);
         test_missing_pictures(g, target);
+        test_lamps(g, target);
+        test_sunk();
         test_blending(g, target);
         test_exhaust(g, target);
         test_engine_smoke(g, target);

@@ -36,16 +36,17 @@ enum {
 /* The ground, baked a little in each step around the camera. */
 typedef struct PC_GROUND_PICTURE {
     PC_GRAPHICS *graphics; /* not owned; NULL until loaded */
-    PC_IMAGE *sources[PC_TERRAIN_COUNT + 3]; /* what art points into */
+    PC_IMAGE *sources[PC_PICTURES]; /* what art points into */
     int source_count;
     PC_GROUND_ART art;
     PC_GROUND_CACHE cache;
     PC_IMAGE *chunk;  /* the one being baked */
     PC_NEARBY nearby; /* what it is baked from */
     int budget;       /* left from the last step, or less than 0 */
-    PC_TEXTURE *chunks[PC_GROUND_SLOTS]; /* NULL if not baked, or failed */
+    /* NULL if not baked, or failed; outer for all of the open sea */
+    PC_TEXTURE *chunks[PC_GROUND_SLOTS];
     PC_TEXTURE *overview; /* all of it, small, where chunks is NULL */
-    PC_TEXTURE *outer;    /* a chunk, for everything past the map */
+    PC_TEXTURE *outer;    /* a chunk, for everything past the map: see above */
 } PC_GROUND_PICTURE;
 
 /* A body atlas's copies, each half of the one before. */

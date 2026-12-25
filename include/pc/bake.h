@@ -22,8 +22,12 @@
 
 #define PC_OVERVIEW_TEXELS 32 /* a chunk's side in the overview */
 
-#define PC_SOURCE_SIDE 256 /* natural grounds and detail, seamless */
-#define PC_PIECE_SIDE 64   /* one Wang or paving piece */
+#define PC_SOURCE_SIDE 256 /* natural grounds, detail and foam, seamless */
+#define PC_SEA_SIDE 512    /* the sea, seamless: as wide as a chunk */
+#define PC_PIECE_SIDE 64   /* one Wang, paving or quay piece, or 4 planks */
+#define PC_MARK_WIDTH 40   /* a figure of the runway's marks, */
+#define PC_MARK_HEIGHT 96
+#define PC_MARKS 13        /* side by side: 0 to 9, L, C, R */
 
 typedef struct PC_SOURCE {
     const uint8_t *pixels;
@@ -32,19 +36,16 @@ typedef struct PC_SOURCE {
 
 typedef struct PC_GROUND_ART {
     /*
-     * PC_SOURCE_SIDE square, by terrain; the asphalt entry is not used (see
-     * wang).
+     * WANG: 4x4 asphalt pieces with two edge colours: piece i, at column i % 4
+     * and row i / 4, has north colour i & 1, east (i >> 1) & 1, south
+     * (i >> 2) & 1, west (i >> 3) & 1. PAVING, QUAY and PLANKS: 4 pieces side
+     * by side. DETAIL is grey, of mean 128; FOAM and MARKS are masks.
      */
-    PC_SOURCE terrain[PC_TERRAIN_COUNT];
-    /*
-     * 4x4 asphalt pieces with two edge colours: piece i, at column i % 4 and
-     * row i / 4, has north colour i & 1, east (i >> 1) & 1, south
-     * (i >> 2) & 1, west (i >> 3) & 1.
-     */
-    PC_SOURCE wang;
-    PC_SOURCE paving; /* 4 variants side by side */
-    PC_SOURCE detail; /* PC_SOURCE_SIDE square grey, mean 128 */
+    PC_SOURCE pictures[PC_PICTURES];
 } PC_GROUND_ART;
+
+/* Width and height of each. */
+extern const int pc_picture_sizes[PC_PICTURES][2];
 
 /*
  * Writes a PC_CHUNK_IMAGE square picture, opaque, border included. The chunk's
@@ -64,8 +65,9 @@ int pc_bake_chunk_rows(const PC_LEVEL *level, const PC_ROAD_NETWORK *network,
 
 /* What a chunk's bake looks at, of a level of any size. Big: static. */
 typedef struct PC_NEARBY {
-    PC_LEVEL level; /* zones and buildings alone */
+    PC_LEVEL level; /* sea, zones and buildings alone */
     PC_ROAD_NETWORK roads;
+    bool open_sea; /* there is nothing else: all such chunks are the same */
 } PC_NEARBY;
 
 /* The chunk at (left, top) baked from nearby is the same, to the byte. */

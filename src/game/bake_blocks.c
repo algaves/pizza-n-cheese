@@ -8,7 +8,7 @@
 
 static bool is_alike(const PC_SPOT *a, const PC_SPOT *b)
 {
-    return a->terrain == b->terrain && a->paved == b->paved &&
+    return a->surface == b->surface && a->strip.path == b->strip.path &&
            a->median == b->median && a->shadow == b->shadow &&
            a->building == b->building;
 }
@@ -24,9 +24,31 @@ static bool is_same_lane(const PC_ROAD_HIT *a, const PC_ROAD_HIT *b,
            fabsf(a->along - b->along) < 2.0f * reach + 2.0f; /* loop seam */
 }
 
+/* Nothing of the shore, or of a quay's wall, comes near. */
+static bool is_dry(const PC_SPOT *s, float reach)
+{
+    return s->shore > fmaxf(s->wet + 5.0f, _PC_FOAM) + reach ||
+           s->shore < -_PC_OPEN_SEA - reach;
+}
+
+static bool is_walled(const PC_SPOT *s, float reach)
+{
+    return s->wall > -_PC_WALL_OUT - reach && s->wall < _PC_WALL_IN + reach;
+}
+
+/* False if the path between them bends back, or closes. */
+static bool is_same_stretch(const PC_STRIP *a, const PC_STRIP *b, float reach)
+{
+    const float limit = 2.0f * reach + 2.0f;
+
+    return a->path == NULL || (fabsf(a->along - b->along) < limit &&
+                               fabsf(a->across - b->across) < limit);
+}
+
 _PC_BLOCK _pc_classify_block(const PC_SPOT corners[4], float reach)
 {
     bool alike = true, lane = true, junction = true, open = true;
+    bool plain = !pc_surfaces[corners[0].surface].painted, smooth = true;
     int i;
 
     for (i = 0; i < 4; i++) {
@@ -40,12 +62,18 @@ _PC_BLOCK _pc_classify_block(const PC_SPOT corners[4], float reach)
         /* Nothing is painted off the roads, away from any edge. */
         open = open && s->road.edge >= _PC_CURB_REACH + reach &&
                s->border >= _PC_CURB_REACH + reach && s->building == NULL;
+        plain = plain && is_dry(s, reach);
+        smooth = smooth && !is_walled(s, reach) &&
+                 is_same_stretch(&corners[0].strip, &s->strip, reach);
     }
     if (!alike) {
         return _PC_BLOCK_DETAILED;
     }
-    if ((open || junction) && !corners[0].median) {
+    if (junction && !corners[0].median) {
         return _PC_BLOCK_PLAIN;
+    }
+    if (open && smooth) {
+        return plain ? _PC_BLOCK_PLAIN : _PC_BLOCK_SMOOTH;
     }
     return lane && !corners[0].median ? _PC_BLOCK_LANE : _PC_BLOCK_DETAILED;
 }
@@ -55,6 +83,23 @@ static float mix(float a, float b, float c, float d, float tx, float ty)
     const float top = a + (b - a) * tx, bottom = c + (d - c) * tx;
 
     return top + (bottom - top) * ty;
+}
+
+void _pc_mix_shore(PC_SPOT *spot, const PC_SPOT corners[4], float tx,
+                   float ty)
+{
+#define MIX(member)                                                           \
+    spot->member = mix(corners[0].member, corners[1].member,                   \
+                       corners[2].member, corners[3].member, tx, ty)
+    MIX(shore);
+    MIX(wet);
+    if (spot->strip.path != NULL) {
+        MIX(strip.along);
+        MIX(strip.across);
+        MIX(strip.right[0]);
+        MIX(strip.right[1]);
+    }
+#undef MIX
 }
 
 void _pc_mix_road(PC_ROAD_HIT *road, const PC_SPOT corners[4], float tx,

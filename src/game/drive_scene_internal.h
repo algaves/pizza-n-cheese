@@ -86,6 +86,8 @@ float _pc_get_view_zoom(const PC_GRAPHICS *g, const PC_CAMERA *camera,
 /* Parses assets/level.txt and loads what its ground is baked from. */
 bool _pc_load_ground(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
 void _pc_unload_ground(PC_DRIVE_SCENE *scene);
+/* Empties a slot; the texture is destroyed if it is its own. */
+void _pc_drop_chunk(PC_GROUND_PICTURE *ground, int slot);
 /* Bakes a part of the next chunk, after each step of the world. */
 void _pc_step_ground(PC_DRIVE_SCENE *scene);
 /* Bakes at once all that is in sight. */

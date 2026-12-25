@@ -7,12 +7,33 @@
  * '#' starts a comment. Everything must be within 4480 of the origin, where
  * the map ends:
  *
- *   zone <terrain> <left> <top> <width> <height> [square]
- *       terrain: asphalt, dirt, gravel, grass, sand, mud, water, ice or
- *       paving. Later zones cover earlier ones. Outside every zone and road
- *       the ground is paving, which grips as asphalt. Edges are ragged,
- *       except with square (and for paving): exact, with a stone border
- *       around a square terrain, as around a park.
+ *   zone <surface> <left> <top> <width> <height> [square]
+ *       A surface is one of pc_surfaces: asphalt, dirt, gravel, grass, sand,
+ *       mud, water, ice, paving, meadow, fairway, green, bunker, wheat,
+ *       crop, concrete, quay, planks, runway or lot. Later zones, areas and
+ *       paths cover earlier ones. Outside them and every road the ground is
+ *       paving, which grips as asphalt. Edges are ragged, except with square
+ *       (and for paving and what is built): exact, with a stone border around
+ *       a square terrain, as around a park.
+ *   sea
+ *       At most once. Outside every island is water, not paving: shallow for
+ *       60 px, then deep, where vehicles sink.
+ *   island <surface>
+ *       A land mass; its curve, closed as a road's, is the waterline. Then
+ *       points, one per line, 3 to 64: <x> <y> [<beach>], how deep the sand
+ *       is there, 0 unless said; between two points it changes evenly. Then
+ *       close.
+ *   area <surface> [stone]
+ *       A closed curve of another ground: 3 to 64 points and close. It does
+ *       not show over the sea. stone gives it the border of a park.
+ *   path <width> <surface>
+ *       A strip along a curve, square at its ends: 2 to 64 points and end, or
+ *       close. No street, and it does show over the sea: that is a pier.
+ *   prop <kind> <x> <y> [<degrees>]
+ *       By its foot: basil, fir or palm, which have no degrees; lamp or
+ *       lamp_double, whose degrees are the way of the lane beside it; or
+ *       parasol, boat, ship or crane, not drawn yet. Whole degrees, 0 to 359.
+ *       A level with any of these gets no trees or lamps by rules.
  *   parked <delivery_a|delivery_b|delivery_c|hatchback|familiar|
  *           wagon|suv|minivan|ambulance> <x> <y> <degrees>
  *       A vehicle left standing, which can be pushed. The angle is clockwise
@@ -27,6 +48,9 @@
  *       the car passes and a shadow to the south east. Keep it clear
  *       of roads: it covers whatever is under it. In the demo, keep the
  *       boulder's way clear too: y 200, x -270 to 270.
+ *   building <name> <x> <y> [angle <degrees>]
+ *       By its middle and type. Not built yet: they are only counted, in
+ *       PC_LEVEL.unbuilt_count.
  *   road <width> [street|avenue|boulevard] [lanes <n>] [oneway]
  *        [parking [left|right]]
  *       Without a kind it is a street. A street has 2 lanes, an avenue and a
@@ -47,6 +71,7 @@
 #include <stddef.h>
 
 #include "pc/fleet.h"
+#include "pc/prop.h"
 #include "pc/terrain.h"
 #include "pc/types.h"
 
@@ -54,6 +79,11 @@
 #define PC_MAX_ZONES 64
 #define PC_MAX_ROADS 128
 #define PC_MAX_BUILDINGS 768
+#define PC_MAX_ISLANDS 16
+#define PC_MAX_COVERS 160 /* areas and paths */
+#define PC_MAX_SHAPE_POINTS 64
+#define PC_MAX_SHAPE_SAMPLES 12288 /* of all their curves; whole runs */
+#define PC_SHAPE_SAMPLE_STEP 16.0f
 #define PC_MAX_PARKED 16
 #define PC_MAX_TRAFFIC 48
 #define PC_ROAD_RUN 32 /* segments that share a bounding box */
@@ -69,6 +99,71 @@
 #define PC_MAX_LANES 8
 #define PC_MIN_LANE 18.0f
 #define PC_EDGE_MARGIN 7.0f /* from a road's edge to its outer lane */
+
+/* The ground's pictures; pc/bake.h says how large. */
+typedef enum PC_PICTURE {
+    PC_PICTURE_DIRT,
+    PC_PICTURE_GRAVEL,
+    PC_PICTURE_GRASS,
+    PC_PICTURE_SAND,
+    PC_PICTURE_MUD,
+    PC_PICTURE_WATER,
+    PC_PICTURE_ICE,
+    PC_PICTURE_MEADOW,
+    PC_PICTURE_FAIRWAY,
+    PC_PICTURE_GREEN,
+    PC_PICTURE_BUNKER,
+    PC_PICTURE_WHEAT,
+    PC_PICTURE_CROP,
+    PC_PICTURE_CONCRETE,
+    PC_PICTURE_SHALLOWS,
+    PC_PICTURE_SAND_WET,
+    PC_NATURAL_PICTURES, /* those above are tiled without a repetition */
+    PC_PICTURE_DETAIL = PC_NATURAL_PICTURES,
+    PC_PICTURE_FOAM,
+    PC_PICTURE_SEA,
+    PC_PICTURE_WANG,
+    PC_PICTURE_PAVING,
+    PC_PICTURE_QUAY,
+    PC_PICTURE_PLANKS,
+    PC_PICTURE_MARKS,
+    PC_PICTURES
+} PC_PICTURE;
+
+/* What the ground is of: the words of a level. */
+typedef enum PC_SURFACE {
+    PC_SURFACE_ASPHALT,
+    PC_SURFACE_DIRT,
+    PC_SURFACE_GRAVEL,
+    PC_SURFACE_GRASS,
+    PC_SURFACE_SAND,
+    PC_SURFACE_MUD,
+    PC_SURFACE_WATER,
+    PC_SURFACE_ICE,
+    PC_SURFACE_PAVING,
+    PC_SURFACE_MEADOW,
+    PC_SURFACE_FAIRWAY,
+    PC_SURFACE_GREEN,
+    PC_SURFACE_BUNKER,
+    PC_SURFACE_WHEAT,
+    PC_SURFACE_CROP,
+    PC_SURFACE_CONCRETE,
+    PC_SURFACE_QUAY,
+    PC_SURFACE_PLANKS,
+    PC_SURFACE_RUNWAY,
+    PC_SURFACE_LOT,
+    PC_SURFACES
+} PC_SURFACE;
+
+typedef struct PC_SURFACE_KIND {
+    const char *word;
+    PC_TERRAIN_TYPE terrain; /* how it grips */
+    PC_PICTURE picture;
+    bool built;   /* its edges are exact */
+    bool painted; /* the bake draws something over the picture */
+} PC_SURFACE_KIND;
+
+extern const PC_SURFACE_KIND pc_surfaces[PC_SURFACES];
 
 typedef enum PC_ROAD_TYPE {
     PC_ROAD_STREET, /* also a road with no kind */
@@ -102,11 +197,23 @@ typedef struct PC_PARKED {
 } PC_PARKED;
 
 typedef struct PC_ZONE {
-    PC_TERRAIN_TYPE terrain;
+    PC_SURFACE surface;
     float left, top, width, height;
     bool square; /* exact edges */
-    bool paved;  /* paving slabs; terrain is asphalt */
+    int order;   /* in the file, among zones, areas and paths */
 } PC_ZONE;
+
+/* An island, an area or a path, as written. */
+typedef struct PC_SHAPE {
+    PC_SURFACE surface;
+    float width; /* a path's; 0 for the others */
+    bool closed;
+    bool stone;
+    int order; /* as a zone's */
+    int count;
+    PC_VEC2 points[PC_MAX_SHAPE_POINTS];
+    float beach[PC_MAX_SHAPE_POINTS]; /* an island's */
+} PC_SHAPE;
 
 typedef struct PC_ROAD {
     float width;
@@ -119,7 +226,7 @@ typedef struct PC_ROAD {
     bool oneway;
 } PC_ROAD;
 
-/* Big (about 150 KiB), as the next two: keep them in static storage. */
+/* Big (about 330 KiB), as the next ones: keep them in static storage. */
 typedef struct PC_LEVEL {
     int zone_count, road_count;
     PC_ZONE zones[PC_MAX_ZONES];
@@ -129,6 +236,12 @@ typedef struct PC_LEVEL {
     PC_PARKED parked[PC_MAX_PARKED];
     int traffic_count;
     PC_ROAD roads[PC_MAX_ROADS];
+    bool sea;
+    int island_count, cover_count, prop_count;
+    PC_SHAPE islands[PC_MAX_ISLANDS];
+    PC_SHAPE covers[PC_MAX_COVERS]; /* areas and paths, in order */
+    PC_PROP props[PC_MAX_PROPS];    /* of every kind, also those not drawn */
+    int unbuilt_count;              /* buildings by name, which are left out */
 } PC_LEVEL;
 
 /* A road's centerline as a polyline along a Catmull-Rom curve. */
@@ -150,10 +263,27 @@ typedef struct PC_ROAD_PATH {
     float runs[PC_MAX_ROAD_SAMPLES / PC_ROAD_RUN][4];
 } PC_ROAD_PATH;
 
-/* About 4 MiB. */
+/* A PC_SHAPE as a polyline, its samples in the pool of the network. */
+typedef struct PC_SHAPE_CURVE {
+    PC_SURFACE surface;
+    float half; /* half a path's width; 0 for the others */
+    bool closed, stone, exact;
+    int order;
+    float reach; /* farther than this from it, how far is not told */
+    int first, count; /* its samples; none if it covers all that is near */
+    float box[4];     /* left, top, right, bottom of its samples */
+} PC_SHAPE_CURVE;
+
+/* The curves of a level: roads, and the shapes of the ground. About 4 MiB. */
 typedef struct PC_ROAD_NETWORK {
     int count;
     PC_ROAD_PATH paths[PC_MAX_ROADS];
+    int island_count, cover_count, sample_count;
+    PC_SHAPE_CURVE islands[PC_MAX_ISLANDS];
+    PC_SHAPE_CURVE covers[PC_MAX_COVERS];
+    PC_ROAD_SAMPLE samples[PC_MAX_SHAPE_SAMPLES];
+    float beaches[PC_MAX_SHAPE_SAMPLES]; /* at each sample, of an island */
+    float runs[PC_MAX_SHAPE_SAMPLES / PC_ROAD_RUN][4]; /* as a road's */
 } PC_ROAD_NETWORK;
 
 /* What the roads are like at a point. */
@@ -175,24 +305,43 @@ typedef struct PC_ROAD_HIT {
     float ahead;     /* 1 if this road leads straight to it, -1 away from it */
 } PC_ROAD_HIT;
 
+/* A place on a path, from its start and its middle line. */
+typedef struct PC_STRIP {
+    const PC_SHAPE_CURVE *path; /* or NULL */
+    float along, across;        /* across grows to the right, going along */
+    float length;               /* large if it is closed */
+    PC_VEC2 right;              /* unit vector */
+} PC_STRIP;
+
 typedef struct PC_SPOT {
     PC_TERRAIN_TYPE terrain; /* what the physics uses; asphalt if paved */
+    PC_SURFACE surface;      /* what shows; in shallow water, what is under */
     bool paved;              /* paving slabs, not asphalt */
     bool median;             /* a boulevard's grass median */
     float border; /* inside a square terrain, to its edge; else large */
     PC_VEC2 inward; /* the way border grows; 0, 0 where not known */
     PC_ROAD_HIT road;
     const PC_BUILDING *building; /* whose roof this is, or NULL */
-    bool shadow;                 /* in a building's shadow */
+    bool shadow; /* in a building's, or a pier's on the water */
+    /* To the waterline, > 0 on land, where nothing is over it; else large. */
+    float shore;
+    float wet;   /* how far from the water the sand is wet */
+    PC_STRIP strip;
+    float wall;  /* to a quay's edge over water, > 0 on it; else < -1000 */
+    float wall_along;
 } PC_SPOT;
+
+#define PC_SHALLOWS 60.0f /* pixels from the shore to the deep sea */
 
 /* On failure returns false and writes "line N: ..." to error. */
 bool pc_parse_level(PC_LEVEL *level, const char *text, char *error,
                     size_t error_size);
 
 /*
- * False if a road is longer than PC_MAX_ROAD_SAMPLES: the last of the network,
- * which is cut there and lacks the rest.
+ * Also of the islands, areas and paths. False if a road is longer than
+ * PC_MAX_ROAD_SAMPLES: the last of the network, which is cut there and lacks
+ * the rest; or if the others are longer than PC_MAX_SHAPE_SAMPLES together,
+ * and then it has all the roads and no other.
  */
 bool pc_build_road_network(PC_ROAD_NETWORK *network, const PC_LEVEL *level);
 

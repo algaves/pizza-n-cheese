@@ -29,6 +29,7 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
     w->throttle = input->throttle;
     _pc_drive_traffic(w, &map, dt);
     _pc_step_bodies(w, &map, dt);
+    _pc_step_water(w, &map); /* before the sensor follows the car */
 
     moved[0] += car->center[0];
     moved[1] += car->center[1];

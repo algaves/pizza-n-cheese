@@ -10,7 +10,8 @@ static const uint8_t tiles[] = {
 
 int main(void)
 {
-    PC_TERRAIN_MAP map = {tiles, 3, 2, 10.0f, 0.0f, 0.0f};
+    PC_TERRAIN_MAP map = {tiles, 3, 2, 10.0f, 0.0f, 0.0f,
+                          PC_TERRAIN_ASPHALT};
 
     /* tile edges: each tile starts at its low corner */
     CHECK(pc_get_terrain_at(&map, 0.0f, 0.0f) == PC_TERRAIN_SAND);
@@ -24,7 +25,8 @@ int main(void)
     CHECK(pc_get_terrain_at(&map, 0.5f, -0.5f) == PC_TERRAIN_ASPHALT);
 
     /* non-zero origin: the first tile's corner is at (-20, 5) */
-    PC_TERRAIN_MAP shifted = {tiles, 3, 2, 10.0f, -20.0f, 5.0f};
+    PC_TERRAIN_MAP shifted = {tiles, 3, 2, 10.0f, -20.0f, 5.0f,
+                          PC_TERRAIN_ASPHALT};
     CHECK(pc_get_terrain_at(&shifted, -20.0f, 5.0f) == PC_TERRAIN_SAND);
     CHECK(pc_get_terrain_at(&shifted, -10.5f, 14.9f) == PC_TERRAIN_SAND);
     CHECK(pc_get_terrain_at(&shifted, -9.9f, 5.0f) == PC_TERRAIN_MUD);
@@ -38,12 +40,14 @@ int main(void)
 
     /* NULL map and NULL tiles */
     CHECK(pc_get_terrain_at(NULL, 0.0f, 0.0f) == PC_TERRAIN_ASPHALT);
-    PC_TERRAIN_MAP empty = {NULL, 3, 2, 10.0f, 0.0f, 0.0f};
+    PC_TERRAIN_MAP empty = {NULL, 3, 2, 10.0f, 0.0f, 0.0f,
+                          PC_TERRAIN_ASPHALT};
     CHECK(pc_get_terrain_at(&empty, 0.0f, 0.0f) == PC_TERRAIN_ASPHALT);
 
     /* unknown stored type gives asphalt */
     uint8_t unknown_tiles[] = {200};
-    PC_TERRAIN_MAP unknown = {unknown_tiles, 1, 1, 10.0f, 0.0f, 0.0f};
+    PC_TERRAIN_MAP unknown = {unknown_tiles, 1, 1, 10.0f, 0.0f, 0.0f,
+                          PC_TERRAIN_ASPHALT};
     CHECK(pc_get_terrain_at(&unknown, 1.0f, 1.0f) == PC_TERRAIN_ASPHALT);
     CHECK(pc_get_terrain((PC_TERRAIN_TYPE)PC_TERRAIN_COUNT) ==
           pc_get_terrain(PC_TERRAIN_ASPHALT));

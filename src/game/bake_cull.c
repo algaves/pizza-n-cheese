@@ -1,4 +1,6 @@
 /* What is near one chunk, so that its bake costs the same on any level. */
+#include <string.h>
+
 #include "bake_internal.h"
 #include "level_internal.h"
 
@@ -31,6 +33,59 @@ static bool is_road_near(const PC_ROAD_PATH *path, float left, float top)
     return false;
 }
 
+/* True if a side of the shape comes within its reach. */
+static bool is_shape_near(const PC_ROAD_NETWORK *network,
+                          const PC_SHAPE_CURVE *c, float left, float top)
+{
+    int i;
+
+    for (i = 0; i < c->count - 1; i += PC_ROAD_RUN) {
+        const float *run = network->runs[(c->first + i) / PC_ROAD_RUN];
+
+        if (is_near(left, top, c->reach, run[0], run[1], run[2], run[3])) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* Those near, and those whose inside has all of the chunk. */
+static int copy_shapes(PC_SHAPE_CURVE *near, PC_ROAD_NETWORK *roads,
+                       const PC_SHAPE_CURVE *shapes, int count,
+                       const PC_ROAD_NETWORK *network, float left, float top)
+{
+    int i, kept = 0;
+
+    for (i = 0; i < count; i++) {
+        const PC_SHAPE_CURVE *c = &shapes[i];
+        const int first = roads->sample_count;
+        /* Whole runs, as they are in the network's pool. */
+        const int runs = (c->count + PC_ROAD_RUN - 1) / PC_ROAD_RUN;
+        const size_t size = (size_t)(runs * PC_ROAD_RUN);
+
+        if (is_shape_near(network, c, left, top)) {
+            near[kept] = *c;
+            near[kept].first = first;
+            memcpy(roads->samples + first, network->samples + c->first,
+                   size * sizeof(network->samples[0]));
+            memcpy(roads->beaches + first, network->beaches + c->first,
+                   size * sizeof(network->beaches[0]));
+            memcpy(roads->runs + first / PC_ROAD_RUN,
+                   network->runs + c->first / PC_ROAD_RUN,
+                   (size_t)runs * sizeof(network->runs[0]));
+            roads->sample_count += (int)size;
+            kept++;
+        } else if (c->half == 0.0f &&
+                   _pc_is_inside(network, c, left + PC_CHUNK_PIXELS / 2.0f,
+                                 top + PC_CHUNK_PIXELS / 2.0f)) {
+            near[kept] = *c;
+            near[kept].count = 0; /* everywhere */
+            kept++;
+        }
+    }
+    return kept;
+}
+
 /* In the level's order, which says what covers what. */
 void pc_find_nearby(PC_NEARBY *nearby, const PC_LEVEL *level,
                     const PC_ROAD_NETWORK *network, float left, float top)
@@ -61,4 +116,15 @@ void pc_find_nearby(PC_NEARBY *nearby, const PC_LEVEL *level,
             roads->paths[roads->count++] = network->paths[i];
         }
     }
+    near->sea = level->sea;
+    roads->sample_count = 0;
+    roads->island_count =
+        copy_shapes(roads->islands, roads, network->islands,
+                    network->island_count, network, left, top);
+    roads->cover_count =
+        copy_shapes(roads->covers, roads, network->covers,
+                    network->cover_count, network, left, top);
+    nearby->open_sea = near->sea && near->zone_count == 0 &&
+                       near->building_count == 0 && roads->count == 0 &&
+                       roads->island_count == 0 && roads->cover_count == 0;
 }

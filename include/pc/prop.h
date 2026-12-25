@@ -16,7 +16,13 @@ typedef enum PC_PROP_KIND {
     PC_PROP_PALM,
     PC_PROP_LAMP,        /* on a curb */
     PC_PROP_LAMP_DOUBLE, /* on a median */
-    PC_PROP_KINDS
+    PC_PROP_KINDS,
+    /* A level may have these too; without a picture yet, no world does. */
+    PC_PROP_PARASOL = PC_PROP_KINDS,
+    PC_PROP_BOAT,
+    PC_PROP_SHIP,
+    PC_PROP_CRANE,
+    PC_LEVEL_PROP_KINDS
 } PC_PROP_KIND;
 
 #define PC_TREE_KINDS 3  /* the first ones; only they are solid */
@@ -32,6 +38,7 @@ typedef struct PC_PROP {
 
 typedef struct PC_PROPS {
     int count;
+    int on_road; /* of the level's own, left out because they stand on one */
     PC_PROP items[PC_MAX_PROPS];
 } PC_PROPS;
 

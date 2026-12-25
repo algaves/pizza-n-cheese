@@ -1,6 +1,7 @@
 /*
- * Where the trees and the lamps go, by rules from the roads and the zones. All
- * that varies comes from the position, so other places do not change it.
+ * Where the trees and the lamps go: where the level says, or else by rules from
+ * the roads and the zones. All that varies comes from the position, so other
+ * places do not change it.
  */
 #include <math.h>
 
@@ -22,6 +23,12 @@ static float get_random(float x, float y, float salt)
     return pc_get_noise(floorf(x) + salt * 5003.0f, floorf(y));
 }
 
+static uint8_t choose_shape(float x, float y)
+{
+    return (uint8_t)fminf(get_random(x, y, 1.0f) * PC_TREE_SHAPES,
+                          PC_TREE_SHAPES - 1.0f);
+}
+
 static void add(PC_WORLD *w, _PC_SITE *site, PC_PROP_KIND kind, float x,
                 float y, float angle)
 {
@@ -29,9 +36,7 @@ static void add(PC_WORLD *w, _PC_SITE *site, PC_PROP_KIND kind, float x,
 
     if (pc_is_tree(kind)) {
         prop.angle = 0.0f;
-        prop.shape =
-            (uint8_t)fminf(get_random(x, y, 1.0f) * PC_TREE_SHAPES,
-                           PC_TREE_SHAPES - 1.0f);
+        prop.shape = choose_shape(x, y);
     }
     if (!_pc_is_place_free(w, site, &prop)) {
         return;
@@ -126,24 +131,56 @@ static void add_on_grass(PC_WORLD *w, _PC_SITE *site, const PC_ZONE *z)
     }
 }
 
-bool _pc_add_props(PC_WORLD *w, const PC_LEVEL *level,
-                   const PC_ROAD_NETWORK *network)
+/*
+ * The level's own, but for the kinds without a picture, and for those on a road,
+ * where they would stop the traffic: only a median has room.
+ */
+static void copy_props(PC_WORLD *w, const PC_LEVEL *level,
+                       const PC_ROAD_NETWORK *network)
+{
+    int i;
+
+    for (i = 0; i < level->prop_count; i++) {
+        PC_PROP prop = level->props[i];
+        PC_SPOT spot;
+
+        if (prop.kind >= PC_PROP_KINDS) {
+            continue;
+        }
+        if (pc_is_tree(prop.kind)) {
+            prop.shape = choose_shape(prop.foot[0], prop.foot[1]);
+        }
+        pc_get_level_spot(&spot, level, network, prop.foot[0], prop.foot[1]);
+        if (spot.road.roads > 0 && !spot.median) {
+            w->props.on_road++;
+            continue;
+        }
+        w->props.items[w->props.count++] = prop;
+    }
+}
+
+const char *_pc_add_props(PC_WORLD *w, const PC_LEVEL *level,
+                          const PC_ROAD_NETWORK *network)
 {
     _PC_SITE site = {level, network, false};
     int i;
 
-    w->props.count = 0;
+    w->props.count = w->props.on_road = 0;
+    if (level->prop_count > 0) {
+        copy_props(w, level, network);
+        return NULL;
+    }
     for (i = 0; i < network->count; i++) {
         add_along_road(w, &site, &network->paths[i]);
     }
     for (i = 0; i < level->zone_count; i++) {
         const PC_ZONE *z = &level->zones[i];
 
-        if (z->terrain == PC_TERRAIN_GRASS) {
+        if (z->surface == PC_SURFACE_GRASS) {
             add_on_grass(w, &site, z);
-        } else if (z->square && z->terrain == PC_TERRAIN_ASPHALT && !z->paved) {
+        } else if (z->square && z->surface == PC_SURFACE_ASPHALT) {
             add_around(w, &site, z);
         }
     }
-    return !site.full;
+    return site.full ? "too many trees and lamps" : NULL;
 }

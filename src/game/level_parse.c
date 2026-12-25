@@ -7,6 +7,34 @@
 #define LINE_SIZE 128 /* a statement, without its comment */
 #define MAX_WORDS 9   /* one more than a road can have */
 
+bool _pc_is_statement(const char *word)
+{
+    static const char *const words[] = {
+        "zone", "building", "parked", "traffic", "road",
+        "sea",  "island",   "area",   "path",    "prop"};
+    int i;
+
+    for (i = 0; i < (int)(sizeof(words) / sizeof(words[0])); i++) {
+        if (strcmp(word, words[i]) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static const char *set_sea(PC_LEVEL *level, int count)
+{
+    if (count != 1) {
+        return "expected: sea";
+    }
+    if (level->sea) {
+        return "there is a sea already";
+    }
+    level->sea = true;
+
+    return NULL;
+}
+
 /* Returns what is wrong with the line, or NULL. It cuts the line up. */
 static const char *parse_line(_PC_PARSER *p, char *line, int number)
 {
@@ -24,6 +52,9 @@ static const char *parse_line(_PC_PARSER *p, char *line, int number)
     if (p->road != NULL) {
         return _pc_continue_road(p, words, count);
     }
+    if (p->shape != NULL) {
+        return _pc_continue_shape(p, words, count);
+    }
     if (strcmp(words[0], "zone") == 0) {
         return _pc_add_zone(p->level, words, count);
     }
@@ -39,13 +70,24 @@ static const char *parse_line(_PC_PARSER *p, char *line, int number)
     if (strcmp(words[0], "road") == 0) {
         return _pc_start_road(p, words, count, number);
     }
-    return "expected: zone, building, parked, traffic or road";
+    if (strcmp(words[0], "sea") == 0) {
+        return set_sea(p->level, count);
+    }
+    if (strcmp(words[0], "island") == 0 || strcmp(words[0], "area") == 0 ||
+        strcmp(words[0], "path") == 0) {
+        return _pc_start_shape(p, words, count, number);
+    }
+    if (strcmp(words[0], "prop") == 0) {
+        return _pc_add_prop(p->level, words, count);
+    }
+    return "expected: zone, building, parked, traffic, road, sea, island, "
+           "area, path or prop";
 }
 
 bool pc_parse_level(PC_LEVEL *level, const char *text, char *error,
                     size_t error_size)
 {
-    _PC_PARSER p = {level, NULL, 0};
+    _PC_PARSER p = {level, NULL, NULL, 0};
     const char *problem = NULL;
     char line[LINE_SIZE];
     int number = 0;
@@ -66,8 +108,12 @@ bool pc_parse_level(PC_LEVEL *level, const char *text, char *error,
         text += length + (text[length] == '\n');
     }
     if (problem == NULL && p.road != NULL) {
-        number = p.road_line;
+        number = p.open_line;
         problem = "unterminated road: no close or end";
+    }
+    if (problem == NULL && p.shape != NULL) {
+        number = p.open_line;
+        problem = "unterminated island, area or path";
     }
     if (problem != NULL) {
         snprintf(error, error_size, "line %d: %s", number, problem);

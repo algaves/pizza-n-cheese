@@ -70,7 +70,7 @@ void pc_init_world(PC_WORLD *w)
              3000.0f, 120.0f, -130.0f);
     init_boulder(&w->bodies[PC_WORLD_BOULDER]);
     w->building_count = 0;
-    w->props.count = 0;
+    w->props.count = w->props.on_road = 0;
     w->parked_count = 0;
     memset(&w->traffic, 0, sizeof(w->traffic));
     pc_index_world(w);
@@ -87,6 +87,9 @@ void pc_init_world(PC_WORLD *w)
     pc_set_polygon_position(&w->sensor, sensor_position);
     w->sensor_hit = false;
 
+    w->outside = PC_TERRAIN_ASPHALT;
+    w->sea_steps = 0;
+    w->sunk = false;
     _pc_init_tiles(w->tiles);
     pc_init_camera(&w->view, &w->car);
 }

@@ -41,7 +41,8 @@ static float right_of(const PC_VEHICLE *car)
 static PC_GROUND ground_of(PC_TERRAIN_TYPE type)
 {
     const uint8_t tile = (uint8_t)type;
-    const PC_TERRAIN_MAP map = {&tile, 1, 1, 2000.0f, -1000.0f, -1000.0f};
+    const PC_TERRAIN_MAP map = {&tile, 1, 1, 2000.0f, -1000.0f, -1000.0f,
+                                PC_TERRAIN_ASPHALT};
     const PC_VEHICLE car = new_car();
     PC_GROUND ground;
 
@@ -82,7 +83,8 @@ static void test_sampling(void)
 {
     /* Ice for x < 0, sand from there on. */
     const uint8_t columns[] = {PC_TERRAIN_ICE, PC_TERRAIN_SAND};
-    const PC_TERRAIN_MAP map = {columns, 2, 1, 1000.0f, -1000.0f, -500.0f};
+    const PC_TERRAIN_MAP map = {columns, 2, 1, 1000.0f, -1000.0f, -500.0f,
+                                PC_TERRAIN_ASPHALT};
     const PC_TERRAIN *ice = pc_get_terrain(PC_TERRAIN_ICE);
     const PC_TERRAIN *sand = pc_get_terrain(PC_TERRAIN_SAND);
     PC_VEC2 center = {0.0f, 0.0f};

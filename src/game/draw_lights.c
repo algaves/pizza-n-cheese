@@ -10,6 +10,7 @@
 #define FRAMES 4 /* headings along each side of the pictures */
 #define LENSES 3
 #define SHADOW_SIDE 120.0f
+#define CPU_LAMPS 12 /* where a level puts its own, there may be many */
 
 /*
  * World pixels, along the traffic's way and to its left (see DESIGN.md): a
@@ -68,19 +69,57 @@ static void draw_post(PC_GRAPHICS *g, const PC_POST_ART *art, bool shadow,
     }
 }
 
+static bool is_software(const PC_GRAPHICS *g)
+{
+    return strcmp(pc_get_graphics_name(g), "software") == 0;
+}
+
+static float get_distance(const PC_PROP *lamp, const _PC_SCOPE *scope)
+{
+    return hypotf(lamp->foot[0] - scope->center[0],
+                  lamp->foot[1] - scope->center[1]);
+}
+
+/* How near the middle of the view a lamp is if CPU_LAMPS at most are nearer. */
+static float find_limit(const PC_PROPS *props, const uint16_t *which,
+                        int which_count, const _PC_SCOPE *scope)
+{
+    float nearest[CPU_LAMPS + 1];
+    int i, k, count = 0;
+
+    for (i = 0; i < which_count; i++) {
+        const PC_PROP *prop = &props->items[which[i]];
+        const float distance = get_distance(prop, scope);
+
+        if (pc_is_tree(prop->kind)) {
+            continue;
+        }
+        for (k = count; k > 0 && nearest[k - 1] > distance; k--) {
+            nearest[k] = nearest[k - 1];
+        }
+        nearest[k] = distance;
+        count += count < CPU_LAMPS;
+    }
+    return count < CPU_LAMPS ? INFINITY : nearest[CPU_LAMPS - 1];
+}
+
 static void draw_posts(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                        bool shadow, const _PC_SCOPE *scope)
 {
     const PC_TRAFFIC *t = &scene->world.traffic;
     const PC_PROPS *props = &scene->world.props;
     uint16_t found[PC_MAX_CELL_ITEMS];
+    float limit = INFINITY;
     int i, count;
 
     count = _pc_find_in_sight(&scene->world.prop_cells, scope, found);
+    if (scene->level.prop_count > 0 && is_software(g)) {
+        limit = find_limit(props, found, count, scope);
+    }
     for (i = 0; i < count; i++) {
         const PC_PROP *prop = &props->items[found[i]];
 
-        if (!pc_is_tree(prop->kind)) {
+        if (!pc_is_tree(prop->kind) && get_distance(prop, scope) <= limit) {
             const int kind = prop->kind - PC_PROP_LAMP;
 
             draw_post(g, &scene->lamps[kind], shadow, lamp_posts[kind],
@@ -107,7 +146,7 @@ void _pc_draw_light_shadows(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                             const _PC_SCOPE *scope)
 {
     /* Its cells are large and mostly empty, which the CPU pays for too. */
-    if (strcmp(pc_get_graphics_name(g), "software") != 0) {
+    if (!is_software(g)) {
         draw_posts(g, scene, true, scope);
     }
 }

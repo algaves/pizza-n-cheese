@@ -13,6 +13,7 @@ static PC_ROAD_NETWORK network;
 static uint8_t natural[PC_SOURCE_SIDE * PC_SOURCE_SIDE * 4];
 static uint8_t wang[WANG_SIDE * WANG_SIDE * 4];
 static uint8_t paving[WANG_SIDE * PC_PIECE_SIDE * 4];
+static uint8_t sea[PC_SEA_SIDE * PC_SEA_SIDE * 4]; /* and large enough for marks */
 static uint8_t detail[PC_SOURCE_SIDE * PC_SOURCE_SIDE * 4];
 static uint8_t first[PC_CHUNK_IMAGE * PITCH], second[PC_CHUNK_IMAGE * PITCH];
 
@@ -109,18 +110,147 @@ static void test_markings(void)
     CHECK(get_paint(465.5f, 0.0f) == 0.0f);
 }
 
+/* An island over most of the chunks around the origin, and sea in the east. */
+#define COAST                                                                 \
+    "sea\nisland meadow\n-2500 -2500\n300 -2400 60\n420 0 120\n"              \
+    "200 700\n-2500 2500\nclose\n"                                             \
+    "area grass stone\n-460 -500\n-150 -520\n-170 -340\n-480 -330\nclose\n"   \
+    "area fairway\n-700 -160\n-430 -200\n-330 60\n-690 40\nclose\n"           \
+    "area paving\n100 -700\n600 -800\n500 -400\nclose\n"                      \
+    "zone sand -240 -200 120 90\nzone grass 640 -640 60 60 square\n"           \
+    "path 40 planks\n330 -20\n700 60\n730 260\nend\n"                         \
+    "path 120 quay\n150 560\n620 520\nend\n"                                  \
+    "path 100 lot\n-600 400\n-250 380\nend\n"                                 \
+    "path 54 wheat\n-700 200\n-420 190\n-390 260\nend\n"                      \
+    "path 54 crop\n-700 280\n-450 270\nend\n"                                 \
+    "path 26 gravel\n-100 500\n0 700\n-100 760\nclose\n"                      \
+    "path 150 runway\n-760 640\n-160 600\nend\n"                              \
+    "road 80\n-300 -900\n-40 0\n-80 900\nend\n"
+
+/*
+ * What a block is told to be from its corners is so inside it: plain ones have
+ * nothing painted, and the shore and the paths change evenly in smooth ones.
+ */
+static void test_blocks(const PC_GROUND_ART *art)
+{
+    const float reach = 0.7072f * (PC_BAKE_BLOCK - 1) / PC_TEXELS_PER_PIXEL;
+    char error[128];
+    int counts[_PC_BLOCK_DETAILED + 1] = {0}, painted = 0, off = 0, x, y, i, k;
+
+    CHECK(pc_parse_level(&level, COAST, error, sizeof(error)));
+    CHECK(pc_build_road_network(&network, &level));
+    for (y = -1280; y < 1280; y += 3 * PC_BAKE_BLOCK) {
+        for (x = -1280; x < 1280; x += PC_BAKE_BLOCK) {
+            PC_SPOT corners[4], even;
+            _PC_BLOCK kind;
+
+            for (i = 0; i < 4; i++) {
+                pc_get_level_spot(
+                    &corners[i], &level, &network,
+                    _pc_to_world(x + (i & 1) * (PC_BAKE_BLOCK - 1)),
+                    _pc_to_world(y + (i >> 1) * (PC_BAKE_BLOCK - 1)));
+            }
+            kind = _pc_classify_block(corners, reach);
+            counts[kind]++;
+            for (i = 0; i < PC_BAKE_BLOCK * PC_BAKE_BLOCK; i += 5) {
+                const int gx = x + i % PC_BAKE_BLOCK;
+                const int gy = y + i / PC_BAKE_BLOCK;
+                float full[3], plain[3];
+                PC_SPOT spot;
+
+                pc_get_level_spot(&spot, &level, &network, _pc_to_world(gx),
+                                  _pc_to_world(gy));
+                if (kind == _PC_BLOCK_PLAIN) {
+                    _pc_paint_ground(full, art, &spot, false, 0.0f, gx, gy);
+                    _pc_paint_ground(plain, art, &corners[0], true, 0.0f, gx,
+                                     gy);
+                    for (k = 0; k < 3; k++) {
+                        painted += full[k] != plain[k];
+                    }
+                } else if (kind == _PC_BLOCK_SMOOTH) {
+                    even = corners[0];
+                    _pc_mix_shore(
+                        &even, corners,
+                        (float)(i % PC_BAKE_BLOCK) / (PC_BAKE_BLOCK - 1),
+                        (float)(i / PC_BAKE_BLOCK) / (PC_BAKE_BLOCK - 1));
+                    off += spot.surface != even.surface ||
+                           spot.strip.path != even.strip.path ||
+                           fabsf(spot.shore - even.shore) > 0.7f ||
+                           (spot.strip.path != NULL &&
+                            hypotf(spot.strip.along - even.strip.along,
+                                   spot.strip.across - even.strip.across) >
+                                2.0f); /* at a sharp bend */
+                }
+            }
+        }
+    }
+    CHECK(painted < 10); /* a ragged edge may cut a block's side by a texel */
+    CHECK(off == 0);
+    for (i = 0; i <= _PC_BLOCK_DETAILED; i++) {
+        CHECK(counts[i] > 100);
+    }
+}
+
+static bool is_same_picture(void)
+{
+    int row;
+
+    for (row = 0; row < PC_CHUNK_IMAGE; row++) {
+        if (memcmp(first + row * PITCH, second + row * PITCH,
+                   PC_CHUNK_IMAGE * 4) != 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
 /*
  * Baked in parts, from what is near alone, a chunk is the same to the byte.
  * The level has something of each across the sides of the chunks.
  */
-static void test_parts(const PC_GROUND_ART *art)
+static void check_parts(const PC_GROUND_ART *art, const char *text,
+                        float west, int *roads, int *open)
 {
     static PC_NEARBY nearby;
     char error[128];
-    int i, first_row, roads = 0;
+    int i, first_row;
 
-    CHECK(pc_parse_level(
-        &level,
+    CHECK(pc_parse_level(&level, text, error, sizeof(error)));
+    CHECK(pc_build_road_network(&network, &level));
+    for (i = 0; i < 25; i++) {
+        const float left = west + i % 5 * PC_CHUNK_PIXELS;
+        const float top = -800.0f + i / 5 * PC_CHUNK_PIXELS;
+
+        pc_bake_chunk(&level, &network, art, left, top, first, PITCH);
+        pc_find_nearby(&nearby, &level, &network, left, top);
+        CHECK(nearby.level.zone_count < level.zone_count);
+        CHECK(level.building_count == 0 ||
+              nearby.level.building_count < level.building_count);
+        CHECK(level.cover_count == 0 ||
+              nearby.roads.cover_count < level.cover_count);
+        *roads += nearby.roads.count;
+        memset(second, 7, sizeof(second));
+        for (first_row = 0; first_row < PC_CHUNK_ROWS; first_row += 7) {
+            pc_bake_chunk_rows(&nearby.level, &nearby.roads, art, left, top,
+                               second, PITCH, first_row, 7);
+        }
+        CHECK(is_same_picture());
+        if (nearby.open_sea) { /* the same as far away, where it is used */
+            (*open)++;
+            pc_bake_chunk(&level, &network, art, 100000.0f, 100000.0f, second,
+                          PITCH);
+            CHECK(is_same_picture());
+        }
+    }
+}
+
+static void test_parts(const PC_GROUND_ART *art)
+{
+    int roads = 0, open = 0;
+
+    memset(first, 0, sizeof(first)); /* past its rows too */
+    check_parts(
+        art,
         "zone sand -400 -100 900 500\nzone grass 200 -300 300 700\n"
         "zone water 325 40 200 90 square\nzone mud 1000 1000 100 100\n"
         "building 1000 1000 40 40\nbuilding 260 200 150 100\n"
@@ -130,32 +260,11 @@ static void test_parts(const PC_GROUND_ART *art)
         "road 230 boulevard lanes 4\n-900 -200\n900 -200\nend\n"
         "road 80 avenue lanes 2\n-700 -700\n700 -700\n700 700\n-700 700\nclose\n"
         "road 110 parking\n-300 -900\n0 0\n250 150\n420 800\nend\n",
-        error, sizeof(error)));
-    pc_build_road_network(&network, &level);
-    for (i = 0; i < 25; i++) {
-        const float left = -800.0f + i % 5 * PC_CHUNK_PIXELS;
-        const float top = -800.0f + i / 5 * PC_CHUNK_PIXELS;
-
-        pc_bake_chunk(&level, &network, art, left, top, first, PITCH);
-        pc_find_nearby(&nearby, &level, &network, left, top);
-        CHECK(nearby.level.zone_count < level.zone_count);
-        CHECK(nearby.level.building_count < level.building_count);
-        CHECK(nearby.roads.count < network.count);
-        roads += nearby.roads.count;
-        memset(second, 7, sizeof(second));
-        for (first_row = 0; first_row < PC_CHUNK_ROWS; first_row += 7) {
-            pc_bake_chunk_rows(&nearby.level, &nearby.roads, art, left, top,
-                               second, PITCH, first_row, 7);
-        }
-        for (first_row = 0; first_row < PC_CHUNK_IMAGE; first_row++) {
-            if (memcmp(first + first_row * PITCH, second + first_row * PITCH,
-                       PC_CHUNK_IMAGE * 4) != 0) {
-                break;
-            }
-        }
-        CHECK(first_row == PC_CHUNK_IMAGE);
-    }
+        -800.0f, &roads, &open);
     CHECK(roads > 0 && roads < 60); /* the ring is not near every chunk */
+    CHECK(open == 0);
+    check_parts(art, COAST, -480.0f, &roads, &open);
+    CHECK(open > 0 && open < 10);
 }
 
 /* Its texels are the mean of the baked ground under them, more or less. */
@@ -186,23 +295,28 @@ int main(void)
     static const PC_ROAD road = {100.0f, false, 3,
                                  {{-600, -500}, {0, 0}, {700, 420}},
                                  PC_ROAD_STREET, 0, 2, false};
-    PC_GROUND_ART art = {{{NULL, 0}},
-                         {wang, WANG_SIDE * 4},
-                         {paving, WANG_SIDE * 4},
-                         {detail, PC_SOURCE_SIDE * 4}};
+    static PC_GROUND_ART art;
     int i, transparent = 0, touched = 0;
 
     fill(natural, sizeof(natural), 60, 120);
     fill(wang, sizeof(wang), 30, 30);
     fill(paving, sizeof(paving), 150, 30);
     fill(detail, sizeof(detail), 118, 21);
-    for (i = PC_TERRAIN_ASPHALT + 1; i < PC_TERRAIN_COUNT; i++) {
-        art.terrain[i].pixels = natural;
-        art.terrain[i].pitch = PC_SOURCE_SIDE * 4;
+    fill(sea, sizeof(sea), 20, 20);
+    for (i = 0; i < PC_NATURAL_PICTURES; i++) {
+        art.pictures[i] = (PC_SOURCE){natural, PC_SOURCE_SIDE * 4};
     }
+    art.pictures[PC_PICTURE_DETAIL] = (PC_SOURCE){detail, PC_SOURCE_SIDE * 4};
+    art.pictures[PC_PICTURE_FOAM] = (PC_SOURCE){natural, PC_SOURCE_SIDE * 4};
+    art.pictures[PC_PICTURE_SEA] = (PC_SOURCE){sea, PC_SEA_SIDE * 4};
+    art.pictures[PC_PICTURE_WANG] = (PC_SOURCE){wang, WANG_SIDE * 4};
+    art.pictures[PC_PICTURE_PAVING] = (PC_SOURCE){paving, WANG_SIDE * 4};
+    art.pictures[PC_PICTURE_QUAY] = (PC_SOURCE){paving, WANG_SIDE * 4};
+    art.pictures[PC_PICTURE_PLANKS] = (PC_SOURCE){paving, WANG_SIDE * 4};
+    art.pictures[PC_PICTURE_MARKS] = (PC_SOURCE){sea, PC_SEA_SIDE * 4};
     level.zone_count = 1;
-    level.zones[0] = (PC_ZONE){PC_TERRAIN_GRASS, -400, -100, 700, 90,
-                               false, false};
+    level.zones[0] = (PC_ZONE){PC_SURFACE_GRASS, -400, -100, 700, 90,
+                               false, 0};
     level.road_count = 1;
     level.roads[0] = road;
     pc_build_road_network(&network, &level);
@@ -230,6 +344,8 @@ int main(void)
 
     test_markings();
     test_parts(&art);
+    test_blocks(&art);
+    test_border(&art, 100.0f, 400.0f); /* the coast, and its quay */
     test_overview(&art);
 
     return report();

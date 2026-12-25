@@ -8,7 +8,7 @@
 /* The median opens this far before a crossing road and an end. */
 #define MEDIAN_CLEAR 12.0f
 #define MEDIAN_END 40.0f
-#define NO_BORDER 1e6f
+#define NO_BORDER _PC_FAR
 
 /* The building over the point moved by (-off, -off), or NULL. */
 static const PC_BUILDING *find_building(const PC_LEVEL *level, float x,
@@ -63,11 +63,48 @@ static const PC_ZONE *find_zone(const PC_LEVEL *level, float x, float y,
     for (i = level->zone_count - 1; i >= 0; i--) {
         const PC_ZONE *z = &level->zones[i];
 
-        if (z->square || z->paved ? contains(z, x, y) : contains(z, rx, ry)) {
+        if (z->square || pc_surfaces[z->surface].built
+                ? contains(z, x, y)
+                : contains(z, rx, ry)) {
             return z;
         }
     }
     return NULL;
+}
+
+/* The last zone, area or path over the point, if there is one. */
+static void take_cover(PC_SPOT *spot, const PC_LEVEL *level,
+                       const PC_ROAD_NETWORK *network, float x, float y)
+{
+    const float u = x / EDGE_FEATURE, v = y / EDGE_FEATURE;
+    /* The offsets make the two directions stray independently. */
+    const float rx =
+        x + (pc_get_noise(u, v) - 0.5f) * 2.0f * _PC_EDGE_WOBBLE;
+    const float ry = y + (pc_get_noise(u + 37.5f, v + 17.5f) - 0.5f) * 2.0f *
+                             _PC_EDGE_WOBBLE;
+    const PC_ZONE *zone = find_zone(level, x, y, rx, ry);
+    const PC_SHAPE_CURVE *cover = _pc_find_cover(
+        spot, network, x, y, rx, ry, zone == NULL ? 0 : zone->order);
+
+    if (cover != NULL) {
+        spot->surface = cover->surface;
+        if (cover->half > 0.0f) {
+            spot->shore = NO_BORDER; /* it is under */
+        }
+    } else if (zone != NULL) {
+        spot->surface = zone->surface;
+        spot->shore = NO_BORDER;
+        if (zone->square && !pc_surfaces[zone->surface].built &&
+            zone->surface != PC_SURFACE_ASPHALT) {
+            spot->border = get_border(x - zone->left, y - zone->top,
+                                      zone->width, zone->height);
+            get_inward(spot->inward, zone, x, y);
+        }
+    } else {
+        return;
+    }
+    spot->wet = 0.0f;
+    spot->terrain = pc_surfaces[spot->surface].terrain;
 }
 
 /* How far inside a boulevard's median a point is; negative outside it. */
@@ -83,16 +120,17 @@ static float get_median_depth(const PC_ROAD_HIT *road)
 void pc_get_level_spot(PC_SPOT *spot, const PC_LEVEL *level,
                        const PC_ROAD_NETWORK *network, float x, float y)
 {
-    const float u = x / EDGE_FEATURE, v = y / EDGE_FEATURE;
-    const PC_ZONE *zone;
-    float dx, dy;
-
     spot->inward[0] = spot->inward[1] = 0.0f;
     spot->terrain = PC_TERRAIN_ASPHALT;
+    spot->surface = PC_SURFACE_ASPHALT;
     spot->paved = false;
     spot->median = false;
     spot->border = NO_BORDER;
     spot->shadow = false;
+    spot->shore = NO_BORDER;
+    spot->wet = 0.0f;
+    spot->strip.path = NULL;
+    spot->wall = -NO_BORDER;
     spot->building = find_building(level, x, y, 0.0f);
     if (spot->building != NULL) {
         const PC_BUILDING *b = spot->building;
@@ -111,6 +149,7 @@ void pc_get_level_spot(PC_SPOT *spot, const PC_LEVEL *level,
         spot->median = depth > 0.0f;
         if (spot->median) {
             spot->terrain = PC_TERRAIN_GRASS;
+            spot->surface = PC_SURFACE_GRASS;
             spot->border = depth; /* stone all around, also at its ends */
             if (depth >= PC_MEDIAN_HALF - spot->road.offset) { /* a side */
                 spot->inward[0] = -spot->road.away[0];
@@ -119,18 +158,14 @@ void pc_get_level_spot(PC_SPOT *spot, const PC_LEVEL *level,
         }
         return;
     }
-    /* The offsets make the two directions stray independently. */
-    dx = (pc_get_noise(u, v) - 0.5f) * 2.0f * _PC_EDGE_WOBBLE;
-    dy = (pc_get_noise(u + 37.5f, v + 17.5f) - 0.5f) * 2.0f * _PC_EDGE_WOBBLE;
-    zone = find_zone(level, x, y, x + dx, y + dy);
-    if (zone == NULL || zone->paved) {
-        spot->paved = true;
-        return;
+    if (level->sea) {
+        _pc_find_shore(spot, network, x, y);
+    } else {
+        spot->surface = PC_SURFACE_PAVING;
     }
-    spot->terrain = zone->terrain;
-    if (zone->square && spot->terrain != PC_TERRAIN_ASPHALT) {
-        spot->border = get_border(x - zone->left, y - zone->top, zone->width,
-                                  zone->height);
-        get_inward(spot->inward, zone, x, y);
+    take_cover(spot, level, network, x, y);
+    if (level->sea) {
+        _pc_find_wall(spot, network, x, y);
     }
+    spot->paved = spot->surface == PC_SURFACE_PAVING && spot->shore > 0.0f;
 }

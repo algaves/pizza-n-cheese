@@ -3,14 +3,31 @@
 
 #include "bake_internal.h"
 
+const int pc_picture_sizes[PC_PICTURES][2] = {
+    /* The first are PC_SOURCE_SIDE square. */
+#define SQUARE {PC_SOURCE_SIDE, PC_SOURCE_SIDE}
+    SQUARE, SQUARE, SQUARE, SQUARE, SQUARE, SQUARE, SQUARE, SQUARE, SQUARE,
+    SQUARE, SQUARE, SQUARE, SQUARE, SQUARE, SQUARE, SQUARE,
+    [PC_PICTURE_DETAIL] = SQUARE,
+    [PC_PICTURE_FOAM] = SQUARE,
+#undef SQUARE
+    [PC_PICTURE_SEA] = {PC_SEA_SIDE, PC_SEA_SIDE},
+    [PC_PICTURE_WANG] = {4 * PC_PIECE_SIDE, 4 * PC_PIECE_SIDE},
+    [PC_PICTURE_PAVING] = {4 * PC_PIECE_SIDE, PC_PIECE_SIDE},
+    [PC_PICTURE_QUAY] = {4 * PC_PIECE_SIDE, PC_PIECE_SIDE},
+    [PC_PICTURE_PLANKS] = {4 * PC_PIECE_SIDE, PC_PIECE_SIDE},
+    [PC_PICTURE_MARKS] = {PC_MARKS * PC_MARK_WIDTH, PC_MARK_HEIGHT},
+};
+
 #define STEP (PC_CHUNK_PIXELS / PC_OVERVIEW_TEXELS) /* world pixels a texel */
 
 /* A row of a picture's mean colour, which is every row of the flat one. */
 typedef struct FLAT {
-    uint8_t row[PC_SOURCE_SIDE * 4];
+    uint8_t row[PC_SEA_SIDE * 4];
 } FLAT;
 
-static PC_SOURCE flatten(FLAT *flat, const PC_SOURCE *source, int height)
+static PC_SOURCE flatten(FLAT *flat, const PC_SOURCE *source, int width,
+                         int height)
 {
     const PC_SOURCE result = {flat->row, 0};
     uint32_t sum[4] = {0, 0, 0, 0};
@@ -20,13 +37,12 @@ static PC_SOURCE flatten(FLAT *flat, const PC_SOURCE *source, int height)
         return *source;
     }
     for (y = 0; y < height; y++) {
-        for (x = 0; x < PC_SOURCE_SIDE * 4; x++) {
+        for (x = 0; x < width * 4; x++) {
             sum[x % 4] += source->pixels[y * source->pitch + x];
         }
     }
-    for (x = 0; x < PC_SOURCE_SIDE * 4; x++) {
-        flat->row[x] = (uint8_t)(sum[x % 4] / (uint32_t)(height *
-                                                         PC_SOURCE_SIDE));
+    for (x = 0; x < PC_SEA_SIDE * 4; x++) {
+        flat->row[x] = (uint8_t)(sum[x % 4] / (uint32_t)(height * width));
     }
     return result;
 }
@@ -44,7 +60,8 @@ static void bake_texel(uint8_t *out, const PC_NEARBY *nearby,
     if (spot.building != NULL) {
         _pc_paint_roof(color, flat, &spot, gx, gy);
     } else {
-        _pc_sample_ground(color, flat, spot.terrain, spot.paved, gx, gy);
+        _pc_sample_ground(color, flat, spot.surface, gx, gy);
+        _pc_paint_shore(color, flat, &spot, gx, gy);
     }
     for (i = 0; i < 3; i++) {
         out[i] = (uint8_t)fminf(color[i] * (spot.shadow ? _PC_SHADE : 1.0f),
@@ -57,15 +74,15 @@ void pc_bake_overview(const PC_LEVEL *level, const PC_ROAD_NETWORK *network,
                       const PC_GROUND_ART *art, PC_NEARBY *nearby, float left,
                       float top, int cells, uint8_t *pixels, int pitch)
 {
-    FLAT rows[PC_TERRAIN_COUNT + 2];
+    FLAT rows[PC_PICTURES];
     PC_GROUND_ART flat = *art;
     int cell, i;
 
-    for (i = 0; i < PC_TERRAIN_COUNT; i++) {
-        flat.terrain[i] = flatten(&rows[i], &art->terrain[i], PC_SOURCE_SIDE);
+    for (i = 0; i < PC_PICTURES; i++) {
+        flat.pictures[i] =
+            flatten(&rows[i], &art->pictures[i], pc_picture_sizes[i][0],
+                    pc_picture_sizes[i][1]);
     }
-    flat.wang = flatten(&rows[i], &art->wang, 4 * PC_PIECE_SIDE);
-    flat.paving = flatten(&rows[i + 1], &art->paving, PC_PIECE_SIDE);
 
     for (cell = 0; cell < cells * cells; cell++) {
         const int column = cell % cells, row = cell / cells;

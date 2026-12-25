@@ -77,7 +77,9 @@ static bool init_scene(PC_STAGE *s)
 
     pc_init_world(&scene->world);
     if (scene->level.zone_count > 0 || scene->level.road_count > 0 ||
-        scene->level.building_count > 0 || scene->level.parked_count > 0) {
+        scene->level.building_count > 0 || scene->level.parked_count > 0 ||
+        scene->level.sea || scene->level.cover_count > 0 ||
+        scene->level.prop_count > 0) {
         problem = pc_apply_level(&scene->world, &scene->level, &scene->roads);
     }
     if (problem != NULL) {
@@ -87,6 +89,10 @@ static bool init_scene(PC_STAGE *s)
     if (scene->world.traffic.count < scene->level.traffic_count) {
         fprintf(stderr, "The level: room for %d of its %d vehicles\n",
                 scene->world.traffic.count, scene->level.traffic_count);
+    }
+    if (scene->world.props.on_road > 0) {
+        fprintf(stderr, "The level: %d trees or lamps stand on a road, and are left out\n",
+                scene->world.props.on_road);
     }
     scene->previous_view = scene->world.view;
     pc_init_smoke(&scene->smoke);
@@ -126,6 +132,9 @@ static void step_scene(PC_STAGE *s, const PC_CONTROLS *input, float dt)
     (void)dt; /* always PC_STEP_MS, as pc_step_world's */
     scene->previous_view = scene->world.view;
     pc_step_world(&scene->world, input);
+    if (scene->world.sunk) { /* a cut: nothing is between the two places */
+        scene->previous_view = scene->world.view;
+    }
     if (crowded == 0 && scene->world.crowded > 0) { /* once is enough */
         fprintf(stderr, "More things touch, or are near, than fit\n");
     }

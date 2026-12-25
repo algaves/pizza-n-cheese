@@ -51,6 +51,23 @@ static bool set_building_look(PC_BUILDING *b, char *const *words, int count)
     return i == count;
 }
 
+/* By its type, which is not built yet: only its form is read. */
+static const char *skip_building(PC_LEVEL *level, char *const *words,
+                                 int count)
+{
+    float at[2], angle = 0.0f;
+
+    if ((count != 4 && count != 6) || !_pc_to_numbers(words + 2, at, 2) ||
+        (count == 6 && (strcmp(words[4], "angle") != 0 ||
+                        !_pc_to_numbers(words + 5, &angle, 1) ||
+                        !_pc_is_heading(angle)))) {
+        return "expected: building <name> <x> <y> [angle <0-359>]";
+    }
+    level->unbuilt_count++;
+
+    return NULL;
+}
+
 const char *_pc_add_building(PC_LEVEL *level, char *const *words, int count)
 {
     static const char *const usage =
@@ -59,6 +76,9 @@ const char *_pc_add_building(PC_LEVEL *level, char *const *words, int count)
     PC_BUILDING building = {0.0f, 0.0f, 0.0f, 0.0f, 1, PC_BUILDING_PLAIN};
     float n[4];
 
+    if (count > 1 && !_pc_to_numbers(words + 1, n, 1)) {
+        return skip_building(level, words, count);
+    }
     if (count < 5 || !_pc_to_numbers(words + 1, n, 4) ||
         !set_building_look(&building, words + 5, count - 5)) {
         return usage;
@@ -80,27 +100,18 @@ const char *_pc_add_building(PC_LEVEL *level, char *const *words, int count)
 
 const char *_pc_add_zone(PC_LEVEL *level, char *const *words, int count)
 {
-    static const char *const names[PC_TERRAIN_COUNT] = {
-        "asphalt", "dirt", "gravel", "grass", "sand", "mud", "water", "ice"};
     float n[4];
     PC_ZONE *zone;
-    int type = 0;
-    bool paved;
+    PC_SURFACE surface;
 
     if (count < 6 || count > 7 || !_pc_to_numbers(words + 2, n, 4) ||
         (count == 7 && strcmp(words[6], "square") != 0)) {
-        return "expected: zone <terrain> <left> <top> <width> <height> "
+        return "expected: zone <surface> <left> <top> <width> <height> "
                "[square]";
     }
-    while (type < PC_TERRAIN_COUNT && strcmp(words[1], names[type]) != 0) {
-        type++;
-    }
-    paved = strcmp(words[1], "paving") == 0;
-    if (paved) {
-        type = PC_TERRAIN_ASPHALT;
-    }
-    if (type == PC_TERRAIN_COUNT) {
-        return "unknown terrain";
+    surface = _pc_find_surface(words[1]);
+    if (surface == PC_SURFACES) {
+        return "unknown surface";
     }
     if (!(n[2] > 0.0f && n[3] > 0.0f)) {
         return "a zone's width and height must be positive";
@@ -109,13 +120,13 @@ const char *_pc_add_zone(PC_LEVEL *level, char *const *words, int count)
         return "too many zones";
     }
     zone = &level->zones[level->zone_count++];
-    zone->terrain = (PC_TERRAIN_TYPE)type;
+    zone->surface = surface;
+    zone->order = level->zone_count + level->cover_count;
     zone->left = n[0];
     zone->top = n[1];
     zone->width = n[2];
     zone->height = n[3];
     zone->square = count == 7;
-    zone->paved = paved;
 
     return NULL;
 }
@@ -137,7 +148,7 @@ const char *_pc_start_road(_PC_PARSER *p, char *const *words, int count,
     }
     p->road = &p->level->roads[p->level->road_count++];
     p->road->width = width;
-    p->road_line = line;
+    p->open_line = line;
     problem = _pc_set_road_kind(p->road, words + 2, count - 2);
 
     return problem;
@@ -149,10 +160,7 @@ const char *_pc_continue_road(_PC_PARSER *p, char *const *words, int count)
     PC_ROAD *road = p->road;
     float n[2];
 
-    if (strcmp(words[0], "zone") == 0 || strcmp(words[0], "road") == 0 ||
-        strcmp(words[0], "building") == 0 ||
-        strcmp(words[0], "parked") == 0 ||
-        strcmp(words[0], "traffic") == 0) {
+    if (_pc_is_statement(words[0])) {
         return "unterminated road: expected a point, close or end";
     }
     if (count == 1 && (strcmp(words[0], "close") == 0 ||

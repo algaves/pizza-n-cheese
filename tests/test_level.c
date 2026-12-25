@@ -31,7 +31,7 @@ static void test_parser(void)
                          "road 20\n0 0\n10 0\nclose\nroad 30\n0 0\n5 5\nend",
                          error, sizeof(error)));
     CHECK(level.zone_count == 1 && level.road_count == 2);
-    CHECK(level.zones[0].terrain == PC_TERRAIN_ICE);
+    CHECK(level.zones[0].surface == PC_SURFACE_ICE);
     CHECK(level.zones[0].left == -1.0f && level.zones[0].width == 3.5f);
     CHECK(level.roads[0].closed && !level.roads[1].closed);
     CHECK(level.roads[1].count == 2 && level.roads[1].points[1][1] == 5.0f);
@@ -153,7 +153,7 @@ static void test_streets(void)
                          "road 150 boulevard\n-500 0\n500 0\nend\n"
                          "road 100 street parking right\n0 -500\n0 90\nend\n",
                          error, sizeof(error)));
-    CHECK(level.zones[0].square && level.zones[1].paved);
+    CHECK(level.zones[0].square && level.zones[1].surface == PC_SURFACE_PAVING);
     CHECK(level.roads[0].type == PC_ROAD_BOULEVARD);
     CHECK(level.roads[1].parking == PC_PARKING_RIGHT);
     pc_build_road_network(&network, &level);

@@ -87,7 +87,7 @@ void _pc_update_state(PC_WORLD *w, int index, float offset, float turned)
     const float speed = hypotf(v->velocity[0], v->velocity[1]) * v->ppu;
 
     car->state_steps++;
-    if (w->traffic_damage[index].engine >= 1.0f) {
+    if (w->traffic_damage[index].engine >= 1.0f || car->sea_steps > 0) {
         if (car->state != PC_TRAFFIC_STUCK) {
             change_state(car, PC_TRAFFIC_STUCK);
         }

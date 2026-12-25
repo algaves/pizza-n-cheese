@@ -1,24 +1,25 @@
-/* The boxes that let the road search skip what is far away. */
+/* The boxes that let the search of a curve skip what is far away. */
 #include <math.h>
 
 #include "level_internal.h"
 
-void _pc_set_road_bounds(PC_ROAD_PATH *path)
+void _pc_set_bounds(const PC_ROAD_SAMPLE *samples, int count, float box[4],
+                    float (*runs)[4])
 {
     int i;
 
-    path->min_x = path->max_x = path->samples[0].x;
-    path->min_y = path->max_y = path->samples[0].y;
-    for (i = 1; i < path->count; i++) {
-        path->min_x = fminf(path->min_x, path->samples[i].x);
-        path->min_y = fminf(path->min_y, path->samples[i].y);
-        path->max_x = fmaxf(path->max_x, path->samples[i].x);
-        path->max_y = fmaxf(path->max_y, path->samples[i].y);
+    box[0] = box[2] = samples[0].x;
+    box[1] = box[3] = samples[0].y;
+    for (i = 1; i < count; i++) {
+        box[0] = fminf(box[0], samples[i].x);
+        box[1] = fminf(box[1], samples[i].y);
+        box[2] = fmaxf(box[2], samples[i].x);
+        box[3] = fmaxf(box[3], samples[i].y);
     }
     /* A run's box holds both ends of each of its segments. */
-    for (i = 0; i < path->count - 1; i++) {
-        const PC_ROAD_SAMPLE *s = &path->samples[i], *next = s + 1;
-        float *run = path->runs[i / PC_ROAD_RUN];
+    for (i = 0; i < count - 1; i++) {
+        const PC_ROAD_SAMPLE *s = &samples[i], *next = s + 1;
+        float *run = runs[i / PC_ROAD_RUN];
 
         if (i % PC_ROAD_RUN == 0) {
             run[0] = run[2] = s->x;

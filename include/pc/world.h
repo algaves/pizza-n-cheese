@@ -19,6 +19,7 @@
 
 #define PC_MAP_SIDE 896       /* tiles per row and per column */
 #define PC_TILE_SIZE 10.0f    /* pixels */
+#define PC_SINK_STEPS 180     /* 1.5 s */
 
 /* Indices into PC_WORLD.bodies. The car is not one of them. */
 typedef enum PC_WORLD_BODY {
@@ -63,6 +64,13 @@ typedef struct PC_WORLD {
     int hit_count;
     PC_HIT hits[PC_MAX_CONTACTS];
     int crowded; /* steps with more contacts, or things near, than fit */
+    PC_TERRAIN_TYPE outside; /* past the tiles */
+    /*
+     * The player's car sinks after PC_SINK_STEPS with its middle in the sea,
+     * and is put back on a road. The view jumps with it.
+     */
+    int sea_steps; /* in it, without a break */
+    bool sunk;     /* in the last step */
     uint8_t tiles[PC_MAP_SIDE * PC_MAP_SIDE]; /* PC_TERRAIN_TYPE */
 } PC_WORLD;
 

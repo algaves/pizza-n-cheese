@@ -6,7 +6,10 @@
 
 #include "drive_scene_internal.h"
 
-/* Far from every zone and road of a level: plain paving. */
+/*
+ * Far from all that a level has: plain paving, or open sea. A whole number and
+ * a half of PC_SEA_SIDE texels, as the grid of chunks starts, so they join.
+ */
 #define OUTER_PIXEL 100000.0f
 
 static bool read_level(PC_DRIVE_SCENE *scene)
@@ -26,64 +29,77 @@ static bool read_level(PC_DRIVE_SCENE *scene)
         return false;
     }
     if (!pc_build_road_network(&scene->roads, &scene->level)) {
-        fprintf(stderr, "%s: road %d is too long\n", path, scene->roads.count);
+        if (scene->roads.count < scene->level.road_count ||
+            scene->level.island_count + scene->level.cover_count == 0) {
+            fprintf(stderr, "%s: road %d is too long\n", path,
+                    scene->roads.count);
+        } else {
+            fprintf(stderr, "%s: the last road, or all the islands, areas and "
+                            "paths together, are too long\n", path);
+        }
         return false;
+    }
+    if (scene->level.unbuilt_count > 0) {
+        fprintf(stderr, "%s: %d buildings by name are not built yet\n", path,
+                scene->level.unbuilt_count);
     }
     return true;
 }
 
-static bool load_source(PC_GROUND_PICTURE *ground, PC_SOURCE *source,
-                        const char *name, int width, int height)
-{
-    char path[1024];
-    PC_IMAGE *image;
-
-    if (!pc_get_asset_path(path, sizeof(path), name)) {
-        return false;
-    }
-    image = pc_load_image(path);
-    if (image == NULL) {
-        return false;
-    }
-    ground->sources[ground->source_count++] = image;
-    if (pc_get_image_width(image) != width ||
-        pc_get_image_height(image) != height) {
-        fprintf(stderr, "%s is not %d by %d\n", path, width, height);
-        return false;
-    }
-    source->pixels = pc_get_image_pixels(image, &source->pitch);
-
-    return true;
-}
-
+/* All of them, as the level may have any. */
 static bool load_art(PC_GROUND_PICTURE *ground)
 {
-    static const char *const names[PC_TERRAIN_COUNT] = {
-        [PC_TERRAIN_DIRT] = "ground/dirt.png",
-        [PC_TERRAIN_GRAVEL] = "ground/gravel.png",
-        [PC_TERRAIN_GRASS] = "ground/grass.png",
-        [PC_TERRAIN_SAND] = "ground/sand.png",
-        [PC_TERRAIN_MUD] = "ground/mud.png",
-        [PC_TERRAIN_WATER] = "ground/water.png",
-        [PC_TERRAIN_ICE] = "ground/ice.png",
+    static const char *const names[PC_PICTURES] = {
+        [PC_PICTURE_DIRT] = "dirt",
+        [PC_PICTURE_GRAVEL] = "gravel",
+        [PC_PICTURE_GRASS] = "grass",
+        [PC_PICTURE_SAND] = "sand",
+        [PC_PICTURE_MUD] = "mud",
+        [PC_PICTURE_WATER] = "water",
+        [PC_PICTURE_ICE] = "ice",
+        [PC_PICTURE_MEADOW] = "meadow",
+        [PC_PICTURE_FAIRWAY] = "fairway",
+        [PC_PICTURE_GREEN] = "green",
+        [PC_PICTURE_BUNKER] = "bunker",
+        [PC_PICTURE_WHEAT] = "wheat",
+        [PC_PICTURE_CROP] = "crop",
+        [PC_PICTURE_CONCRETE] = "concrete",
+        [PC_PICTURE_SHALLOWS] = "shallows",
+        [PC_PICTURE_SAND_WET] = "sand_wet",
+        [PC_PICTURE_DETAIL] = "detail",
+        [PC_PICTURE_FOAM] = "foam",
+        [PC_PICTURE_SEA] = "sea",
+        [PC_PICTURE_WANG] = "asphalt_wang",
+        [PC_PICTURE_PAVING] = "paving",
+        [PC_PICTURE_QUAY] = "quay",
+        [PC_PICTURE_PLANKS] = "planks",
+        [PC_PICTURE_MARKS] = "runway_marks",
     };
-    PC_GROUND_ART *art = &ground->art;
     int i;
 
-    for (i = 0; i < PC_TERRAIN_COUNT; i++) {
-        if (names[i] != NULL &&
-            !load_source(ground, &art->terrain[i], names[i], PC_SOURCE_SIDE,
-                         PC_SOURCE_SIDE)) {
+    for (i = 0; i < PC_PICTURES; i++) {
+        PC_SOURCE *source = &ground->art.pictures[i];
+        char name[64], path[1024];
+        PC_IMAGE *image;
+
+        snprintf(name, sizeof(name), "ground/%s.png", names[i]);
+        if (!pc_get_asset_path(path, sizeof(path), name)) {
             return false;
         }
+        image = pc_load_image(path);
+        if (image == NULL) {
+            return false;
+        }
+        ground->sources[ground->source_count++] = image;
+        if (pc_get_image_width(image) != pc_picture_sizes[i][0] ||
+            pc_get_image_height(image) != pc_picture_sizes[i][1]) {
+            fprintf(stderr, "%s is not %d by %d\n", path,
+                    pc_picture_sizes[i][0], pc_picture_sizes[i][1]);
+            return false;
+        }
+        source->pixels = pc_get_image_pixels(image, &source->pitch);
     }
-
-    return load_source(ground, &art->wang, "ground/asphalt_wang.png",
-                       4 * PC_PIECE_SIDE, 4 * PC_PIECE_SIDE) &&
-           load_source(ground, &art->paving, "ground/paving.png",
-                       4 * PC_PIECE_SIDE, PC_PIECE_SIDE) &&
-           load_source(ground, &art->detail, "ground/detail.png",
-                       PC_SOURCE_SIDE, PC_SOURCE_SIDE);
+    return true;
 }
 
 /* The two that need no camera. */
@@ -137,8 +153,7 @@ void _pc_unload_ground(PC_DRIVE_SCENE *scene)
     int i;
 
     for (i = 0; i < PC_GROUND_SLOTS; i++) {
-        pc_destroy_texture(ground->chunks[i]);
-        ground->chunks[i] = NULL;
+        _pc_drop_chunk(ground, i);
     }
     for (i = 0; i < ground->source_count; i++) {
         pc_destroy_image(ground->sources[i]);
