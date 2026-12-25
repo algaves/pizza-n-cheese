@@ -58,7 +58,7 @@ static void bake_texel(const CHUNK *chunk, const PC_SPOT *spot, bool plain,
         }
     }
     if (spot->building == NULL && spot->terrain == PC_TERRAIN_ASPHALT) {
-        scale *= 1.0f - 0.16f * w->wear; /* grime */
+        scale *= 1.0f - 0.05f * w->wear; /* grime */
     }
     out[0] = to_byte(color[0] * w->red * scale);
     out[1] = to_byte(color[1] * w->green * scale);

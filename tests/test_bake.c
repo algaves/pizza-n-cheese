@@ -88,7 +88,13 @@ static void test_markings(void)
     CHECK(get_paint(200.0f, -38.0f) == 0.0f);
     CHECK(get_paint(440.0f, 38.0f) == 0.0f); /* 20 px before the crossing */
     CHECK(get_paint(87.0f, 300.0f) > 200.0f); /* an arrow's shaft */
-    CHECK(get_paint(140.0f, 300.0f) == 0.0f);
+    CHECK(get_paint(120.0f, 300.0f) == 0.0f); /* clear of any manhole */
+
+    /* A stop line and a zebra lead to the crossing, but not away from it. */
+    CHECK(get_paint(442.5f, 305.0f) > 200.0f);
+    CHECK(get_paint(451.0f, 300.0f) > 200.0f);
+    CHECK(get_paint(451.0f, 305.0f) == 0.0f); /* between two stripes */
+    CHECK(get_paint(557.5f, 305.0f) == 0.0f);
 
     /* The edge line turns the corner of the crossing, along the curb... */
     CHECK(get_paint(465.5f, -54.5f) > 200.0f);

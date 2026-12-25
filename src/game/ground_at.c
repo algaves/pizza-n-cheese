@@ -4,7 +4,7 @@
 #include "pc/level.h"
 
 #define EDGE_WOBBLE 5.0f   /* pixels a zone's edge strays, at most */
-#define EDGE_FEATURE 24.0f /* pixels between its bumps */
+#define EDGE_FEATURE 44.0f /* pixels between its bumps */
 
 /* The median opens this far before a crossing road and an end. */
 #define MEDIAN_CLEAR 12.0f
@@ -32,6 +32,18 @@ static const PC_BUILDING *find_building(const PC_LEVEL *level, float x,
 static float get_border(float across, float down, float width, float height)
 {
     return fminf(fminf(across, width - across), fminf(down, height - down));
+}
+
+/* The unit vector from the nearest side of a zone to its middle. */
+static void get_inward(PC_VEC2 inward, const PC_ZONE *z, float x, float y)
+{
+    const float across = x - z->left - z->width / 2.0f;
+    const float down = y - z->top - z->height / 2.0f;
+    const bool beside =
+        z->width / 2.0f - fabsf(across) <= z->height / 2.0f - fabsf(down);
+
+    inward[0] = beside ? (across < 0.0f ? 1.0f : -1.0f) : 0.0f;
+    inward[1] = beside ? 0.0f : (down < 0.0f ? 1.0f : -1.0f);
 }
 
 static bool contains(const PC_ZONE *z, float x, float y)
@@ -76,6 +88,7 @@ void pc_get_level_spot(PC_SPOT *spot, const PC_LEVEL *level,
     const PC_ZONE *zone;
     float dx, dy;
 
+    spot->inward[0] = spot->inward[1] = 0.0f;
     spot->terrain = PC_TERRAIN_ASPHALT;
     spot->paved = false;
     spot->median = false;
@@ -100,6 +113,10 @@ void pc_get_level_spot(PC_SPOT *spot, const PC_LEVEL *level,
         if (spot->median) {
             spot->terrain = PC_TERRAIN_GRASS;
             spot->border = depth; /* stone all around, also at its ends */
+            if (depth >= PC_MEDIAN_HALF - spot->road.offset) { /* a side */
+                spot->inward[0] = -spot->road.away[0];
+                spot->inward[1] = -spot->road.away[1];
+            }
         }
         return;
     }
@@ -115,5 +132,6 @@ void pc_get_level_spot(PC_SPOT *spot, const PC_LEVEL *level,
     if (zone->square && spot->terrain != PC_TERRAIN_ASPHALT) {
         spot->border = get_border(x - zone->left, y - zone->top, zone->width,
                                   zone->height);
+        get_inward(spot->inward, zone, x, y);
     }
 }

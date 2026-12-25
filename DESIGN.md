@@ -5,14 +5,15 @@ otherwise.
 
 ## Look
 
-A top-down city-driving game with realistic ground, props and vehicles, seen
-from above, under one sun from the north west. Buildings lean with volume, and
-vehicles are glossy and reflective (see "Vehicles"). Road paint still uses
-the flat 1990s colours below.
+A top-down city-driving game seen from above, under one sun from the north
+west. Buildings lean with volume, and vehicles are glossy and reflective (see
+"Vehicles"). The ground is clean and polished: materials still recognisable, but
+with no grain, only smooth surfaces and a few fat, rounded, softly lit shapes.
+It stays calmer than what stands on it, in contrast and in colour.
 
 All art is original. Screenshots of other games are for looking at only: never
-copy, trace or sample them. Photo scans used for grain are Poly Haven's
-(CC0 1.0).
+copy, trace or sample them. The ground uses no photographs; older generators in
+`art/` took grain from Poly Haven's scans (CC0 1.0).
 
 ## Scale
 
@@ -39,17 +40,28 @@ Mean colour of each ground picture, `assets/ground/`:
 
 | Ground | Mean | Ground | Mean |
 |---|---|---|---|
-| asphalt | `#505077` | sand | `#DFB050` |
-| paving | `#C1B385` | mud | `#462613` |
-| dirt | `#7D4D22` | water | `#176CB6` |
-| gravel | `#746A5B` | ice | `#AFDEF3` |
-| grass | `#437409` | detail (grey) | `#7F7F7F` |
+| asphalt | `#5C6068` | sand | `#DEC28E` |
+| paving | `#B6AA95` | mud | `#624938` |
+| dirt | `#987554` | water | `#488C9E` |
+| gravel | `#8A8682` | ice | `#C2DBE7` |
+| grass | `#6A8646` | detail (grey) | `#808080` |
 
-Road paint (`src/game/bake_paint.c`): curb `#E0D0A8`, gutter and joint
-`#2C2826`, yellow `#E8B224`, white `#E2DED2`.
+For the island, beside them and not loaded yet:
 
-Painting colours are in `art/render_ground.py`; its `finish` step sharpens and
-raises contrast.
+| Ground | Mean | Ground | Mean |
+|---|---|---|---|
+| sea | `#245C7A` | meadow | `#889450` |
+| shallows | `#60B2B0` | fairway | `#628B4E` |
+| sand_wet | `#B7976B` | green | `#86AC5C` |
+| bunker | `#ECDCBA` | wheat | `#C9A866` |
+| concrete | `#9E9C96` | crop | `#547C3E` |
+| quay | `#8F9496` | planks | `#A67C56` |
+
+Road paint (`src/game/bake_paint.c`, `bake_lanes.c`): curb `#E4D7BC`, joint
+`#3A393E`, yellow `#E8B84A`, white `#ECE7DA`. Iron (`bake_wear.c`): manhole
+`#707278` with rings `#42444B`, drain `#686A70` with slots `#303137`.
+
+Tell the grounds apart by hue and value, never by grain.
 
 ## Ground
 
@@ -58,14 +70,32 @@ Everything is composed on the CPU when the level loads (`include/pc/bake.h`).
 | Material | Source | Technique |
 |---|---|---|
 | asphalt (zones and roads) | `asphalt_wang.png`, 16 pieces of 40 px | Wang tiles, 2 edge colours |
-| paving | `paving.png`, 4 pieces of 40 px, slabs of 20 px | random variants, identical borders |
+| paving | `paving.png`, 4 pieces of 40 px, slabs of 20 px | identical borders; the plain piece, and one in about five a marked one; each slab has a shade of its own, one in 32 a warmer stone |
 | dirt, gravel, grass, sand, mud, water, ice | 256 * 256, seamless, even detail | hex-tiling: random offsets, patches 70 px apart |
-| all of them | `detail.png`, grey, mean 128 | multiplied over the colour and the paint |
-| all of them | value noise in world space | large stains (up to 210 px), warm and cool shifts, wear |
+| all of them | `detail.png`, grey, mean 128, almost flat | multiplied over the colour and the paint, against banding |
+| all of them | value noise in world space | large, faint stains (up to 210 px), warm and cool shifts, wear |
 
-Wear (noise at 41 and 13 px) fades road paint by up to 65% and darkens asphalt
-and paving by up to 16%. Zone edges wander up to 5 px. Keep source pictures free of large
-features: those show the repetition that these techniques hide.
+Wear (noise at 41 and 13 px) fades road paint by up to 22% and darkens asphalt
+and paving by up to 5%. Zone edges wander up to 5 px, in soft bumps of about
+44 px. Keep source pictures free of large features: those show the repetition
+that these techniques hide. In a picture, nothing with contrast is thinner than
+about 2 texels, or it shimmers at the widest zoom; large details are drawn by
+the bake, in a road's own coordinates.
+
+### Island pictures
+
+| Picture | Size | Use |
+|---|---|---|
+| `shallows`, `sand_wet`, `bunker`, `meadow`, `fairway`, `green`, `wheat`, `crop`, `concrete` | 256 * 256 | hex-tiling, as the natural grounds; `concrete` is for bridge decks, at 0.80 for runways |
+| `sea` | 512 * 512, 320 px | plain repeat |
+| `foam` | 256 * 256, grey | mask of the shore's foam, plain repeat; white `#F0F6F0` |
+| `quay` | 256 * 64, 4 slabs of 40 px | as the paving: the plain slab, one in about five marked, a shade each |
+| `planks` | 256 * 64, 16 boards of 40 * 10 px | in a pier's own coordinates: each row takes any board and starts where it likes, so that no nails line up |
+| `joint` | 64 * 10, 40 * 6.25 px | a bridge's expansion joint, across the road |
+| `railing`, `railing_side` | 160 * 24, 160 * 40; 4 texels per px | 40 px of a bridge's rail from above (6 px wide, the road at the foot) and from the side (10 px high) |
+| `runway_marks` | 520 * 96, grey | mask of 13 figures of 25 * 60 px: 0 to 9, L, C, R |
+
+Planks, joint and railing are lit from overhead, since they turn.
 
 ## Roads
 
@@ -84,21 +114,27 @@ straight street. At 9 px = 1 m the car (15 px wide) needs lanes of at least
 
 | Marking | Size |
 |---|---|
-| gutter | dark line at the road's edge; 1 px shows outside the road |
-| curb | 1 to 4.2 px outside the edge, then a faint joint to 5 px |
+| gutter | dark joint, 1 px to each side of the road's edge, and a soft shade 3.6 px into the road |
+| curb | a fat rounded stone, 0.2 to 4.5 px outside the edge, its sides lit from the north west |
 | edge line | yellow, 4.4 to 7 px inside the edge; white on a oneway's right |
-| lane line | white, 2.6 px wide, dashes of 22 px every 40 px |
+| lane line | white, 2.8 px wide, dashes of 22 px every 40 px, with round ends |
 | parking bay | 22 px deep, 54 px long, solid white lines |
+| zebra | 3 to 14 px before the crossing road's edge; round stripes of 5.8 px every 10 px |
+| stop line | 16 to 19 px before it, across the lanes that arrive |
+| manhole, mended piece | in the middle of a lane, at most one every 230 px; 11 px wide, and 32 to 62 * 15 px, 14% darker |
+| drain | at the curb, 11 * 4 px, every 200 px |
 
 The gutter and curb appear only where a road borders paving. Where roads meet,
 the edge line follows the outline of them all, turning the corner along the
-curb. Inside the junction there are no lane lines, the median opens, and bays
-and arrows stop 40 px before it.
+curb. Inside the junction there are no lane lines, the median opens, and bays,
+arrows and drains stop 40 px before it. A zebra and a stop line need the other
+road to be met squarely and to go on past this one: at a T the through road has
+none.
 
 ## Parks and lots
 
-A `square` zone has exact edges, and a stone border (cream, 3 px, with a dark
-joint) unless it is asphalt. A park is a square grass zone crossed by `paving`
+A `square` zone has exact edges, and a stone border (the curb's, 4 px) unless it
+is asphalt. A park is a square grass zone crossed by `paving`
 zones. Natural grounds keep ragged edges.
 
 ## City
@@ -114,7 +150,7 @@ stays inside.
 Glossy toys, like the vehicles: chunky, with fat round edges and corners, two
 colours, one giant ornament on the roof that says what it is, and warm light in
 some windows. Original names and shapes only; lettering in English
-(Noto Serif, OFL). They are solid and never turn, so their pictures
+(Noto Serif, OFL). They are solid and never move, so their pictures
 carry the light of the fixed sun; the walls away from it (S, E) and the awnings
 get some fill light, the roofs none.
 
@@ -405,10 +441,238 @@ builds with are in `art/building_parts.py`:
         -P art/render_buildings.py -- [NAME ...] [--out DIR] [--samples N]
         [--facing S|E|N|W]
 
-All of them face south. `--facing` turns one under the same sun, for a street on
-another side: a set of its own, called `<name>_E`, `_N` or `_W`, with its own
-line of the table (E and W swap the footprint's sides) and outlines, which it
-prints. A ridge always runs along the longer side. None is shipped yet.
+A set without a suffix faces south. `--facing` turns one under the same sun, for
+a street on another side: a set of its own, called `<name>_E`, `_N` or `_W`.
+
+### Turned sets
+
+A facing is the side with the door. A building at any other angle takes the set
+of the nearest facing, and the rest of its angle, 45 degrees at most, is
+geometry.
+
+These exist, beside the 22 that face south. Floors, corner radius, overhang,
+edge and ridge heights are the type's; a ridge runs along the longer side.
+
+| Set | Footprint | Awnings: side, middle, width, height at the wall, height 14 px out |
+|---|---|---|
+| `house_ochre_W` | 90 x 100 | W 0, 24, 25, 21 |
+| `house_E` | 90 x 100 | E 0, 24, 25, 21 |
+| `bakery_E` | 60 x 84 | E 0, 66, 24, 16 |
+| `bakery_cafe_E` | 60 x 84 | E 0, 66, 24, 16 |
+| `house_N` | 100 x 90 | N 0, 24, 25, 21 |
+| `house_teal_N` | 100 x 90 | N 0, 24, 25, 21 |
+| `bakery_flowers_N` | 84 x 60 | N 0, 66, 24, 16 |
+| `bakery_sweets_N` | 84 x 60 | N 0, 66, 24, 16 |
+| `bakery_sweets_W` | 60 x 84 | W 0, 66, 24, 16 |
+| `bakery_tools_W` | 60 x 84 | W 0, 66, 24, 16 |
+| `flats_N` | 120 x 60 | N -37.5, 21, 26, 22; N 37.5, 21, 26, 22 |
+| `flats_green_E` | 60 x 120 | E -37.5, 21, 26, 22; E 37.5, 21, 26, 22 |
+| `flats_green_W` | 60 x 120 | W -37.5, 21, 26, 22; W 37.5, 21, 26, 22 |
+| `office_N` | 120 x 120 | N 0, 44, 26, 22 |
+| `plain_E` | 100 x 120 | E -12, 24, 26, 21 |
+| `office_burgundy_E` | 120 x 120 | E 0, 44, 26, 22 |
+| `plain_butter_N` | 120 x 100 | N -12, 24, 26, 21 |
+| `office_navy_W` | 120 x 120 | W 0, 44, 26, 22 |
+| `warehouse_W` | 150 x 130 | W 0, 118, 43, 34 |
+
+An awning's middle is along its side, to the right as seen from its front.
+
+All the sets of the levels together may take 25 MB to download and 100 MB
+decoded, with roofs at 4 texels per px. So render a facing only when a level
+uses it.
+
+Their blocks are those of the set that faces south, turned about the middle: a
+corner (x, y) becomes (y, -x) for E, (-x, -y) for N and (-y, x) for W. As the
+script prints them:
+
+    house_ochre_W: chimney 36-65 #A15237
+        -23.5,-38.5 -23.5,-23.5 -22.5,-22 -21.5,-21.5 -8.5,-21.5 -7,-22.5 -6.5,-23.5 -6.5,-38.5 -7,-39.5 -8.5,-40.5 -21.5,-40.5 -23,-39.5
+    house_ochre_W: cupola 49-73 #D7D6D0
+        -22.5,2 -16,18 0,24.5 16,18 22.5,2 16,-14 0,-20.5 -16,-14
+    house_E: chimney 36-69 #A15237
+        -11.5,31.5 -11.5,16.5 -12.5,15 -13.5,14.5 -26.5,14.5 -27.5,15 -28.5,16.5 -28.5,31.5 -28,32.5 -26.5,33.5 -13.5,33.5 -12,32.5
+    house_E: dormer 39-55 #DCCBAA
+        44.5,-11.5 44.5,-16.5 44,-27 41.5,-28 15.5,-28 12,-27 12,-1 15.5,0 41.5,0 44,-1
+    bakery_E: pretzel 28-37 #A16630
+        18,30.5 18,4.5 14,-3 6.5,-6.5 -4.5,-5.5 -11,-1.5 -18,11 -17,26.5 -11,36.5 -4.5,40.5 6.5,41.5 14,38
+    bakery_E: sign 28-35 #6A4025
+        23,-3.5 23,-34.5 23,-36 20.5,-38 12,-38.5 8.5,-36 8,-34.5 8,-3.5 9,-0.5 12,0.5 20.5,0 23,-2
+    bakery_E: fan 28-38 #D7D6D0
+        0.5,-15.5 0.5,-28.5 -0.5,-31 -2.5,-31.5 -15.5,-31.5 -17.5,-31 -18.5,-28.5 -18.5,-15.5 -18,-13.5 -15.5,-12.5 -2.5,-12.5 -0.5,-13
+    bakery_cafe_E: saucer 28-32 #237345
+        19.5,9.5 7.5,-2.5 -5.5,-3.5 -13,-0.5 -21.5,9.5 -23,18 -21.5,26.5 -16.5,33.5 -7.5,39 5.5,39 14.5,33.5 21,20
+    bakery_cafe_E: cup 31-45 #D7D6D0
+        15,31 13.5,16.5 9.5,7.5 -1,3 -6.5,4.5 -12.5,8.5 -16,18 -14,25 -10.5,29.5 0,39 8,41 12,39
+    bakery_cafe_E: sign 28-35 #237345
+        23,-3.5 23,-34.5 23,-36 20.5,-38 12,-38.5 8.5,-36 8,-34.5 8,-3.5 9,-0.5 12,0.5 20.5,0 23,-2
+    bakery_cafe_E: fan 28-38 #D7D6D0
+        0.5,-15.5 0.5,-28.5 -0.5,-31 -2.5,-31.5 -15.5,-31.5 -17.5,-31 -18.5,-28.5 -18.5,-15.5 -18,-13.5 -15.5,-12.5 -2.5,-12.5 -0.5,-13
+    house_N: chimney 36-69 #A15237
+        31.5,11.5 16.5,11.5 15,12.5 14.5,13.5 14.5,26.5 15,27.5 16.5,28.5 31.5,28.5 32.5,28 33.5,26.5 33.5,13.5 32.5,12
+    house_N: dormer 39-55 #DCCBAA
+        -11.5,-44.5 -16.5,-44.5 -27,-44 -28,-41.5 -28,-15.5 -27,-12 -1,-12 0,-15.5 0,-41.5 -1,-44
+    house_teal_N: chimney 36-67 #A15237
+        -19.5,8.5 -34.5,8.5 -35.5,9 -36.5,10.5 -36.5,23.5 -35.5,25 -34.5,25.5 -19.5,25.5 -18.5,25 -17.5,23.5 -17.5,10.5 -18.5,9
+    house_teal_N: dish 44-59 #D7D6D0
+        7.5,-36.5 1,-32.5 -2.5,-25.5 -2,-18.5 5.5,-11 13,-10 18.5,-12 23,-15.5 26.5,-22 26,-29.5 20,-36 17,-37.5
+    bakery_flowers_N: daisy 28-38 #D7D6D0
+        17,-19.5 8.5,-17 0.5,-10 -2.5,0 -2,14.5 8.5,19 19,21.5 29,18.5 36,10.5 38.5,2 39.5,-9.5 27.5,-17
+    bakery_flowers_N: sign 28-35 #007A81
+        -3.5,-23 -34.5,-23 -36,-23 -38,-20.5 -38.5,-12 -36,-8.5 -34.5,-8 -3.5,-8 -0.5,-9 0.5,-12 0,-20.5 -2,-23
+    bakery_flowers_N: fan 28-38 #D7D6D0
+        -15.5,-0.5 -28.5,-0.5 -31,0.5 -31.5,2.5 -31.5,15.5 -31,17.5 -28.5,18.5 -15.5,18.5 -13.5,18 -12.5,15.5 -12.5,2.5 -13,0.5
+    bakery_sweets_N: wrapper 33-41 #DCA39A
+        -9,-2 -7.5,1 2,22.5 8,7.5 7.5,7 6.5,5 6,3.5
+    bakery_sweets_N: wrapper 33-41 #DCA39A
+        32,-20.5 26,-5.5 27,-3.5 28,-1.5 43,4 41.5,0.5 33.5,-17.5
+    bakery_sweets_N: sweet 30-43 #A6254C
+        17,-12.5 11,-11 7.5,-8.5 3.5,-1 5.5,7.5 9,11.5 15,14.5 19.5,14 28,8.5 30.5,2 29,-5 22,-11.5
+    bakery_sweets_N: sign 28-35 #A6254C
+        -3.5,-23 -34.5,-23 -36,-23 -38,-20.5 -38.5,-12 -36,-8.5 -34.5,-8 -3.5,-8 -0.5,-9 0.5,-12 0,-20.5 -2,-23
+    bakery_sweets_N: fan 28-38 #D7D6D0
+        -15.5,-0.5 -28.5,-0.5 -31,0.5 -31.5,2.5 -31.5,15.5 -31,17.5 -28.5,18.5 -15.5,18.5 -13.5,18 -12.5,15.5 -12.5,2.5 -13,0.5
+    bakery_sweets_W: wrapper 33-41 #DCA39A
+        -2,9 1,7.5 22.5,-2 7.5,-8 7,-7.5 5,-6.5 3.5,-6
+    bakery_sweets_W: wrapper 33-41 #DCA39A
+        -20.5,-32 -5.5,-26 -3.5,-27 -1.5,-28 4,-43 0.5,-41.5 -17.5,-33.5
+    bakery_sweets_W: sweet 30-43 #A6254C
+        -12.5,-17 -11,-11 -8.5,-7.5 -1,-3.5 7.5,-5.5 11.5,-9 14.5,-15 14,-19.5 8.5,-28 2,-30.5 -5,-29 -11.5,-22
+    bakery_sweets_W: sign 28-35 #A6254C
+        -23,3.5 -23,34.5 -23,36 -20.5,38 -12,38.5 -8.5,36 -8,34.5 -8,3.5 -9,0.5 -12,-0.5 -20.5,0 -23,2
+    bakery_sweets_W: fan 28-38 #D7D6D0
+        -0.5,15.5 -0.5,28.5 0.5,31 2.5,31.5 15.5,31.5 17.5,31 18.5,28.5 18.5,15.5 18,13.5 15.5,12.5 2.5,12.5 0.5,13
+    bakery_tools_W: handle 29-38 #D7731A
+        -16,-33 6.5,-6 10.5,-9 -10.5,-37.5
+    bakery_tools_W: head 29-40 #8A8E94
+        -10.5,-3 -6,2.5 0,6 1.5,6 5,3 16,-6 17,-8 17.5,-10.5 14.5,-14 12,-14 10,-13.5 -10,-4.5
+    bakery_tools_W: nut 28-31.4 #8A8E94
+        10,-38.5 10,-33.5 14,-31.5 18,-33.5 18,-38.5 14,-40.5
+    bakery_tools_W: nut 28-31.4 #8A8E94
+        13.5,2 13.5,6 17,8 20.5,6 20.5,2 17,0
+    bakery_tools_W: sign 28-35 #213D73
+        -23,3.5 -23,34.5 -23,36 -20.5,38 -12,38.5 -8.5,36 -8,34.5 -8,3.5 -9,0.5 -12,-0.5 -20.5,0 -23,2
+    bakery_tools_W: fan 28-38 #D7D6D0
+        -0.5,15.5 -0.5,28.5 0.5,31 2.5,31.5 15.5,31.5 17.5,31 18.5,28.5 18.5,15.5 18,13.5 15.5,12.5 2.5,12.5 0.5,13
+    flats_N: laundry 54-63 #D7D6D0
+        2.5,-2.5 -1.5,-2 -6.5,3.5 -7,4 -7,18 -6,19 46,19 47,18 47,4 44.5,-1.5 38.5,-2 22,-2.5
+    flats_N: tank 54-72 #476A84
+        -46,3.5 -51,7 -52.5,10 -53,14.5 -51,19 -46,22.5 -41.5,23 -37,21 -33.5,16 -33,11.5 -35,7 -41.5,3
+    flats_N: parasol 63-68 #007A81
+        -29.5,-21 -35,-16.5 -38,-10 -38,-6 -35,0.5 -27.5,5.5 -18.5,5 -14,2 -11,-2.5 -10,-10 -14,-18 -22,-22
+    flats_N: stairs 54-69 #C0563D
+        -14,8.5 -28,8.5 -30.5,9.5 -31,11.5 -31,22.5 -30,25 -28,25.5 -14,25.5 -12,25 -11,22.5 -11,11.5 -12,9
+    flats_N: bush 54-67 #B15832
+        49,-22 47,-21 45.5,-19 45.5,-16.5 45.5,-14.5 47.5,-13 49.5,-12 52,-12.5 55,-16 54.5,-18.5 54,-20 51.5,-21.5
+    flats_N: bush 54-67 #B15832
+        38,-22 36,-21 34.5,-19 34.5,-16.5 34.5,-14.5 36.5,-13 38.5,-12 41,-12.5 44,-16 43.5,-18.5 43,-20 40.5,-21.5
+    flats_N: bush 54-67 #B15832
+        -49,-22 -51,-21 -52.5,-19 -52.5,-16.5 -52.5,-14.5 -50.5,-13 -48.5,-12 -46,-12.5 -43,-16 -43.5,-18.5 -44,-20 -46.5,-21.5
+    flats_N: chair 54-58 #CDAA7D
+        15.5,-22.5 10,-21.5 9.5,-21 9.5,-20.5 11.5,-6.5 12,-6 12.5,-5.5 18,-6.5 18.5,-6.5 18.5,-7.5 16.5,-21.5 16.5,-22
+    flats_N: chair 54-58 #CDAA7D
+        3.5,-22.5 -2,-21.5 -2.5,-21 -2.5,-20.5 -0.5,-6.5 0,-6 0.5,-5.5 6,-6.5 6.5,-7 6.5,-7.5 4.5,-21.5 4.5,-22
+    flats_green_E: laundry 54-63 #D7D6D0
+        2.5,2.5 2,-1.5 -3.5,-6.5 -4,-7 -18,-7 -19,-6 -19,46 -18,47 -4,47 1.5,44.5 2,38.5 2.5,22
+    flats_green_E: tank 54-72 #476A84
+        -3.5,-46 -7,-51 -10,-52.5 -14.5,-53 -19,-51 -22.5,-46 -23,-41.5 -21,-37 -16,-33.5 -11.5,-33 -7,-35 -3,-41.5
+    flats_green_E: parasol 63-68 #D7731A
+        21,-29.5 16.5,-35 10,-38 6,-38 -0.5,-35 -5.5,-27.5 -5,-18.5 -2,-14 2.5,-11 10,-10 18,-14 22,-22
+    flats_green_E: stairs 54-69 #237345
+        -8.5,-14 -8.5,-28 -9.5,-30.5 -11.5,-31 -22.5,-31 -25,-30 -25.5,-28 -25.5,-14 -25,-12 -22.5,-11 -11.5,-11 -9,-12
+    flats_green_E: bush 54-67 #B15832
+        22,49 21,47 19,45.5 16.5,45.5 14.5,45.5 13,47.5 12,49.5 12.5,52 16,55 18.5,54.5 20,54 21.5,51.5
+    flats_green_E: bush 54-67 #B15832
+        22,38 21,36 19,34.5 16.5,34.5 14.5,34.5 13,36.5 12,38.5 12.5,41 16,44 18.5,43.5 20,43 21.5,40.5
+    flats_green_E: bush 54-67 #B15832
+        22,-49 21,-51 19,-52.5 16.5,-52.5 14.5,-52.5 13,-50.5 12,-48.5 12.5,-46 16,-43 18.5,-43.5 20,-44 21.5,-46.5
+    flats_green_E: chair 54-58 #CDAA7D
+        22.5,15.5 21.5,10 21,9.5 20.5,9.5 6.5,11.5 6,12 5.5,12.5 6.5,18 6.5,18.5 7.5,18.5 21.5,16.5 22,16.5
+    flats_green_E: chair 54-58 #CDAA7D
+        22.5,3.5 21.5,-2 21,-2.5 20.5,-2.5 6.5,-0.5 6,0 5.5,0.5 6.5,6 7,6.5 7.5,6.5 21.5,4.5 22,4.5
+    flats_green_W: laundry 54-63 #D7D6D0
+        -2.5,-2.5 -2,1.5 3.5,6.5 4,7 18,7 19,6 19,-46 18,-47 4,-47 -1.5,-44.5 -2,-38.5 -2.5,-22
+    flats_green_W: tank 54-72 #476A84
+        3.5,46 7,51 10,52.5 14.5,53 19,51 22.5,46 23,41.5 21,37 16,33.5 11.5,33 7,35 3,41.5
+    flats_green_W: parasol 63-68 #D7731A
+        -21,29.5 -16.5,35 -10,38 -6,38 0.5,35 5.5,27.5 5,18.5 2,14 -2.5,11 -10,10 -18,14 -22,22
+    flats_green_W: stairs 54-69 #237345
+        8.5,14 8.5,28 9.5,30.5 11.5,31 22.5,31 25,30 25.5,28 25.5,14 25,12 22.5,11 11.5,11 9,12
+    flats_green_W: bush 54-67 #B15832
+        -22,-49 -21,-47 -19,-45.5 -16.5,-45.5 -14.5,-45.5 -13,-47.5 -12,-49.5 -12.5,-52 -16,-55 -18.5,-54.5 -20,-54 -21.5,-51.5
+    flats_green_W: bush 54-67 #B15832
+        -22,-38 -21,-36 -19,-34.5 -16.5,-34.5 -14.5,-34.5 -13,-36.5 -12,-38.5 -12.5,-41 -16,-44 -18.5,-43.5 -20,-43 -21.5,-40.5
+    flats_green_W: bush 54-67 #B15832
+        -22,49 -21,51 -19,52.5 -16.5,52.5 -14.5,52.5 -13,50.5 -12,48.5 -12.5,46 -16,43 -18.5,43.5 -20,44 -21.5,46.5
+    flats_green_W: chair 54-58 #CDAA7D
+        -22.5,-15.5 -21.5,-10 -21,-9.5 -20.5,-9.5 -6.5,-11.5 -6,-12 -5.5,-12.5 -6.5,-18 -6.5,-18.5 -7.5,-18.5 -21.5,-16.5 -22,-16.5
+    flats_green_W: chair 54-58 #CDAA7D
+        -22.5,-3.5 -21.5,2 -21,2.5 -20.5,2.5 -6.5,0.5 -6,0 -5.5,-0.5 -6.5,-6 -7,-6.5 -7.5,-6.5 -21.5,-4.5 -22,-4.5
+    office_N: pencil 111-129 #E3AE23
+        39,-39 12,-27 -24.5,-3.5 -38,17 -40.5,21.5 -40,22.5 -34.5,22 -10.5,18.5 -10,18 26,-5.5 48,-25.5
+    office_N: fan 108-118 #D7D6D0
+        39.5,19.5 20.5,19.5 18.5,20 17.5,22.5 17.5,41.5 18,43.5 20.5,44.5 39.5,44.5 42,43.5 42.5,41.5 42.5,22.5 41.5,20
+    office_N: fan 108-118 #D7D6D0
+        10.5,27.5 -4.5,27.5 -6.5,28 -7.5,30.5 -7.5,45.5 -6.5,48 -4.5,48.5 10.5,48.5 12.5,48 13.5,45.5 13.5,30.5 12.5,28
+    office_N: skylight 108-119 #D7D6D0
+        -32,-47 -38.5,-45.5 -45.5,-37.5 -45.5,-28.5 -42,-23 -36.5,-19.5 -27.5,-19.5 -22,-23 -18.5,-28.5 -18.5,-37.5 -20.5,-41 -25.5,-45.5
+    plain_E: tower 90-107 #9E734A
+        5.5,20.5 0,10 -12,4.5 -21,5.5 -30,12.5 -33.5,26 -30,35.5 -25.5,40 -16,43.5 -6,42 0,38 4.5,31
+    plain_E: hat 107-117 #73909E
+        5,13 -3,5 -14,2 -25,5 -33,13 -36,24 -33,35 -25,43 -14,46 -3,43 5,35 7.5,24
+    plain_E: bed 81-88 #9E734A
+        38,46 38,30 16,30 16,46
+    plain_E: bed 81-88 #9E734A
+        38,27 38,11 16,11 16,27
+    plain_E: bed 81-88 #9E734A
+        38,8 38,-8 16,-8 16,8
+    plain_E: fan 81-91 #D7D6D0
+        -14.5,-25.5 -14.5,-42.5 -15.5,-45 -17.5,-45.5 -34.5,-45.5 -36.5,-45 -37.5,-42.5 -37.5,-25.5 -36.5,-23 -34.5,-22.5 -17.5,-22.5 -15.5,-23
+    plain_E: stairs 81-96 #A15237
+        18.5,-21.5 18.5,-42.5 17.5,-45 15.5,-45.5 0.5,-45.5 -1.5,-45 -2.5,-42.5 -2.5,-21.5 -1.5,-19 0.5,-18.5 15.5,-18.5 17.5,-19
+    office_burgundy_E: clip 108-117 #528AAE
+        36.5,24.5 33.5,13.5 4,-31.5 -4.5,-37 -12,-37.5 -18.5,-35 -25,-27 -24.5,-13 5,32 22.5,36 30.5,34 34.5,30
+    office_burgundy_E: fan 108-118 #D7D6D0
+        -19.5,39.5 -19.5,20.5 -20,18.5 -22.5,17.5 -41.5,17.5 -43.5,18 -44.5,20.5 -44.5,39.5 -43.5,42 -41.5,42.5 -22.5,42.5 -20,41.5
+    office_burgundy_E: fan 108-118 #D7D6D0
+        -27.5,10.5 -27.5,-4.5 -28,-6.5 -30.5,-7.5 -45.5,-7.5 -48,-6.5 -48.5,-4.5 -48.5,10.5 -48,12.5 -45.5,13.5 -30.5,13.5 -28,12.5
+    office_burgundy_E: skylight 108-119 #D7D6D0
+        47,-32 45.5,-38.5 37.5,-45.5 28.5,-45.5 23,-42 19.5,-36.5 19.5,-27.5 23,-22 28.5,-18.5 37.5,-18.5 41,-20.5 45.5,-25.5
+    plain_butter_N: pool 81-88 #D7D6D0
+        40,-5 0,-5 -9,-1 -12,3 -13.5,20.5 -11,31 0,37 40,37 51,31 53,24 53,8 51,1
+    plain_butter_N: bed 81-88 #9E734A
+        46,-38 30,-38 30,-16 46,-16
+    plain_butter_N: bed 81-88 #9E734A
+        27,-38 11,-38 11,-16 27,-16
+    plain_butter_N: bed 81-88 #9E734A
+        8,-38 -8,-38 -8,-16 8,-16
+    plain_butter_N: fan 81-91 #D7D6D0
+        -25.5,14.5 -42.5,14.5 -45,15.5 -45.5,17.5 -45.5,34.5 -45,36.5 -42.5,37.5 -25.5,37.5 -23,36.5 -22.5,34.5 -22.5,17.5 -23,15.5
+    plain_butter_N: stairs 81-96 #DEB76A
+        -21.5,-18.5 -42.5,-18.5 -45,-17.5 -45.5,-15.5 -45.5,-0.5 -45,1.5 -42.5,2.5 -21.5,2.5 -19,1.5 -18.5,-0.5 -18.5,-15.5 -19,-17.5
+    office_navy_W: calculator 108-121 #DCCBAA
+        -48.5,-24.5 -40,9.5 -38,13 -31.5,14.5 15,3 18.5,1 20.5,-5.5 12,-39.5 10,-43 3.5,-44.5 -43,-33 -47.5,-30
+    office_navy_W: fan 108-118 #D7D6D0
+        19.5,-39.5 19.5,-20.5 20,-18.5 22.5,-17.5 41.5,-17.5 43.5,-18 44.5,-20.5 44.5,-39.5 43.5,-42 41.5,-42.5 22.5,-42.5 20,-41.5
+    office_navy_W: fan 108-118 #D7D6D0
+        27.5,-10.5 27.5,4.5 28,6.5 30.5,7.5 45.5,7.5 48,6.5 48.5,4.5 48.5,-10.5 48,-12.5 45.5,-13.5 30.5,-13.5 28,-12.5
+    office_navy_W: skylight 108-119 #D7D6D0
+        -47,32 -45.5,38.5 -37.5,45.5 -28.5,45.5 -23,42 -19.5,36.5 -19.5,27.5 -23,22 -28.5,18.5 -37.5,18.5 -41,20.5 -45.5,25.5
+    warehouse_W: vault 54-59.5 slope
+        -32,53 68,53 68,-53 -32,-53
+    warehouse_W: vault 59.5-63.3 slope
+        -32,51.5 68,51.5 68,-51.5 -32,-51.5
+    warehouse_W: vault 63.3-66.5 slope
+        -32,47 68,47 68,-47 -32,-47
+    warehouse_W: vault 66.5-68.9 slope
+        -32,39 68,39 68,-39 -32,-39
+    warehouse_W: vault 68.9-70.4 slope
+        -32,28 68,28 68,-28 -32,-28
+    warehouse_W: vault 70.4-70.4 #AE6737
+        -32,15.5 68,15.5 68,-15.5 -32,-15.5
+    warehouse_W: parcel 54-71 #B18C5D
+        -68,23 -61.5,54.5 -60,55 -51,53.5 -46,52.5 -36.5,50 -36,49 -42.5,17.5 -44,17 -53,18.5 -58,19.5 -67.5,22
+    warehouse_W: sign 54-62 #D7731A
+        -63.5,-47.5 -63.5,7.5 -61,12 -58.5,13 -49,13 -44.5,10.5 -43.5,7.5 -43.5,-47.5 -46,-52 -49,-53 -58.5,-53 -61,-52
 
 ## Vehicles
 
@@ -535,39 +799,14 @@ The collider spans 15/16 of a body's canvas, centred, so the picture is drawn
 Without the atlas the car is `car_image.png` (996 * 522), drawn at 1/24 of its
 size, about 41.5 px wide. Pictures are reduced at load; there are no mipmaps.
 
-### Traffic light post
-
-A short striped post leaning forward, with a big three-lens head tilted back so
-that all three show from above. `art/render_traffic_pole.py` renders it with the
-vehicles' sky and sun. Straight alpha; "along" is the travel of the traffic it
-controls, "left" is that driver's left, both from the middle of the foot, in px.
-
-| Picture `sprites/` | Size, grid | Cell | Middle of the cell (along, left) |
-|---|---|---|---|
-| `traffic_pole.png`, lamps off | 1024 * 384, 4 * 4 headings | 48 * 18 px, 256 * 96 texels | 16.5, 1.5 |
-| `traffic_pole_shadow.png` | 960 * 960, 4 * 4 headings | 120 * 120 px, 240 * 240 texels | 16.5, 1.5 |
-| `traffic_pole_lens.png` | 288 * 96: red, amber, green | 18 * 18 px, 96 * 96 texels | the lit lens |
-
-- **Headings:** row by row, frame `i` is lit as when the traffic heads
-  `i * 22.5` degrees clockwise of east. In every cell that traffic faces right.
-  Posts do not turn, so the frame is chosen once; turn the picture by the exact
-  heading.
-- **Foot:** the anchor, at texel (40, 56) of a post cell and (87, 123) of a
-  shadow cell. It is 5.8 px wide and stands on the driver's right. The head
-  reaches 37 px along.
-- **Lit lens:** drawn over the post, turned with it, centred at (29.8, 3.1) for
-  red, (23.6, 3.1) for amber and (17.4, 3.1) for green. It includes the glow and
-  makes its own light, so it has no headings.
-- **Order:** the shadow under the vehicles; the post, then its lit lens, over
-  them and under the buildings.
-
 ### Traffic signal
 
-Replaces the traffic light post once the game loads it. The same striped style
-with an arm over the lane and three lamps hanging in depth: the big top one is
-the only one that lights and changes colour, and the two below show about half,
-always dark. Made by `art/render_traffic_signal.py`. Headings, "along" and
-"left" are as for the post above.
+A striped post with an arm over the lane and three lamps hanging in depth: the
+big top one is the only one that lights and changes colour, and the two below
+show about half, always dark. `art/render_traffic_signal.py` renders it with
+the vehicles' sky and sun. Straight alpha; "along" is the travel of the traffic
+it controls, "left" is that driver's left, both from the middle of the foot, in
+px.
 
 | Picture `sprites/` | Size, grid | Cell | Middle of the cell (along, left) |
 |---|---|---|---|
@@ -575,17 +814,23 @@ always dark. Made by `art/render_traffic_signal.py`. Headings, "along" and
 | `traffic_signal_shadow.png` | 960 * 960, 4 * 4 headings | 120 * 120 px, 240 * 240 texels | 14.5, 14.5 |
 | `traffic_signal_lens.png` | 384 * 128: red, amber, green | 24 * 24 px, 128 * 128 texels | the lit lens |
 
-- **Lit lens:** one place for the three colours, (15.8, 24.3), turned with the
-  signal and with its glow. Marks tell them apart without colour: a white bar on
+- **Headings:** row by row, frame `i` is lit as when the traffic heads
+  `i * 22.5` degrees clockwise of east. In every cell that traffic faces right.
+  Signals do not turn, so the frame is chosen once; turn the picture by the
+  exact heading.
+- **Lit lens:** drawn over the signal. One place for the three colours, (15.8, 24.3), turned with the
+  signal and with its glow; it makes its own light, so it has no headings. Marks tell them apart without colour: a white bar on
   red, a white arrow along the travel on green, none on amber.
-- **Foot:** 5.8 px wide, 5 px outside the road's edge and 16 px before the
+- **Foot:** 5.8 px wide, on the driver's right, 5 px outside the road's edge and 16 px before the
   crossing road's, so that the head clears a car waiting at the line.
-- **Order:** as the post.
+- **Order:** the shadow under the vehicles; the signal, then its lit lens, over
+  them and the trees and under the buildings.
 
 ### Street lamps
 
 They match the signal. Made by `art/render_street_lamp.py`, with the same
-headings, foot and order; "along" is the travel of the lane beside the kerb.
+headings, foot and order; "along" is the travel of the lane beside the kerb,
+or against it on a one way road's left, so that the arm is over the road.
 Nothing to light: the glass is as by day.
 
 | Picture `sprites/` | Size, grid | Cell | Middle of the cell (along, left) |
@@ -646,9 +891,11 @@ The game ships and loads only `assets/`: `car_image.png`, `level.txt`,
 working pictures stay in `art/` (vehicles: see "Vehicles").
 
     python3 -I art/render_tiles.py SCAN_DIR     # download the scans
-    python3 -B art/render_ground.py SCAN_DIR    # the previous, flat ground
+    python3 -B art/render_ground.py SCAN_DIR    # an earlier, flat ground
+    blender -b --factory-startup -P art/render_ground_clean.py -- assets/ground
 
-The shipped ground comes from `art/render_ground_real.py` (Blender).
+The last one makes the shipped ground, the same bytes each time with the same
+Blender; `art/retired/render_ground_real.py` is the realistic set before it.
 
 `SCAN_DIR` is outside the repository. `render_ground.py` needs numpy and Pillow.
 The sprite generators need Blender; see their docstrings. `render_tiles.py` also

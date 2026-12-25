@@ -181,8 +181,10 @@ add_library(pc_game STATIC
     src/game/bake_ground.c
     src/game/bake_paint.c
     src/game/bake_lanes.c
+    src/game/bake_marks.c
     src/game/bake_roof.c
     src/game/bake_tiling.c
+    src/game/bake_wear.c
     src/game/bake_weather.c
     src/game/building_view.c
     src/game/camera.c
@@ -234,6 +236,7 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
         src/game/bake_weather.c src/game/road_find.c src/game/ground_at.c
         src/game/noise.c src/game/bake_lanes.c src/game/bake_roof.c
         src/game/bake_blocks.c src/game/road_lane.c
+        src/game/bake_marks.c src/game/bake_wear.c
         src/game/traffic_conflict.c src/game/traffic_cross.c
         PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O2>")
 endif()

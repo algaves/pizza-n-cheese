@@ -3,6 +3,7 @@
 
 #include "bake_internal.h"
 
+#define SLAB 32 /* texels; a paving piece has four */
 #define HEX_SIDE 112.0f /* texels between the centers of two patches */
 
 /* Low and high bits are both well mixed. */
@@ -76,6 +77,29 @@ static int choose_wang_piece(int column, int row)
     return (int)(north | east << 1 | south << 2 | west << 3);
 }
 
+/*
+ * Four slabs of the paving. Each has a shade of its own, and one in 32 is of a
+ * warmer stone. Marked pieces are rare, or they would show the repetition.
+ */
+static void sample_paving(float color[3], const PC_SOURCE *source, int gx,
+                          int gy)
+{
+    const uint32_t h = hash_cell(get_cell(gx), get_cell(gy), 0x50u);
+    const uint32_t slab =
+        hash_cell((gx - (gx & (SLAB - 1))) / SLAB,
+                  (gy - (gy & (SLAB - 1))) / SLAB, 0x53u);
+    const float tone = 0.955f + 0.07f * (float)(slab & 255) / 255.0f;
+    const float warm = (slab >> 8 & 31) == 0 ? 0.035f : 0.0f;
+    const int piece = (h >> 4 & 7) < 2 ? (int)(h & 3) : 0;
+    const uint8_t *p =
+        source->pixels + (gy & (PC_PIECE_SIDE - 1)) * source->pitch +
+        (piece * PC_PIECE_SIDE + (gx & (PC_PIECE_SIDE - 1))) * 4;
+
+    color[0] = p[0] * (tone + warm);
+    color[1] = p[1] * tone;
+    color[2] = p[2] * (tone - warm);
+}
+
 void _pc_sample_ground(float color[3], const PC_GROUND_ART *art,
                        PC_TERRAIN_TYPE terrain, bool paved, int gx, int gy)
 {
@@ -85,9 +109,8 @@ void _pc_sample_ground(float color[3], const PC_GROUND_ART *art,
     int piece;
 
     if (paved) {
-        piece = (int)(hash_cell(column, row, 0x50u) & 3);
-        p = art->paving.pixels + y * art->paving.pitch +
-            (piece * PC_PIECE_SIDE + x) * 4;
+        sample_paving(color, &art->paving, gx, gy);
+        return;
     } else if (terrain == PC_TERRAIN_ASPHALT) {
         piece = choose_wang_piece(column, row);
         p = art->wang.pixels +

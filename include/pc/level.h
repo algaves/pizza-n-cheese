@@ -167,7 +167,10 @@ typedef struct PC_ROAD_HIT {
     PC_ROAD_TYPE type;
     int parking, lanes;
     bool oneway;
+    PC_VEC2 away; /* unit vector to the point from the centerline */
     float other;  /* edge of the second nearest road; large if none near */
+    float other_end; /* along that one to its nearest open end */
+    float ahead;     /* 1 if this road leads straight to it, -1 away from it */
 } PC_ROAD_HIT;
 
 typedef struct PC_SPOT {
@@ -175,6 +178,7 @@ typedef struct PC_SPOT {
     bool paved;              /* paving slabs, not asphalt */
     bool median;             /* a boulevard's grass median */
     float border; /* inside a square terrain, to its edge; else large */
+    PC_VEC2 inward; /* the way border grows; 0, 0 where not known */
     PC_ROAD_HIT road;
     const PC_BUILDING *building; /* whose roof this is, or NULL */
     bool shadow;                 /* in a building's shadow */

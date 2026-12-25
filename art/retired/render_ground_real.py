@@ -1,6 +1,8 @@
-"""Renders the realistic set of ground textures, drop-ins for assets/ground/.
+"""Retired: art/render_ground_clean.py makes the ground now.
 
-    blender -b --factory-startup -P art/render_ground_real.py -- OUT_DIR [NAME...]
+Renders the realistic set of ground textures, drop-ins for assets/ground/.
+
+    blender -b --factory-startup -P art/retired/render_ground_real.py -- OUT_DIR [NAME...]
 
 Blender 4.3, Cycles, no numpy. Every picture is real geometry and materials seen
 from straight above, under one sun from the north west, 40 degrees from the

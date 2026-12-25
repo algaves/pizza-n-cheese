@@ -7,6 +7,9 @@
 /* World pixels the curb reaches outside a road, and a border inside a zone. */
 #define _PC_CURB_REACH 5.0f
 
+/* No bays, arrows or drains this near a junction or an open end. */
+#define _PC_CLEAR 40.0f
+
 /*
  * Positions in the bake are whole texels of the world (gx, gy), so every chunk
  * computes the same colour for the same texel. Colours are 0 to 255.
@@ -77,9 +80,34 @@ void _pc_paint_edge(float color[3], const PC_ROAD_HIT *road, float paint);
 /* A road's lane lines, bays and arrows, outside junctions. */
 void _pc_paint_lanes(float color[3], const PC_ROAD_HIT *road, float paint);
 
+extern const float _pc_paint_white[3];
+
+/* An arrow pointing forward, from its foot. */
+void _pc_paint_arrow(float color[3], float paint, float across, float along);
+
+/* True just before a junction where the road has a zebra and a stop line. */
+bool _pc_is_crossing(const PC_ROAD_HIT *road);
+void _pc_paint_crossing(float color[3], const PC_ROAD_HIT *road, float paint);
+
+/* Manholes and mended pieces; across is from the middle of the lane. */
+void _pc_paint_covers(float color[3], const PC_ROAD_HIT *road, int lane,
+                      float across);
+void _pc_paint_drain(float color[3], const PC_ROAD_HIT *road);
+
 /* How much of a texel at x lies between low and high, 0 to 1. */
 float _pc_cover(float x, float low, float high);
 void _pc_mix_color(float color[3], const float paint[3], float amount);
+
+/* 0 to 1 for a signed distance to a shape, negative inside, in pixels. */
+static inline float _pc_fill(float distance)
+{
+    const float inside = 0.5f - distance * PC_TEXELS_PER_PIXEL;
+
+    return inside < 0.0f ? 0.0f : inside > 1.0f ? 1.0f : inside;
+}
+
+/* Signed distance to a rectangle of half sizes a, b with round corners. */
+float _pc_get_box(float x, float y, float a, float b, float radius);
 
 /* Curbs, borders and lines over the ground; wear, 0 to 1, fades the paint. */
 void _pc_paint_road(float color[3], const PC_SPOT *spot, float wear);
