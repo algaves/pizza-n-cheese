@@ -62,6 +62,13 @@ void pc_draw_upright_part(PC_GRAPHICS *g, const struct PC_TEXTURE *texture,
                           float x, float y, float size, float u0, float v0,
                           float u1, float v1);
 
+/*
+ * Printable ASCII in a fixed 8 x 8 font, scale times as large, with its top
+ * left at (x, y) in window pixels: the view does not apply.
+ */
+void pc_draw_debug_text(PC_GRAPHICS *g, int x, int y, int scale,
+                        const char *text, PC_COLOR color);
+
 void pc_present_graphics(PC_GRAPHICS *g);
 
 /*

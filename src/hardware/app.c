@@ -94,7 +94,10 @@ SDL_AppResult SDL_AppIterate(void *appstate)
     pc_draw_stage(&_pc_program.stage,
                   pc_get_timestep_alpha(&_pc_program.timestep),
                   _pc_program.graphics);
+    _pc_draw_counter(_pc_program.graphics);
     pc_present_graphics(_pc_program.graphics);
+    /* With the present: the CPU renderer draws what was queued there. */
+    _pc_count_frame(now, pc_get_time());
     return SDL_APP_CONTINUE;
 }
 

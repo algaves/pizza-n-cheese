@@ -158,6 +158,7 @@ add_library(pc_hardware STATIC
     src/hardware/gamepad.c
     src/hardware/graphics.c
     src/hardware/graphics_draw.c
+    src/hardware/graphics_text.c
     src/hardware/graphics_upright.c
     src/hardware/input.c
     src/hardware/keyboard.c
@@ -259,6 +260,7 @@ string(TOUPPER "${PC_DEFAULT_RENDERER}" default_renderer)
 
 add_executable(${PROJECT_NAME}
     src/hardware/app.c
+    src/hardware/app_counter.c
     src/hardware/app_arguments.c
     src/hardware/app_events.c
     src/main.c

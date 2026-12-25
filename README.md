@@ -124,7 +124,8 @@ software. The program prints which one it got. Change the default with
 ## Controls
 
 Keyboard: W throttle, S brake/reverse, A/D steer, Space handbrake, Q/E or the mouse wheel zoom, R repair, M mute, F11 or
-Alt+Enter fullscreen, Esc quit. WASD and Space are read by position, so they stay in place on any layout.
+Alt+Enter fullscreen, Esc quit. The top left shows the frames per second and
+the milliseconds each frame takes to make. WASD and Space are read by position, so they stay in place on any layout.
 
 The window can be resized: the view scales with it, so the same area is seen,
 larger, and a wider window sees more to the sides. In a browser the game

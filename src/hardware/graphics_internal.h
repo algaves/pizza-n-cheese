@@ -1,4 +1,4 @@
-/* PC_GRAPHICS, shared by graphics.c and graphics_draw.c only. */
+/* PC_GRAPHICS, shared by the graphics_*.c files only. */
 #ifndef _PC_GRAPHICS_INTERNAL_H
 #define _PC_GRAPHICS_INTERNAL_H
 

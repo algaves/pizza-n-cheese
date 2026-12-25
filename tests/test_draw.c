@@ -340,6 +340,30 @@ static void test_opaque(PC_GRAPHICS *g, const PC_IMAGE *target)
     pc_destroy_image(image);
 }
 
+/* White text in a black picture: in window pixels, whatever the view. */
+static void test_text(PC_GRAPHICS *g, const PC_IMAGE *target)
+{
+    const PC_COLOR black = {0, 0, 0, 255}, white = {255, 255, 255, 255};
+    PC_TRANSFORM view;
+    int x, y, lit = 0, outside = 0;
+
+    pc_identity_transform(&view);
+    pc_translate_transform(&view, 40.0f, 40.0f);
+    pc_set_graphics_view(g, &view);
+    pc_clear_graphics(g, black);
+    pc_draw_debug_text(g, 2, 2, 2, "8", white);
+    pc_set_graphics_view(g, NULL);
+    for (y = 0; y < 64; y++) {
+        for (x = 0; x < 64; x++) {
+            if (pc_get_image_pixel(target, x, y).r > 128) {
+                lit++;
+                outside += x < 2 || x >= 18 || y < 2 || y >= 18;
+            }
+        }
+    }
+    CHECK(lit > 20 && outside == 0);
+}
+
 static void test_reduced(void)
 {
     const PC_COLOR hidden = {0, 255, 0, 0};
@@ -406,6 +430,7 @@ int main(void)
         test_sprite(g, target);
         test_upright(g, target);
         test_opaque(g, target);
+        test_text(g, target);
         pc_clear_graphics(g, red);
         pc_present_graphics(g);
         shot = pc_read_graphics(g);
