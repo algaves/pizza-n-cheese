@@ -80,7 +80,8 @@ static void test_markings(void)
     CHECK(pc_parse_level(&level,
                          "road 120 parking right\n0 0\n1000 0\nend\n"
                          "road 80 lanes 1 oneway\n0 300\n1000 300\nend\n"
-                         "road 80\n500 -200\n500 500\nend\n",
+                         "road 80\n500 -200\n500 500\nend\n"
+                         "road 80 lanes 1 oneway\n0 400\n1000 400\nend\n",
                          error, sizeof(error)));
     pc_build_road_network(&network, &level);
     /* The bays' line is 38 px right of the centerline: south, going east. */
@@ -95,6 +96,10 @@ static void test_markings(void)
     CHECK(get_paint(451.0f, 300.0f) > 200.0f);
     CHECK(get_paint(451.0f, 305.0f) == 0.0f); /* between two stripes */
     CHECK(get_paint(557.5f, 305.0f) == 0.0f);
+
+    /* A road that ends soon after still has it from side to side. */
+    CHECK(get_paint(442.5f, 395.0f) > 200.0f);
+    CHECK(get_paint(442.5f, 420.0f) > 200.0f);
 
     /* The edge line turns the corner of the crossing, along the curb... */
     CHECK(get_paint(465.5f, -54.5f) > 200.0f);

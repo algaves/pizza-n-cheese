@@ -99,7 +99,13 @@ static void take_other(PC_ROAD_HIT *hit, const NEAREST *best,
     const float dot = other->away[0] * best->forward[0] +
                       other->away[1] * best->forward[1];
 
-    hit->other_end = get_end(other);
+    /* Its end is told from this road's centerline, the same across it. */
+    NEAREST middle = *other;
+
+    middle.along -= (best->away[0] * other->forward[0] +
+                     best->away[1] * other->forward[1]) /
+                    get_length(other->forward);
+    hit->other_end = get_end(&middle);
     hit->ahead = -dot / (get_length(other->away) * get_length(best->forward));
 }
 

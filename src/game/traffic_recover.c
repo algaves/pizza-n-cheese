@@ -216,7 +216,8 @@ void _pc_rejoin(PC_WORLD *w, int index, float offset, PC_CONTROLS *controls)
         return;
     }
     speed = look_along(w, index, &ahead);
-    if (speed < AVOIDED) {
+    /* Round what does not move; behind other vehicles it waits. */
+    if (speed < AVOIDED && speed < _pc_look_ahead(w, index, &ahead, 1)) {
         controls->steering = find_way(w, index, &ahead, controls->steering);
     }
     car->target_speed = fminf(REJOIN_SPEED, speed);
