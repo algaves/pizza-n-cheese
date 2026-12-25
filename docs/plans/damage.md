@@ -65,6 +65,11 @@ car would take a full hit 120 times a second. Each zone keeps `burst`, the damag
 given in the current burst. A hit adds only `max(0, amount - burst)`; after 0.25 s
 without a damaging hit (`quiet`), `burst` returns to 0.
 
+A crash is often several contacts, at once or a few steps apart (a side never lands
+flat, a nose on two buildings), so severities are summed by zone for six steps from
+the first, and the 2.5 m/s is subtracted once from their total. A steady push
+is summed too, for that long.
+
 ### 5. Data (`include/pc/damage.h`)
 ```c
 typedef enum PC_DAMAGE_ZONE { PC_ZONE_FRONT, PC_ZONE_REAR, PC_ZONE_LEFT,

@@ -13,14 +13,16 @@
 #define SIDE_TO_ENGINE 0.15f /* and the rear */
 #define LEAST_POWER 0.4f     /* of a dead engine: the player never stops */
 
-#define QUIET_TIME 0.25f    /* s until a hit is a new one */
-#define SHORT_SEGMENT 1.0f  /* pixels along the vehicle: not worth sharing */
+#define CRASH_TIME 0.045f  /* s from a crash's first contact: six steps */
+#define QUIET_TIME 0.25f   /* s until a hit is a new one */
+#define SHORT_SEGMENT 1.0f /* pixels along the vehicle: not worth sharing */
 
 void pc_init_damage(PC_DAMAGE *d, PC_FLEET_KIND kind)
 {
-    const PC_DAMAGE intact = {kind, {0.0f}, 0.0f, {0.0f}, {0.0f}};
+    const PC_DAMAGE intact = {0};
 
     *d = intact;
+    d->kind = kind;
 }
 
 PC_DAMAGE_LOOK pc_get_zone_look(const PC_DAMAGE *d, PC_DAMAGE_ZONE zone)
@@ -36,7 +38,9 @@ void pc_step_damage(PC_DAMAGE *d, float dt)
 {
     int i;
 
+    d->window = fmaxf(d->window - dt, 0.0f);
     for (i = 0; i < PC_DAMAGE_ZONES; i++) {
+        d->taken[i] = d->window > 0.0f ? d->taken[i] : 0.0f;
         d->quiet[i] += dt;
         if (d->quiet[i] >= QUIET_TIME) {
             d->quiet[i] = QUIET_TIME; /* or it would grow for ever */
@@ -106,12 +110,26 @@ static void share_segment(float cut, const PC_VEC2 a, const PC_VEC2 b,
     }
 }
 
+/* Raises a zone's damage in the current burst to given. */
+static void damage_zone(PC_DAMAGE *d, int zone, float given)
+{
+    const float added = fmaxf(given - d->burst[zone], 0.0f);
+
+    d->quiet[zone] = 0.0f;
+    d->burst[zone] += added;
+    d->zones[zone] = fminf(d->zones[zone] + added, 1.0f);
+    d->engine = fminf(d->engine + added * (zone == PC_ZONE_FRONT
+                                               ? FRONT_TO_ENGINE
+                                               : SIDE_TO_ENGINE),
+                      1.0f);
+}
+
 PC_DAMAGE_ZONE pc_add_damage(PC_DAMAGE *d, const PC_POLYGON *shape,
                              const PC_VEC2 from, const PC_VEC2 to,
                              float severity)
 {
-    const float amount = fmaxf(severity - HARMLESS, 0.0f) / FULL_DAMAGE;
     float shares[PC_DAMAGE_ZONES] = {0.0f};
+    float total = 0.0f;
     int most = 0, i;
     PC_VEC2 a, b;
 
@@ -119,20 +137,19 @@ PC_DAMAGE_ZONE pc_add_damage(PC_DAMAGE *d, const PC_POLYGON *shape,
     to_vehicle(shape, to, b);
     share_segment(pc_fleet[d->kind].cut, a, b, shares);
 
+    if (d->window <= 0.0f) {
+        d->window = CRASH_TIME;
+    }
     for (i = 0; i < PC_DAMAGE_ZONES; i++) {
-        const float given = amount * shares[i];
-
         most = shares[i] > shares[most] ? i : most;
-        if (given > 0.0f) {
-            const float added = fmaxf(given - d->burst[i], 0.0f);
-
-            d->quiet[i] = 0.0f;
-            d->burst[i] += added;
-            d->zones[i] = fminf(d->zones[i] + added, 1.0f);
-            d->engine = fminf(d->engine + added * (i == PC_ZONE_FRONT
-                                                       ? FRONT_TO_ENGINE
-                                                       : SIDE_TO_ENGINE),
-                              1.0f);
+        d->taken[i] += severity * shares[i];
+        total += d->taken[i];
+    }
+    /* The harmless part is taken once from the whole crash, not per contact. */
+    for (i = 0; i < PC_DAMAGE_ZONES && total > HARMLESS; i++) {
+        if (d->taken[i] > 0.0f) {
+            damage_zone(d, i, (total - HARMLESS) / FULL_DAMAGE *
+                                  d->taken[i] / total);
         }
     }
     return (PC_DAMAGE_ZONE)most;

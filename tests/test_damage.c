@@ -223,6 +223,91 @@ static void test_fragility(void)
     }
 }
 
+/* A crash is judged whole, whether its contacts are one or several. */
+static void test_split_crash(void)
+{
+    const PC_VEC2 nose = {20.0f, 0.0f}, tail = {-20.0f, 0.0f};
+    PC_VEC2 center = {0.0f, 0.0f};
+    PC_POLYGON shape;
+    PC_DAMAGE d;
+    int i;
+
+    pc_init_rectangle_polygon(&shape, 40.0f, 15.0f);
+    pc_set_polygon_position(&shape, center);
+    pc_init_damage(&d, PC_FLEET_SEDAN);
+    pc_add_damage(&d, &shape, nose, nose, 4.5f);
+    for (i = 0; i < 3; i++) {
+        pc_step_damage(&d, 1.0f / STEPS_PER_S);
+    }
+    pc_add_damage(&d, &shape, tail, tail, 2.0f);
+    pc_add_damage(&d, &shape, tail, tail, 2.0f);
+    /* 8.5 m/s in all */
+    CLOSE(d.zones[PC_ZONE_FRONT], 0.3 * 4.5 / 8.5, 1e-4);
+    CLOSE(d.zones[PC_ZONE_REAR], 0.3 * 4.0 / 8.5, 1e-4);
+}
+
+static float crash_sideways(float gap, float speed)
+{
+    const PC_CONTROLS input = {0.0f, 0.0f, false, 0.0f};
+    int i;
+
+    init_world();
+    place_car(592.5f - gap, 450.0f, 90.0f, 0.0f);
+    w.car.velocity[1] = -speed * w.handling.pixels_per_meter / w.car.ppu;
+    for (i = 0; i < STEPS_PER_S / 2; i++) {
+        pc_step_world(&w, &input);
+    }
+    return get_total(&w.car_damage);
+}
+
+/* A side never lands quite flat: its ends touch some steps apart. */
+static void test_sideways(void)
+{
+    float last = 0.0f;
+    int gap, i;
+
+    for (i = 9; i <= 12; i++) {
+        const float total = crash_sideways(12.5f, (float)i);
+
+        CHECK(total > 0.2f && total >= last);
+        last = total;
+    }
+    /* The solver takes a bit less speed off it in two contacts than in one. */
+    for (gap = 1; gap <= 15; gap += 2) {
+        last = 0.0f;
+        for (i = 0; i <= 6; i++) {
+            const float total = crash_sideways((float)gap, 9.0f + i * 0.5f);
+
+            CHECK(total > 0.85f * last);
+            last = total;
+        }
+    }
+}
+
+/* Half of the nose on each of two touching buildings is one wall's hit. */
+static void test_seam(void)
+{
+    float nose[2];
+    int k;
+
+    for (k = 0; k < 2; k++) {
+        init_world();
+        if (k == 1) {
+            PC_VEC2 below = {640.0f, 500.0f};
+
+            /* They were 400 to 500 and 501 to 600: now they meet at 450. */
+            pc_set_polygon_position(&w.buildings[1].shape, below);
+            below[1] = 400.5f;
+            pc_set_polygon_position(&w.buildings[0].shape, below);
+        }
+        place_car(570.0f, 450.0f, 0.0f, 10.0f);
+        CHECK(step_to_hit(0.0f) && w.hit_count == k + 1);
+        nose[k] = w.car_damage.zones[PC_ZONE_FRONT];
+    }
+    CHECK(nose[0] > 0.4f);
+    CLOSE(nose[1], nose[0], 0.02);
+}
+
 static void test_cone(void)
 {
     PC_VEC2 position = {0.0f, 600.0f};
@@ -250,9 +335,9 @@ static void test_pinned(void)
     place_car(-2.0f, 200.0f, 0.0f, 0.0f);
     position[0] = -45.0f;
     pc_set_polygon_position(&w.bodies[PC_WORLD_BOULDER].shape, position);
-    /* A quarter of its weight, or it wrecks the car whole at once. */
-    w.bodies[PC_WORLD_BOULDER].inverse_mass *= 4.0f;
-    w.bodies[PC_WORLD_BOULDER].inverse_inertia *= 4.0f;
+    /* 160 kg: at its own weight it wrecks the car whole at once. */
+    w.bodies[PC_WORLD_BOULDER].inverse_mass *= 25.0f;
+    w.bodies[PC_WORLD_BOULDER].inverse_inertia *= 25.0f;
     for (i = 0; i < 5 * STEPS_PER_S; i++) {
         pc_step_world(&w, &input);
         hits += w.hit_count > 0;
@@ -280,15 +365,15 @@ static void test_bursts(void)
     /* Five seconds of the same push, and a stronger moment in it. */
     for (i = 0; i < 5 * STEPS_PER_S; i++) {
         pc_step_damage(&d, dt);
-        pc_add_damage(&d, &shape, nose, nose, i == 300 ? 8.5f : 6.5f);
+        pc_add_damage(&d, &shape, nose, nose, i == 300 ? 2.0f : 1.0f);
     }
-    CLOSE(d.zones[PC_ZONE_FRONT], 0.3, 1e-4);
+    CLOSE(d.zones[PC_ZONE_FRONT], 0.225, 1e-4); /* six steps of it */
     /* A second later it is another hit. */
     for (i = 0; i < STEPS_PER_S; i++) {
         pc_step_damage(&d, dt);
     }
     pc_add_damage(&d, &shape, nose, nose, 6.5f);
-    CLOSE(d.zones[PC_ZONE_FRONT], 0.5, 1e-4);
+    CLOSE(d.zones[PC_ZONE_FRONT], 0.425, 1e-4);
     /* A full zone stays full, but the engine goes on suffering. */
     for (i = 0; i < 4; i++) {
         pc_step_damage(&d, 1.0f);
@@ -369,6 +454,9 @@ int main(void)
     test_side_hit();
     test_weight();
     test_fragility();
+    test_split_crash();
+    test_sideways();
+    test_seam();
     test_cone();
     test_pinned();
     test_bursts();

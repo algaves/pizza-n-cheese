@@ -28,6 +28,12 @@ typedef struct PC_DAMAGE {
     float zones[PC_DAMAGE_ZONES]; /* 0 intact to 1 */
     float engine;                 /* 0 sound to 1 dead */
     /*
+     * One crash can be several contacts, at once or some steps apart: taken is
+     * the change of speed they gave each zone, in m/s, and window the seconds
+     * left to add to it.
+     */
+    float taken[PC_DAMAGE_ZONES], window;
+    /*
      * A push that lasts is one hit: burst is what the current one has given
      * each zone, and quiet the seconds since it last did damage.
      */
@@ -50,7 +56,8 @@ void pc_step_damage(PC_DAMAGE *d, float dt);
 /*
  * Damages a vehicle with one contact: the vehicle's shape as when it was
  * found, the contact's ends in world pixels (the same twice if it is a point)
- * and the change of speed it gave, in m/s. The zones it crosses share it.
+ * and the change of speed it gave, in m/s. The zones it crosses share it. It
+ * counts together with those just before it.
  * Returns the zone that took the most, even if the hit was too weak to harm.
  */
 PC_DAMAGE_ZONE pc_add_damage(PC_DAMAGE *d, const PC_POLYGON *shape,
