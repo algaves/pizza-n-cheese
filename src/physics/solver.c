@@ -1,6 +1,7 @@
 #include "pc/contact.h"
 
 #include <math.h>
+#include <stddef.h>
 
 #include <cglm/util.h>
 
@@ -37,9 +38,20 @@ static bool can_move(const PC_BODY *bodies, const PC_CONTACT *c)
 void pc_solve_contacts(PC_BODY *bodies, const PC_CONTACT *contacts, int count,
                        float pixels_per_meter)
 {
+    pc_solve_contacts_measured(bodies, contacts, count, pixels_per_meter,
+                               NULL);
+}
+
+void pc_solve_contacts_measured(PC_BODY *bodies, const PC_CONTACT *contacts,
+                                int count, float pixels_per_meter,
+                                float (*impulses)[2])
+{
     _PC_POINT_STATE states[PC_MAX_CONTACTS][2];
     int iteration, i, j;
 
+    for (i = 0; impulses != NULL && i < count; i++) {
+        impulses[i][0] = impulses[i][1] = 0.0f;
+    }
     /* shortcut: contacts past PC_MAX_CONTACTS are ignored, raise it if hit */
     count = count < PC_MAX_CONTACTS ? count : PC_MAX_CONTACTS;
 
@@ -62,6 +74,14 @@ void pc_solve_contacts(PC_BODY *bodies, const PC_CONTACT *contacts, int count,
             for (j = 0; can_move(bodies, c) && j < c->count; j++) {
                 _pc_solve_point(a, b, c, friction, &states[i][j]);
             }
+        }
+    }
+
+    for (i = 0; impulses != NULL && i < count; i++) {
+        const PC_CONTACT *c = &contacts[i];
+
+        for (j = 0; can_move(bodies, c) && j < c->count; j++) {
+            impulses[i][j] = states[i][j].normal_impulse;
         }
     }
 

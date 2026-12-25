@@ -1,4 +1,6 @@
 /* Contact points between bodies and the impulse solver. */
+#include <string.h>
+
 #include "check.h"
 
 #include "pc/body.h"
@@ -451,6 +453,57 @@ static void test_mass_ratio(void)
     CHECK(b[0].velocity[0] < 0.0f); /* the light one is thrown back */
 }
 
+/* The measured solve gives the same bodies to the bit, and the impulses. */
+static void test_measured(void)
+{
+    static const PC_CONTACT nowhere = {0, 1, {1.0f, 0.0f}, 2,
+                                       {{0.0f, 0.0f}, {0.0f, 1.0f}},
+                                       {1.0f, 1.0f}};
+    PC_BODY plain[4], measured[4], fixed[2];
+    PC_CONTACT contacts[PC_MAX_CONTACTS];
+    static PC_CONTACT many[PC_MAX_CONTACTS + 1];
+    static float impulses[PC_MAX_CONTACTS + 1][2];
+    int i, count;
+
+    memset(plain, 0, sizeof(plain));
+    plain[0] = make_box(PC_BODY_DYNAMIC, 0, 0, 40, 15, 1200);
+    plain[1] = make_box(PC_BODY_DYNAMIC, 34, 6, 40, 15, 900);
+    plain[2] = make_box(PC_BODY_DYNAMIC, 20, 14, 20, 20, 50);
+    plain[3] = make_box(PC_BODY_STATIC, -28, 0, 20, 100, 0);
+    plain[0].velocity[0] = 90.0f;
+    plain[1].velocity[0] = -70.0f;
+    plain[2].velocity[1] = -30.0f;
+    plain[0].angular_velocity = 2.0f;
+    memcpy(measured, plain, sizeof(plain));
+    count = pc_find_contacts(plain, 4, contacts, PC_MAX_CONTACTS);
+    CHECK(count >= 4);
+    pc_solve_contacts(plain, contacts, count, PPM);
+    pc_solve_contacts_measured(measured, contacts, count, PPM, impulses);
+    CHECK(memcmp(measured, plain, sizeof(plain)) == 0);
+
+    /* A box against a wall: its mass times its change of speed. */
+    plain[0] = make_box(PC_BODY_DYNAMIC, 0, 0, 40, 15, 1200);
+    plain[1] = make_box(PC_BODY_STATIC, 39, 0, 40, 100, 0);
+    plain[0].velocity[0] = 90.0f;
+    count = pc_find_contacts(plain, 2, contacts, PC_MAX_CONTACTS);
+    CHECK(count == 1);
+    pc_solve_contacts_measured(plain, contacts, count, PPM, impulses);
+    CHECK(plain[0].velocity[0] < 0.0f);
+    CLOSE((impulses[0][0] + impulses[0][1]) / 1200.0,
+          90.0 - plain[0].velocity[0], 1e-3);
+
+    /* Nothing is left unset: bodies that cannot move, and past the limit. */
+    fixed[0] = fixed[1] = make_box(PC_BODY_STATIC, 0, 0, 10, 10, 0);
+    for (i = 0; i < COUNT(many); i++) {
+        many[i] = nowhere;
+        impulses[i][0] = impulses[i][1] = NAN;
+    }
+    pc_solve_contacts_measured(fixed, many, COUNT(many), PPM, impulses);
+    for (i = 0; i < COUNT(many); i++) {
+        CHECK(impulses[i][0] == 0.0f && impulses[i][1] == 0.0f);
+    }
+}
+
 int main(void)
 {
     test_face_face();
@@ -466,6 +519,7 @@ int main(void)
     test_kinematic_push();
     test_resting_overlap();
     test_mass_ratio();
+    test_measured();
 
     return report();
 }
