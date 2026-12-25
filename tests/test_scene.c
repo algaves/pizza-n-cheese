@@ -38,13 +38,20 @@ static void check_node(PC_NODE_ID id, const PC_POLYGON *shape)
 }
 
 /* Puts (x, y) at the center of the picture, unrotated. */
-static void look_at(float x, float y)
+static void turn_to(float x, float y)
 {
     state.world.view.position[0] = x;
     state.world.view.position[1] = y;
     state.world.view.angle = 0.0f;
     state.world.view.zoom = 1.0f;
     state.previous_view = state.world.view;
+}
+
+/* The same, with its ground baked, as it is after driving there. */
+static void look_at(float x, float y)
+{
+    turn_to(x, y);
+    _pc_fill_ground(&state);
 }
 
 static void test_mirror(void)
@@ -96,6 +103,74 @@ static PC_COLOR pixel_at(PC_GRAPHICS *g, const PC_IMAGE *target, float x,
     return pc_get_image_pixel(target, WIDTH / 2, HEIGHT / 2);
 }
 
+static int count_baked(void)
+{
+    const PC_GROUND_CACHE *cache = &state.ground.cache;
+    int i, count = 0;
+
+    for (i = 0; i < PC_GROUND_SLOTS; i++) {
+        const bool baked = cache->cells[i] >= 0;
+
+        CHECK(baked == (state.ground.chunks[i] != NULL));
+        count += baked;
+    }
+    return count;
+}
+
+/* The pond, in the north west of the level; false if it is not blue. */
+static bool is_pond_drawn(PC_GRAPHICS *g, const PC_IMAGE *target)
+{
+    PC_COLOR c;
+
+    pc_draw_stage(&stage, 1.0f, g);
+    c = pc_get_image_pixel(target, WIDTH / 2, HEIGHT / 2);
+
+    return c.b > c.r + 25;
+}
+
+/*
+ * Only what is in sight is baked at the start. Elsewhere the small picture
+ * shows until the steps have baked a chunk.
+ */
+static void test_ground(PC_GRAPHICS *g, const PC_IMAGE *target)
+{
+    const PC_CAMERA view = state.world.view, previous = state.previous_view;
+    const PC_GROUND_CACHE *cache = &state.ground.cache;
+    int row, column, steps = 0;
+
+    CHECK(count_baked() == 9);
+    for (row = 2; row < 5; row++) {
+        for (column = 2; column < 5; column++) {
+            CHECK(pc_get_ground_slot(cache, column, row) >= 0);
+        }
+    }
+    turn_to(-920.0f, -820.0f);
+    CHECK(pc_get_ground_slot(cache, 0, 0) < 0);
+    CHECK(is_pond_drawn(g, target));
+    while (pc_get_ground_slot(cache, 0, 0) < 0 && steps < 1000) {
+        _pc_step_ground(&state);
+        steps++;
+    }
+    CHECK(steps > 10 && steps < 60); /* it was the first */
+    CHECK(count_baked() == 10);
+    CHECK(is_pond_drawn(g, target));
+    state.world.view = view;
+    state.previous_view = previous;
+}
+
+/* A device reset bakes again what is in sight; a restart keeps it. */
+static void test_reload(PC_GRAPHICS *g)
+{
+    pc_unload_drive_scene(&state);
+    turn_to(0.0f, 0.0f);
+    state.world.view.zoom = 1.6f;
+    CHECK(pc_load_drive_scene(&state, g, NULL));
+    CHECK(count_baked() == 9);
+    pc_stop_stage(&stage);
+    CHECK(pc_start_stage(&stage, &pc_drive_scene, &state));
+    CHECK(count_baked() == 9);
+}
+
 /* The colours are the art's, so only their leaning is checked. */
 static void test_picture(PC_GRAPHICS *g, const PC_IMAGE *target)
 {
@@ -105,9 +180,8 @@ static void test_picture(PC_GRAPHICS *g, const PC_IMAGE *target)
     c = pixel_at(g, target, crate[0], crate[1]); /* wood */
     CHECK(c.r > c.g && c.g > c.b);
 
-    /* The level's pond, in the north west. */
-    c = pixel_at(g, target, -920.0f, -820.0f);
-    CHECK(c.b > c.r + 25);
+    look_at(-920.0f, -820.0f);
+    CHECK(is_pond_drawn(g, target));
 
     /* Past the baked chunks the paving goes on. */
     c = pixel_at(g, target, -3000.0f, -3000.0f);
@@ -133,6 +207,7 @@ static void test_large(int width, int height)
         large.world.view.angle = 30.0f;
         large.world.view.zoom = 1.6f;
         large.previous_view = large.world.view;
+        _pc_fill_ground(&large);
         s->state = &large;
         pc_draw_stage(s, 1.0f, g);
         s->state = small;
@@ -369,6 +444,7 @@ static void test_missing_pictures(PC_GRAPHICS *g, const PC_IMAGE *target)
 {
     static PC_DRIVE_SCENE whole;
 
+    look_at(-140.0f, -485.0f); /* nothing to bake while there is a copy */
     whole = state;
     memset(&state.signal, 0, sizeof(state.signal));
     memset(state.lamps, 0, sizeof(state.lamps));
@@ -727,6 +803,7 @@ int main(void)
     CHECK(pc_load_drive_scene(&state, g, NULL));
     CHECK(pc_start_stage(&stage, &scene, &state));
     if (failures == 0) {
+        test_ground(g, target);
         test_mirror();
         test_zoom_event();
         test_picture(g, target);
@@ -745,6 +822,7 @@ int main(void)
         test_roof_edge(g, target);
         test_large(1920, 1080);
         test_large(3840, 2160);
+        test_reload(g);
     }
     pc_stop_stage(&stage);
     pc_unload_drive_scene(&state);

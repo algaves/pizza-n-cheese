@@ -7,6 +7,8 @@
 /* World pixels the curb reaches outside a road, and a border inside a zone. */
 #define _PC_CURB_REACH 5.0f
 
+#define _PC_SHADE 0.62f /* what a building's shadow leaves of the light */
+
 /* No bays, arrows or drains this near a junction or an open end. */
 #define _PC_CLEAR 40.0f
 
@@ -54,8 +56,7 @@ void _pc_sample_ground(float color[3], const PC_GROUND_ART *art,
 
 /* A building's roof: a tinted material, a parapet and a unit on top. */
 void _pc_paint_roof(float color[3], const PC_GROUND_ART *art,
-                    const PC_LEVEL *level, const PC_SPOT *spot, int gx,
-                    int gy);
+                    const PC_SPOT *spot, int gx, int gy);
 
 /* How a block of texels is baked, told from the spots at its corners. */
 typedef enum _PC_BLOCK {

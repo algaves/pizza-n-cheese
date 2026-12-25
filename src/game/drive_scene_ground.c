@@ -1,4 +1,4 @@
-/* Reads the level and bakes its ground into textures. */
+/* Reads the level and loads what its ground is baked from. */
 #include <stdio.h>
 
 #include "pc/image.h"
@@ -31,14 +31,8 @@ static bool read_level(PC_DRIVE_SCENE *scene)
     return true;
 }
 
-/* The source pictures, held while baking. */
-typedef struct SOURCES {
-    PC_IMAGE *images[PC_TERRAIN_COUNT + 3];
-    int count;
-} SOURCES;
-
-static bool load_source(SOURCES *sources, PC_SOURCE *source, const char *name,
-                        int width, int height)
+static bool load_source(PC_GROUND_PICTURE *ground, PC_SOURCE *source,
+                        const char *name, int width, int height)
 {
     char path[1024];
     PC_IMAGE *image;
@@ -50,7 +44,7 @@ static bool load_source(SOURCES *sources, PC_SOURCE *source, const char *name,
     if (image == NULL) {
         return false;
     }
-    sources->images[sources->count++] = image;
+    ground->sources[ground->source_count++] = image;
     if (pc_get_image_width(image) != width ||
         pc_get_image_height(image) != height) {
         fprintf(stderr, "%s is not %d by %d\n", path, width, height);
@@ -61,7 +55,7 @@ static bool load_source(SOURCES *sources, PC_SOURCE *source, const char *name,
     return true;
 }
 
-static bool load_art(SOURCES *sources, PC_GROUND_ART *art)
+static bool load_art(PC_GROUND_PICTURE *ground)
 {
     static const char *const names[PC_TERRAIN_COUNT] = {
         [PC_TERRAIN_DIRT] = "ground/dirt.png",
@@ -72,78 +66,87 @@ static bool load_art(SOURCES *sources, PC_GROUND_ART *art)
         [PC_TERRAIN_WATER] = "ground/water.png",
         [PC_TERRAIN_ICE] = "ground/ice.png",
     };
+    PC_GROUND_ART *art = &ground->art;
     int i;
 
     for (i = 0; i < PC_TERRAIN_COUNT; i++) {
         if (names[i] != NULL &&
-            !load_source(sources, &art->terrain[i], names[i], PC_SOURCE_SIDE,
+            !load_source(ground, &art->terrain[i], names[i], PC_SOURCE_SIDE,
                          PC_SOURCE_SIDE)) {
             return false;
         }
     }
 
-    return load_source(sources, &art->wang, "ground/asphalt_wang.png",
+    return load_source(ground, &art->wang, "ground/asphalt_wang.png",
                        4 * PC_PIECE_SIDE, 4 * PC_PIECE_SIDE) &&
-           load_source(sources, &art->paving, "ground/paving.png",
+           load_source(ground, &art->paving, "ground/paving.png",
                        4 * PC_PIECE_SIDE, PC_PIECE_SIDE) &&
-           load_source(sources, &art->detail, "ground/detail.png",
+           load_source(ground, &art->detail, "ground/detail.png",
                        PC_SOURCE_SIDE, PC_SOURCE_SIDE);
 }
 
-static bool bake_chunks(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g,
-                        const PC_GROUND_ART *art, PC_IMAGE *image)
+/* The two that need no camera. */
+static bool bake_backdrop(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
 {
-    int pitch, i;
-    uint8_t *pixels = pc_get_image_pixels(image, &pitch);
+    PC_GROUND_PICTURE *ground = &scene->ground;
+    const float origin = pc_get_ground_origin(&ground->cache);
+    const int side = PC_GROUND_CHUNKS * PC_OVERVIEW_TEXELS;
+    PC_IMAGE *overview = pc_create_image(side, side);
+    uint8_t *pixels;
+    int pitch;
 
-    for (i = 0; i <= _PC_OUTER_CHUNK; i++) {
-        float left = _PC_GROUND_ORIGIN +
-                     (i % PC_GROUND_CHUNKS) * PC_CHUNK_PIXELS;
-        float top = _PC_GROUND_ORIGIN +
-                    (i / PC_GROUND_CHUNKS) * PC_CHUNK_PIXELS;
-
-        if (i == _PC_OUTER_CHUNK) {
-            left = top = OUTER_PIXEL;
-        }
-        pc_bake_chunk(&scene->level, &scene->roads, art, left, top, pixels,
-                      pitch);
-        scene->chunks[i] = pc_create_opaque_texture(g, image);
-        if (scene->chunks[i] == NULL) {
-            return false;
-        }
+    if (overview == NULL) {
+        return false;
     }
+    pixels = pc_get_image_pixels(overview, &pitch);
+    pc_bake_overview(&scene->level, &scene->roads, &ground->art,
+                     &ground->nearby, origin, origin, PC_GROUND_CHUNKS, pixels,
+                     pitch);
+    ground->overview = pc_create_opaque_texture(g, overview);
+    pc_destroy_image(overview);
 
-    return true;
+    pixels = pc_get_image_pixels(ground->chunk, &pitch);
+    pc_bake_chunk(&scene->level, &scene->roads, &ground->art, OUTER_PIXEL,
+                  OUTER_PIXEL, pixels, pitch);
+    ground->outer = pc_create_opaque_texture(g, ground->chunk);
+
+    return ground->overview != NULL && ground->outer != NULL;
 }
 
 bool _pc_load_ground(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
 {
-    SOURCES sources = {{NULL}, 0};
-    PC_GROUND_ART art = {0};
-    PC_IMAGE *chunk;
-    bool loaded;
-    int i;
+    PC_GROUND_PICTURE *ground = &scene->ground;
 
-    if (!read_level(scene)) {
+    pc_init_ground_cache(&ground->cache, PC_GROUND_CHUNKS);
+    ground->chunk = pc_create_image(PC_CHUNK_IMAGE, PC_CHUNK_IMAGE);
+    if (!read_level(scene) || ground->chunk == NULL || !load_art(ground) ||
+        !bake_backdrop(scene, g)) {
         return false;
     }
-    chunk = pc_create_image(PC_CHUNK_IMAGE, PC_CHUNK_IMAGE);
-    loaded = chunk != NULL && load_art(&sources, &art) &&
-             bake_chunks(scene, g, &art, chunk);
-    pc_destroy_image(chunk);
-    for (i = 0; i < sources.count; i++) {
-        pc_destroy_image(sources.images[i]);
+    ground->graphics = g;
+    if (scene->world.view.zoom > 0.0f) { /* a reload mid-scene */
+        _pc_fill_ground(scene);
     }
-
-    return loaded;
+    return true;
 }
 
 void _pc_unload_ground(PC_DRIVE_SCENE *scene)
 {
+    PC_GROUND_PICTURE *ground = &scene->ground;
     int i;
 
-    for (i = 0; i <= _PC_OUTER_CHUNK; i++) {
-        pc_destroy_texture(scene->chunks[i]);
-        scene->chunks[i] = NULL;
+    for (i = 0; i < PC_GROUND_SLOTS; i++) {
+        pc_destroy_texture(ground->chunks[i]);
+        ground->chunks[i] = NULL;
     }
+    for (i = 0; i < ground->source_count; i++) {
+        pc_destroy_image(ground->sources[i]);
+    }
+    pc_destroy_texture(ground->overview);
+    pc_destroy_texture(ground->outer);
+    pc_destroy_image(ground->chunk);
+    ground->source_count = 0;
+    ground->overview = ground->outer = NULL;
+    ground->chunk = NULL;
+    ground->graphics = NULL;
 }

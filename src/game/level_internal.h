@@ -5,6 +5,9 @@
 
 #include "pc/level.h"
 
+#define _PC_ROAD_NEAR 48.0f  /* roads farther from a point are not sought */
+#define _PC_EDGE_WOBBLE 5.0f /* pixels a zone's edge strays, at most */
+
 typedef struct _PC_PARSER {
     PC_LEVEL *level;
     PC_ROAD *road; /* the one still open, or NULL */

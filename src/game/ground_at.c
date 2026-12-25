@@ -1,9 +1,8 @@
 /* What is at a point of the level: for the physics and for the picture. */
 #include <math.h>
 
-#include "pc/level.h"
+#include "level_internal.h"
 
-#define EDGE_WOBBLE 5.0f   /* pixels a zone's edge strays, at most */
 #define EDGE_FEATURE 44.0f /* pixels between its bumps */
 
 /* The median opens this far before a crossing road and an end. */
@@ -121,8 +120,8 @@ void pc_get_level_spot(PC_SPOT *spot, const PC_LEVEL *level,
         return;
     }
     /* The offsets make the two directions stray independently. */
-    dx = (pc_get_noise(u, v) - 0.5f) * 2.0f * EDGE_WOBBLE;
-    dy = (pc_get_noise(u + 37.5f, v + 17.5f) - 0.5f) * 2.0f * EDGE_WOBBLE;
+    dx = (pc_get_noise(u, v) - 0.5f) * 2.0f * _PC_EDGE_WOBBLE;
+    dy = (pc_get_noise(u + 37.5f, v + 17.5f) - 0.5f) * 2.0f * _PC_EDGE_WOBBLE;
     zone = find_zone(level, x, y, x + dx, y + dy);
     if (zone == NULL || zone->paved) {
         spot->paved = true;

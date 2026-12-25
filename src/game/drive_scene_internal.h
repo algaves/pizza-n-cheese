@@ -70,15 +70,19 @@ void _pc_draw_canopies(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                        const PC_VEC2 car, const _PC_SCOPE *scope);
 
 /*
- * The baked chunks are centred on the map and reach 120 px past it, enough for
- * the round end of a road leaving it; one more chunk surrounds them.
+ * Screen pixels per world pixel, and in radius the world pixels in sight
+ * around the camera, for any rotation. 0 if nothing can be seen.
  */
-#define _PC_GROUND_ORIGIN (-PC_GROUND_CHUNKS * PC_CHUNK_PIXELS / 2)
-#define _PC_OUTER_CHUNK (PC_GROUND_CHUNKS * PC_GROUND_CHUNKS)
+float _pc_get_view_zoom(const PC_GRAPHICS *g, const PC_CAMERA *camera,
+                        float *radius);
 
-/* Parses assets/level.txt and bakes its ground. */
+/* Parses assets/level.txt and loads what its ground is baked from. */
 bool _pc_load_ground(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
 void _pc_unload_ground(PC_DRIVE_SCENE *scene);
+/* Bakes a part of the next chunk, after each step of the world. */
+void _pc_step_ground(PC_DRIVE_SCENE *scene);
+/* Bakes at once all that is in sight. */
+void _pc_fill_ground(PC_DRIVE_SCENE *scene);
 /* The part of the world within radius of (cx, cy) that view puts on screen. */
 void _pc_draw_terrain(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                       const PC_TRANSFORM *view, float cx, float cy,

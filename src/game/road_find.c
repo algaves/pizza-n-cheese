@@ -1,10 +1,9 @@
 /* The nearest road to a point. The ground's bake calls it per texel. */
 #include <math.h>
 
-#include "pc/level.h"
+#include "level_internal.h"
 
-#define NO_ROAD 1e6f     /* the edge distance with no road near */
-#define NEAR 48.0f       /* pixels: roads farther than this are not sought */
+#define NO_ROAD 1e6f /* the edge distance with no road near */
 
 typedef struct NEAREST {
     float offset; /* only roads nearer than this count */
@@ -116,7 +115,7 @@ void pc_find_road(PC_ROAD_HIT *hit, const PC_ROAD_NETWORK *network, float x,
     for (r = 0; r < network->count; r++) {
         const PC_ROAD_PATH *path = &network->paths[r];
         const float half = path->width / 2.0f;
-        const float limit = half + NEAR;
+        const float limit = half + _PC_ROAD_NEAR;
         NEAREST best = {.offset = limit, .path = path};
         float edge;
 

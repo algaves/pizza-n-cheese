@@ -12,6 +12,8 @@
 #include "pc/camera.h"
 #include "pc/damage.h"
 #include "pc/graphics.h"
+#include "pc/ground_cache.h"
+#include "pc/image.h"
 #include "pc/node.h"
 #include "pc/smoke.h"
 #include "pc/sprite.h"
@@ -28,8 +30,23 @@ enum {
     PC_DRIVE_PICTURES
 };
 
-/* Baked ground chunks along each side of the map. */
+/* Ground chunks along each side of the map. */
 #define PC_GROUND_CHUNKS 7
+
+/* The ground, baked a little in each step around the camera. */
+typedef struct PC_GROUND_PICTURE {
+    PC_GRAPHICS *graphics; /* not owned; NULL until loaded */
+    PC_IMAGE *sources[PC_TERRAIN_COUNT + 3]; /* what art points into */
+    int source_count;
+    PC_GROUND_ART art;
+    PC_GROUND_CACHE cache;
+    PC_IMAGE *chunk;  /* the one being baked */
+    PC_NEARBY nearby; /* what it is baked from */
+    int budget;       /* left from the last step, or less than 0 */
+    PC_TEXTURE *chunks[PC_GROUND_SLOTS]; /* NULL if not baked, or failed */
+    PC_TEXTURE *overview; /* all of it, small, where chunks is NULL */
+    PC_TEXTURE *outer;    /* a chunk, for everything past the map */
+} PC_GROUND_PICTURE;
 
 /* A body atlas's copies, each half of the one before. */
 #define PC_CAR_LEVELS 4
@@ -82,7 +99,7 @@ typedef struct PC_DRIVE_SCENE {
     PC_TREE_ART trees[PC_TREE_KINDS];
     PC_LEVEL level; /* no zones or roads until loaded */
     PC_ROAD_NETWORK roads;
-    PC_TEXTURE *chunks[PC_GROUND_CHUNKS * PC_GROUND_CHUNKS + 1];
+    PC_GROUND_PICTURE ground;
     PC_TEXTURE *body_textures[PC_DRIVE_PICTURES];
     PC_SPRITE body_sprites[PC_DRIVE_PICTURES];
     PC_AUDIO *audio; /* not owned; it and the next two may be NULL */
@@ -97,15 +114,13 @@ typedef struct PC_DRIVE_SCENE {
  */
 extern const PC_SCENE pc_drive_scene;
 
-struct PC_IMAGE;
-
 /*
  * Draws the car from an 8 x 8 atlas of its 64 headings (see DESIGN.md) instead
  * of its one picture. Loading does this with assets/sprites/delivery_a.png, if
  * there is one.
  */
 bool pc_set_drive_car_atlas(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g,
-                            const struct PC_IMAGE *atlas);
+                            const PC_IMAGE *atlas);
 
 /* For PC_APP.load and unload; state is a PC_DRIVE_SCENE. */
 bool pc_load_drive_scene(void *state, PC_GRAPHICS *g, PC_AUDIO *audio);

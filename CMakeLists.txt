@@ -178,10 +178,12 @@ set_project_warnings(pc_hardware)
 # Demo simulation without SDL, shared with the tests
 add_library(pc_game STATIC
     src/game/bake_blocks.c
+    src/game/bake_cull.c
     src/game/bake_ground.c
     src/game/bake_paint.c
     src/game/bake_lanes.c
     src/game/bake_marks.c
+    src/game/bake_overview.c
     src/game/bake_roof.c
     src/game/bake_tiling.c
     src/game/bake_wear.c
@@ -190,6 +192,7 @@ add_library(pc_game STATIC
     src/game/camera.c
     src/game/damage.c
     src/game/ground_at.c
+    src/game/ground_cache.c
     src/game/level_parse.c
     src/game/level_statement.c
     src/game/level_parked.c
@@ -236,6 +239,7 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
         src/game/bake_weather.c src/game/road_find.c src/game/ground_at.c
         src/game/noise.c src/game/bake_lanes.c src/game/bake_roof.c
         src/game/bake_blocks.c src/game/road_lane.c
+        src/game/bake_cull.c src/game/bake_overview.c
         src/game/bake_marks.c src/game/bake_wear.c
         src/game/traffic_conflict.c src/game/traffic_cross.c
         PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O2>")
@@ -254,6 +258,7 @@ add_library(pc_demo STATIC
     src/game/draw_trees.c
     src/game/draw_world.c
     src/game/drive_scene.c
+    src/game/drive_scene_bake.c
     src/game/drive_scene_load.c
     src/game/drive_scene_ground.c
     src/game/prop_art_load.c
@@ -317,7 +322,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     endfunction()
 
     foreach(name physics trace controls terrain bodies contacts ground
-                 vehicle_body buildings damage smoke)
+                 vehicle_body buildings damage smoke ground_cache)
         add_project_test(${name} pc_game)
     endforeach()
     foreach(name node event stage)

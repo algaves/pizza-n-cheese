@@ -101,6 +101,7 @@ static bool init_scene(PC_STAGE *s)
     add_node(s, _PC_DRIVE_BUILDINGS, 0);
 
     mirror_world(s);
+    _pc_fill_ground(scene);
     pc_play_voice(scene->boulder_voice, scene->boulder_sample, true);
 
     return true;
@@ -115,6 +116,7 @@ static void step_scene(PC_STAGE *s, const PC_CONTROLS *input, float dt)
     scene->previous_view = scene->world.view;
     pc_step_world(&scene->world, input);
     _pc_step_smoke(scene);
+    _pc_step_ground(scene);
     mirror_world(s);
 
     if (scene->world.sensor_hit != was_hit) {

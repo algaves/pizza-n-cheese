@@ -114,6 +114,23 @@ static void draw_node(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     }
 }
 
+float _pc_get_view_zoom(const PC_GRAPHICS *g, const PC_CAMERA *camera,
+                        float *radius)
+{
+    float zoom;
+    int width, height;
+
+    pc_get_graphics_size(g, &width, &height);
+    if (width <= 0 || height <= 0) {
+        return 0.0f;
+    }
+    zoom = camera->zoom * fminf(width / VIEW_WIDTH, height / VIEW_HEIGHT);
+    /* Half the screen diagonal covers every rotation. */
+    *radius = hypotf((float)width, (float)height) / 2.0f / zoom;
+
+    return zoom;
+}
+
 void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
 {
     PC_GRAPHICS *g = context;
@@ -127,15 +144,12 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
     float radius, zoom;
     int width, height, count, i;
 
-    pc_get_graphics_size(g, &width, &height);
-    if (width <= 0 || height <= 0) {
+    pc_mix_camera(&scene->previous_view, &scene->world.view, alpha, &camera);
+    zoom = _pc_get_view_zoom(g, &camera, &radius);
+    if (zoom <= 0.0f) {
         return;
     }
-    pc_mix_camera(&scene->previous_view, &scene->world.view, alpha, &camera);
-    zoom = camera.zoom *
-           fminf(width / VIEW_WIDTH, height / VIEW_HEIGHT);
-    /* Half the screen diagonal covers every rotation. */
-    radius = hypotf((float)width, (float)height) / 2.0f / zoom;
+    pc_get_graphics_size(g, &width, &height);
 
     scope.center[0] = camera.position[0];
     scope.center[1] = camera.position[1];

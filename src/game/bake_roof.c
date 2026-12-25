@@ -14,8 +14,7 @@ static bool is_inside(float x, float y, float left, float top)
 }
 
 void _pc_paint_roof(float color[3], const PC_GROUND_ART *art,
-                    const PC_LEVEL *level, const PC_SPOT *spot, int gx,
-                    int gy)
+                    const PC_SPOT *spot, int gx, int gy)
 {
     static const struct {
         PC_TERRAIN_TYPE terrain;
@@ -41,7 +40,9 @@ void _pc_paint_roof(float color[3], const PC_GROUND_ART *art,
     static const float metal[3] = {150.0f, 158.0f, 168.0f};
     static const float dark[3] = {30.0f, 28.0f, 30.0f};
     const PC_BUILDING *b = spot->building;
-    const int any = (int)(b - level->buildings) % 4; /* for plain ones */
+    /* For plain ones: by place, as a chunk's bake has only what is near. */
+    const int any = ((int)floorf(b->left / 8.0f) +
+                     (int)floorf(b->top / 8.0f)) & 3;
     const PC_TERRAIN_TYPE terrain = b->kind == PC_BUILDING_PLAIN
                                         ? roofs[any].terrain
                                         : kinds[b->kind].terrain;

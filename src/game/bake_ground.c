@@ -6,8 +6,8 @@
 
 #include "bake_internal.h"
 
-#define BLOCK 8 /* texels; divides PC_PIECE_SIDE and PC_CHUNK_TEXELS */
-#define BLOCKS (PC_CHUNK_TEXELS / BLOCK + 2) /* the border adds two */
+#define BLOCK PC_BAKE_BLOCK
+#define BLOCKS PC_CHUNK_ROWS /* and as many columns */
 #define BLOCK_REACH (0.7072f * (BLOCK - 1) / PC_TEXELS_PER_PIXEL)
 
 typedef struct CHUNK {
@@ -47,14 +47,14 @@ static void bake_texel(const CHUNK *chunk, const PC_SPOT *spot, bool plain,
     float color[3];
 
     if (spot->building != NULL) {
-        _pc_paint_roof(color, art, chunk->level, spot, gx, gy);
+        _pc_paint_roof(color, art, spot, gx, gy);
     } else {
         _pc_sample_ground(color, art, spot->terrain, spot->paved, gx, gy);
         if (!plain) {
             _pc_paint_road(color, spot, w->wear);
         }
         if (spot->shadow) {
-            scale *= 0.62f;
+            scale *= _PC_SHADE;
         }
     }
     if (spot->building == NULL && spot->terrain == PC_TERRAIN_ASPHALT) {
@@ -66,8 +66,8 @@ static void bake_texel(const CHUNK *chunk, const PC_SPOT *spot, bool plain,
     out[3] = 255;
 }
 
-/* The part of the block at (left, top) that lies in the chunk. */
-static void bake_block(const CHUNK *chunk, int left, int top,
+/* The part of the block at (left, top) in the chunk; true if it was slow. */
+static bool bake_block(const CHUNK *chunk, int left, int top,
                        const _PC_WEATHER *above, const _PC_WEATHER *below)
 {
     const int right = min_int(left + BLOCK, chunk->left + PC_CHUNK_IMAGE);
@@ -103,11 +103,12 @@ static void bake_block(const CHUNK *chunk, int left, int top,
             bake_texel(chunk, &spot, kind == _PC_BLOCK_PLAIN, &w, gx, gy);
         }
     }
+    return kind == _PC_BLOCK_DETAILED;
 }
 
-void pc_bake_chunk(const PC_LEVEL *level, const PC_ROAD_NETWORK *network,
-                   const PC_GROUND_ART *art, float left, float top,
-                   uint8_t *pixels, int pitch)
+int pc_bake_chunk_rows(const PC_LEVEL *level, const PC_ROAD_NETWORK *network,
+                       const PC_GROUND_ART *art, float left, float top,
+                       uint8_t *pixels, int pitch, int first, int count)
 {
     const CHUNK chunk = {
         level, network, art,
@@ -117,13 +118,15 @@ void pc_bake_chunk(const PC_LEVEL *level, const PC_ROAD_NETWORK *network,
     /* The world's block that holds the first texel */
     const int bx = chunk.left - (chunk.left & (BLOCK - 1));
     const int by = chunk.top - (chunk.top & (BLOCK - 1));
+    const int end = min_int(first + count, BLOCKS);
     _PC_WEATHER corners[2][BLOCKS + 1];
-    int row, i;
+    int slow = 0, row, i;
 
     for (i = 0; i <= BLOCKS; i++) {
-        corners[0][i] = _pc_get_weather(bx + i * BLOCK, by);
+        corners[first % 2][i] =
+            _pc_get_weather(bx + i * BLOCK, by + first * BLOCK);
     }
-    for (row = 0; row < BLOCKS; row++) {
+    for (row = first; row < end; row++) {
         const _PC_WEATHER *above = corners[row % 2];
         _PC_WEATHER *below = corners[1 - row % 2];
 
@@ -131,8 +134,17 @@ void pc_bake_chunk(const PC_LEVEL *level, const PC_ROAD_NETWORK *network,
             below[i] = _pc_get_weather(bx + i * BLOCK, by + (row + 1) * BLOCK);
         }
         for (i = 0; i < BLOCKS; i++) {
-            bake_block(&chunk, bx + i * BLOCK, by + row * BLOCK, &above[i],
-                       &below[i]);
+            slow += bake_block(&chunk, bx + i * BLOCK, by + row * BLOCK,
+                               &above[i], &below[i]);
         }
     }
+    return slow;
+}
+
+void pc_bake_chunk(const PC_LEVEL *level, const PC_ROAD_NETWORK *network,
+                   const PC_GROUND_ART *art, float left, float top,
+                   uint8_t *pixels, int pitch)
+{
+    pc_bake_chunk_rows(level, network, art, left, top, pixels, pitch, 0,
+                       PC_CHUNK_ROWS);
 }

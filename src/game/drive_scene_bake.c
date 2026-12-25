@@ -1,0 +1,105 @@
+/*
+ * Bakes the ground around the camera, a few rows of a chunk in each step of
+ * the world. It counts blocks and not time, so that the same drive is baked
+ * the same way.
+ */
+#include "drive_scene_internal.h"
+
+/*
+ * What a step may bake, in slow blocks (see pc_bake_chunk_rows), about 17
+ * microseconds each: some 5 chunks of a city in a second. Fewer make lighter
+ * frames, and more of the overview seen at speed.
+ */
+#define BUDGET 140
+#define ROW_COST 30 /* a row's, besides its slow blocks */
+#define MARGIN 160.0f     /* world pixels ready past what is in sight */
+#define AHEAD_SECONDS 1.0f /* of travel to be ready for */
+#define STEPS_PER_SECOND 120.0f
+
+/* Bakes rows of the planned chunk; the last makes its texture. The cost. */
+static int bake_rows(PC_DRIVE_SCENE *scene, int rows)
+{
+    PC_GROUND_PICTURE *ground = &scene->ground;
+    PC_GROUND_CACHE *cache = &ground->cache;
+    const float origin = pc_get_ground_origin(cache);
+    const float left = origin + cache->baking % cache->side * PC_CHUNK_PIXELS;
+    const float top = origin + cache->baking / cache->side * PC_CHUNK_PIXELS;
+    int pitch, slot, slow;
+    uint8_t *pixels = pc_get_image_pixels(ground->chunk, &pitch);
+
+    if (cache->row == 0) {
+        pc_find_nearby(&ground->nearby, &scene->level, &scene->roads, left,
+                       top);
+    }
+    slow = pc_bake_chunk_rows(&ground->nearby.level, &ground->nearby.roads,
+                              &ground->art, left, top, pixels, pitch,
+                              cache->row, rows);
+    cache->row += rows;
+    if (cache->row >= PC_CHUNK_ROWS) {
+        slot = pc_finish_ground(cache);
+        pc_destroy_texture(ground->chunks[slot]);
+        ground->chunks[slot] =
+            pc_create_opaque_texture(ground->graphics, ground->chunk);
+    }
+    return rows * ROW_COST + slow;
+}
+
+/* False if nothing can be seen. */
+static bool get_sight(PC_GROUND_SIGHT *sight, const PC_DRIVE_SCENE *scene)
+{
+    const PC_CAMERA *view = &scene->world.view;
+    const PC_GRAPHICS *g = scene->ground.graphics;
+    float radius, zoom;
+    int width, height, i;
+
+    zoom = g == NULL ? 0.0f : _pc_get_view_zoom(g, view, &radius);
+    if (zoom <= 0.0f) {
+        return false;
+    }
+    pc_get_graphics_size(g, &width, &height);
+    sight->half[0] = width / 2.0f / zoom;
+    sight->half[1] = height / 2.0f / zoom;
+    sight->angle = view->angle;
+    sight->margin = MARGIN;
+    for (i = 0; i < 2; i++) {
+        sight->center[i] = view->position[i];
+        sight->ahead[i] =
+            view->position[i] +
+            (view->position[i] - scene->previous_view.position[i]) *
+                STEPS_PER_SECOND * AHEAD_SECONDS;
+    }
+    return true;
+}
+
+void _pc_step_ground(PC_DRIVE_SCENE *scene)
+{
+    PC_GROUND_PICTURE *ground = &scene->ground;
+    PC_GROUND_SIGHT sight;
+
+    if (!get_sight(&sight, scene)) {
+        return;
+    }
+    ground->budget += BUDGET; /* a row too many is paid in the next step */
+    while (ground->budget > 0) {
+        if (!pc_plan_ground(&ground->cache, &sight)) {
+            ground->budget = 0;
+            break;
+        }
+        ground->budget -= bake_rows(scene, 1);
+    }
+}
+
+void _pc_fill_ground(PC_DRIVE_SCENE *scene)
+{
+    PC_GROUND_SIGHT sight;
+
+    if (!get_sight(&sight, scene)) {
+        return;
+    }
+    sight.margin = 0.0f; /* the circle around the screen */
+    sight.ahead[0] = sight.center[0];
+    sight.ahead[1] = sight.center[1];
+    while (pc_plan_ground(&scene->ground.cache, &sight)) {
+        bake_rows(scene, PC_CHUNK_ROWS);
+    }
+}
