@@ -1,0 +1,40 @@
+# Station wagon, "La Excursion": the long roof runs to a square tail. Wood
+# panels line the flanks and a chrome rack holds a case and a duffel bag well
+# aft. The headlamps are boomerangs that wrap the corners.
+ZC = 0.97
+F0 = 0.56
+R0 = -1.92
+FX = 1.18
+FZ = 1.02
+WF = 1.42
+WR = -1.42
+WY = 0.68
+WH = 0.33
+B = [(-2.32,0.7,0.86),(-2.25,0.78,0.96),(-1.9,0.82,1.02),(-1.0,0.83,1.02),(0,0.83,1.01),(0.8,0.825,1.0),(1.35,0.81,0.97),(1.8,0.77,0.92),(2.1,0.68,0.84),(2.26,0.5,0.74),(2.32,0.3,0.64)]
+C = [(-2.22,0.62,1.02),(-2.1,0.66,1.28),(-1.92,0.7,1.5),(-1.4,0.72,1.56),(-0.4,0.725,1.56),(0.3,0.72,1.54),(0.56,0.7,1.46),(0.84,0.67,1.27),(1.18,0.6,1.02)]
+BD = dense(B)
+CD = dense(C)
+paint_arches = union([pod(1.42,0.665,0.6,0.62,0.222,0.41), pod(-1.42,0.66,0.55,0.62,0.222,0.36)]) | smooth(60) | mat("paint")
+black_windows = union([windows(-0.1,0.54), windows(-0.85,-0.22), windows(-1.85,-0.97)]) | mat("black")
+wood_panels = union([sheet([[P(x,sd*s,w,h,0.012) for s in [0.905,0.93,0.95,0.97,0.985]] for (x,w,h) in BD if x>-2.2 and x<0.78],t=0.014) for sd in [-1,1]] + [sheet([[Q(xx,0.6*vv/6,0.012) for vv in range(-6,7)] for xx in [-2.31,-2.28,-2.24]],t=0.012)]) | smooth(60) | mat("wood")
+cream_edges = union([tube([P(x,sd*s,w,h,0.02) for (x,w,h) in BD if x>-2.2 and x<0.78],r=0.014) for s in [0.9,0.985] for sd in [-1,1]]) | smooth(60) | mat("cream")
+LN = dense([(1.26,-0.52,0),(1.6,-0.44,0),(1.85,-0.32,0),(1.95,-0.16,0),(1.98,0,0),(1.95,0.16,0),(1.85,0.32,0),(1.6,0.44,0),(1.26,0.52,0)])
+trim_lines = path(LN,0.01,0.009) | mat("trim")
+chrome_handles = union([box(0.16,0.04,0.03,at=(x,sd*0.765,1.0)) for x in [-0.5,0.3] for sd in [-1,1]]) | bevel(all,0.012) | mat("chrome")
+# The rack, with feet, and what it holds.
+chrome_rack = union([tube([RQ(0.16-0.19*uu,sd*0.54,0.1) for uu in range(11)],r=0.022) for sd in [-1,1]] + [tube([RQ(xx,0.54*vv/4,0.1) for vv in range(-4,5)],r=0.017) for xx in [0.1,-0.35,-0.8,-1.25,-1.7]] + [tube([RQ(xx,sd*0.54,0),RQ(xx,sd*0.54,0.1)],r=0.02) for xx in [0.1,-0.8,-1.7] for sd in [-1,1]]) | smooth(60) | mat("chrome")
+luggage_case = box(0.46,0.74,0.2,at=(-1.42,0.06,1.77)) | bevel(all,0.05,segs=3) | rot(0,0,-2) | smooth(45) | mat("luggage")
+trim_straps = union([box(0.475,0.045,0.215,at=(-1.42,0.06+sd*0.2,1.77)) for sd in [-1,1]]) | rot(0,0,-2) | mat("trim")
+duffel_bag = sphere(1,segs=40,rings=24) | scale(0.15,0.42,0.13) | rot(0,0,5) | move(-1.0,-0.04,1.78) | smooth(60) | mat("duffel")
+trim_bagstraps = union([torus(0.145,0.014,segs=32) | rot(90,0,5) | move(-1.0,-0.04+sd*0.16,1.78) for sd in [-1,1]]) | mat("trim")
+# Boomerang lamps: a chrome tray, the lens and a line of light.
+def elbow(aa,bb,tt)=[(0.09,0.12),(0.09,-bb),(0.09-tt,-bb-0.02),(0.09-tt,0.1-tt),(-aa-0.03,0.13-tt),(-aa,0.13),(0.03,0.16)]
+chrome_trays = union([extrude2d([(xx,sd*yy) for (xx,yy) in elbow(0.36,0.32,0.17)],-0.12,0.05) | rot(sd*-6,20,0) | move(1.98,sd*0.62,0.86) for sd in [-1,1]]) | mat("chrome")
+lamp_bulb = union([extrude2d([(xx-0.006,sd*(yy-0.008)) for (xx,yy) in elbow(0.33,0.29,0.125)],0.04,0.075) | rot(sd*-6,20,0) | move(1.975,sd*0.61,0.862) for sd in [-1,1]]) | mat("lens")
+lamp_drl = union([tube([(-0.28,sd*0.075,0.08),(0.0,sd*0.082,0.08),(0.033,sd*0.05,0.08),(0.033,sd*-0.24,0.08)],r=0.02) | rot(sd*-6,20,0) | move(1.975,sd*0.61,0.862) for sd in [-1,1]]) | smooth(60) | mat("led")
+# A black socket under each lens shows when a crash takes the lens away.
+black_sockets = union([extrude2d([(xx-0.012,sd*(yy-0.016)) for (xx,yy) in elbow(0.3,0.26,0.1)],0.04,0.062) | rot(sd*-6,20,0) | move(1.975,sd*0.61,0.862) for sd in [-1,1]]) | mat("black")
+chrome_grille = union([path([(2.16,yy),(2.25,yy)],0.014,0.018) for yy in [-0.18,-0.12,-0.06,0,0.06,0.12,0.18]]) | smooth(60) | mat("chrome")
+chrome_bumpers = union([bump(1.55,0.8,0.79,0.46,0.06,1,0.8), bump(-1.7,0.65,0.8,0.46,0.06,-1,0.45)]) | smooth(60) | mat("chrome")
+tail = union([box(0.09,0.12,0.26,at=(-2.27,sd*0.735,0.88)) for sd in [-1,1]]) | bevel(all,0.03) | smooth(60) | mat("tail")
+paint_mirrors = eggmirrors(0.95,0.9,1.15,0.07,0.095) | smooth(60) | mat("paint")

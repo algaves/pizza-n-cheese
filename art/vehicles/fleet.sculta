@@ -1,0 +1,20 @@
+# Macros of the ambulance and of the citizens' cars: evaluate after common and
+# pizza, before the vehicle.
+BOW = 0.5
+def rib(x,s)=0
+# A cabin whose walls stand on ZC. RQ: a point of its roof at (x, y).
+def screen(L,xb,dp)=sheet([[(x-0.17*pow(s,4)*max(0,x-xb)/dp, s*w, ZC+(h-ZC)*c) for (s,c) in SV] for (x,w,h) in L], t=0.008)
+def posts(L,xb,dp,ss)=union([sheet([[(x-0.17*pow(s,4)*max(0,x-xb)/dp, sd*s*w*1.012, ZC+0.015+(h-ZC)*(1-0.12*s*s-0.88*pow(s,10))) for s in ss] for (x,w,h) in L], t=0.016) for sd in [-1,1]])
+def hoop(R,dx,dz,r)=tube([(R[0]+dx, s*R[1], ZC+dz+(R[2]-ZC)*c) for (s,c) in SV if abs(s)<0.97], r=r)
+def sill(R,xb,dp,r)=tube([(R[0]+0.01-0.17*pow(s,4)*max(0,R[0]-xb)/dp, s*R[1], ZC+0.005+(R[2]-ZC)*c) for (s,c) in SV if abs(s)<0.95], r=r)
+def atc(x,j)=sum([CD[i][j]+(CD[i+1][j]-CD[i][j])*(x-CD[i][0])/(CD[i+1][0]-CD[i][0]) for i in range(len(CD)-1) if x>=CD[i][0] and x<CD[i+1][0]])
+def RQ(x,y,dz)=(x, y, ZC+(atc(x,2)-ZC)*(1-0.12*pow(y/atc(x,1),2)-0.88*pow(abs(y/atc(x,1)),10))+dz)
+def dome(r,h)=sphere(1,segs=40,rings=24) | scale(r,r,h)
+# parked: two wipers at rest along the foot of the
+# windscreen, xx being just behind it.
+def parked(xx,hw)=union([tube([RQ(xx,hw*aa,0.02),RQ(xx-0.03,hw*(aa-0.45),0.025),RQ(xx-0.09,hw*(aa-0.95),0.025)],r=0.014) for aa in [1.0,0.05]])
+def bump(xc,ln,w,z,r,sg,p)=tube([(xc+sg*ln*pow(cos(tt*0.095),p), w*sin(tt*0.095), z) for tt in range(-14,15)],r=r)
+def windows(xa,xb)=vanstrip([r for r in CD if r[0]>xa and r[0]<xb],ZC,[0.93,0.95,0.97,0.99],0.008)
+def eggmirrors(x,y,z,a,b)=union([sphere(1,segs=32,rings=20) | scale(a,b,0.065) | move(x,sd*y,z) for sd in [-1,1]] + [tube([(x-0.01,sd*(y-0.24),z-0.1),(x,sd*(y-0.03),z)],r=0.022) for sd in [-1,1]])
+def rline(x0,x1,y,dz,r)=tube([RQ(x0+(x1-x0)*uu/10,y,dz) for uu in range(11)],r=r)
+def squircle(a,b,n)=[(a*(1 if cos(tt*pi/32)>=0 else -1)*pow(abs(cos(tt*pi/32)),n), b*(1 if sin(tt*pi/32)>=0 else -1)*pow(abs(sin(tt*pi/32)),n)) for tt in range(64)]
