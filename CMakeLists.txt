@@ -195,6 +195,7 @@ add_library(pc_game STATIC
     src/game/road_bounds.c
     src/game/road_curve.c
     src/game/road_find.c
+    src/game/smoke.c
     src/game/world_level.c
     src/game/world_bodies.c
     src/game/world_buildings.c
@@ -223,6 +224,7 @@ add_library(pc_demo STATIC
     src/game/vehicle_art_load.c
     src/game/draw_buildings.c
     src/game/draw_damage.c
+    src/game/draw_smoke.c
     src/game/draw_terrain.c
     src/game/draw_world.c
     src/game/drive_scene.c
@@ -287,7 +289,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     endfunction()
 
     foreach(name physics trace controls terrain bodies contacts ground
-                 vehicle_body buildings damage)
+                 vehicle_body buildings damage smoke)
         add_project_test(${name} pc_game)
     endforeach()
     foreach(name node event stage)

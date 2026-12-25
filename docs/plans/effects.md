@@ -4,6 +4,11 @@ Plan against commit 8d5ae9c; siblings: `damage.md`, `traffic.md`. "Measured" mea
 throwaway code; how and with what limits is under "Cost". SDL facts were read in the source of
 release-3.4.22, the version the project pins.
 
+**As built** (numbers at the top of `src/game/smoke.c`): exhaust lives 1 s, grows from 6 to 20 px, is
+pushed at 45 px/s and is born aged by the square of speed / 120, because with the numbers below it hid
+under the bumper and vanished when moving. A puff keeps the age it was born with, for its place and
+for alpha 0. `pc_emit_*` take a `PC_WORLD_VEHICLE`.
+
 ## What the player sees
 - Light puffs behind the car: a few when idling, more under throttle from a standstill, thinning
   out with speed and gone above 120 px/s (48 km/h).

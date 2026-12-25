@@ -25,6 +25,7 @@ of its own.
 - Buildings with up to 4 floors that lean away from the car.
 - Parked vehicles that can be pushed, and shadows under vehicles and props.
 - Crashes that damage the part of each vehicle that was hit, and its engine.
+- Exhaust behind the car, more when it pulls away and none at speed.
 - A smooth camera fixed on the car, which turns with it and zooms with speed,
   with manual zoom.
 - Drawing on the CPU or the GPU, chosen at start.

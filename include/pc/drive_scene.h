@@ -13,6 +13,7 @@
 #include "pc/damage.h"
 #include "pc/graphics.h"
 #include "pc/node.h"
+#include "pc/smoke.h"
 #include "pc/sprite.h"
 #include "pc/stage.h"
 #include "pc/texture.h"
@@ -47,6 +48,7 @@ typedef struct PC_VEHICLE_ART {
 typedef struct PC_DRIVE_SCENE {
     PC_WORLD world;
     PC_CAMERA previous_view; /* world.view one step ago */
+    PC_SMOKE smoke;
     PC_NODE_ID bodies[PC_WORLD_BODY_COUNT];
     PC_NODE_ID parked[PC_MAX_PARKED];
     PC_NODE_ID car, sensor, sprite;
@@ -55,6 +57,7 @@ typedef struct PC_DRIVE_SCENE {
     PC_TEXTURE *car_texture;
     PC_SPRITE car_sprite;
     PC_VEHICLE_ART fleet[PC_FLEET_KINDS];
+    PC_TEXTURE *smoke_texture; /* or NULL */
     PC_LEVEL level; /* no zones or roads until loaded */
     PC_ROAD_NETWORK roads;
     PC_TEXTURE *chunks[PC_GROUND_CHUNKS * PC_GROUND_CHUNKS + 1];

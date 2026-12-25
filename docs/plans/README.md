@@ -76,7 +76,7 @@ seam measurements, SDL's internals.
 
 ## Roadmap
 
-Done: 1 to 6 and 8. Paints (points 4 and 12) wait for step 12, which needs them.
+Done: 1 to 8. Paints (points 4 and 12) wait for step 12, which needs them.
 
 Each step leaves the game working and is one commit. `physics-reviewer` after 2 to 5 and 11,
 `build-verifier` and `graphify update .` after each.

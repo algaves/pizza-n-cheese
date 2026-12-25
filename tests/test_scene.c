@@ -328,6 +328,50 @@ static void test_mixed_cell(PC_GRAPHICS *g, const PC_IMAGE *target)
     }
 }
 
+/* How many pixels change when the smoke is drawn. */
+static int count_smoke(PC_GRAPHICS *g, const PC_IMAGE *target, float x,
+                       float y)
+{
+    PC_TEXTURE *atlas = state.smoke_texture;
+    static PC_COLOR before[HEIGHT][WIDTH];
+    int i, j, changed = 0;
+
+    look_at(x, y);
+    state.world.view.zoom = state.previous_view.zoom = 4.0f;
+    state.smoke_texture = NULL;
+    pc_draw_stage(&stage, 1.0f, g);
+    for (j = 0; j < HEIGHT; j++) {
+        for (i = 0; i < WIDTH; i++) {
+            before[j][i] = pc_get_image_pixel(target, i, j);
+        }
+    }
+    state.smoke_texture = atlas;
+    pc_draw_stage(&stage, 1.0f, g);
+    for (j = 0; j < HEIGHT; j++) {
+        for (i = 0; i < WIDTH; i++) {
+            const PC_COLOR c = pc_get_image_pixel(target, i, j);
+
+            changed += memcmp(&c, &before[j][i], sizeof(c)) != 0;
+        }
+    }
+    return changed;
+}
+
+/* The player's exhaust shows, and the scene goes on without its atlas. */
+static void test_exhaust(PC_GRAPHICS *g, const PC_IMAGE *target)
+{
+    const PC_CONTROLS input = {0.0f, 0.0f, false, 0};
+    const float *car = state.world.car.collider.center;
+    int i;
+
+    CHECK(state.smoke_texture != NULL);
+    state.world.car.velocity[0] = state.world.car.velocity[1] = 0.0f;
+    for (i = 0; i < 120; i++) {
+        pc_step_stage(&stage, &input);
+    }
+    CHECK(count_smoke(g, target, car[0], car[1]) > 200);
+}
+
 /* A raised roof starts with its own outline, not the paving beside it. */
 static void test_roof_edge(PC_GRAPHICS *g, const PC_IMAGE *target)
 {
@@ -397,6 +441,7 @@ int main(void)
         test_zoom_event();
         test_picture(g, target);
         test_blending(g, target);
+        test_exhaust(g, target);
         test_events();
         test_car_atlas(g, target);
         test_damaged_look(g, target);

@@ -10,6 +10,7 @@
 enum {
     _PC_DRIVE_TERRAIN,
     _PC_DRIVE_SHADOWS, /* all of them, under everything that casts one */
+    _PC_DRIVE_EXHAUST, /* on the ground, under every vehicle */
     _PC_DRIVE_BODY,    /* link: index into PC_WORLD.bodies */
     _PC_DRIVE_PARKED,  /* link: index into PC_WORLD.parked */
     _PC_DRIVE_CAR,
@@ -66,6 +67,21 @@ void _pc_draw_vehicle_shadow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 /* A vehicle's cell from one atlas per PC_DAMAGE_ZONE, without gaps. */
 void _pc_draw_mixed_cell(PC_GRAPHICS *g, const PC_TEXTURE *const *atlases,
                          const PC_FLEET_VEHICLE *size, const PC_POSE *pose);
+
+/*
+ * assets/sprites/<name><suffix>.png. NULL if it is not there; *broken if it is
+ * but cannot be read.
+ */
+PC_IMAGE *_pc_load_optional_image(const char *name, const char *suffix,
+                                  bool *broken);
+
+/* Without its atlas there is no smoke; false if that is broken. */
+bool _pc_load_smoke(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
+/* Ages the smoke and emits the vehicles', after each step of the world. */
+void _pc_step_smoke(PC_DRIVE_SCENE *scene);
+/* The engines' smoke, or the exhaust. */
+void _pc_draw_smoke(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, bool engine,
+                    float alpha);
 
 /* The scene's draw callback; context is the PC_GRAPHICS. */
 void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context);

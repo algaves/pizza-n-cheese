@@ -159,6 +159,8 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
                              camera.position[1], radius);
         } else if (node->kind == _PC_DRIVE_SHADOWS) {
             draw_shadows(g, s, alpha);
+        } else if (node->kind == _PC_DRIVE_EXHAUST) {
+            _pc_draw_smoke(g, scene, false, alpha);
         } else if (node->kind == _PC_DRIVE_BUILDINGS) {
             /* Walls lean away from where the car is drawn: never over it. */
             const PC_NODE *car = pc_get_node(

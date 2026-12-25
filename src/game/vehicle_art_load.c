@@ -47,16 +47,15 @@ bool pc_set_drive_car_atlas(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g,
                               atlas);
 }
 
-/* NULL if the asset is not there; *broken if it is but cannot be read. */
-static PC_IMAGE *load_optional(const char *kind, const char *suffix,
-                               bool *broken)
+PC_IMAGE *_pc_load_optional_image(const char *name, const char *suffix,
+                                  bool *broken)
 {
-    char name[64], path[1024];
+    char file_name[64], path[1024];
     PC_IMAGE *image;
     FILE *file;
 
-    snprintf(name, sizeof(name), "sprites/%s%s.png", kind, suffix);
-    if (!pc_get_asset_path(path, sizeof(path), name)) {
+    snprintf(file_name, sizeof(file_name), "sprites/%s%s.png", name, suffix);
+    if (!pc_get_asset_path(path, sizeof(path), file_name)) {
         *broken = true;
         return NULL;
     }
@@ -84,15 +83,15 @@ bool _pc_load_vehicle_art(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
     for (kind = 0; kind < PC_FLEET_KINDS && !broken; kind++) {
         PC_VEHICLE_ART *art = &scene->fleet[kind];
         PC_IMAGE *shadow =
-            load_optional(pc_fleet[kind].name, "_shadow", &broken);
+            _pc_load_optional_image(pc_fleet[kind].name, "_shadow", &broken);
 
         if (shadow != NULL) {
             broken = !_pc_set_shadow_atlas(art, g, shadow) || broken;
         }
         pc_destroy_image(shadow);
         for (look = 0; look < PC_LOOKS && !broken; look++) {
-            PC_IMAGE *body = load_optional(pc_fleet[kind].name,
-                                           suffixes[look], &broken);
+            PC_IMAGE *body = _pc_load_optional_image(
+                pc_fleet[kind].name, suffixes[look], &broken);
 
             if (body != NULL) {
                 broken = !_pc_set_body_atlas(art, g, (PC_DAMAGE_LOOK)look,

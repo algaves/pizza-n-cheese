@@ -67,9 +67,11 @@ static bool init_scene(PC_STAGE *s)
         pc_apply_level(&scene->world, &scene->level, &scene->roads);
     }
     scene->previous_view = scene->world.view;
+    pc_init_smoke(&scene->smoke);
 
     add_node(s, _PC_DRIVE_TERRAIN, 0);
     add_node(s, _PC_DRIVE_SHADOWS, 0);
+    add_node(s, _PC_DRIVE_EXHAUST, 0);
     for (i = 0; i < PC_WORLD_BODY_COUNT; i++) {
         scene->bodies[i] = add_node(s, _PC_DRIVE_BODY, i);
     }
@@ -95,6 +97,7 @@ static void step_scene(PC_STAGE *s, const PC_CONTROLS *input, float dt)
     (void)dt; /* always PC_STEP_MS, as pc_step_world's */
     scene->previous_view = scene->world.view;
     pc_step_world(&scene->world, input);
+    _pc_step_smoke(scene);
     mirror_world(s);
 
     if (scene->world.sensor_hit != was_hit) {
