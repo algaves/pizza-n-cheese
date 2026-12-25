@@ -2,6 +2,7 @@
 import math
 
 from buildings import TYPES
+from clearance import Clearance, get_distance_to_box
 from curves import get_lengths
 from ground import KERB
 
@@ -59,16 +60,6 @@ def _overlap(p, q):
     return True
 
 
-def _get_distance(point, corners):
-    """From a point to a rectangle, 0 inside."""
-    (ax, ay), (bx, by), _, (dx, dy) = corners
-    w, h = math.dist(corners[0], corners[1]), math.dist(corners[0], corners[3])
-    x, y = point[0] - ax, point[1] - ay
-    u = (x * (bx - ax) + y * (by - ay)) / w
-    v = (x * (dx - ax) + y * (dy - ay)) / h
-    return math.hypot(max(-u, 0, u - w), max(-v, 0, v - h))
-
-
 def check_buildings(buildings, roads):
     boxes = [(b, b.get_corners(), math.hypot(*TYPES[b.kind][:2]) / 2)
              for b in buildings]
@@ -80,8 +71,17 @@ def check_buildings(buildings, roads):
         for road in roads.values():
             need = road.width / 2 + KERB - 5
             if any(math.dist(c, (a.x, a.y)) < r + need
-                   and _get_distance(c, p) < need for c in road.curve):
+                   and get_distance_to_box(c, p) < need for c in road.curve):
                 yield "%s at %d %d is on %s" % (a.name, a.x, a.y, road.name)
+
+
+def check_props(props, roads, buildings):
+    """Solid props on a road, too near a junction or in a building."""
+    clearance = Clearance(roads.values(), buildings)
+    for kind, x, y, _ in props:
+        fault = clearance.find_fault(kind, x, y)
+        if fault:
+            yield "%s at %d %d is in the way of %s" % (kind, x, y, fault)
 
 
 def check_counts(counts):

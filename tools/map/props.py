@@ -1,6 +1,7 @@
 """Trees, lamps and the things that lie on beaches and piers, by rule."""
 import math
 
+from clearance import Clearance
 from curves import get_box, is_inside, trace
 from ground import SIZE
 from places import AREAS, PATHS, PIERS, get_district
@@ -47,13 +48,16 @@ def _hash(*numbers):
 
 
 class _Planter:
-    def __init__(self, ground, taken, lands):
+    def __init__(self, ground, taken, lands, clearance):
         self.ground, self.taken, self.lands = ground, taken, lands
+        self.clearance = clearance
         self.props = []
         self.cells = {}
 
     def add(self, kind, x, y, degrees=0, apart=APART, afloat=False):
         if not afloat and self.ground.get_land(x, y) not in self.lands:
+            return
+        if self.clearance.find_fault(kind, round(x), round(y)):
             return
         cx, cy = int(x // 40), int(y // 40)
         for dx in (-1, 0, 1):
@@ -243,9 +247,10 @@ class _Finder:
                 yield from self.cells.get((u, v), ())
 
 
-def place_props(ground, roads, taken, lands):
+def place_props(ground, roads, buildings, taken, lands):
     """Returns kind, x, y and degrees of each on these lands."""
-    planter = _Planter(ground, taken, lands)
+    planter = _Planter(ground, taken, lands,
+                       Clearance(roads.values(), buildings))
     planter.roads = [_Finder(r) for r in roads.values()]
     planter.taken_by_wall = lambda x, y: any(
         math.dist((x, y), p) < r.width / 2 + 12

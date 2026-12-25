@@ -22,7 +22,8 @@ import os
 import sys
 
 from buildings import PROPOSED, TYPES, place_buildings, thin
-from check_level import check_buildings, check_counts, check_roads
+from check_level import (check_buildings, check_counts, check_props,
+                         check_roads)
 from curves import Road, find_crossings, trace
 from ground import Ground, find_bridges, get_lands
 from pictures import save_pictures, write_sets
@@ -167,14 +168,15 @@ def main():
         stages.append(set(lands))
         here = choose_roads(roads, lands, ground)
         crossings = ground.crossings = find_crossings(here.values())
+        standing = [b for b in buildings if b.land in lands]
         props = ([] if options.no_props
-                 else place_props(ground, here, taken, lands))
+                 else place_props(ground, here, standing, taken, lands))
         text, counts = write_level(
             "Stage %d, %s" % (number, name.replace("_", " ")), lands, here,
-            [b for b in buildings if b.land in lands],
-            props, ground)
+            standing, props, ground)
         problems += ["stage %d: %s" % (number, p) for p in
-                     (*check_roads(here, crossings), *check_counts(counts))]
+                     (*check_roads(here, crossings), *check_counts(counts),
+                      *check_props(props, here, standing))]
         path = os.path.join(options.out_dir,
                             "stage_%d_%s.txt" % (number, name))
         with open(path, "w", encoding="ascii", newline="\n") as file:

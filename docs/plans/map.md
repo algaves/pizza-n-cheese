@@ -277,7 +277,7 @@ by some percent).
 For each 320 px cell, the statics that reach into it. The trees (in the working tree, not
 committed when this was written) already send every search of the simulation through one function,
 `_pc_find_obstacles` in `world_obstacles.c`, which still loops over all. **The index goes inside it**:
-no new way to search. There will be 682 buildings, some 753 trees, 311 signals and the rails of 17
+no new way to search. There will be 682 buildings, some 653 trees, 311 signals and the rails of 17
 bridges. All who look for statics must use it:
 
 | Who | Finds with the trees | Must find |
@@ -330,14 +330,14 @@ Drive flat out across today's city, at 640 x 480.
 | Constant | Now | The map uses | Set to |
 |---|---|---|---|
 | `PC_MAP_SIDE` | 224 | 896 | 896 (803 KB) |
-| Level text, the scene's and the tests' | 16,384 | 89,441 | 262,144 |
+| Level text, the scene's and the tests' | 16,384 | 91,231 | 262,144 |
 | `PC_MAX_ROADS` | 24 | 75 | 128 |
 | `PC_MAX_ROAD_POINTS` | 64 | 105 | 128 |
 | `PC_MAX_ZONES` | 64 | 0 | 64 |
 | Islands, areas, paths | none | 12, 32, 53 | 16, 64, 96 |
 | Samples of all their curves, 16 px apart, one pool | none | 8100 | 12,288 |
 | `PC_MAX_BUILDINGS` | 64 | 682 | 768 |
-| `PC_MAX_PROPS` | 1024 | 1583 | 2048 |
+| `PC_MAX_PROPS` | 1024 | 1473 | 2048 |
 | `PC_MAX_JUNCTIONS` | 64 | 221 | 320 |
 | `PC_MAX_TRACKS` | 512 | 2867 | 4096 |
 | `PC_MAX_TRACK_POINTS` | 8192 | 37,600 | 65,535, so `uint16_t` stays |
@@ -447,9 +447,10 @@ Needs only Python 3.8, and takes half a minute to some minutes. Edit the sketch,
 | `coasts.py`, `streets.py`, `places.py` | the drawing: land, roads, grounds, piers, landmarks, stages |
 | `buildings.py`, `props.py` | types and sizes, the mix of each district, rules for trees and lamps |
 | `pictures.py` | the budget of building pictures and its list |
+| `clearance.py` | the room that trees, posts and cranes need from roads, corners and walls |
 | `settle.py` | bends the streets until every crossing is square |
 | `ground.py`, `curves.py` | what is land and free; the game's curve |
-| `check_level.py` | crossings, short lanes, dead ends, overlaps, counts |
+| `check_level.py` | crossings, short lanes, dead ends, overlaps, solid props in the way, counts |
 
 It ends with status 1 if a check fails. The game's `traffic_map` and `junctions` tests are still the
 judges: run them on every new level.
