@@ -74,14 +74,14 @@ static float get_exit_room(const PC_TRAFFIC *t, int index, int exit)
     return room - (float)coming * TAKEN;
 }
 
-/* True if something that will not leave by itself is on the turn. */
+/* True if something that will not leave by itself is before or on the turn. */
 static bool is_obstructed(const PC_WORLD *w, int index, const _PC_REQUEST *r)
 {
     const PC_TRAFFIC *t = &w->traffic;
     const PC_TRAFFIC_CAR *car = &t->cars[index];
     const PC_FLEET_VEHICLE *size = &pc_fleet[car->kind];
     const float half = size->width / 2.0f + SIDE_ROOM;
-    const float from = size->length / 2.0f + fmaxf(r->left, 0.0f);
+    const float from = size->length / 2.0f;
     _PC_PIECE pieces[_PC_MAX_PIECES];
     const _PC_PIECE *hit = NULL;
     const int count = _pc_get_path(&t->map, car, r->reach + PAST, pieces);
@@ -97,9 +97,14 @@ static bool is_obstructed(const PC_WORLD *w, int index, const _PC_REQUEST *r)
     for (i = 0; i < t->count && hit == NULL; i++) {
         const PC_TRAFFIC_CAR *other = &t->cars[i];
 
-        /* The others' turns are told by what they hold. */
-        if (i != index && other->held_count == 0 &&
-            other->route[0] >= t->map.lane_count) {
+        /*
+         * The turns of those who drive are told by what they hold; the rest
+         * may lie anywhere, whatever track they were on.
+         */
+        if (i != index &&
+            (other->state != PC_TRAFFIC_DRIVING ||
+             (other->held_count == 0 &&
+              other->route[0] >= t->map.lane_count))) {
             _pc_sweep_path(pieces, count, from, half,
                            &other->vehicle.collider, &hit);
         }

@@ -87,19 +87,20 @@ void _pc_update_state(PC_WORLD *w, int index, float offset, float turned)
             change_state(car, PC_TRAFFIC_KNOCKED);
         }
     } else if (car->state == PC_TRAFFIC_KNOCKED) {
-        if (v->knock > 0.0f || speed > CALM) {
+        if (speed > CALM) { /* it may stay touching what it hit */
             car->state_steps = 0;
         } else if (car->state_steps > CALM_STEPS) {
             change_state(car, find_track(&w->traffic.map, car)
                                   ? PC_TRAFFIC_REJOINING
                                   : PC_TRAFFIC_STUCK);
         }
-    } else if (v->knock > 0.0f) {
-        change_state(car, PC_TRAFFIC_KNOCKED);
     } else if (car->state == PC_TRAFFIC_DRIVING) {
-        if (fabsf(offset) > SHOVED || fabsf(turned) > SPUN) {
+        if (v->knock > 0.0f || fabsf(offset) > SHOVED ||
+            fabsf(turned) > SPUN) {
             change_state(car, PC_TRAFFIC_KNOCKED);
         }
+    } else if (speed > 2.0f * REJOIN_SPEED) { /* hit again */
+        change_state(car, PC_TRAFFIC_KNOCKED);
     } else if (fabsf(offset) < BACK_ON && fabsf(turned) < BACK_ANGLE) {
         change_state(car, PC_TRAFFIC_DRIVING);
     } else if (car->state_steps > LOST) {

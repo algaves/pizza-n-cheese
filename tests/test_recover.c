@@ -63,12 +63,12 @@ static bool find_moment(bool turn, float speed)
     return false;
 }
 
-/* Steps until it drives again or gives up; -1 if neither, in 30 s. */
+/* Steps until it drives again or gives up; -1 if neither, in 45 s. */
 static int wait_for_return(void)
 {
     int i;
 
-    for (i = 1; i <= 30 * SECOND; i++) {
+    for (i = 1; i <= 45 * SECOND; i++) {
         pc_step_world(&world, &idle);
         if (car->state == PC_TRAFFIC_DRIVING ||
             car->state == PC_TRAFFIC_STUCK) {
@@ -165,6 +165,75 @@ static void test_breaking(void)
     CHECK(car->route[0] < traffic->map.lane_count);
 }
 
+/* Puts a vehicle where a track is at a distance along, turned from it. */
+static void put(PC_TRAFFIC_CAR *c, int track, float along, float turned)
+{
+    PC_VEHICLE *v = &c->vehicle;
+    PC_VEC2 at, way;
+
+    pc_get_track_point(&traffic->map, track, along, at, way);
+    v->chassis.position[0] = at[0] / v->ppu;
+    v->chassis.position[1] = at[1] / v->ppu;
+    v->chassis.angle = -atan2f(way[1], way[0]) * 57.29578f - turned;
+    v->velocity[0] = v->velocity[1] = 0.0f;
+    pc_set_polygon_position(&v->collider, at);
+    pc_set_polygon_angle(&v->collider, (float)-v->chassis.angle);
+}
+
+/*
+ * Broken down across a junction, in the player's sight and with its route
+ * still on a lane: those it is in the way of wait at their lines, and the
+ * others go on passing.
+ */
+static void test_wreck(void)
+{
+    static int standing[PC_MAX_TRAFFIC];
+    const PC_TRAFFIC_MAP *map = &traffic->map;
+    int i, k, junction = -1, wreck = -1, passed = 0, longest = 0;
+
+    start(40);
+    /* A straight way over a junction with lights and many turns. */
+    for (i = map->lane_count; i < map->track_count; i++) {
+        const PC_TRACK *t = &map->tracks[i];
+
+        if (wreck < 0 && map->junctions[t->junction].controller >= 0 &&
+            map->junctions[t->junction].turns >= 20 && t->length > 100.0f) {
+            wreck = i;
+            junction = t->junction;
+        }
+    }
+    CHECK(wreck >= 0);
+    put(car, wreck, map->tracks[wreck].length * 0.5f, 90.0f);
+    car->route[0] = (uint16_t)map->tracks[wreck].from;
+    car->along = map->tracks[car->route[0]].length - 1.0f;
+    world.traffic_damage[0].engine = 1.0f;
+    for (i = 0; i < 180 * SECOND; i++) {
+        uint16_t before[PC_MAX_TRAFFIC];
+
+        for (k = 0; k < traffic->count; k++) {
+            before[k] = traffic->cars[k].route[0];
+        }
+        world.view.position[0] = map->junctions[junction].center[0];
+        world.view.position[1] = map->junctions[junction].center[1];
+        pc_step_world(&world, &idle);
+        for (k = 1; k < traffic->count; k++) {
+            const PC_TRAFFIC_CAR *c = &traffic->cars[k];
+            const PC_TRACK *t = &map->tracks[c->route[0]];
+            const bool on = t->turn >= 0 && t->junction == junction;
+
+            standing[k] = on && get_speed(c) < 3.0f ? standing[k] + 1 : 0;
+            longest = standing[k] > longest ? standing[k] : longest;
+            passed += !on && map->tracks[before[k]].turn >= 0 &&
+                      map->tracks[before[k]].junction == junction;
+        }
+    }
+    printf("wreck: %d passed it, at most %.1f s standing on a turn\n", passed,
+           (float)longest / (float)SECOND);
+    CHECK(car->state == PC_TRAFFIC_STUCK);
+    CHECK(passed > 5);
+    CHECK(longest < 10 * SECOND);
+}
+
 /* The player's pedals and wheel to run into the nearest vehicle. */
 static void chase(PC_CONTROLS *drive, int step)
 {
@@ -191,10 +260,28 @@ static void chase(PC_CONTROLS *drive, int step)
     }
 }
 
+/* How many get anywhere in 90 s, with the player still. */
+static int count_moving(void)
+{
+    static float moved[PC_MAX_TRAFFIC];
+    int i, k, count = 0;
+
+    for (i = 0; i < 90 * SECOND; i++) {
+        pc_step_world(&world, &idle);
+        for (k = 0; k < traffic->count; k++) {
+            moved[k] += get_speed(&traffic->cars[k]) / (float)SECOND;
+        }
+    }
+    for (k = 0; k < traffic->count; k++) {
+        count += moved[k] > 200.0f;
+    }
+    return count;
+}
+
 /* The player hunts them: they recover, and nobody sees one appear. */
 static void test_rampage(void)
 {
-    int i, k, hits = 0, jumps = 0, driving = 0;
+    int i, k, hits = 0, jumps = 0, driving = 0, moving;
     PC_CONTROLS drive = idle;
 
     start(40);
@@ -237,10 +324,13 @@ static void test_rampage(void)
     for (k = 0; k < traffic->count; k++) {
         driving += traffic->cars[k].state == PC_TRAFFIC_DRIVING;
     }
-    printf("rampage: %d hits, %d relocated, %d of %d driving\n", hits, jumps,
-           driving, traffic->count);
+    moving = count_moving();
+    printf("rampage: %d hits, %d relocated, %d of %d driving, %d flow after\n",
+           hits, jumps, driving, traffic->count, moving);
     CHECK(hits > 5 && jumps > 0);
     CHECK(driving >= traffic->count * 3 / 4);
+    /* The rest queue behind the wrecks that he stays beside. */
+    CHECK(moving >= traffic->count / 2);
 }
 
 int main(void)
@@ -260,6 +350,7 @@ int main(void)
     CHECK(back >= 8);
     test_push();
     test_breaking();
+    test_wreck();
     test_rampage();
 
     return report();
