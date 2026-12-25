@@ -299,6 +299,67 @@ static void test_bursts(void)
     CHECK(pc_get_zone_look(&d, PC_ZONE_REAR) == PC_INTACT);
 }
 
+/* How far it gets from a standstill in three seconds, in pixels. */
+static float drive_away(float engine)
+{
+    const PC_CONTROLS input = {1.0f, 0.0f, false, 0.0f};
+    int i;
+
+    place_car(-300.0f, 700.0f, 0.0f, 0.0f);
+    w.car.knock = 0.0f;
+    w.car_damage.engine = engine;
+    for (i = 0; i < 3 * STEPS_PER_S; i++) {
+        pc_step_world(&w, &input);
+    }
+    return w.car.collider.center[0] + 300.0f;
+}
+
+/* A dead engine still drives, slower, on any terrain. */
+static void test_engine(void)
+{
+    PC_HANDLING h, weak;
+    PC_DAMAGE d;
+    float sound;
+    int terrain;
+
+    pc_init_handling(&h);
+    pc_init_damage(&d, PC_FLEET_SEDAN);
+    d.engine = PC_WEAK_ENGINE_FROM;
+    pc_apply_damage(&weak, &h, &d);
+    CHECK(memcmp(&weak, &h, sizeof(h)) == 0);
+    d.engine = 1.0f;
+    pc_apply_damage(&weak, &h, &d);
+    CLOSE(weak.engine_force, 0.4 * h.engine_force, 0.01);
+    CLOSE(weak.engine_power, 0.4 * h.engine_power, 0.1);
+    CHECK(weak.brake_force == h.brake_force && weak.mass == h.mass);
+
+    init_world();
+    sound = drive_away(0.0f);
+    CHECK(sound > 100.0f);
+    CHECK(drive_away(PC_WEAK_ENGINE_FROM) == sound);
+    CHECK(drive_away(1.0f) < 0.6f * sound);
+    for (terrain = 0; terrain < PC_TERRAIN_COUNT; terrain++) {
+        memset(w.tiles, terrain, sizeof(w.tiles));
+        CHECK(drive_away(1.0f) > 5.0f);
+    }
+}
+
+static void test_repair(void)
+{
+    PC_DAMAGE intact;
+
+    init_world();
+    place_car(-560.0f, 450.0f, 180.0f, 25.0f);
+    CHECK(step_to_hit(0.0f));
+    CHECK(get_total(&w.car_damage) > 0.0f);
+    CHECK(get_total(&w.parked_damage[0]) > 0.0f);
+    pc_repair_world(&w);
+    pc_init_damage(&intact, PC_FLEET_SEDAN);
+    CHECK(memcmp(&w.car_damage, &intact, sizeof(intact)) == 0);
+    pc_init_damage(&intact, PC_FLEET_DELIVERY_A);
+    CHECK(memcmp(&w.parked_damage[0], &intact, sizeof(intact)) == 0);
+}
+
 int main(void)
 {
     test_wall_hit();
@@ -311,6 +372,8 @@ int main(void)
     test_cone();
     test_pinned();
     test_bursts();
+    test_engine();
+    test_repair();
 
     return report();
 }

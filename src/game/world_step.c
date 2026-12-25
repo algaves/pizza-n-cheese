@@ -14,14 +14,16 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
     const PC_TERRAIN_MAP map = pc_get_world_map(w);
     PC_POLYGON *car = &w->car.collider;
     PC_GROUND ground;
+    PC_HANDLING handling; /* as the damage leaves it */
     PC_VEC2 moved, move;
     int i;
 
     moved[0] = -car->center[0];
     moved[1] = -car->center[1];
 
-    pc_sample_ground(&ground, &w->car, &w->handling, &map);
-    pc_drive_vehicle_on(&w->car, &w->handling, &ground, input, dt);
+    pc_apply_damage(&handling, &w->handling, &w->car_damage);
+    pc_sample_ground(&ground, &w->car, &handling, &map);
+    pc_drive_vehicle_on(&w->car, &handling, &ground, input, dt);
     w->throttle = input->throttle;
     _pc_step_bodies(w, &map, dt);
 

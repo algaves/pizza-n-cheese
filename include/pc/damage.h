@@ -37,6 +37,8 @@ typedef struct PC_DAMAGE {
 /* How damaged a zone is when it starts to look so. */
 #define PC_DENTED_FROM 0.2f
 #define PC_WRECKED_FROM 0.6f
+/* The engine starts to lose power here. */
+#define PC_WEAK_ENGINE_FROM 0.3f
 
 /* Undamaged; it also repairs. */
 void pc_init_damage(PC_DAMAGE *d, PC_FLEET_KIND kind);
@@ -54,6 +56,13 @@ void pc_step_damage(PC_DAMAGE *d, float dt);
 PC_DAMAGE_ZONE pc_add_damage(PC_DAMAGE *d, const PC_POLYGON *shape,
                              const PC_VEC2 from, const PC_VEC2 to,
                              float severity);
+
+/*
+ * out is h with the engine's force and power left to it: all of them up to
+ * PC_WEAK_ENGINE_FROM, then down to 40% with the engine dead.
+ */
+void pc_apply_damage(PC_HANDLING *out, const PC_HANDLING *h,
+                     const PC_DAMAGE *d);
 
 typedef enum PC_HIT_CLASS {
     PC_HIT_CAR, /* the player's; index 0 */

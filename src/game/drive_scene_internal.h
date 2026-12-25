@@ -42,6 +42,8 @@ void _pc_draw_buildings(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                         const PC_VEC2 center, float cx, float cy, float radius,
                         float scale);
 
+#define _PC_ATLAS_COLUMNS 8 /* and rows, of the vehicles' atlases */
+
 /* Every kind's atlases that are in assets/sprites; false if one is broken. */
 bool _pc_load_vehicle_art(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
 /* The atlas's reduced copies; false on failure. */
@@ -51,14 +53,19 @@ bool _pc_set_shadow_atlas(PC_VEHICLE_ART *art, PC_GRAPHICS *g,
                           const PC_IMAGE *atlas);
 void _pc_unload_vehicle_art(PC_DRIVE_SCENE *scene);
 /*
- * A vehicle at pose, zoom screen pixels per world pixel, and its shadow. A
- * look without a picture is drawn as the next milder one.
+ * A vehicle at pose, zoom screen pixels per world pixel, and its shadow.
+ * damage NULL is intact. On the CPU renderer a vehicle whose zones differ is
+ * drawn whole with its worst look.
  */
 void _pc_draw_vehicle(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
-                      PC_FLEET_KIND kind, PC_DAMAGE_LOOK look,
+                      PC_FLEET_KIND kind, const PC_DAMAGE *damage,
                       const PC_POSE *pose, float zoom);
 void _pc_draw_vehicle_shadow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                              PC_FLEET_KIND kind, const PC_POSE *pose);
+
+/* A vehicle's cell from one atlas per PC_DAMAGE_ZONE, without gaps. */
+void _pc_draw_mixed_cell(PC_GRAPHICS *g, const PC_TEXTURE *const *atlases,
+                         const PC_FLEET_VEHICLE *size, const PC_POSE *pose);
 
 /* The scene's draw callback; context is the PC_GRAPHICS. */
 void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context);

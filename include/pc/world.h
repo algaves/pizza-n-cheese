@@ -81,6 +81,9 @@ typedef struct PC_WORLD_VEHICLE {
 bool pc_get_world_vehicle(const PC_WORLD *w, PC_HIT_REF ref,
                           PC_WORLD_VEHICLE *out);
 
+/* Leaves every vehicle undamaged. */
+void pc_repair_world(PC_WORLD *w);
+
 /* The terrain of the world. It points into w, so do not keep it past w. */
 PC_TERRAIN_MAP pc_get_world_map(const PC_WORLD *w);
 

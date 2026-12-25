@@ -1,10 +1,51 @@
-/* Reads the vehicles' atlases, all of them optional. */
+/* The vehicles' atlases as textures. All of them are optional. */
 #include <stdio.h>
 
 #include "pc/image.h"
 #include "pc/system.h"
 
 #include "drive_scene_internal.h"
+
+/* Texels per world pixel in the shadow atlases (see DESIGN.md). */
+#define SHADOW_TEXELS 2.0f
+
+bool _pc_set_body_atlas(PC_VEHICLE_ART *art, PC_GRAPHICS *g,
+                        PC_DAMAGE_LOOK look, const PC_IMAGE *atlas)
+{
+    const int width = pc_get_image_width(atlas);
+    int i;
+
+    for (i = 0; i < PC_CAR_LEVELS; i++) {
+        PC_IMAGE *reduced = pc_create_reduced_image(atlas, width >> i);
+
+        pc_destroy_texture(art->levels[look][i]);
+        art->levels[look][i] = pc_create_texture(g, reduced);
+        pc_destroy_image(reduced);
+        if (art->levels[look][i] == NULL) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool _pc_set_shadow_atlas(PC_VEHICLE_ART *art, PC_GRAPHICS *g,
+                          const PC_IMAGE *atlas)
+{
+    pc_destroy_texture(art->shadow);
+    art->shadow = pc_create_texture(g, atlas);
+    art->shadow_width =
+        (float)pc_get_image_width(atlas) / _PC_ATLAS_COLUMNS / SHADOW_TEXELS;
+    art->shadow_height =
+        (float)pc_get_image_height(atlas) / _PC_ATLAS_COLUMNS / SHADOW_TEXELS;
+    return art->shadow != NULL;
+}
+
+bool pc_set_drive_car_atlas(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g,
+                            const PC_IMAGE *atlas)
+{
+    return _pc_set_body_atlas(&scene->fleet[PC_FLEET_SEDAN], g, PC_INTACT,
+                              atlas);
+}
 
 /* NULL if the asset is not there; *broken if it is but cannot be read. */
 static PC_IMAGE *load_optional(const char *kind, const char *suffix,
@@ -61,4 +102,22 @@ bool _pc_load_vehicle_art(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
         }
     }
     return !broken;
+}
+
+void _pc_unload_vehicle_art(PC_DRIVE_SCENE *scene)
+{
+    int kind, look, i;
+
+    for (kind = 0; kind < PC_FLEET_KINDS; kind++) {
+        PC_VEHICLE_ART *art = &scene->fleet[kind];
+
+        for (look = 0; look < PC_LOOKS; look++) {
+            for (i = 0; i < PC_CAR_LEVELS; i++) {
+                pc_destroy_texture(art->levels[look][i]);
+                art->levels[look][i] = NULL;
+            }
+        }
+        pc_destroy_texture(art->shadow);
+        art->shadow = NULL;
+    }
 }

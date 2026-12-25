@@ -221,6 +221,7 @@ add_library(pc_demo STATIC
     src/game/vehicle_art.c
     src/game/vehicle_art_load.c
     src/game/draw_buildings.c
+    src/game/draw_damage.c
     src/game/draw_terrain.c
     src/game/draw_world.c
     src/game/drive_scene.c
@@ -301,6 +302,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     set_project_warnings(test_arguments)
     add_test(NAME arguments COMMAND test_arguments)
     add_project_test(scene pc_demo)
+    target_include_directories(test_scene PRIVATE src/game)
     add_dependencies(test_scene assets) # it loads the pictures
     add_project_test(level pc_game)
     target_compile_definitions(test_level PRIVATE

@@ -1,4 +1,4 @@
-/* One way to look at the vehicles, held in different arrays. */
+/* What is done to any vehicle, whichever array it is in. */
 #include "pc/vehicle_body.h"
 #include "pc/world.h"
 
@@ -28,4 +28,14 @@ bool pc_get_world_vehicle(const PC_WORLD *w, PC_HIT_REF ref,
     out->kind = out->damage->kind;
 
     return true;
+}
+
+void pc_repair_world(PC_WORLD *w)
+{
+    int i;
+
+    pc_init_damage(&w->car_damage, w->car_damage.kind);
+    for (i = 0; i < w->parked_count; i++) {
+        pc_init_damage(&w->parked_damage[i], w->parked_damage[i].kind);
+    }
 }

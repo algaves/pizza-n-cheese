@@ -3,6 +3,7 @@
 
 #include <math.h>
 
+#include "pc/handling.h"
 #include "pc/polygon.h"
 
 /* The tuning. A wall dents at about 20 km/h and wrecks at about 43. */
@@ -10,6 +11,7 @@
 #define FULL_DAMAGE 20.0f /* m/s more than that take a zone from 0 to 1 */
 #define FRONT_TO_ENGINE 0.6f
 #define SIDE_TO_ENGINE 0.15f /* and the rear */
+#define LEAST_POWER 0.4f     /* of a dead engine: the player never stops */
 
 #define QUIET_TIME 0.25f    /* s until a hit is a new one */
 #define SHORT_SEGMENT 1.0f  /* pixels along the vehicle: not worth sharing */
@@ -40,6 +42,19 @@ void pc_step_damage(PC_DAMAGE *d, float dt)
             d->quiet[i] = QUIET_TIME; /* or it would grow for ever */
             d->burst[i] = 0.0f;
         }
+    }
+}
+
+void pc_apply_damage(PC_HANDLING *out, const PC_HANDLING *h,
+                     const PC_DAMAGE *d)
+{
+    *out = *h;
+    if (d->engine > PC_WEAK_ENGINE_FROM) {
+        const float lost = (d->engine - PC_WEAK_ENGINE_FROM) /
+                           (1.0f - PC_WEAK_ENGINE_FROM) * (1.0f - LEAST_POWER);
+
+        out->engine_force *= 1.0f - lost;
+        out->engine_power *= 1.0f - lost;
     }
 }
 

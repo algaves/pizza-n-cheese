@@ -24,6 +24,7 @@ of its own.
   composed from it at load.
 - Buildings with up to 4 floors that lean away from the car.
 - Parked vehicles that can be pushed, and shadows under vehicles and props.
+- Crashes that damage the part of each vehicle that was hit, and its engine.
 - A smooth camera fixed on the car, which turns with it and zooms with speed,
   with manual zoom.
 - Drawing on the CPU or the GPU, chosen at start.
@@ -115,7 +116,7 @@ software. The program prints which one it got. Change the default with
 
 ## Controls
 
-Keyboard: W throttle, S brake/reverse, A/D steer, Space handbrake, Q/E or the mouse wheel zoom, M mute, F11 or
+Keyboard: W throttle, S brake/reverse, A/D steer, Space handbrake, Q/E or the mouse wheel zoom, R repair, M mute, F11 or
 Alt+Enter fullscreen, Esc quit. WASD and Space are read by position, so they stay in place on any layout.
 
 The window can be resized: the view scales with it, so the same area is seen,
@@ -229,6 +230,16 @@ crate (200 kg), a heavy crate (3000 kg) and a boulder (4000 kg) that patrols
 back and forth, and the level's parked vehicles (1200 kg). The bodies collide
 with each other and with the car. A sensor
 ahead of the car reports whether anything is in front of it.
+
+## Damage
+
+A crash damages the front, rear, left or right of every vehicle in it, by how
+much it changes that vehicle's speed. A wall dents the nose from about 20 km/h
+and wrecks it from about 43; cones and gentle touches do nothing. A damaged
+engine loses power, down to 40%. <kbd>R</kbd> repairs the car and the parked
+vehicles. Dents show only in the kinds of vehicle that have pictures for them
+(`assets/sprites/<name>_dented.png` and `_wrecked.png`). Tune it at the top of
+`src/game/damage.c`.
 
 ## Camera
 

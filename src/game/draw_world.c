@@ -112,10 +112,11 @@ static void draw_node(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         break;
     case _PC_DRIVE_PARKED:
         _pc_draw_vehicle(g, scene, scene->level.parked[node->link].kind,
-                         PC_INTACT, &pose, zoom);
+                         &scene->world.parked_damage[node->link], &pose, zoom);
         break;
     case _PC_DRIVE_SPRITE:
-        _pc_draw_vehicle(g, scene, PC_FLEET_SEDAN, PC_INTACT, &pose, zoom);
+        _pc_draw_vehicle(g, scene, PC_FLEET_SEDAN, &scene->world.car_damage,
+                         &pose, zoom);
         break;
     default:
         break;

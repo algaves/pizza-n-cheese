@@ -66,7 +66,10 @@ typedef struct PC_DRIVE_SCENE {
     bool muted;
 } PC_DRIVE_SCENE;
 
-/* The M key mutes. PC_EVENT_SENSOR is pushed when world.sensor_hit changes. */
+/*
+ * The M key mutes and R repairs every vehicle. PC_EVENT_SENSOR is pushed
+ * when world.sensor_hit changes.
+ */
 extern const PC_SCENE pc_drive_scene;
 
 struct PC_IMAGE;

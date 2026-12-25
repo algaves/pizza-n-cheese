@@ -168,6 +168,9 @@ The atlases go to `art/atlas/`, which is not committed:
   front, rear, left and right. A cell can be assembled from any mix of them:
   the deformation fades to nothing at the cuts (front and rear beyond about a
   third of the half length from the middle, left and right split on the axis).
+  The game takes `assets/sprites/<name>_dented.png` and `_wrecked.png`, tinted
+  and at half the size of `<name>.png` (sedan: 1024 * 512). The cuts are at
+  6.75 px from the middle in every vehicle so far (`pc_fleet`).
 - **Shadow:** `<name>_shadow.png`, to the south east, drawn under the vehicle;
   its cells are larger than the vehicle's, at 2 texels per px (sedan: 72 * 48
   px). The three states share it.

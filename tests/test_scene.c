@@ -6,6 +6,8 @@
 #include "pc/drive_scene.h"
 #include "pc/image.h"
 
+#include "drive_scene_internal.h"
+
 #define WIDTH 320
 #define HEIGHT 240
 
@@ -207,6 +209,125 @@ static void test_car_atlas(PC_GRAPHICS *g, const PC_IMAGE *target)
     pc_destroy_image(atlas);
 }
 
+/* An atlas of one colour, as large as asked. */
+static void set_plain_atlas(PC_GRAPHICS *g, PC_DAMAGE_LOOK look, int width,
+                            PC_COLOR color)
+{
+    PC_IMAGE *atlas = pc_create_image(width, width / 2);
+    int x, y;
+
+    for (y = 0; y < width / 2; y++) {
+        for (x = 0; x < width; x++) {
+            pc_put_image_pixel(atlas, x, y, color);
+        }
+    }
+    CHECK(_pc_set_body_atlas(&state.fleet[PC_FLEET_SEDAN], g, look, atlas));
+    pc_destroy_image(atlas);
+}
+
+static const PC_COLOR looks[PC_LOOKS] = {
+    {250, 0, 0, 255}, {0, 250, 0, 255}, {0, 0, 250, 255}};
+
+/* On this renderer a damaged vehicle has one look, the worst there is. */
+static void test_damaged_look(PC_GRAPHICS *g, const PC_IMAGE *target)
+{
+    PC_VEHICLE_ART *art = &state.fleet[PC_FLEET_SEDAN];
+    const PC_NODE *car = pc_get_node(&stage.nodes, state.sprite);
+    const float x = car->world.position[0], y = car->world.position[1];
+    PC_TEXTURE *wrecked, *dented;
+    PC_EVENT key = {0};
+    int i;
+
+    for (i = 0; i < PC_LOOKS; i++) { /* the damage at half the size */
+        set_plain_atlas(g, (PC_DAMAGE_LOOK)i, i == PC_INTACT ? 512 : 256,
+                        looks[i]);
+    }
+    state.world.car_damage.zones[PC_ZONE_REAR] = 0.1f;
+    CHECK(pixel_at(g, target, x, y).r == 250);
+    state.world.car_damage.zones[PC_ZONE_REAR] = 0.3f;
+    CHECK(pixel_at(g, target, x, y).g == 250);
+    state.world.car_damage.zones[PC_ZONE_FRONT] = 0.7f;
+    CHECK(pixel_at(g, target, x, y).b == 250);
+
+    /* A missing picture is replaced by the next milder one. */
+    wrecked = art->levels[PC_WRECKED][0];
+    dented = art->levels[PC_DENTED][0];
+    art->levels[PC_WRECKED][0] = NULL;
+    CHECK(pixel_at(g, target, x, y).g == 250);
+    art->levels[PC_DENTED][0] = NULL;
+    CHECK(pixel_at(g, target, x, y).r == 250);
+    art->levels[PC_WRECKED][0] = wrecked;
+    art->levels[PC_DENTED][0] = dented;
+
+    key.type = PC_EVENT_KEY_DOWN;
+    key.code = 'r';
+    pc_drive_scene.handle(&stage, &key);
+    CHECK(state.world.car_damage.zones[PC_ZONE_FRONT] == 0.0f);
+    CHECK(pixel_at(g, target, x, y).r == 250);
+}
+
+/*
+ * The GPU's pieces, drawn here on the CPU: each zone shows its own atlas, and
+ * nothing of what is behind comes through the cuts.
+ */
+static void test_mixed_cell(PC_GRAPHICS *g, const PC_IMAGE *target)
+{
+    static const PC_DAMAGE_LOOK zones[PC_DAMAGE_ZONES] = {
+        PC_WRECKED, PC_INTACT, PC_DENTED, PC_INTACT};
+    const PC_FLEET_VEHICLE *size = &pc_fleet[PC_FLEET_SEDAN];
+    const PC_COLOR black = {0, 0, 0, 255};
+    const float zoom = 4.0f;
+    const PC_TEXTURE *atlases[PC_DAMAGE_ZONES];
+    PC_TRANSFORM view;
+    int i, x, y;
+
+    for (i = 0; i < PC_DAMAGE_ZONES; i++) {
+        atlases[i] = state.fleet[PC_FLEET_SEDAN].levels[zones[i]][0];
+    }
+    for (i = 0; i < 24; i++) {
+        const PC_POSE pose = {{0.0f, 0.0f}, i * 17.0f};
+        const float c = cosf(pose.angle * 3.14159265f / 180.0f);
+        const float s = sinf(pose.angle * 3.14159265f / 180.0f);
+        int gaps = 0, wrong = 0, inside = 0;
+
+        pc_identity_transform(&view);
+        pc_scale_transform(&view, zoom, zoom);
+        pc_translate_transform(&view, WIDTH / 2.0f, HEIGHT / 2.0f);
+        pc_set_graphics_view(g, &view);
+        pc_clear_graphics(g, black);
+        _pc_draw_mixed_cell(g, atlases, size, &pose);
+        pc_set_graphics_view(g, NULL);
+        for (y = 0; y < HEIGHT; y++) {
+            for (x = 0; x < WIDTH; x++) {
+                const float dx = (x + 0.5f - WIDTH / 2.0f) / zoom;
+                const float dy = (y + 0.5f - HEIGHT / 2.0f) / zoom;
+                const float along = c * dx + s * dy;
+                const float across = c * dy - s * dx;
+                const float edge = fminf(fabsf(fabsf(along) - size->cut),
+                                         fabsf(across));
+                const PC_COLOR pixel = pc_get_image_pixel(target, x, y);
+                const PC_DAMAGE_LOOK look =
+                    zones[along > size->cut    ? PC_ZONE_FRONT
+                          : along < -size->cut ? PC_ZONE_REAR
+                          : across < 0.0f      ? PC_ZONE_LEFT
+                                               : PC_ZONE_RIGHT];
+
+                if (fabsf(along) > size->cell_width / 2.0f - 0.5f ||
+                    fabsf(across) > size->cell_height / 2.0f - 0.5f) {
+                    continue;
+                }
+                inside++;
+                gaps += pixel.r + pixel.g + pixel.b != 250;
+                wrong += edge > 0.5f &&
+                         memcmp(&pixel, &looks[look], sizeof(pixel)) != 0;
+            }
+        }
+        CHECK(inside > 15000);
+        CHECK(gaps == 0);
+        CHECK(wrong == 0);
+    }
+}
+
 /* A raised roof starts with its own outline, not the paving beside it. */
 static void test_roof_edge(PC_GRAPHICS *g, const PC_IMAGE *target)
 {
@@ -278,6 +399,8 @@ int main(void)
         test_blending(g, target);
         test_events();
         test_car_atlas(g, target);
+        test_damaged_look(g, target);
+        test_mixed_cell(g, target);
         test_roof_edge(g, target);
         test_large(1920, 1080);
         test_large(3840, 2160);
