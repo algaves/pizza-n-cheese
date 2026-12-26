@@ -1,0 +1,136 @@
+#!/bin/sh
+# Makes every file of assets/sounds/ from nothing, and checks it as the game
+# will decode it (docs/plans/audio.md).
+#
+#   art/audio/make_sounds.sh
+#
+# Needs gcc, ffmpeg with libvorbis, and SDL_mixer's sources, whose
+# stb_vorbis.h is the game's own decoder: they are in any configured build
+# directory, or say where the header is with STB_VORBIS=<file>. It works in
+# build-sounds/, which git ignores: the WAV files, report.txt with every
+# measure, and demo.wav, a drive to listen to. If a check fails it says which,
+# leaves assets/sounds/ as it was, and returns 1.
+set -u
+here=$(cd "$(dirname "$0")" && pwd) || exit 1
+root=$(cd "$here/../.." && pwd) || exit 1
+work=$root/build-sounds
+bad=0
+
+if [ -z "${STB_VORBIS:-}" ]; then
+    for STB_VORBIS in "$root"/build*/_deps/sdl3_mixer-src/src/stb_vorbis/stb_vorbis.h; do
+        [ -f "$STB_VORBIS" ] && break
+    done
+fi
+[ -f "$STB_VORBIS" ] || {
+    echo "No stb_vorbis.h: configure a build first, or set STB_VORBIS" >&2
+    exit 1
+}
+mkdir -p "$work/tmp" && cd "$work" || exit 1
+TMPDIR=$work/tmp # the compiler's
+export TMPDIR
+: > report.txt
+
+# Another compiler may ask for the random numbers in another order: the sounds
+# are then as good, but not the same files.
+for program in engine tyres crash; do
+    ${CC:-gcc} -std=gnu11 -O2 -Wall -Wextra -ffp-contract=off \
+        "$here/$program.c" -o "$program" -lm || exit 1
+done
+for program in check demo; do # -w: the warnings would be stb_vorbis's
+    ${CC:-gcc} -std=gnu11 -O2 -w -ffp-contract=off \
+        -I "$(dirname "$STB_VORBIS")" "$here/$program.c" -o "$program" -lm ||
+        exit 1
+done
+
+# encode <name> <quality>: without dates or random numbers in the file
+encode() {
+    ffmpeg -nostdin -v error -y -i "$1.wav" -c:a libvorbis -q:a "$2" \
+        -map_metadata -1 -fflags +bitexact -flags:a +bitexact "$1.ogg" ||
+        exit 1
+}
+
+# must <command>: notes the check, and that it failed
+must() {
+    "$@" >> report.txt || {
+        echo "Failed: $*" >&2
+        bad=1
+    }
+}
+
+# The coding leaves a small step where a loop joins, another for each start of
+# the loop: this tries some, and keeps the one that shows least.
+#   find_start <name> <kind of check> <rpm, or nothing> <generator>
+find_start() {
+    name=$1 kind=$2 rpm=$3
+    shift 3
+    best=9 start=0
+    for TURN in 0 1 2 3 5 7 9 11 last; do
+        [ "$TURN" = last ] && TURN=$start
+        export TURN
+        "$@" > made.txt || exit 1
+        encode "$name" 1
+        now=$(./check "$kind" "$name.ogg" $rpm |
+            awk '/^  seam/ { print $7; exit }')
+        if awk "BEGIN { exit !($now < $best) }"; then
+            best=$now start=$TURN
+        fi
+        awk "BEGIN { exit !($best <= 0.5) }" && break
+    done
+    unset TURN
+    cat made.txt >> report.txt
+    must ./check "$kind" "$name.ogg" $rpm
+    must ./check codec "$name.wav" "$name.ogg"
+}
+
+# engine <name> <family> <rpm> <load> <seconds>
+engine() {
+    find_start "$1" engine "$3" ./engine "$1.wav" "$2" "$3" "$4" "$5"
+}
+
+# loop <name> <sound> <seconds> <kind of check>
+loop() {
+    find_start "$1" "$4" "" ./tyres "$1.wav" "$2" "$3"
+}
+
+# shot <name> <sound> <variants>
+shot() {
+    v=1
+    while [ "$v" -le "$3" ]; do
+        ./crash "$1_$v.wav" "$2" "$v" >> report.txt || exit 1
+        encode "$1_$v" 2
+        must ./check shot "$1_$v.ogg"
+        [ "$v" -gt 1 ] && must ./check pair "$1_$((v - 1)).ogg" "$1_$v.ogg"
+        [ "$v" -gt 2 ] && must ./check pair "$1_1.ogg" "$1_$v.ogg"
+        v=$((v + 1))
+    done
+}
+
+engine engine_van_idle van 850 0.1 3.4
+engine engine_van_low van 1250 1 2
+engine engine_van_mid van 1850 1 2
+engine engine_van_high van 2700 1 2
+engine engine_van_top van 3900 1 2
+engine engine_van_off_low van 1900 0 2
+engine engine_van_off_high van 3600 0 2
+engine engine_car car 1800 0.6 2.1
+engine engine_diesel diesel 1500 0.6 2.1
+loop engine_rattle rattle 1.7 rattle
+loop tyre_roll roll 2.5 loop
+loop tyre_squeal squeal 2.5 squeal
+loop tyre_gravel gravel 2.3 loop
+loop tyre_soft soft 2.4 loop
+loop tyre_splash splash 2.6 loop
+loop scrape scrape 2.0 loop
+shot crash_light light 3
+shot crash_medium medium 3
+shot crash_heavy heavy 2
+shot thud_wall wall 2
+shot thud_tree tree 2
+shot knock_prop prop 2
+shot glass glass 2
+
+./demo . demo.wav || exit 1
+echo "$(ls ./*.ogg | wc -l) files, $(cat ./*.ogg | wc -c) bytes," \
+    "$(grep -c MISS report.txt) checks failed"
+[ "$bad" = 0 ] || exit 1
+mkdir -p "$root/assets/sounds" && cp ./*.ogg "$root/assets/sounds/"
