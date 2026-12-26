@@ -1333,6 +1333,10 @@ stride. A true one would not read. All the frames of a person have one scale.
 | `scarf` | woman in a hurry, emerald headscarf, coral coat, mustard bag | Downtown, North Town, East Side |
 | `courier_man`, `courier_man_free` | tall, heavy, bearded pizza courier: red cap with a cream front, red jacket with cream sleeves; 350 and 321 KB | beside a parked delivery van, pizzerias, any door |
 | `courier_woman`, `courier_woman_free` | slight, quick pizza courier with a ponytail: the cap, red polo piped in cream, navy trousers; 323 and 292 KB | the same |
+| `chef_man` | stout cook with a grey moustache: tall pleated toque, white double-breasted jacket, green apron; 346 KB | pizzerias, restaurants, the market |
+| `chef_woman` | pizza cook, solid and brisk: low white cap, red neckerchief, slate apron, a wooden peel on her shoulder; 332 KB | the same |
+| `police_man` | upright young officer: peaked cap with a white top, navy uniform, white shoulder boards; 332 KB | beside police cars, Downtown, the harbour |
+| `police_woman` | calm older officer, fair bun: navy cap and vest, pale blue shirt; 312 KB | the same |
 
 **Atlas**, the same for all: 1024 * 1024, 16 * 16 cells of 64 * 64 texels, 24 *
 24 px (2.67 texels per px: do not reduce it at load). Straight alpha, RGBA, no
@@ -1371,6 +1375,8 @@ ground shadow. The pivot, between the feet, is the middle of the cell.
 - **Couriers:** they walk to the door with a pizza box held level in both hands,
   and back to the van as `_free`, with empty hands and swinging arms. Change
   the picture in frame 8, at the door. They walk at 18 px/s, 2.5 px a frame.
+- **In uniform:** 2.5 px a frame too, at 16 px/s, `chef_man` 13. The police wear
+  navy and white, with POLICE on the back of the vest, and carry no weapon.
 - **Leap:** 10, 11, 12, then 8. Turn the person to where it leaps first: across
   the car's path, to the nearer side.
 - **Tumble:** 13, 14, 15, 12, then 8. Turn the person to where it was pushed. It
@@ -1386,7 +1392,7 @@ one leaves it out, as it would double the copies.
 - **Order:** over the ground and the vehicles' shadows, all the people's shadows
   and then all the people; under the vehicles, tree canopies, lamps and buildings.
 - **Memory:** 4 MB each once loaded, 34 MB for the eight, 4 MB more for each
-  picture of a courier. Load only those the level uses.
+  picture of a courier or of somebody in uniform. Load only those the level uses.
 
 ## Icons
 
