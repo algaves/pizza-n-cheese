@@ -113,6 +113,14 @@ static void draw_node(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                          &scene->world.parked_damage[node->link], &pose, zoom);
         break;
     case _PC_DRIVE_TRAFFIC:
+        if (scene->tracks.sinking[1 + node->link].count > 0) {
+            _pc_draw_sinking_vehicle(
+                g, scene, scene->world.traffic.cars[node->link].kind,
+                scene->world.traffic.cars[node->link].paint,
+                &scene->world.traffic_damage[node->link], &pose, zoom,
+                pc_get_sink_progress(&scene->tracks.sinking[1 + node->link]));
+            break;
+        }
         _pc_draw_vehicle(g, scene,
                          scene->world.traffic.cars[node->link].kind,
                          scene->world.traffic.cars[node->link].paint,
@@ -120,12 +128,50 @@ static void draw_node(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                          zoom);
         break;
     case _PC_DRIVE_SPRITE:
+        if (scene->tracks.sinking[0].count > 0) {
+            _pc_draw_sinking_vehicle(
+                g, scene, PC_PLAYER_KIND, 0, &scene->world.car_damage, &pose,
+                zoom, pc_get_sink_progress(&scene->tracks.sinking[0]));
+            break;
+        }
         _pc_draw_vehicle(g, scene, PC_PLAYER_KIND, 0, &scene->world.car_damage,
                          &pose, zoom);
         break;
     default:
         break;
     }
+}
+
+void _pc_set_height_view(PC_GRAPHICS *g, const PC_TRANSFORM *view,
+                         const PC_VEC2 at, float z)
+{
+    /* Below the land it looks smaller: the eye is over it. */
+    const float k = pc_get_height_scale(z);
+    PC_TRANSFORM low = *view;
+    float x = at[0], y = at[1];
+
+    pc_transform_coordinates(view, &x, &y);
+    low.a *= k;
+    low.b *= k;
+    low.c *= k;
+    low.d *= k;
+    low.tx = x - (low.a * at[0] + low.c * at[1]);
+    low.ty = y - (low.b * at[0] + low.d * at[1]);
+    pc_set_graphics_view(g, &low);
+}
+
+/* How high the vehicle of a node is drawn; 0 for all others. */
+static float get_drawn_height(const PC_DRIVE_SCENE *scene, const PC_NODE *node,
+                              const PC_VEC2 at)
+{
+    if (node->kind == _PC_DRIVE_SPRITE) {
+        return scene->world.car_z;
+    }
+    if (node->kind == _PC_DRIVE_TRAFFIC &&
+        scene->tracks.sinking[1 + node->link].count > 0) {
+        return pc_get_height(&scene->world.heights, at[0], at[1]);
+    }
+    return 0.0f;
 }
 
 float _pc_get_view_zoom(const PC_GRAPHICS *g, const PC_CAMERA *camera,
@@ -152,6 +198,7 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
     PC_CAMERA camera;
     const PC_NODE *car = pc_get_node((PC_NODES *)&s->nodes, scene->sprite);
     PC_POSE pose; /* the car's, as it is drawn */
+    PC_VEC2 eye;  /* what the heights are seen from above */
     uint16_t order[PC_MAX_NODES];
     PC_TRANSFORM view;
     _PC_SCOPE scope;
@@ -184,6 +231,13 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
     scope.width = (float)width;
     scope.height = (float)height;
 
+    eye[0] = car != NULL ? pose.position[0] : camera.position[0];
+    eye[1] = car != NULL ? pose.position[1] : camera.position[1];
+
+    scope.car.position[0] = eye[0];
+    scope.car.position[1] = eye[1];
+    scope.car.angle = car != NULL ? pose.angle : 0.0f;
+
     count = pc_sort_nodes(&s->nodes, order, PC_MAX_NODES);
     for (i = 0; i < count; i++) {
         const PC_NODE *node = &s->nodes.nodes[order[i]];
@@ -191,7 +245,9 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
         if (node->kind == _PC_DRIVE_TERRAIN) {
             _pc_draw_terrain(g, scene, &view, camera.position[0],
                              camera.position[1], radius,
-                             car != NULL ? pose.position : camera.position);
+                             eye, &scope);
+        } else if (node->kind == _PC_DRIVE_TRACKS) {
+            _pc_draw_effects(g, scene, _PC_LAYER_GROUND, eye, &scope);
         } else if (node->kind == _PC_DRIVE_SHADOWS) {
             _pc_draw_shadows(g, s, &scope);
         } else if (node->kind == _PC_DRIVE_EXHAUST ||
@@ -208,25 +264,26 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
             if (car != NULL) {
                 _pc_draw_buildings(g, scene, pose.position, &scope);
             }
-        } else if (node->kind == _PC_DRIVE_SPRITE && car != NULL &&
-                   scene->world.car_z != 0.0f) {
-            /* Below the land it looks smaller: the eye is over it. */
-            const float k = pc_get_height_scale(scene->world.car_z);
-            PC_TRANSFORM low = view;
-            float x = pose.position[0], y = pose.position[1];
-
-            pc_transform_coordinates(&view, &x, &y);
-            low.a *= k;
-            low.b *= k;
-            low.c *= k;
-            low.d *= k;
-            low.tx = x - (low.a * pose.position[0] + low.c * pose.position[1]);
-            low.ty = y - (low.b * pose.position[0] + low.d * pose.position[1]);
-            pc_set_graphics_view(g, &low);
-            draw_node(g, scene, node, &scope);
-            pc_set_graphics_view(g, &view);
+        } else if (node->kind == _PC_DRIVE_SPRAY ||
+                   node->kind == _PC_DRIVE_SPRAY_OVER) {
+            _pc_draw_effects(g, scene,
+                             node->kind == _PC_DRIVE_SPRAY ? _PC_LAYER_AIR
+                                                           : _PC_LAYER_OVER,
+                             eye, &scope);
         } else {
-            draw_node(g, scene, node, &scope);
+            const float z =
+                get_drawn_height(scene, node, node->world.position);
+
+            if (z != 0.0f) {
+                PC_POSE at;
+
+                pc_mix_pose(&node->previous, &node->world, alpha, &at);
+                _pc_set_height_view(g, &view, at.position, z);
+                draw_node(g, scene, node, &scope);
+                pc_set_graphics_view(g, &view);
+            } else {
+                draw_node(g, scene, node, &scope);
+            }
         }
     }
     pc_set_graphics_view(g, NULL);

@@ -91,6 +91,7 @@ void pc_init_world(PC_WORLD *w)
     w->outside = PC_TERRAIN_ASPHALT;
     w->sea_steps = 0;
     w->sunk = false;
+    w->sails = false;
     _pc_init_tiles(w->tiles);
     pc_init_camera(&w->view, &w->car);
 }

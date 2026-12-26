@@ -19,6 +19,8 @@
 #include "pc/sprite.h"
 #include "pc/stage.h"
 #include "pc/texture.h"
+#include "pc/tracks.h"
+#include "pc/water.h"
 #include "pc/world.h"
 
 /* The loose bodies' pictures. */
@@ -32,6 +34,10 @@ enum {
 
 /* Ground chunks along each side of the map. Odd: one is under the start. */
 #define PC_GROUND_CHUNKS 29
+
+#define PC_SEA_FRAMES 8        /* ground/sea.png and sea_1 to sea_7 */
+#define PC_SEA_SQUARES 8       /* each way in a chunk */
+#define PC_SEA_SQUARE (PC_CHUNK_PIXELS / PC_SEA_SQUARES) /* 40 px */
 
 /* The ground, baked a little in each step around the camera. */
 typedef struct PC_GROUND_PICTURE {
@@ -47,6 +53,19 @@ typedef struct PC_GROUND_PICTURE {
     PC_TEXTURE *chunks[PC_GROUND_SLOTS];
     PC_TEXTURE *overview; /* all of it, small, where chunks is NULL */
     PC_TEXTURE *outer;    /* a chunk, for everything past the map: see above */
+    /*
+     * The open sea's loop: sea[0] is outer, the rest NULL if the level has no
+     * sea or a picture is missing. plain is the open sea's chunk as baked.
+     */
+    PC_TEXTURE *sea[PC_SEA_FRAMES];
+    PC_IMAGE *plain;
+    int frame; /* of the loop, now */
+    /*
+     * Of each slot: a bit for each square of PC_SEA_SQUARE px, row by row,
+     * that is bare open sea and moves with it; and the water's sprites.
+     */
+    uint64_t deep[PC_GROUND_SLOTS];
+    PC_WATER_CHUNK water[PC_GROUND_SLOTS];
 } PC_GROUND_PICTURE;
 
 /* A body atlas's copies, each half of the one before. */
@@ -130,6 +149,7 @@ typedef struct PC_DRIVE_SCENE {
     PC_WORLD world;
     PC_CAMERA previous_view; /* world.view one step ago */
     PC_SMOKE smoke;
+    PC_TRACKS tracks;
     PC_NODE_ID bodies[PC_WORLD_BODY_COUNT];
     PC_NODE_ID parked[PC_MAX_PARKED];
     PC_NODE_ID traffic[PC_MAX_TRAFFIC];
@@ -142,6 +162,10 @@ typedef struct PC_DRIVE_SCENE {
     /* Each kind's other colours, without the shadow. */
     PC_VEHICLE_ART paints[PC_FLEET_KINDS][PC_PAINTS - 1];
     PC_TEXTURE *smoke_texture; /* or NULL */
+    PC_TEXTURE *spray_texture; /* or NULL */
+    PC_TEXTURE *tracks_texture; /* or NULL */
+    PC_TEXTURE *water_texture;  /* or NULL */
+    PC_WATER_LIFE water;
     PC_POST_ART signal, lamps[2]; /* for the curb, for medians */
     PC_TEXTURE *lens_texture;     /* the signal's lit lamps, or NULL */
     PC_TREE_ART trees[PC_TREE_KINDS];
@@ -162,7 +186,7 @@ typedef struct PC_DRIVE_SCENE {
 } PC_DRIVE_SCENE;
 
 /*
- * The M key mutes and R repairs every vehicle. PC_EVENT_SENSOR is pushed
+ * The M key mutes, R repairs every vehicle and B turns the water power-up on and off. PC_EVENT_SENSOR is pushed
  * when world.sensor_hit changes.
  */
 extern const PC_SCENE pc_drive_scene;

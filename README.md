@@ -36,6 +36,10 @@ of its own.
   with manual zoom.
 - Drawing on the CPU or the GPU, chosen at start.
 - Keyboard and gamepads, with hot-plug.
+- Tyre tracks by ground, wet and dirty tyres, and what wheels throw up: smoke, sand,
+  earth, grass, stones and splashes.
+- Moving water: a rolling open sea, glints on shallows and lakes, foam lapping the coasts.
+- A van that can sail (the B key, to try): foam, ripples and a wake.
 - Sound placed in space around the listener.
 - Scenes, nodes and events in plain C, with a fixed 120 Hz step.
 
@@ -123,7 +127,7 @@ software. The program prints which one it got. Change the default with
 
 ## Controls
 
-Keyboard: W throttle, S brake/reverse, A/D steer, Space handbrake, Q/E or the mouse wheel zoom, R repair, M mute, F11 or
+Keyboard: W throttle, S brake/reverse, A/D steer, Space handbrake, Q/E or the mouse wheel zoom, R repair, B to try sailing on water, M mute, F11 or
 Alt+Enter fullscreen, Esc quit. The top left shows the frames per second and
 the milliseconds each frame takes to make. WASD and Space are read by position, so they stay in place on any layout.
 
@@ -230,7 +234,7 @@ have `parking` on either side. The format is described in `include/pc/level.h`.
 Outside every zone and road the
 ground is paving, which grips as asphalt. A level may also have `sea` with
 `island`s, areas and paths of any shape, and its own trees and lamps; the car
-sinks in deep water and comes back on the nearest road. A road that crosses the
+goes down in deep water, with its splash and bubbles, and after three seconds comes back on the nearest road. A road that crosses the
 sea is a bridge with solid rails. Physics uses the ground as an 896 by 896 grid of
 10 px tiles. Each terrain sets the car's grip, stiffness, rolling resistance and
 drag, and the loose bodies' sliding and damping; see `include/pc/terrain.h`. For

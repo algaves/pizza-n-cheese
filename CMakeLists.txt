@@ -216,6 +216,18 @@ add_library(pc_game STATIC
     src/game/shore_find.c src/game/cover_find.c
     src/game/smoke.c
     src/game/smoke_emit.c
+    src/game/tracks.c
+    src/game/spray_emit.c
+    src/game/sink.c
+    src/game/tracks_tyre.c
+    src/game/tracks_lay.c
+    src/game/tyre_slip.c
+    src/game/tracks_vehicles.c
+    src/game/wake.c
+    src/game/wake_wave.c
+    src/game/wake_hull.c
+    src/game/water_places.c
+    src/game/water_life.c
     src/game/traffic_conflict.c
     src/game/traffic_cross.c
     src/game/traffic_drive.c
@@ -275,6 +287,10 @@ add_library(pc_demo STATIC
     src/game/draw_rooftop.c
     src/game/draw_shadows.c
     src/game/draw_smoke.c
+    src/game/draw_tracks.c
+    src/game/draw_hull.c
+    src/game/draw_strips.c
+    src/game/draw_water.c
     src/game/draw_instrument.c
     src/game/minimap.c
     src/game/instrument_art.c
@@ -355,7 +371,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
 
     foreach(name physics trace controls terrain bodies contacts ground
                  vehicle_body buildings damage smoke ground_cache shore water
-                 bridges heights)
+                 bridges heights sink tracks wake water_sprites)
         add_project_test(${name} pc_game)
     endforeach()
     foreach(name node event stage)

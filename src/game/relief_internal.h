@@ -15,6 +15,9 @@ typedef struct CELL {
 /* draw_terrain.c */
 CELL _pc_find_cell(const PC_GROUND_PICTURE *ground, int column, int row);
 void _pc_draw_ground_cell(PC_GRAPHICS *g, const CELL *cell, float scale);
+/* Over a chunk's still picture, its open sea as the loop has it now. */
+void _pc_draw_deep(PC_GRAPHICS *g, const PC_GROUND_PICTURE *ground,
+                   int column, int row, const CELL *cell, float scale);
 
 /* relief_light.c: what the shadows leave of the light on the coast's walls. */
 void _pc_fill_wall_light(PC_DRIVE_SCENE *scene);

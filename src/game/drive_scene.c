@@ -97,11 +97,15 @@ static bool init_scene(PC_STAGE *s)
     }
     scene->previous_view = scene->world.view;
     pc_init_smoke(&scene->smoke);
+    pc_init_tracks(&scene->tracks);
+    scene->water.count = 0;
     _pc_fill_wall_light(scene);
 
     add_node(s, _PC_DRIVE_TERRAIN, 0);
+    add_node(s, _PC_DRIVE_TRACKS, 0);
     add_node(s, _PC_DRIVE_SHADOWS, 0);
     add_node(s, _PC_DRIVE_EXHAUST, 0);
+    add_node(s, _PC_DRIVE_SPRAY, 0);
     for (i = 0; i < PC_WORLD_BODY_COUNT; i++) {
         scene->bodies[i] = add_node(s, _PC_DRIVE_BODY, i);
     }
@@ -114,6 +118,7 @@ static bool init_scene(PC_STAGE *s)
     scene->car = add_node(s, _PC_DRIVE_CAR, 0);
     scene->sensor = add_node(s, _PC_DRIVE_SENSOR, 0);
     scene->sprite = add_node(s, _PC_DRIVE_SPRITE, 0);
+    add_node(s, _PC_DRIVE_SPRAY_OVER, 0);
     add_node(s, _PC_DRIVE_ENGINE_SMOKE, 0);
     add_node(s, _PC_DRIVE_LIGHTS, 0);
     add_node(s, _PC_DRIVE_BUILDINGS, 0);
@@ -140,8 +145,11 @@ static void step_scene(PC_STAGE *s, const PC_CONTROLS *input, float dt)
     if (crowded == 0 && scene->world.crowded > 0) { /* once is enough */
         fprintf(stderr, "More things touch, or are near, than fit\n");
     }
+    pc_step_tracks(&scene->tracks, &scene->world, &scene->level,
+                   &scene->roads, input);
     _pc_step_smoke(scene);
     _pc_step_ground(scene);
+    _pc_step_water_picture(scene);
     if (scene->instrument.sources[0] != NULL) {
         _pc_fit_instrument(scene, scene->ground.graphics);
     }
@@ -166,6 +174,8 @@ static void handle_event(PC_STAGE *s, const PC_EVENT *event)
         pc_set_audio_muted(scene->audio, scene->muted);
     } else if (event->type == PC_EVENT_KEY_DOWN && event->code == 'r') {
         pc_repair_world(&scene->world);
+    } else if (event->type == PC_EVENT_KEY_DOWN && event->code == 'b') {
+        scene->world.sails = !scene->world.sails;
     } else if (event->type == PC_EVENT_ZOOM) {
         pc_zoom_camera(&scene->world.view, event->value);
     }
