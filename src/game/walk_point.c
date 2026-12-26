@@ -45,16 +45,22 @@ void pc_get_walk_point(const PC_WALK_MAP *map, int walk, float along,
     way[1] = length > 0.0f ? dy / length : 0.0f;
 }
 
-bool _pc_is_walk_clear(const _PC_WALKER *b, float x, float y)
+bool _pc_is_walk_ground(const _PC_WALKER *b, float x, float y)
 {
-    const PC_VEC2 point = {x, y};
-    PC_HIT_REF near;
     PC_SPOT spot;
 
     pc_get_level_spot(&spot, b->level, b->network, x, y);
 
     return spot.road.roads == 0 && spot.building == NULL && !spot.bridge &&
            spot.road.bridge == NULL && (!b->level->sea || spot.shore > 0.0f) &&
-           spot.terrain != PC_TERRAIN_WATER && spot.terrain != PC_TERRAIN_SEA &&
+           spot.terrain != PC_TERRAIN_WATER && spot.terrain != PC_TERRAIN_SEA;
+}
+
+bool _pc_is_walk_clear(const _PC_WALKER *b, float x, float y)
+{
+    const PC_VEC2 point = {x, y};
+    PC_HIT_REF near;
+
+    return _pc_is_walk_ground(b, x, y) &&
            _pc_find_obstacles(b->world, point, CLEAR, &near, 1) == 0;
 }

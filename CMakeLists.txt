@@ -212,7 +212,7 @@ add_library(pc_game STATIC
     src/game/walk_turns.c src/game/walk_leg.c src/game/walk_room.c src/game/people_table.c src/game/people_frame.c
     src/game/people_step.c src/game/people_walk.c src/game/people_spawn.c
     src/game/people_threat.c src/game/people_flee.c src/game/people_fall.c
-    src/game/people_push.c src/game/people_room.c
+    src/game/people_push.c src/game/people_room.c src/game/people_apart.c
     src/game/people_beach.c src/game/people_bathe.c src/game/people_swim.c
     src/game/people_places.c src/game/people_way.c
     src/game/traffic_people.c src/game/traffic_crossing.c

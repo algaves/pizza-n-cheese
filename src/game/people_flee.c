@@ -11,6 +11,8 @@
 #define LEAP_AT 0.45f    /* seconds before the vehicle is there */
 #define LEAP 18.0f       /* pixels that it takes them */
 #define LEAP_REST 30     /* steps of running between two leaps */
+#define ON_WALK 20.0f    /* pixels along its pavement that it runs for */
+#define THERE 3.0f      /* pixels to where it ends */
 #define NEAR_BY 150.0f   /* pixels: they run away from what scared them */
 #define CREEPING 20.0f   /* pixels/s: they can outrun it */
 #define SAFE 180         /* steps with nothing coming, */
@@ -103,11 +105,60 @@ void _pc_scare_person(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p,
     }
 }
 
+/*
+ * The way to go on running along dx, dy: along its own pavement, back to it
+ * if it has left it, and round the corners. Straight away from a vehicle on
+ * the pavement is over the road, and all the way over it. False where the
+ * pavement ends.
+ */
+static bool find_refuge(const PC_WALK_MAP *map, PC_PERSON *p, float dx,
+                        float dy, float *angle)
+{
+    const PC_WALK *walk = &map->walks[p->walk];
+    PC_VEC2 at, way, out;
+    float best = -INFINITY;
+    int corner, i;
+
+    pc_get_walk_point(map, p->walk, p->along, at, way);
+    p->along += (p->place[0] - at[0]) * way[0] + (p->place[1] - at[1]) * way[1];
+    p->along = fminf(fmaxf(p->along, 0.0f), walk->length);
+    p->way = way[0] * dx + way[1] * dy < 0.0f ? -1 : 1;
+    corner = walk->ends[p->way > 0 ? 1 : 0];
+    if ((p->way > 0 ? walk->length - p->along : p->along) < 1.0f &&
+        corner != (int)PC_NO_CORNER) {
+        const PC_CORNER *c = &map->corners[corner];
+        const int from = p->walk;
+
+        for (i = 0; i < c->count; i++) {
+            const PC_WALK *next = &map->walks[c->walks[i]];
+            const bool forward = next->ends[0] == corner;
+            const float side = forward ? 1.0f : -1.0f;
+            float straight;
+
+            pc_get_walk_point(map, c->walks[i], forward ? 0.0f : next->length,
+                              at, out);
+            straight = side * (out[0] * dx + out[1] * dy);
+            if (c->walks[i] != from && next->crossing < 0 && straight > best) {
+                best = straight;
+                _pc_start_walk(p, c->walks[i], forward ? 1 : -1,
+                               forward ? 0.0f : next->length);
+            }
+        }
+    }
+    pc_get_walk_point(map, p->walk, p->along + (float)p->way * ON_WALK, at,
+                      way);
+
+    *angle = atan2f(at[1] - p->place[1], at[0] - p->place[0]) * _PC_DEGREES;
+
+    return hypotf(at[0] - p->place[0], at[1] - p->place[1]) > THERE;
+}
+
 void _pc_flee(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p, bool aimed,
               float dt)
 {
     const bool afloat = swims(w, p);
     float angle = p->heading;
+    bool trapped = false;
     int i;
 
     _pc_set_person_move(p, afloat ? PC_MOVE_CRAWL : PC_MOVE_RUN);
@@ -126,6 +177,10 @@ void _pc_flee(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p, bool aimed,
                 angle = atan2f(dy, dx) * _PC_DEGREES;
             }
         }
+        if (!pc_is_bather(p)) {
+            trapped = !find_refuge(&w->people.map, p, cosf(angle / _PC_DEGREES),
+                                   sinf(angle / _PC_DEGREES), &angle);
+        }
         steer(w, movers, p, angle, p->flee_side < 0 ? -1.0f : 1.0f, PROBE);
     }
     if (is_open(w, movers, p, p->heading, PROBE)) { /* else it is cornered */
@@ -133,7 +188,7 @@ void _pc_flee(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p, bool aimed,
                            (afloat ? _pc_get_swim_speed(p, true)
                                    : pc_people[p->kind].run_speed) * dt);
     }
-    if (p->wary >= SAFE && p->steps >= LEAST_RUN) {
+    if (trapped || (p->wary >= SAFE && p->steps >= LEAST_RUN)) {
         if (pc_is_bather(p)) {
             _pc_send_bather(w, p, PC_ERRAND_HOME);
         } else {

@@ -89,7 +89,7 @@ static bool place_person(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p,
     p->kind = (uint8_t)kind;
     p->lane = (uint8_t)(_pc_get_random(&random) % 4);
     _pc_start_walk(p, walk, _pc_get_random(&random) % 2 == 0 ? 1 : -1, along);
-    p->aside = _pc_fit_lane(map, walk, along, p->aside);
+    p->aside = _pc_fit_aside(map, walk, along, p->aside);
     p->random = random;
     pc_get_walk_point(map, walk, along, place, way);
     p->place[0] = p->before[0] = place[0] - way[1] * p->aside;

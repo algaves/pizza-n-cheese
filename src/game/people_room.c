@@ -1,14 +1,14 @@
 /*
  * Where on the pavement each one walks and stands, so that they are not on top
- * of each other. They only choose: nothing pushes them or makes them stop.
+ * of each other. They only choose: people_apart.c moves them.
  */
 #include <math.h>
 
 #include "people_internal.h"
 
-#define RIGHT 1.5f      /* px to their right that they keep, at least, */
-#define LANE 2.5f       /* and so many more from one lane to the next */
-#define WIDE 8.5f       /* px between two that do not touch */
+#define RIGHT 4.5f      /* px to their right that they keep, at least, */
+#define LANE 3.0f       /* and so many more from one lane to the next */
+#define WIDE 12.0f      /* px between two that do not touch */
 #define FACING 26.0f    /* px ahead that they mind who comes, */
 #define FOLLOWED 13.0f  /* and who goes their way */
 #define BESIDE 6.0f     /* px behind that still count as beside */
@@ -91,7 +91,7 @@ int _pc_choose_asides(const PC_WORLD *w, int index, float *asides)
         const float line =
             i == 0 ? own : (RIGHT + LANE * lanes[i]) * (float)p->way;
         const float aside =
-            _pc_fit_lane(&w->people.map, p->walk, p->along, line);
+            _pc_fit_aside(&w->people.map, p->walk, p->along, line);
         const float cost = get_crowd(near, near_count, aside) +
                            SWERVE * fabsf(aside - own) +
                            CHANGE * (fabsf(aside - p->aside) > 0.1f);
@@ -159,10 +159,11 @@ typedef struct STAND {
 
 /*
  * Looks at a walk's, from so far along it on, in the direction of way. True if
- * one is clear of everybody.
+ * one is clear of everybody and of the corner.
  */
 static bool find_stand(const PC_WORLD *w, const _PC_MOVERS *movers, int index,
-                       int walk, float from, int way, STAND *best)
+                       int walk, float from, int way, const float *corner,
+                       STAND *best)
 {
     const PC_WALK_MAP *map = &w->people.map;
     /* Across a road there is only the median to stand on. */
@@ -172,16 +173,17 @@ static bool find_stand(const PC_WORLD *w, const _PC_MOVERS *movers, int index,
 
     for (row = 0; row < rows; row++) {
         const float along = from + (float)(way * row) * WIDE;
-        float last = INFINITY;
+        float last = INFINITY, left, right;
 
         if (along < 0.0f || along > map->walks[walk].length) {
             break;
         }
-        for (i = 0; i < PLACES; i++) { /* p's own, then to both sides */
-            const float aside = _pc_fit_aside(
-                map, walk, along,
-                p->aside + (float)((i + 1) / 2) * WIDE / 2.0f *
-                               (i % 2 == 0 ? 1.0f : -1.0f));
+        left = _pc_fit_aside(map, walk, along, -FAR);
+        right = _pc_fit_aside(map, walk, along, FAR);
+        for (i = 0; i < PLACES; i++) { /* off the curb first, and the middle */
+            const float aside =
+                right > -left ? fmaxf(right - (float)i * WIDE / 2.0f, left)
+                              : fminf(left + (float)i * WIDE / 2.0f, right);
             PC_VEC2 at, to;
             float nearest;
 
@@ -193,6 +195,11 @@ static bool find_stand(const PC_WORLD *w, const _PC_MOVERS *movers, int index,
             at[0] -= to[1] * aside;
             at[1] += to[0] * aside;
             nearest = get_nearest(w, index, at);
+            if (corner != NULL && map->walks[walk].crossing < 0) {
+                /* All pass there. */
+                nearest = fminf(nearest, hypotf(at[0] - corner[0],
+                                                at[1] - corner[1]));
+            }
             if (nearest > best->nearest + 0.1f &&
                 _pc_is_free(w, movers, p, at)) {
                 *best = (STAND){walk, along, aside, nearest};
@@ -210,12 +217,15 @@ void _pc_choose_stand(const PC_WORLD *w, const _PC_MOVERS *movers, int index,
 {
     const PC_WALK_MAP *map = &w->people.map;
     const bool waits = p->state == PC_PERSON_WAITING;
-    const int corner = map->walks[p->walk].ends[p->way > 0 ? 1 : 0];
+    /* Of the one it waits at, or has just passed. */
+    const int corner = map->walks[p->walk].ends[(p->way > 0) == waits ? 1 : 0];
+    const float *at =
+        corner == (int)PC_NO_CORNER ? NULL : map->corners[corner].at;
     STAND best = {p->walk, p->along, p->aside, -1.0f};
     int i;
 
     if (!find_stand(w, movers, index, p->walk, p->along, waits ? -p->way : p->way,
-                    &best) &&
+                    at, &best) &&
         waits) {
         /* The other pavements that end there. */
         for (i = 0; i < map->corners[corner].count; i++) {
@@ -225,7 +235,7 @@ void _pc_choose_stand(const PC_WORLD *w, const _PC_MOVERS *movers, int index,
             if (walk != p->walk && map->walks[walk].crossing < 0 &&
                 find_stand(w, movers, index, walk,
                            first ? 0.0f : map->walks[walk].length,
-                           first ? 1 : -1, &best)) {
+                           first ? 1 : -1, at, &best)) {
                 break;
             }
         }

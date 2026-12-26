@@ -11,6 +11,8 @@
 #define MOVED 6.0f      /* and so many are off it */
 #define NEARLY 24.0f    /* px from where they go: they run no nearer */
 #define TURN 360.0f     /* degrees/s, on the towel */
+#define GIVE_UP 60      /* steps without a way on: it goes elsewhere */
+#define HULL 25.0f      /* px from its place to a hull: it does not stay there */
 #define OUTING (40 * STEPS_PER_S) /* steps at most to get anywhere */
 #define LEAST_STROLL 50 /* px along the beach, */
 #define MORE_STROLL 110 /* and how many more at most */
@@ -55,6 +57,8 @@ void _pc_send_bather(PC_WORLD *w, PC_PERSON *p, PC_ERRAND errand)
                                                     : PC_PERSON_ROAMING);
     p->errand = (uint8_t)errand;
     p->left = OUTING;
+    p->round = 0;
+    p->blocked = 0;
     _pc_set_goal(w, p, out, along);
 }
 
@@ -120,9 +124,25 @@ static void change_pose(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p)
     }
 }
 
+/* True if a vehicle stands at p's place, or almost. */
+static bool is_place_lost(const PC_WORLD *w, const _PC_MOVERS *movers,
+                          const PC_PERSON *p)
+{
+    PC_VEC2 push;
+    float depth;
+
+    return _pc_find_overlap(movers, w->people.beach.spots[p->spot].at, HULL,
+                            INFINITY, push, &depth) != NULL;
+}
+
 static void lie(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p, float dt)
 {
     const PC_BEACH_SPOT *s = &w->people.beach.spots[p->spot];
+
+    if (p->move == PC_MOVE_STAND && is_place_lost(w, movers, p)) {
+        _pc_send_bather(w, p, PC_ERRAND_SWIM); /* not nose to nose with it */
+        return;
+    }
 
     if (hypotf(s->at[0] - p->place[0], s->at[1] - p->place[1]) > MOVED) {
         _pc_send_bather(w, p, PC_ERRAND_HOME); /* something pushed it */
@@ -156,7 +176,13 @@ static void roam(PC_WORLD *w, const _PC_MOVERS *movers, int index, float dt)
         _pc_start_swim(w, p);
         return;
     }
-    if (p->steps >= p->left ||
+    if (p->errand == PC_ERRAND_HOME &&
+        (p->blocked >= GIVE_UP ||
+         (left < 2.0f * HULL && is_place_lost(w, movers, p)))) {
+        _pc_send_bather(w, p, PC_ERRAND_SWIM);
+        return;
+    }
+    if (p->steps >= p->left || p->blocked >= GIVE_UP ||
         (p->errand == PC_ERRAND_STROLL && left < NEARLY)) {
         _pc_send_bather(w, p, PC_ERRAND_HOME);
         return;

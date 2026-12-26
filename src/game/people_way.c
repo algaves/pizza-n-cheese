@@ -5,17 +5,19 @@
 
 #define AIM_STEPS 4     /* they choose their way anew */
 #define PROBE 9.0f      /* px ahead that must be free */
-#define WAYS 11         /* to try, 30 degrees from each other */
+#define WAYS 12         /* to try, 30 degrees from each other */
 #define TURN 540.0f     /* degrees/s on foot, */
 #define SWIM_TURN 130.0f /* and swimming */
 #define OFF_TOWELS 16.0f /* px from the middle of another's, */
-#define APART 9.0f      /* and from himself */
+#define APART 9.0f      /* and from himself, */
+#define SWIM_APART 22.0f /* if both swim: half of each one's length */
 #define LOST 160.0f     /* px that one looks for a beach, when off it */
 
 /* True if going there brings p nearer to another bather, or on his towel. */
 static bool is_taken(const PC_WORLD *w, int index, const PC_VEC2 at)
 {
     const PC_PERSON *p = &w->people.all[index];
+    const bool swims = p->state == PC_PERSON_SWIMMING;
     int i, k;
 
     for (i = 0; i < PC_MAX_PEOPLE; i++) {
@@ -29,7 +31,9 @@ static bool is_taken(const PC_WORLD *w, int index, const PC_VEC2 at)
                 k == 0 ? w->people.beach.spots[q->spot].at : q->place;
             const float away = hypotf(his[0] - at[0], his[1] - at[1]);
 
-            if (away < (k == 0 ? OFF_TOWELS : APART) &&
+            if (away < (k == 0                                  ? OFF_TOWELS
+                        : swims && q->state == PC_PERSON_SWIMMING ? SWIM_APART
+                                                                  : APART) &&
                 away < hypotf(his[0] - p->place[0], his[1] - p->place[1])) {
                 return true;
             }
@@ -39,7 +43,7 @@ static bool is_taken(const PC_WORLD *w, int index, const PC_VEC2 at)
 }
 
 /* True if p can go so far along an angle; water of them ahead must be water. */
-static bool is_open(const PC_WORLD *w, const _PC_MOVERS *movers, int index,
+static bool is_step_open(const PC_WORLD *w, const _PC_MOVERS *movers, int index,
                     float angle, float distance, float water)
 {
     const PC_PERSON *p = &w->people.all[index];
@@ -50,6 +54,41 @@ static bool is_open(const PC_WORLD *w, const _PC_MOVERS *movers, int index,
 
     return _pc_is_free(w, movers, p, at) && !is_taken(w, index, at) &&
            (water <= 0.0f || _pc_is_afloat(w, far));
+}
+
+/* The same just ahead too: past a towel's edge there may be room again. */
+static bool is_open(const PC_WORLD *w, const _PC_MOVERS *movers, int index,
+                    float angle, float water)
+{
+    return is_step_open(w, movers, index, angle, PROBE, water) &&
+           is_step_open(w, movers, index, angle, 1.0f, 0.0f);
+}
+
+/*
+ * The way to an angle, or round what is there: on the side already chosen
+ * before the other, or it would go to and fro before anything wide. False if
+ * there is none.
+ */
+static bool find_way(PC_WORLD *w, const _PC_MOVERS *movers, int index,
+                     float angle, float water, float *way)
+{
+    PC_PERSON *p = &w->people.all[index];
+    int i;
+
+    for (i = 0; i < WAYS; i++) {
+        int side = i % 2 == index % 2 ? 1 : -1, turns = (i + 1) / 2;
+
+        if (p->round != 0 && i > 0) { /* all of one side, then the other */
+            side = i <= WAYS / 2 ? p->round : -p->round;
+            turns = i <= WAYS / 2 ? i : i - WAYS / 2;
+        }
+        *way = angle + (float)(side * turns) * 30.0f;
+        if (is_open(w, movers, index, *way, water)) {
+            p->round = (int8_t)(i == 0 ? 0 : side);
+            return true;
+        }
+    }
+    return false;
 }
 
 /* The way to the nearest beach, for one who was pushed off it. */
@@ -85,8 +124,7 @@ bool _pc_go_to_goal(PC_WORLD *w, const _PC_MOVERS *movers, int index,
     const float angle = atan2f(p->goal[1] - p->place[1],
                                p->goal[0] - p->place[0]) * _PC_DEGREES;
     PC_VEC2 way, push, to;
-    float depth;
-    int i;
+    float depth, open;
 
     if (!_pc_is_beach(w, p->place, p->place)) {
         if (!find_beach(w, p, way)) {
@@ -102,20 +140,16 @@ bool _pc_go_to_goal(PC_WORLD *w, const _PC_MOVERS *movers, int index,
         _pc_advance_person(p, NULL, speed * dt);
         return true;
     }
-    if (((uint32_t)index + w->traffic.step) % AIM_STEPS == 0) {
-        for (i = 0; i < WAYS; i++) { /* straight on, then to both sides */
-            const float try = angle + (float)((i + 1) / 2) * 30.0f *
-                                          (i % 2 == index % 2 ? 1.0f : -1.0f);
-
-            if (is_open(w, movers, index, try, PROBE, water)) {
-                _pc_turn_person(p, try, turn * dt * AIM_STEPS);
-                break;
-            }
-        }
+    if (((uint32_t)index + w->traffic.step) % AIM_STEPS == 0 &&
+        find_way(w, movers, index, angle, water, &open)) {
+        _pc_turn_person(p, open, turn * dt * AIM_STEPS);
     }
-    if (!is_open(w, movers, index, p->heading, speed * dt, 0.0f)) {
+    /* A whole pixel: on the edge of a cell less may not be, and more is. */
+    if (!is_step_open(w, movers, index, p->heading, 1.0f, 0.0f)) {
+        p->blocked += p->blocked < UINT8_MAX;
         return false;
     }
+    p->blocked = 0;
     _pc_advance_person(p, NULL, speed * dt);
 
     return true;

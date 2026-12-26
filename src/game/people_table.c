@@ -40,7 +40,7 @@ const PC_MOVE_FRAMES pc_person_moves[PC_PERSON_MOVES] = {
     [PC_MOVE_LEAP] = {PC_ATLAS_WALK, 10, 3, false, false,
                       {0.08f, 0.24f, 0.15f}, {3.0f, 13.0f, 2.0f}},
     [PC_MOVE_TUMBLE] = {PC_ATLAS_WALK, 13, 3, false, false,
-                        {0.12f, 0.5f, 0.7f}, {6.0f, 8.0f, 0.0f}},
+                        {0.12f, 1.1f, 0.6f}, {6.0f, 8.0f, 0.0f}},
     [PC_MOVE_RISE] = {PC_ATLAS_WALK, 12, 1, false, false, {0.15f}, {0}},
     [PC_MOVE_RUN] = {PC_ATLAS_RUN, 0, 8, true, true, {0}, {0}},
     [PC_MOVE_TREAD] = {PC_ATLAS_BEACH, 0, 4, false, true,

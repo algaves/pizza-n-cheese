@@ -83,8 +83,8 @@ Built in `pc_apply_level` **after the props** (they are placed last), reported t
   and `_pc_find_obstacles` finds nothing within 6 px (lamps stand at 5, tree pots at 13). No such
   place: the stretch is cut there (a dead end; walkers turn back). No pavement on bridges.
 - **Corners:** where a junction's two stretches of one quadrant meet; same clearance rule.
-- **Crossings:** one per arm that paints a zebra (`_pc_is_crossing`) or has a light, straight across
-  at the zebra's middle. Move `ZEBRA_FROM/TO` from `bake_marks.c` to `level_internal.h` so paint and
+- **Crossings:** one per arm that paints a zebra (`_pc_is_crossing`), straight across at its
+  middle. A light alone is not enough: people over bare asphalt look lost. Move `ZEBRA_FROM/TO` from `bake_marks.c` to `level_internal.h` so paint and
   people agree, as `road_lane.c` does for lanes. A boulevard's crossing is two walks with a corner
   on the median. `turns` is found geometrically: a turn's points within its half width of the walk.
 - Connectivity is not required (islands); `test_walk_map` records the shipped level's counts.
@@ -100,7 +100,7 @@ Built in `pc_apply_level` **after the props** (they are placed last), reported t
 | WARY | look, a step back from the curb | threat gone 0.5 s -> previous; worse -> FLEEING |
 | FLEEING | run (walk frames faster if the kind has no run atlas) | safe for 1.5 s -> RETURNING; time to impact < 0.45 s -> LEAPING |
 | LEAPING | 10, 11, 12: 18 px sideways in 0.47 s | -> FLEEING |
-| FALLEN | 13, 14, 15: thrown 14 px along `pushed` | 1.32 s -> RISING |
+| FALLEN | 13, 14, 15: thrown 14 px along `pushed` | 1.82 s -> RISING |
 | RISING | 12 for 0.15 s | -> FLEEING from whoever hit, at least 2 s |
 | RETURNING | run, then walk, to the nearest walk point | on it -> WALKING |
 
@@ -111,8 +111,16 @@ or stopped vehicle on the pavement: slide `aside` up to 10 px, else turn back af
 **As built** (#51): the pavement's clear room beside each walk point is measured with the map
 (`walk_room.c`). Each person has one of four lanes in it, changes it for who comes or stands
 there, and goes no faster than whoever is close before him; who waits or stands takes a free place
-first, in rows, also on the corner's other pavements (`people_room.c`). They still only choose:
-nothing pushes them, so on a narrow pavement they can overlap for a while.
+first, in rows, also on the corner's other pavements (`people_room.c`). They only choose:
+on a narrow pavement the ways can all be the same.
+**And** (#45): whoever goes somewhere is moved a little off the others in each step, never off
+the pavement (`people_apart.c`); who stands stays. Who
+gets no farther along its walk for 0.75 s keeps to one line for a while and is not pushed
+(`_PC_BLOCKED`): two in each other's way used to change lines together, for ever. They stand away from the curb and clear of the
+corner itself, where all pass, and at most four wait at a corner: others go another way. The
+room beside a walk is up to 14 px, 3 px off the road, and 5 more near a corner. Who runs from
+something that is past, or slow, runs along its pavement or back to it (`find_refuge`), not away
+over the road.
 
 ## 4. Nobody is run over, and seeing a car come
 
@@ -253,7 +261,7 @@ Each: `build-verifier` before done, `physics-reviewer` not needed (no solver cha
 2. Beach, parks, sitting, swimming, couriers at doors? The beach is in section 11. **Default:** not in #45; the move and atlas
    tables already hold them, so it is data plus one `people_idle.c` later.
 3. Jaywalking mid-block? **Default:** no; only crossings.
-4. Crossings on a T's through road (no zebra painted)? **Default:** none unless it has a light.
+4. Crossings on a T's through road (no zebra painted)? **Default:** none, with a light or without.
 5. The player's car in the air over a person (`car_z`)? **Default:** it still pushes; height ignored.
 6. Texture memory, 48 MB for eight kinds, is a lot on the web. **Default:** keep full size as
    DESIGN.md says; if the page struggles, cut the default cast to 6 before halving pictures.
@@ -285,6 +293,9 @@ Each: `build-verifier` before done, `physics-reviewer` not needed (no solver cha
   nothing above the walls scares them. Traffic up there does not see them.
 - **Drawn** at their own height, between the sand and the walls, with their towels and shadows; on a
   ramp, where only flight takes them, with the others.
+- **Apart:** two in the water keep 22 px, half of each one's length. Round what is in the way they
+  keep to one side (`round`), and after half a second without a way on they go elsewhere
+  (`blocked`). Nobody stays at a place with a hull within 25 px: they go for a swim.
 - **The cooks and couriers** appear within 170 px of a pizzeria, a market or a bakery cafe
   (`PC_PEOPLE.kitchens`), and then walk on as everybody.
 - **The cast** is in `tools/map/build_level.py`. Memory: a walker 6.3 MB (a courier's `_free` pictures,

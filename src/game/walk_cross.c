@@ -1,7 +1,7 @@
 /*
- * A crossing on every arm that paints a zebra or has a light: from corner to
- * corner over the zebra's middle, in two over a boulevard's median; with the
- * turns that drive over it and its lanes.
+ * A crossing on every arm that paints a zebra, with a light or without: from
+ * corner to corner over the zebra's middle, in two over a boulevard's median;
+ * with the turns that drive over it and its lanes.
  */
 #include <math.h>
 #include <string.h>
@@ -117,9 +117,7 @@ static bool add_arm(_PC_WALKER *b, const _PC_QUARTERS *q, int junction, int k,
     PC_VEC2 point;
 
     a.at = q->at[k] + (float)d * (q->half[1 - k] + middle) / q->sine;
-    if (!(b->traffic != NULL &&
-          b->traffic->junctions[junction].controller >= 0) &&
-        !has_zebra(b, &a)) {
+    if (!has_zebra(b, &a)) { /* not even at a light: they would seem lost */
         return true;
     }
     for (i = 0; i < 2; i++) { /* the left corner, then the right one */
