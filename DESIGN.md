@@ -1534,7 +1534,7 @@ the items; the CPU renderer leaves out their shadows.
 | Picture | Size | Drawn at | What |
 |---|---|---|---|
 | `map_<name>.png` | 64 * 64 | 12 to 16 screen px | minimap marker |
-| `item_<name>.png` | 128 * 128 | 32 px cell, 4 texels per px; the item is about 29 px | pickup on the road |
+| `item_<name>.png` | 128 * 128 | 32 px cell, 4 texels per px; the item is about 19 px | pickup on the road |
 | `item_<name>_shadow.png` | 128 * 128 | 64 px cell, 2 texels per px | its ground shadow |
 
 | Name | Meaning | Marker | Item |
@@ -1549,7 +1549,8 @@ the items; the CPU renderer leaves out their shadows.
   dark line `#2B262C` that keeps the rim visible over sand. One colour per
   meaning. Always upright on the screen, though the minimap turns. Halve them
   at load.
-- **Items:** a cream rim, 1 px wide, sets them off the asphalt. Their sun is
+- **Items:** no rim: their own shading and a dark ground shadow set them off.
+  Their sun is
   fixed to the world, so draw them at world angle 0, never turned or flipped.
 - **Shadow:** drawn first, at the same middle, with the item 3 px off the road.
   To bob the item, move only its own picture.

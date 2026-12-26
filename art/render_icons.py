@@ -44,8 +44,8 @@ parts["CLEAN"] = tuple(parts["MATERIALS"])
 ITEM_CELL, ITEM_TEXELS = 32, 4      # px, and texels per px
 SHADOW_CELL = 64                    # px, at the vehicles' SHADOW_TEXELS
 HOVER = 3.0                         # px from the road to the item's underside
-RIM = 1.0                           # px of light edge around an item
-RIM_LIT, RIM_SHADED = (255, 247, 228), (214, 194, 156)
+ITEM_SCALE = 0.65                   # of the models' size
+SHADOW_STRENGTH = 1.6               # times the rendered shadow's alpha
 
 
 def fuel(b):
@@ -114,42 +114,12 @@ def smooth(points, steps=8):
     return path + [points[-1]]
 
 
-def edged(image):
-    """The item with its light rim, lit from the north west. The rim's colour
-    is under the transparent texels too."""
+def darken(image):
+    """The shadow, stronger: there is no rim to set the item off."""
     width, height, data = image
-    reach, out = RIM * ITEM_TEXELS, bytearray()
-    span = math.ceil(reach) + 1
-    around = sorted((math.hypot(x, y), x, y) for x in range(-span, span + 1)
-                    for y in range(-span, span + 1))
-    light = [(a + b) / 2 for a, b in zip(RIM_LIT, RIM_SHADED)]
-    for y in range(height):
-        for x in range(width):
-            at = 4 * (y * width + x)
-            alpha = data[at + 3] / 255
-            if alpha == 1:
-                out += data[at:at + 4]
-                continue
-            near, away = 99.0, (0, 0)
-            for far, dx, dy in around:
-                if far > near + 1:
-                    break
-                if 0 <= x + dx < width and 0 <= y + dy < height:
-                    cover = data[4 * ((y + dy) * width + x + dx) + 3] / 255
-                    if cover > 0.05 and far + 0.5 - cover < near:
-                        near, away = far + 0.5 - cover, (dx, dy)
-            colour = light
-            if away != (0, 0):
-                lit = 0.5 + 0.5 * (away[0] + away[1]) / (
-                    math.sqrt(2) * math.hypot(*away))
-                colour = [s + (l - s) * lit
-                          for l, s in zip(RIM_LIT, RIM_SHADED)]
-            under = min(max(reach + 0.5 - near, 0.0), 1.0)
-            total = alpha + under * (1 - alpha)
-            share = alpha / total if total else 0.0
-            out += bytes(int(data[at + k] * share + colour[k] * (1 - share)
-                             + 0.5) for k in range(3))
-            out.append(int(total * 255 + 0.5))
+    out = bytearray(data)
+    out[3::4] = bytes(min(255, int(a * SHADOW_STRENGTH + 0.5))
+                      for a in data[3::4])
     return width, height, bytes(out)
 
 
@@ -165,12 +135,15 @@ def render_item(name, build, folder, samples, path):
     studio = vehicle["Studio"](name, None, 0)
     studio.turn(0)
     base = os.path.join(folder, "item_" + name)
-    vehicle["write_png"](base + ".png", edged(studio.frame(
-        (ITEM_CELL, ITEM_CELL), ITEM_CELL * ITEM_TEXELS, samples, path)))
+    # A camera that sees more than the cell makes the item smaller in it.
+    seen = (ITEM_CELL / ITEM_SCALE,) * 2
+    vehicle["write_png"](base + ".png", studio.frame(
+        seen, ITEM_CELL * ITEM_TEXELS, samples, path))
     studio.cast_shadow()
-    vehicle["write_png"](base + "_shadow.png", vehicle["soften"](studio.frame(
-        (SHADOW_CELL, SHADOW_CELL),
-        round(SHADOW_CELL * vehicle["SHADOW_TEXELS"]), samples, path)))
+    vehicle["write_png"](base + "_shadow.png", darken(vehicle["soften"](
+        studio.frame((SHADOW_CELL / ITEM_SCALE,) * 2,
+                     round(SHADOW_CELL * vehicle["SHADOW_TEXELS"]), samples,
+                     path))))
 
 
 # --- The markers: flat, 64 texels square, x right and y down from the middle.
