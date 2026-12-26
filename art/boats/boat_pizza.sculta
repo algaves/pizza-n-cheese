@@ -1,0 +1,51 @@
+# La Marinara: the pizza delivery launch, sister of the vans. Red hull, cream
+# roof with a whole pizza, a round lamp on the nose, boxes in the stern.
+B = [(-2.0,0.82,0.66),(-1.85,0.92,0.7),(-1.0,1.0,0.74),(0,1.0,0.79),(0.7,0.95,0.84),(1.35,0.78,0.9),(1.9,0.5,0.93),(2.25,0.24,0.93),(2.44,0.04,0.91)]
+BD = dense(B)
+_stern = extrude2d(off(sq(0.42,0.76,0.4),-1.4,0), 0.3, 1.4)
+paint_hull = skin(BD) | cut(_stern) | smooth(50) | mat("paint")
+gel_rub = rail(BD,0.0,0.45,0.045) | smooth(60) | mat("gel")
+chrome_rub = rail(BD,0.045,0.45,0.02) | smooth(60) | mat("chrome")
+gel_deck = cover(1.2,1.86,[-0.72,-0.5,-0.25,0,0.25,0.5,0.72],0.008,0.014) | smooth(60) | mat("gel")
+gel_well = well(0.42,0.76,0.4,0.22,0.74) | move(-1.4,0,0) | smooth(40) | mat("gel")
+teak_floor = extrude2d(sq(0.41,0.75,0.4),0.18,0.22) | move(-1.4,0,0) | mat("teak")
+chrome_rim = lip(0.42,0.76,0.4,-1.4,0.715,0.745) | smooth(60) | mat("chrome")
+# The cabin: walls on the deck, a cream roof, windows all round.
+CD = [(-1.02,0.66,1.46),(-0.94,0.74,1.6),(-0.3,0.79,1.68),(0.45,0.78,1.65),(0.8,0.73,1.58),(0.9,0.68,1.5)]
+gel_cabin = vanshell(CD,0.72,0.02) | smooth(60) | mat("gel")
+black_windows = union([vanstrip([r for r in CD if r[0]>-0.99 and r[0]<0.5],0.72,[0.94,0.96,0.975,0.99],0.008)]) | mat("black")
+paint_band = union([tube([(x,sd*(w+0.012),0.8) for (x,w,h) in CD],r=0.03) for sd in [-1,1]]) | smooth(60) | mat("paint")
+glass = sheet([[(0.9+0.3*tt+0.16*(1-ss*ss)*(0.5+tt/2), ss*(0.68+0.06*tt), 1.5-0.62*tt-0.05*ss*ss) for ss in [-1,-0.8,-0.5,-0.25,0,0.25,0.5,0.8,1]] for tt in [0,0.33,0.66,1]], t=0.012) | smooth(60) | mat("glass")
+chrome_screen = union([tube([(0.9+0.3*tt+0.16*(1-ss*ss)*(0.5+tt/2), ss*(0.68+0.06*tt), 1.505-0.62*tt-0.05*ss*ss) for ss in [-1,-0.8,-0.5,-0.25,0,0.25,0.5,0.8,1]],r=0.022) for tt in [0,1]] + [tube([(0.9+0.3*tt+0.16*(1-ss*ss)*(0.5+tt/2), ss*(0.68+0.06*tt), 1.505-0.62*tt-0.05*ss*ss) for tt in [0,0.5,1]],r=0.022) for ss in [-1,-0.33,0.33,1]]) | smooth(60) | mat("chrome")
+trim_wipers = union([tube([(1.25,sd*0.1,0.97),(1.12,sd*0.42,1.2)],r=0.013) for sd in [-1,1]]) | mat("trim")
+# One big round lamp on the nose, as on La Bola, and the side lights.
+chrome_lampring = torus(0.15,0.035,segs=40) | rot(0,20,0) | move(1.98,0,1.0) | smooth(60) | mat("chrome")
+lamp_bulb = sphere(0.15,segs=40,rings=20) | scale(1,1,0.45) | rot(0,20,0) | move(1.98,0,0.99) | smooth(60) | mat("lens")
+tail_port = sphere(0.055,at=(0.62,0.83,0.98)) | smooth(60) | mat("tail")
+green_star = sphere(0.055,at=(0.62,-0.83,0.98)) | smooth(60) | mat("green")
+chrome_cleats = union([cleat(2.25,0,0.94)] + [cleat(-1.88,sd*0.8,0.7) for sd in [-1,1]]) | smooth(60) | mat("chrome")
+chrome_rails = union([tube([(1.2,sd*0.74,0.92),(1.22,sd*0.74,1.12),(1.6,sd*0.6,1.16),(1.95,sd*0.38,1.17),(2.2,sd*0.2,1.16),(2.22,sd*0.19,0.95)],r=0.018) for sd in [-1,1]]) | smooth(60) | mat("chrome")
+# Boxes to deliver, and a life ring that is a pepperoni pizza's crust.
+card_boxes = boxes(0.52,5) | move(-1.32,0.36,0.22) | mat("card")
+print_boxes = union([cyl(0.17,0.012,segs=32,at=(-1.32,0.36,0.622)), cyl(0.15,0.012,segs=32,at=(-1.38,-0.38,0.462))]) | mat("print")
+card_more = boxes(0.46,3) | move(-1.38,-0.38,0.22) | mat("card")
+# The pizza on the roof.
+A0 = 0.55
+A1 = 6.12
+steel_tray = cyl(0.66,0.03,segs=64,at=(-0.3,0,1.71)) | mat("steel")
+crust_pie = union([dough(0.68,A0,A1), crustring(0.68,A0,A1,0.085)]) | move(-0.3,0,1.79) | smooth(60) | mat("crust")
+sauce_pie = topping(0.585,A0+0.01,A1-0.01,1.825,0.02) | move(-0.3,0,0) | smooth(60) | mat("sauce")
+cheese_pie = topping(0.54,A0+0.02,A1-0.02,1.86,0.02) | move(-0.3,0,0) | smooth(60) | mat("cheese")
+pepperoni_pie = union([coin(0.125) | rot(4,-3,0) | move(-0.3+rr*cos(aa),rr*sin(aa),1.855) for (rr,aa) in [(0.37,1.0),(0.38,1.9),(0.37,2.85),(0.38,3.75),(0.37,4.65),(0.38,5.55),(0.02,3.3)]]) | smooth(50) | mat("pepperoni")
+basil_pie = union([leaf(0.26,0.08) | rot(0,0,dd) | move(-0.3+rr*cos(aa),rr*sin(aa),1.89) for (rr,aa,dd) in [(0.22,2.35,30),(0.22,4.2,100),(0.2,5.95,-20)]]) | smooth(60) | mat("basil")
+crust_slice = union([dough(0.68,-0.15,0.53), crustring(0.68,-0.15,0.53,0.085)]) | move(-0.14,0.04,1.82) | smooth(60) | mat("crust")
+sauce_slice = topping(0.585,-0.14,0.52,1.855,0.02) | move(-0.14,0.04,0) | smooth(60) | mat("sauce")
+cheese_slice = topping(0.54,-0.13,0.51,1.89,0.02) | move(-0.14,0.04,0) | smooth(60) | mat("cheese")
+pepperoni_slice = coin(0.11) | move(-0.14+0.38*cos(0.19),0.04+0.38*sin(0.19),1.885) | smooth(50) | mat("pepperoni")
+# The motor.
+trim_bracket = box(0.22,0.32,0.4,at=(-2.03,0,0.44)) | mat("trim")
+gel_cowl = cowl(0.46,0.24,0.34) | move(-1.98,0,0.62) | smooth(60) | mat("gel")
+paint_cowl = sheet([[(-1.98-0.46*uu/10, ww*0.08, 0.627+0.34*(1-0.25*uu/10)*pow(max(1-pow(abs(uu/5-1),6),0.02),0.5)) for ww in [-1,0,1]] for uu in range(1,10)], t=0.012) | smooth(60) | mat("paint")
+# What shows through the windscreen.
+trim_inside = extrude2d([(0.8,-0.68),(1.18,-0.66),(1.3,-0.4),(1.34,0),(1.3,0.4),(1.18,0.66),(0.8,0.68)], 0.87, 0.93) | mat("cabin")
+gel_wheel = steering(1.06,-0.34,1.02) | mat("gel")

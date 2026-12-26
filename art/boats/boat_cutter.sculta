@@ -1,0 +1,70 @@
+# Sea patrol cutter, 18 m: navy hull with an orange belt, white superstructure
+# in two tiers, a lattice of radars on the mast, and an orange rigid boat on the
+# stern ramp.
+ZB = 0.2
+PW = 24
+B = [(-9,1.7,1.7),(-8.2,1.93,1.72),(-6.2,2.07,1.75),(-5,2.1,1.76),(-1,2.12,1.88),(3,1.96,2.15),(5.5,1.46,2.5),(7.3,0.82,2.78),(8.5,0.32,2.95),(9,0.05,2.96)]
+BD = dense(B)
+def flush(x0,x1,ww,dz)=sheet([[(x, ss*(w-ww), h+dz) for ss in [-1,-0.5,0,0.5,1]] for (x,w,h) in BD if x>=x0 and x<=x1], t=0.02)
+# The hull: whole up to the ramp, and one side of it on each quarter.
+def quarter(sd)=sheet([[(x, sd*lin(1.16,w,tt), ZB+(h-ZB)*cb(lin(1.16/w,1,tt))) for tt in [0,0.3,0.6,0.8,0.92,1]] for (x,w,h) in BD if x<-4.9], t=0.01)
+navy_hull = skin([r for r in BD if r[0]>-5.1]) | smooth(50) | mat("navy")
+navy_quarters = union([quarter(1), quarter(-1)]) | smooth(50) | mat("navy")
+band_belt = rail(BD,0.0,0.82,0.11) | smooth(60) | mat("band")
+white_rail = rail(BD,-0.05,1.03,0.055) | smooth(60) | mat("white")
+deckgrey_main = flush(-5.1,3.6,0.14,0.015) | mat("deckgrey")
+deckgrey_quarters = union([sheet([[(x, sd*yy, h+0.015) for yy in [1.17,1.4,w-0.14]] for (x,w,h) in BD if x<-4.9 and x>-8.95], t=0.02) for sd in [-1,1]]) | mat("deckgrey")
+white_fore = flush(3.5,8.2,0.14,0.02) | mat("white")
+deckgrey_nose = flush(6.4,8.0,0.2,0.035) | mat("deckgrey")
+# The ramp and the rigid boat on it.
+steel_ramp = union([box(3.9,2.26,0.05) | rot(0,-7,0) | move(-7.05,0,1.18)] + [box(0.09,2.2,0.07,at=(-8.7+0.4*uu,0,1.03+0.049*uu)) for uu in range(9)]) | mat("steel")
+white_ramp = union([box(3.95,0.1,0.95,at=(-7.05,sd*1.15,1.35)) for sd in [-1,1]] + [box(0.1,2.3,0.9,at=(-5.1,0,1.4))]) | mat("white")
+tube_rib = union([tube([(-8.55,sd*0.62,1.62),(-7.6,sd*0.64,1.66),(-6.5,sd*0.6,1.76),(-5.9,sd*0.4,1.86),(-5.6,0,1.94)],r=0.21) for sd in [-1,1]] + [sphere(0.21,at=(-5.6,0,1.94)), sphere(0.205,at=(-8.55,0.62,1.62)), sphere(0.205,at=(-8.55,-0.62,1.62))]) | smooth(60) | mat("tube")
+white_ribdeck = sheet([[(x,ss*w,z) for ss in [-1,0,1]] for (x,w,z) in [(-8.5,0.5,1.5),(-6.6,0.5,1.62),(-6.0,0.3,1.75)]], t=0.03) | mat("white")
+seat_rib = union([cushion(0.8,0.34,0.32,0.06) | move(-7.35,0,1.78), cushion(0.3,0.44,0.4,0.05) | move(-6.65,0,1.86)]) | smooth(50) | mat("seat")
+trim_ribwheel = torus(0.13,0.022,segs=24) | rot(0,-50,0) | move(-6.86,0,2.1) | mat("trim")
+black_ribmotor = cowl(0.42,0.2,0.3) | move(-8.36,0,1.8) | smooth(60) | mat("black")
+rope_ribline = union([tube([(-8.3,sd*0.82,1.72),(-7.6,sd*0.86,1.74),(-6.6,sd*0.8,1.84),(-6.0,sd*0.58,1.94)],r=0.022) for sd in [-1,1]]) | mat("rope")
+# The davit that launches it.
+yellow_davit = union([cyl(0.2,0.8,at=(-4.65,1.45,2.2)), tube([(-4.65,1.45,2.5),(-4.7,1.4,3.5),(-6.6,0.55,4.1)],r=0.1), cyl(0.13,0.3,axis="y",at=(-5.0,1.25,3.6))]) | smooth(50) | mat("yellow")
+trim_hook = tube([(-6.55,0.57,4.05),(-6.55,0.57,2.6)],r=0.02) | mat("trim")
+# The superstructure: the deckhouse, then the bridge with raked windows.
+def tier(L,z0)=sheet([[(x, ss*w, z0+(h-z0)*(1-0.05*ss*ss-0.95*pow(abs(ss),24))) for ss in SB] for (x,w,h) in L], t=0.03)
+def onroof(x0,x1,w,h,z0,k,dz)=sheet([[(x, ss*w, z0+(h-z0)*(1-0.05*ss*ss-0.95*pow(abs(ss),24))+dz) for ss in [-k,-0.6,-0.3,0,0.3,0.6,k]] for x in [x0,(x0+x1)/2,x1]], t=0.02)
+white_lower = tier([(-3.9,1.4,3.55),(-3.8,1.5,3.7),(0,1.56,3.75),(2.9,1.42,3.75),(3.35,1.3,3.6)],1.8) | smooth(50) | mat("white")
+white_front = sheet([[(3.33+0.5*tt+0.1*(1-ss*ss), ss*(1.27+0.05*tt), 3.6-1.35*tt) for ss in [-1,-0.5,0,0.5,1]] for tt in [0,1]], t=0.03) | smooth(50) | mat("white")
+white_upper = tier([(-1.6,1.2,5.6),(-1.5,1.32,5.8),(0.4,1.36,5.86),(1.7,1.3,5.84),(1.95,1.22,5.75)],3.6) | smooth(50) | mat("white")
+band_upper = onroof(-1.32,-0.9,1.35,5.84,3.6,0.93,0.025) | smooth(60) | mat("band")
+navy_upper = onroof(-0.82,-0.62,1.355,5.85,3.6,0.93,0.025) | smooth(60) | mat("navy")
+glass_bridge = sheet([[(1.98+0.5*tt+0.16*(1-ss*ss), ss*(1.2+0.1*tt), 5.7-1.05*tt) for ss in [-1,-0.6,-0.2,0.2,0.6,1]] for tt in [0,1]], t=0.03) | smooth(60) | mat("glasspane")
+trim_bridge = union([tube([(1.98+0.5*tt+0.16*(1-ss*ss), ss*(1.2+0.1*tt), 5.72-1.05*tt) for ss in [-1,-0.6,-0.2,0.2,0.6,1]],r=0.045) for tt in [0,1]] + [tube([(1.98+0.5*tt+0.16*(1-ss*ss), ss*(1.2+0.1*tt), 5.72-1.05*tt) for tt in [0,1]],r=0.035) for ss in [-1,-0.6,-0.2,0.2,0.6,1]]) | smooth(60) | mat("trim")
+black_sides = union([box(2.6,0.05,0.6,at=(0.3,sd*1.35,4.9)) for sd in [-1,1]]) | mat("black")
+white_wings = union([cushion(0.8,0.6,0.7,0.06) | move(1.2,sd*1.6,3.95) for sd in [-1,1]]) | mat("white")
+# On the bridge: the light bar, search lights, mast, radars, domes.
+trim_bar = box(0.36,2.1,0.08,at=(1.35,0,5.94)) | mat("trim")
+beacon_red = box(0.3,0.86,0.14,at=(1.35,0.56,6.02)) | bevel(all,0.05,segs=3) | smooth(60) | mat("red")
+beacon_blue = box(0.3,0.86,0.14,at=(1.35,-0.56,6.02)) | bevel(all,0.05,segs=3) | smooth(60) | mat("blue")
+chrome_siren = cyl(0.12,0.16,at=(1.35,0,6.03)) | mat("chrome")
+lamp_search = union([sphere(1,segs=28,rings=16) | scale(0.17,0.17,0.14) | move(0.75,sd*0.85,6.0) for sd in [-1,1]]) | smooth(60) | mat("lens")
+white_mast = union([tube([(0.0+0.5*sa,sd*0.35,5.8),(-0.35,sd*0.08,8.4)],r=0.065) for sa in [-1,1] for sd in [-1,1]] + [box(0.7,0.7,0.07,at=(-0.2,0,7.0)), box(0.12,2.0,0.1,at=(-0.32,0,7.9))]) | smooth(40) | mat("white")
+white_radar = union([cyl(0.16,0.2,at=(0.02,0,7.14)), box(0.16,1.7,0.13) | bevel(all,0.05) | rot(0,0,24) | move(0.02,0,7.3)]) | smooth(40) | mat("white")
+navy_radar = box(0.17,0.5,0.03) | rot(0,0,24) | move(0.02,0,7.38) | mat("navy")
+lamp_mast = union([sphere(0.09,at=(-0.3,sd*0.95,8.0)) for sd in [-1,1]]) | smooth(60) | mat("lens")
+white_domes = union([sphere(0.36,at=(-1.15,0.75,6.15)), sphere(0.24,at=(-1.15,-0.8,6.05))]) | smooth(60) | mat("dome")
+# The lower roof: funnels, vents, life rafts, a locker.
+navy_funnel = extrude2d(sq(0.55,0.62,0.6), 3.7, 5.0) | move(-2.65,0,0) | smooth(50) | mat("navy")
+band_funnel = extrude2d(sq(0.57,0.64,0.6), 4.45, 4.75) | move(-2.65,0,0) | smooth(50) | mat("band")
+trim_funnel = union([extrude2d(sq(0.45,0.52,0.6), 4.99, 5.04) | move(-2.65,0,0)] + [cyl(0.13,0.3,at=(-2.65,sd*0.24,5.1)) for sd in [-1,1]]) | mat("trim")
+white_rafts = union([cyl(0.25,0.9,axis="x",at=(-2.6,sd*1.12,4.0)) | bevel(all,0.06,segs=2) for sd in [-1,1]]) | smooth(50) | mat("white")
+trim_rafts = union([torus(0.255,0.025,segs=28,rings=8) | rot(0,90,0) | move(-2.6+0.24*sa,sd*1.12,4.0) for sa in [-1,1] for sd in [-1,1]]) | mat("trim")
+orange_rings = union([torus(0.3,0.085,segs=32,rings=12) | move(2.75,sd*0.95,3.86) for sd in [-1,1]]) | smooth(60) | mat("ring")
+# The deck: rails, windlass, chain, bollards, hatch.
+chrome_rails = union([tube([(3.9,sd*1.7,2.3),(3.9,sd*1.7,3.1),(5.5,sd*1.36,3.35),(7.3,sd*0.74,3.6),(8.6,sd*0.2,3.8),(8.75,0,3.8)],r=0.035) for sd in [-1,1]] + [tube([(xx,sd*yy,zz),(xx,sd*yy,zz+0.85)],r=0.03) for (xx,yy,zz) in [(4.7,1.55,2.38),(5.5,1.36,2.5),(6.4,1.06,2.64),(7.3,0.74,2.75),(8.1,0.4,2.88)] for sd in [-1,1]] + [tube([(-4.6,sd*1.98,1.8),(-4.6,sd*1.98,2.65),(-1,sd*2.0,2.75),(3.3,sd*1.8,2.95)],r=0.03) for sd in [-1,1]]) | smooth(60) | mat("chrome")
+steel_windlass = union([cyl(0.18,0.9,axis="y",at=(6.75,0,2.95)), cyl(0.27,0.1,axis="y",at=(6.75,-0.3,2.95)), cyl(0.27,0.1,axis="y",at=(6.75,0.3,2.95))]) | smooth(50) | mat("steel")
+trim_chain = tube([(6.9,0,2.9),(8.35,0,3.02)],r=0.055) | mat("trim")
+navy_hatch = cushion(0.75,0.75,0.12,0.04) | move(4.15,0,2.4) | mat("navy")
+trim_bollards = union([cyl(0.08,0.24,at=(xx+0.14*sa,sd*yy,zz)) for (xx,yy,zz) in [(6.0,1.02,2.65),(-4.0,1.8,1.92),(-8.2,1.5,1.85)] for sa in [-1,1] for sd in [-1,1]]) | mat("trim")
+rope_coils = union([torus(0.1+0.09*uu,0.045,segs=28,rings=8) | move(-4.55,-1.35,1.85) for uu in range(3)]) | smooth(60) | mat("rope")
+tail_port = sphere(0.09,at=(1.95,1.4,4.45)) | smooth(60) | mat("tail")
+green_star = sphere(0.09,at=(1.95,-1.4,4.45)) | smooth(60) | mat("green")
+trim_tyres = union([torus(0.32,0.12,segs=28,rings=10) | rot(90,0,0) | move(xx,sd*(at(xx,1)+0.04),1.1) for xx in [-7,-3.5,0,3] for sd in [-1,1]]) | smooth(60) | mat("rubber")

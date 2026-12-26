@@ -1040,6 +1040,142 @@ when it heads `i * 5.625` degrees clockwise of east, so the light turns
 counter-clockwise by that angle, from the top left in frame 0 and the bottom
 left in frame 16.
 
+## Boats
+
+In the vehicles' style: gelcoat, varnished wood, chrome and glass under the same
+sun and sky, original designs, no makes or registrations. Each has one feature
+that reads from above. Modelled in Sculta (`art/boats/<name>.sculta`, evaluated
+after `common`, `pizza` and `boats.sculta`; 1 unit = 1 m, the bow to +x, the waterline
+at z = 0) and rendered by
+
+    blender -b --factory-startup -P art/render_boats.py -- <name>
+
+into `assets/sprites/<name>.png`, `<name>_shadow.png` and, at half size,
+`<name>_<paint>.png`. There is no water, foam or wake in them. `boat_ski`, a jet ski,
+is modelled but not rendered, to save its 0.4 MB.
+
+| Boat | What tells it | Paints | Collider, cell, shadow cell (px) | Length, mass, top speed |
+|---|---|---|---|---|
+| `boat_pizza`, La Marinara | red and cream sister of the vans, a pizza on the roof, boxes in the stern; the player's | none | 44 * 19, 54 * 24, 84 * 68 | 4.9 m, 1100 kg, 15 m/s |
+| `boat_speed`, El Peperoncino | a whole chilli on the foredeck | teal; `yellow`, `navy` | 44 * 17, 54 * 24, 72 * 56 | 4.9 m, 900 kg, 19 m/s |
+| `boat_launch`, La Duquesa | mahogany planks, two cockpits, a picnic aft | none | 44 * 16, 54 * 24, 72 * 56 | 4.9 m, 1000 kg, 12 m/s |
+| `boat_fishing`, La Sardina | an orange net, crates of fish on ice | blue; `red`, `green` | 43 * 19, 54 * 24, 96 * 80 | 4.8 m, 1800 kg, 6 m/s |
+| `boat_trawler`, La Gamba | shrimp trawler: two raised booms with orange nets, crates of shrimp and one of lemons | teal | 136 * 41, 148 * 66, 264 * 184 | 15 m, 42 t, 5 m/s |
+| `boat_patrol` | navy and white in an orange collar, PATROL, the police car's light bar | none | 81 * 27, 92 * 36, 132 * 80 | 9 m, 2600 kg, 20 m/s |
+| `boat_cutter` | the same livery, bridge and radar mast, an orange rigid boat on the stern ramp | none | 164 * 41, 172 * 50, 252 * 144 | 18 m, 38 t, 11 m/s |
+| `boat_sail`, La Siesta, moored | cream sail tied along the boom, red jib rolled | none | 43 * 16, 54 * 24, 124 * 108 | 4.8 m, 600 kg, moored |
+
+- **Atlases** are the vehicles', centred on the pivot, 8 cells to a row, at 4
+  texels per px (`boat_patrol` 3.2, `boat_trawler` and `boat_cutter` 2); shadows at 1, those
+  two boats' at 0.5. `boat_pizza` has 64 headings in 8 rows; the others
+  32 in 4 rows: frame `i` is the heading `i * 11.25` degrees clockwise of east.
+  So the rows give the headings: height / (width / 8 * cell height / cell width).
+- **On the CPU renderer** leave out the shadows of `boat_trawler`, `boat_cutter`, the
+  ships and the crane, or draw them as plain outlines: their cells are large.
+- **Berths:** small boats lie 24 px from a pier and 44 px apart, so those for the
+  `boat` places are at most 44 px long and 20 wide. The trawler and the patrol
+  boats do not fit there: they sail, or lie along a big pier as the ships do.
+- **The patrol's lights** are steady, in the picture: red to port, blue to
+  starboard, at x 4.5, y -+3.3 (`boat_cutter` 12, -+5), if the game is to flash them.
+- **Points**, in px from the pivot, x forward and y to the right:
+
+| Boat | Bow | Stem at the water | Stern at the water, half beam | Propeller | Helm |
+|---|---|---|---|---|---|
+| `boat_pizza` | 22 | 19.3 | -18, 6.9 | -21, 0 | 9.5, 3 |
+| `boat_speed` | 22 | 19.3 | -17.6, 6.4 | -21, 0 | 0.5, 3 |
+| `boat_launch` | 22 | 19.3 | -21.6, 2.3 | -17, 0 | 3.8, 2.7 |
+| `boat_fishing` | 22 | 19.3 | -20.7, 7 | -18, 0 | 7, 0 |
+| `boat_trawler` | 67.5 | 61.2 | -68.4, 15.7 | -62, 0 | 37, 0 |
+| `boat_patrol` | 40.5 | 36.4 | -33.8, 10.8 | -38, +-3.2 | 9, 3.5 |
+| `boat_cutter` | 81.5 | 74.3 | -81.9, 15.1 | -76, +-9 | 15, 0 |
+| `boat_sail` | 21.8 | 19.1 | -21.2, 4.2 | none | -13, 1 |
+| `ship_cargo` | 95.4 | 87.3 | -95.4, 16.7 | -88, 0 | -61, 0 |
+| `ship_ferry` | 73.8 | 67.5 | -73.8, 18.4 | -68, 0 | 47, 0 |
+
+- **Outlines**, port quarter first, then clockwise on screen, convex. The
+  waterline is where foam goes; the collider is the deck's edge. Starboard mirrors
+  port, so only port is given, from the stern to the bow, which is on the axis:
+
+    boat_speed
+        waterline -17.6,-6.4 -16.1,-7.2 -12.2,-7.6 -6.2,-7.9 0.9,-7.7
+            7.9,-6.5 13.9,-4.1 17.9,-1.6 19.3,0.0
+        collider -22.0,-2.0 -16.2,-7.7 -9.0,-8.4 0.0,-8.4 13.5,-5.7
+            18.0,-3.4 20.7,-1.5 22.0,0.0
+    boat_launch
+        waterline -21.6,-2.3 -20.0,-4.2 -15.6,-6.0 -9.0,-7.0 -1.2,-7.4
+            6.6,-6.6 13.3,-4.2 17.7,-1.6 19.3,0.0
+        collider -21.6,-2.5 -20.7,-4.0 0.0,-7.9 13.5,-5.4 18.0,-3.2
+            20.7,-1.4 22.0,0.0
+    boat_fishing
+        waterline -20.7,-7.0 -19.2,-7.8 -14.8,-8.2 -8.4,-8.5 -0.7,-8.5
+            6.9,-8.0 13.4,-5.8 17.7,-2.4 19.3,0.0
+        collider -20.7,-7.6 -18.9,-8.4 -10.8,-9.0 0.0,-9.2 12.6,-7.6
+            17.1,-5.4 20.2,-2.7 22.0,0.0
+    boat_sail
+        waterline -21.2,-4.2 -19.7,-5.1 -15.3,-6.3 -8.8,-7.2 -1.1,-7.3
+            6.6,-5.9 13.2,-3.3 17.5,-1.1 19.1,0.0
+        collider -21.2,-4.5 -19.8,-5.4 -3.6,-7.9 10.8,-5.6 16.2,-3.2
+            20.2,-1.1 21.8,0.0
+    boat_pizza
+        waterline -18.0,-6.9 -16.6,-7.7 -12.5,-8.2 -6.5,-8.4 0.6,-8.3
+            7.8,-7.3 13.8,-4.7 17.8,-1.9 19.3,0.0
+        collider -22.0,-2.2 -16.7,-8.3 -9.0,-9.0 0.0,-9.0 12.2,-7.0
+            17.1,-4.5 20.2,-2.2 22.0,0.0
+    boat_patrol
+        waterline -33.8,-10.8 -31.1,-11.6 -23.5,-12.0 -12.1,-12.3 1.3,-12.2
+            14.8,-10.8 26.2,-7.4 33.8,-3.1 36.4,0.0
+        collider -40.6,-5.5 -31.5,-12.4 -18.0,-13.0 0.0,-13.2 24.3,-10.0
+            32.4,-6.6 37.4,-3.6 40.5,0.0
+    boat_cutter
+        waterline -81.9,-15.1 -76.0,-16.8 -59.0,-18.2 -33.7,-18.6 -3.8,-18.5
+            26.1,-16.9 51.4,-10.7 68.3,-4.1 74.3,0.0
+        collider -81.9,-16.2 -73.8,-18.4 -55.8,-19.6 -9.0,-20.1 49.5,-14.1
+            65.7,-8.4 76.5,-3.9 81.5,0.0
+    boat_trawler
+        waterline -68.4,-15.7 -63.5,-17.4 -49.4,-18.3 -28.4,-18.8 -3.6,-18.8
+            21.2,-17.6 42.2,-12.4 56.3,-5.1 61.2,0.0
+        collider -68.4,-16.9 -64.8,-18.5 -45.0,-19.8 -9.0,-20.2 43.2,-14.8
+            56.7,-9.0 63.9,-4.3 67.5,0.0
+    ship_cargo
+        waterline -95.4,-16.7 -88.4,-23.8 -68.6,-25.8 -39.0,-26.1 -4.1,-26.2
+            30.9,-26.1 60.5,-22.4 80.3,-9.7 87.3,0.0
+        collider -95.4,-18.0 -92.7,-23.4 -54.0,-27.9 45.0,-27.9 65.7,-24.8
+            81.0,-16.2 90.9,-7.6 95.4,0.0
+    ship_ferry
+        waterline -73.8,-18.4 -68.4,-23.9 -53.1,-25.2 -30.2,-25.4 -3.2,-25.4
+            23.9,-25.1 46.8,-20.6 62.1,-9.8 67.5,0.0
+        collider -73.8,-19.8 -71.1,-24.3 -54.0,-27.0 27.0,-27.0 47.7,-23.8
+            62.1,-16.2 70.2,-8.1 73.8,0.0
+
+### Ships and the port crane
+
+They stand still, so they have no atlas of headings. The level turns ships 6 to
+14 degrees from due east; a picture made for east, turned with the prop, is off
+by as much from the sun, which does not show.
+
+| Picture | What | Cell, texels per px | Shadow cell | Cells |
+|---|---|---|---|---|
+| `ship_cargo`, Santa Harina | coaster with the containers of `containers`, FLOUR and TOMATO | 200 * 65, 3.2 | 288 * 152 | 2 |
+| `ship_ferry`, El Tiramisu | car ferry in cream and coffee, three cars of the fleet on deck | 160 * 60, 3.2 | 240 * 144 | 2 |
+| `crane` | yellow gantry astride the pier, over the ships on both sides | 64 * 256, 3 | 240 * 384 | 1 |
+
+- The cells are one under the other: the upper for a bow to the east, the lower
+  for a bow to the west, each drawn facing right and turned to its angle. Take the
+  lower when the angle is between 90 and 270. Shadows, at 1 texel per px, alike.
+- A ship is 193 * 58 px, the ferry 150 * 57: they fit beside a pier with their
+  middle 36 px from it, 210 px apart.
+- The pictures are flat: nothing leans.
+- The crane's x runs along its pier. It stands over ships, vehicles and people, so
+  draw it with the canopies, and its shadow with the vehicles'. Vehicles pass
+  between its legs, whose feet are 12 * 7 px at (+-20, +-45); only they may be
+  solid. The girders are 96 px up and 251 px long.
+
+### The delivery vans on the water
+
+With the power-up a van sails as it is, without floats: its picture, its shadow
+and, for the foam, its outline in `docs/plans/tracks.md`. The wake starts under the
+middle of the rear bumper: x -20.5 for `delivery_a`, -20.3 for `_b`, -18.5 for `_c`.
+
 ## Sprites
 
 Realistic, rendered from above by `art/render_props_real.py`, on a transparent
@@ -1139,6 +1275,37 @@ left to right) by 4 tones (rows): exhaust `#C2C2C4` peak alpha 35%, thin
 every texel, transparent ones too. No light direction: puffs stay upright on
 the screen. See `docs/plans/effects.md`.
 
+### Tracks and wakes
+
+What tyres leave, what flies, and what boats and sinking vehicles do to the water. Made by
+`art/render_effects.py` (plain Python). The rules and numbers are in `docs/plans/tracks.md`.
+Straight alpha; empty texels carry a colour of their row. Nothing is lit from a side: tracks turn
+with their vehicle, and puffs stay upright on the screen.
+
+`sprites/tracks.png` (96 * 256): strips, 2 texels per px, one row of 16 texels (8 px across) each.
+Along it goes 48 px whose ends join, in 4 columns of 24 texels: each 12 px of track takes the next.
+
+| Rows | |
+|---|---|
+| 0 rubber, 1 sand, 2 sand_deep, 3 grass, 4 torn, 5 dirt, 6 mud, 7 gravel, 8 ice | what a tyre leaves: 1 and 3 rolling, 0, 2 and 4 slipping, the others both, stronger and wider when slipping |
+| 9 wet, 10 dirty | on hard ground, by a tyre that comes out of water or mud |
+| 11 foam, 12 ripple | a boat's bow wave, fast and slow; the crest is at the top, outwards |
+| 13 to 15 | empty |
+
+`sprites/spray.png` (768 * 1024): 64 px cells, 12 ages (columns, left to right) by 16 rows:
+0 sand, 1 earth, 2 grass, 3 stones, 4 dust, 5 smoke (of tyres), 6 powder (ice), 7 splash,
+8 and 9 churn (a propeller's wake, two to alternate), 10 ring, 11 froth, 12 bubbles, 13 silt,
+14 drops (spare), 15 box. Drawn 5 to 72 px wide, growing with age; each says all of its fading.
+
+- **Look:** fat, rounded, soft pieces, few of them, as the ground's. Rubber is nearly black, or it is
+  lost on the asphalt. Grass is pressed pale and torn to brown earth. Sand and mud have raised pale edges.
+  Foam is white `#F4F9F5` and breaks into a net of threads over paler water `#66B4BE`.
+- **The box** is a pizza box that floats up after a pizza van sinks. It is the one cell that is turned.
+- **A delivery van that sails** (the water power-up) looks just as on land, without floats. A line of
+  foam, row 11, hugs its outline where it meets the water, and its ground shadow is half as strong.
+- **A sinking vehicle** needs no picture: its own is tinted towards the sea, faded and narrowed from the
+  nose to the tail by its vertices.
+
 ## People
 
 Pedestrians: glossy vinyl toys with big heads and fat limbs, each told from
@@ -1214,7 +1381,7 @@ one leaves it out, as it would double the copies.
 
 ## Icons
 
-`assets/icons/`, made by `art/render_icons.py`. Straight alpha, the pivot at the
+`assets/icons/`, made by `art/render_icons.py` (`helm` by `art/render_helm_icon.py`). Straight alpha, the pivot at the
 middle of each picture. Nothing in the game draws them yet.
 
 | Picture | Size | Drawn at | What |
@@ -1227,6 +1394,7 @@ middle of each picture. Nothing in the game draws them yet.
 |---|---|---|---|
 | `fuel` | gas station, fuel | red `#D4241C` | red pump, cream face with a drop, black hose, red nozzle |
 | `wrench` | garage, repair | teal `#00808A` | steel, a ring and an open jaw, yellow grip |
+| `helm` | water power-up: the van sails | none yet | ship's wheel, varnished wood, brass ring, hub and caps |
 
 - **Same objects:** they match the giant ones on the roofs of the gas station
   and the garage.

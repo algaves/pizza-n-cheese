@@ -1,0 +1,64 @@
+# La Gamba: a shrimp trawler, 15 m. Two tall outrigger booms, raised, with their
+# orange nets hung from them to the quarters; the catch is sorted into crates
+# with ice on the planked deck, and one crate is lemons.
+ZB = 0.2
+PW = 24
+B = [(-7.5,1.8,1.75),(-7.2,1.98,1.75),(-5,2.12,1.75),(-1,2.16,1.9),(2.5,2.05,2.35),(4.8,1.56,2.85),(6.3,0.92,3.2),(7.1,0.4,3.4),(7.45,0.06,3.4)]
+BD = dense(B)
+def plan(e)=[(-7.12+e,-1.62+e),(-5,-1.8+e),(1.3-e,-1.8+e),(1.3-e,1.8-e),(-5,1.8-e),(-7.12+e,1.62-e)]
+_well = extrude2d(plan(0),0.9,3.2)
+paint_hull = skin(BD) | cut(_well) | smooth(50) | mat("paint")
+gel_belt = rail(BD,0.0,0.62,0.1) | smooth(60) | mat("gel")
+redwood_cap = union([tube([(-7.14,sd*1.68,1.8),(-5,sd*1.92,1.8),(-1,sd*1.95,1.95),(1.3,sd*1.95,2.2)],r=0.09) for sd in [-1,1]] + [tube([(-7.2,-1.66,1.8),(-7.2,1.66,1.8)],r=0.09)]) | smooth(60) | mat("redwood")
+gel_walls = extrude2d(plan(-0.04),0.95,1.72,holes=[plan(0.05)]) | mat("gel")
+teak_deck = extrude2d(plan(0.02),0.92,0.98) | mat("teak")
+teak_fore = sheet([[(x,ss*(w-0.2),h+0.02) for ss in [-1,-0.5,0,0.5,1]] for (x,w,h) in BD if x>4.4 and x<6.9], t=0.02) | mat("teak")
+gel_bow = rail([r for r in BD if r[0]>1.2],-0.04,1.03,0.075) | smooth(60) | mat("gel")
+# The wheelhouse, forward.
+def tier(L,z0)=sheet([[(x, ss*w, z0+(h-z0)*(1-0.05*ss*ss-0.95*pow(abs(ss),24))) for ss in SB] for (x,w,h) in L], t=0.03)
+white_house = tier([(1.45,1.45,4.2),(1.55,1.56,4.36),(3,1.58,4.42),(4.1,1.44,4.4),(4.35,1.34,4.3)],1.9) | smooth(50) | mat("white")
+paint_roof = sheet([[(x, ss*w, 4.45-0.12*ss*ss) for ss in [-1,-0.5,0,0.5,1]] for (x,w) in [(1.75,1.36),(3,1.4),(4.12,1.26)]], t=0.03) | smooth(60) | mat("paint")
+glass_front = sheet([[(4.38+0.42*tt+0.22*(1-ss*ss), ss*(1.32+0.06*tt), 4.25-0.95*tt) for ss in [-1,-0.6,-0.2,0.2,0.6,1]] for tt in [0,1]], t=0.03) | smooth(60) | mat("glasspane")
+white_screen = union([tube([(4.38+0.42*tt+0.22*(1-ss*ss), ss*(1.32+0.06*tt), 4.27-0.95*tt) for ss in [-1,-0.6,-0.2,0.2,0.6,1]],r=0.055) for tt in [0,1]] + [tube([(4.38+0.42*tt+0.22*(1-ss*ss), ss*(1.32+0.06*tt), 4.27-0.95*tt) for tt in [0,1]],r=0.045) for ss in [-1,-0.6,-0.2,0.2,0.6,1]]) | smooth(60) | mat("white")
+white_dome = sphere(0.24,at=(2.1,-0.9,4.62)) | smooth(60) | mat("dome")
+white_radar = union([cyl(0.13,0.2,at=(2.15,0.75,4.55)), box(0.14,1.15,0.1) | bevel(all,0.04) | rot(0,0,32) | move(2.15,0.75,4.7)]) | mat("white")
+lamp_search = sphere(0.15,at=(4.05,0.95,4.52)) | smooth(60) | mat("lens")
+trim_stack = union([cyl(0.13,1.1,at=(1.75,-1.1,4.8)), cyl(0.17,0.12,at=(1.75,-1.1,5.35))]) | smooth(50) | mat("trim")
+orange_ring = torus(0.28,0.08,segs=32,rings=12) | rot(90,0,0) | rot(-22,0,0) | move(2.9,1.72,3.2) | smooth(60) | mat("ring")
+# The mast behind it, the cross-tree and the two booms, raised and raked aft.
+yellow_mast = union([tube([(0.75,0,1.0),(0.6,0,8.4)],r=0.13), tube([(0.7,-1.15,5.2),(0.7,1.15,5.2)],r=0.08), tube([(0.95,-1.5,1.4),(0.65,0,5.4)],r=0.07), tube([(0.95,1.5,1.4),(0.65,0,5.4)],r=0.07)]) | smooth(60) | mat("yellow")
+yellow_booms = union([tube([(0.35,sd*1.75,1.9),(-0.5,sd*2.35,4.2),(-1.9,sd*3.2,7.4)],r=0.1) for sd in [-1,1]]) | smooth(60) | mat("yellow")
+white_tips = union([tube([(-1.62,sd*3.03,6.75),(-1.92,sd*3.21,7.44)],r=0.115) for sd in [-1,1]]) | smooth(60) | mat("white")
+yellow_derrick = tube([(0.55,0,2.6),(-4.6,0,5.2)],r=0.1) | smooth(60) | mat("yellow")
+steel_blocks = union([sphere(0.14,at=(-4.6,0,5.02)), sphere(0.13,at=(-1.8,3.1,7.1)), sphere(0.13,at=(-1.8,-3.1,7.1)), sphere(0.15,at=(0.6,0,8.2))]) | smooth(60) | mat("steel")
+trim_stays = union([tube([(0.6,0,8.2),(-1.88,sd*3.18,7.35)],r=0.028) for sd in [-1,1]] + [tube([(0.6,0,8.2),(-4.6,0,5.2)],r=0.028), tube([(0.6,0,8.2),(6.9,0,3.4)],r=0.028)] + [tube([(-4.6,0,5.0),(-5.6,sd*0.9,1.6)],r=0.022) for sd in [-1,1]]) | mat("trim")
+# The nets: gathered below the booms' ends, full in the middle, tied to the
+# quarters, each with a line of cork floats and a tail in the boat.
+net_wings = union([sweep(circle2d(1,segs=18), [(-1.8-3.9*qq/16, sd*(3.02-1.12*qq/16-0.12*sin(pi*qq/16)), 6.8-4.75*pow(qq/16,0.72)) for qq in range(17)], scales=[0.1,0.13,0.17,0.21,0.25,0.29,0.32,0.34,0.35,0.35,0.34,0.32,0.29,0.26,0.22,0.17,0.12], up=(0,0,1)) for sd in [-1,1]]) | smooth(60) | mat("net")
+cork_lines = union([sphere(1,segs=18,rings=10) | scale(0.12,0.09,0.09) | move(-2.3-3.2*qq/9, sd*(3.0-1.0*qq/9-0.12*sin(pi*(0.12+0.8*qq/9))+0.12), 6.9-4.3*pow(0.12+0.82*qq/9,0.72)+0.2) for qq in range(10) for sd in [-1,1]]) | smooth(60) | mat("cork")
+net_heap = union([sphere(1,segs=32,rings=20) | scale(a1,b1,c1) | move(x1,y1,1.05) for (x1,y1,a1,b1,c1) in [(-6.3,0.25,0.62,0.75,0.5),(-5.8,-0.3,0.6,0.6,0.55),(-6.35,-0.65,0.5,0.5,0.4)]]) | smooth(60) | mat("net")
+# Otter boards on the quarters.
+redwood_boards = union([box(1.5,0.12,0.85) | bevel(all,0.03) | rot(sd*-16,0,0) | move(-6.0,sd*2.02,1.98) for sd in [-1,1]]) | mat("redwood")
+steel_boards = union([box(1.56,0.05,0.1) | rot(sd*-16,0,0) | move(-6.0,sd*(2.02+0.12),2.4) for sd in [-1,1]]) | mat("steel")
+# The winch, abaft the mast: two drums of wire.
+steel_winch = union([cyl(0.36,0.08,axis="y",at=(-0.55,yy,1.5)) for yy in [-1.15,-0.12,0.12,1.15]] + [cyl(0.1,2.8,axis="y",at=(-0.55,0,1.5)), cyl(0.2,0.22,axis="y",at=(-0.55,1.36,1.5)), cyl(0.2,0.22,axis="y",at=(-0.55,-1.36,1.5))]) | smooth(50) | mat("steel")
+rope_drums = union([torus(0.2,0.055,segs=28,rings=8) | rot(90,0,0) | move(-0.55,sd*(0.24+0.1*uu),1.5) for uu in range(9) for sd in [-1,1]]) | smooth(60) | mat("rope")
+paint_winch = box(1.0,0.4,0.36,at=(-0.55,0,1.15)) | bevel(all,0.05) | mat("paint")
+# The hatch, the sorting table and the crates.
+gel_hatch = union([cushion(1.2,1.2,0.3,0.05) | move(-2.0,0.75,1.12)]) | mat("gel")
+paint_hatch = cushion(1.02,1.02,0.06,0.02) | move(-2.0,0.75,1.29) | mat("paint")
+steel_hatch = union([box(0.9,0.05,0.05,at=(-2.0,0.75,1.34)), cyl(0.1,0.05,at=(-2.0,0.75,1.35))]) | mat("steel")
+CR = [(-1.55,-1.22,3),(-2.5,-1.24,-2),(-3.45,-1.2,2),(-3.3,-0.42,-4),(-3.55,1.2,-3),(-4.45,1.22,3)]
+bluebin_crates = union([extrude2d(rect2d(0.86,0.6,r=0.05),0.98,1.4,holes=[rect2d(0.76,0.5)]) | rot(0,0,dd) | move(x1,y1,0) for (x1,y1,dd) in CR]) | mat("bluebin")
+ice_beds = union([cushion(0.76,0.5,0.1,0.03) | rot(0,0,dd) | move(x1,y1,1.26) for (x1,y1,dd) in CR]) | mat("ice")
+def curl(r)=tube([(r*cos(0.5+4.2*uu/8), r*sin(0.5+4.2*uu/8), 0) for uu in range(9)], r=r*0.42)
+shrimp_catch = union([curl(0.085+0.012*sin(3.7*uu+x1)) | rot(0,0,137*uu+90*y1) | move(-0.27+0.18*(uu%4)+0.03*sin(5*uu), -0.13+0.13*(uu//4)+0.02*sin(7*uu), 1.34+0.025*(uu%2)) | rot(0,0,dd) | move(x1,y1,0) for (x1,y1,dd) in CR[0:5] for uu in range(12)]) | smooth(60) | mat("shrimp")
+yellow_lemons = union([sphere(1,segs=18,rings=12) | scale(0.1,0.075,0.075) | rot(0,0,51*uu) | move(-4.45-0.26+0.175*(uu%4), 1.22-0.15+0.15*(uu//4), 1.36) for uu in range(12)]) | smooth(60) | mat("yellow")
+rope_coil = union([torus(0.12+0.1*uu,0.05,segs=28,rings=8) | move(-4.75,-1.2,1.03) for uu in range(4)]) | smooth(60) | mat("rope")
+# Forward: windlass, anchor, bollards, lights. Tyres along the sides.
+steel_windlass = union([cyl(0.16,0.9,axis="y",at=(5.55,0,3.28)), cyl(0.24,0.09,axis="y",at=(5.55,-0.3,3.28)), cyl(0.24,0.09,axis="y",at=(5.55,0.3,3.28))]) | smooth(50) | mat("steel")
+steel_anchor = union([tube([(6.0,0,3.32),(7.2,0,3.5)],r=0.06), tube([(6.75,-0.4,3.42),(6.35,-0.24,3.38),(6.2,0,3.36),(6.35,0.24,3.38),(6.75,0.4,3.42)],r=0.06)]) | smooth(60) | mat("steel")
+trim_bollards = union([cyl(0.08,0.28,at=(xx,sd*yy,zz)) for (xx,yy,zz) in [(5.2,1.1,3.05),(-6.85,1.62,1.95),(1.0,1.92,2.3)] for sd in [-1,1]]) | mat("trim")
+tail_port = sphere(0.09,at=(3.9,1.5,4.0)) | smooth(60) | mat("tail")
+green_star = sphere(0.09,at=(3.9,-1.5,4.0)) | smooth(60) | mat("green")
+trim_tyres = union([torus(0.34,0.13,segs=28,rings=10) | rot(90,0,0) | move(xx,sd*(at(xx,1)+0.05),1.15) for xx in [-4.2,-1.9,0.4,2.6] for sd in [-1,1]]) | smooth(60) | mat("rubber")

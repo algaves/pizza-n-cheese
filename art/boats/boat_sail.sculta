@@ -1,0 +1,33 @@
+# La Siesta: a small sloop, moored, its sails furled.
+B = [(-2.36,0.5,0.62),(-2.2,0.6,0.64),(-1.4,0.8,0.67),(-0.4,0.88,0.72),(0.5,0.82,0.8),(1.2,0.62,0.87),(1.8,0.36,0.93),(2.25,0.12,0.97),(2.42,0.02,0.97)]
+BD = dense(B)
+_pit = extrude2d(off(sq(0.62,0.5,0.4),-1.42,0), 0.3, 1.4)
+paint_hull = skin(BD) | cut(_pit) | smooth(50) | mat("paint")
+gel_rub = rail(BD,0.0,0.5,0.03) | smooth(60) | mat("gel")
+teak_side = union([cover(-2.1,1.0,[sd*0.7,sd*0.8,sd*0.88],0.008,0.014) for sd in [-1,1]] + [cover(1.0,2.05,[-0.84,-0.5,-0.2,0.2,0.5,0.84],0.008,0.014)]) | smooth(60) | mat("teak")
+gel_pit = well(0.62,0.5,0.4,0.2,0.68) | move(-1.42,0,0) | smooth(40) | mat("gel")
+teak_floor = extrude2d(sq(0.6,0.48,0.4),0.16,0.2) | move(-1.42,0,0) | mat("teak")
+teak_benches = union([box(1.1,0.2,0.06,at=(-1.42,sd*0.36,0.48)) for sd in [-1,1]]) | mat("redwood")
+chrome_rim = lip(0.62,0.5,0.4,-1.42,0.69,0.71) | smooth(60) | mat("chrome")
+# The cabin trunk, with a hatch, a skylight and long windows.
+CD = [(-0.82,0.46,0.98),(-0.76,0.51,1.05),(-0.1,0.54,1.09),(0.6,0.46,1.08),(0.95,0.34,1.04),(1.05,0.27,0.96)]
+gel_trunk = vanshell(CD,0.68,0.02) | smooth(60) | mat("gel")
+black_windows = vanstrip([r for r in CD if r[0]>-0.7 and r[0]<0.9],0.68,[0.94,0.96,0.98,0.99],0.008) | mat("black")
+redwood_hatch = cushion(0.52,0.44,0.05,0.015) | move(-0.5,0,1.1) | mat("redwood")
+chrome_tracks = union([box(0.8,0.025,0.03,at=(-0.38,sd*0.25,1.1)) for sd in [-1,1]] + [torus(0.055,0.018,segs=20) | scale(1,1,1) | move(0.05,sd*0.3,1.1) for sd in [-1,1]]) | mat("chrome")
+black_skylight = cushion(0.26,0.3,0.04,0.012) | move(0.66,0,1.1) | mat("black")
+chrome_winches = union([cyl(0.065,0.1,at=(-0.98,sd*0.63,0.76)) for sd in [-1,1]]) | bevel(all,0.012) | smooth(50) | mat("chrome")
+redwood_tiller = tube([(-2.2,0,0.78),(-1.7,0.06,0.86),(-1.35,0.1,0.88)],r=0.035) | smooth(60) | mat("redwood")
+trim_rudder = box(0.16,0.07,0.3,at=(-2.34,0,0.55)) | mat("trim")
+# Mast, stays and shrouds.
+chrome_mast = tube([(0.38,0,1.05),(0.3,0,5.0)],r=0.055) | smooth(60) | mat("steel")
+chrome_stays = union([tube([(2.34,0,0.98),(0.31,0,4.8)],r=0.014), tube([(-2.3,0,0.68),(0.29,0,4.95)],r=0.012)] + [tube([(0.22,sd*0.8,0.8),(0.3,sd*0.4,3.0),(0.3,0,4.8)],r=0.014) for sd in [-1,1]] + [tube([(0.33,-0.4,3.0),(0.33,0.4,3.0)],r=0.022)]) | smooth(60) | mat("chrome")
+chrome_pulpit = union([tube([(1.7,sd*0.4,0.95),(1.75,sd*0.4,1.25),(2.2,sd*0.16,1.28)],r=0.017) for sd in [-1,1]] + [tube([(2.2,-0.16,1.28),(2.36,0,1.29),(2.2,0.16,1.28)],r=0.017)]) | smooth(60) | mat("chrome")
+tail_port = sphere(0.045,at=(1.95,0.22,1.0)) | smooth(60) | mat("tail")
+green_star = sphere(0.045,at=(1.95,-0.22,1.0)) | smooth(60) | mat("green")
+vinyl_cushions = union([cushion(1.0,0.19,0.06,0.02) | move(-1.42,sd*0.37,0.54) for sd in [-1,1]]) | mat("vinylred")
+# La Siesta at her berth: the mainsail tied along the boom, the jib rolled up.
+steel_boom = tube([(0.34,0,1.42),(-1.95,0,1.46)],r=0.04) | smooth(60) | mat("steel")
+sail_main = tube([(0.24-2.1*uu/28, 0.012*sin(uu*1.7), 1.54+0.012*sin(uu*2.9)) for uu in range(29)], r=0.115) | smooth(60) | mat("sail")
+red_ties = union([torus(0.125,0.024,segs=20) | rot(0,90,0) | move(-0.05-0.42*uu,0,1.52) for uu in range(5)]) | smooth(60) | mat("red")
+red_jib = tube([(2.3-1.9*uu/12, 0, 1.06+3.55*uu/12) for uu in range(13)], r=0.05) | smooth(60) | mat("red")
