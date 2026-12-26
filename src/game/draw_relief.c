@@ -271,49 +271,75 @@ static void draw_wall(const VIEW *v, const POINT *a, const POINT *b)
     }
 }
 
-/* The stone top of a beach's wall; a sea wall's is in the ground's picture. */
-static void draw_coping(const VIEW *v, const POINT *a, const POINT *b,
-                        const POINT *land, int count)
+#define COPING 7.0f
+#define CURB 9.0f /* as draw_ramps.c's: the coping stops at them */
+
+/* Where a ramp leaves the land: nothing may stand across its way down. */
+static bool is_way_down(const PC_HEIGHTS *h, float x, float y)
+{
+    int i;
+
+    for (i = 0; i < h->ramp_count; i++) {
+        const PC_RAMP *r = &h->ramps[i];
+        const float dx = x - r->top[0], dy = y - r->top[1];
+        const float down = dx * r->axis[0] + dy * r->axis[1];
+        const float across = dy * r->axis[0] - dx * r->axis[1];
+
+        if (fabsf(down) < PC_HEIGHT_CELL &&
+            fabsf(across) < r->half_width - CURB) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/*
+ * The stone top of a beach's wall; a sea wall's is in the ground's picture.
+ * Each end is turned by its own point, so that the pieces join on bends.
+ */
+static void draw_coping(const VIEW *v, const POINT *a, const POINT *b)
 {
     static const PC_COLOR stone = {226, 216, 194, 255};
     static const float level[4] = {0.0f, 0.0f, 0.0f, 0.0f};
     const float length = hypotf(b->x - a->x, b->y - a->y);
-    float nx, ny, side = 0.0f;
-    int i;
+    float na[2], nb[2];
+    int i, n;
 
     if (a->coast.beach < 12.0f || length <= 0.0f) {
         return;
     }
-    nx = (a->y - b->y) / length;
-    ny = (b->x - a->x) / length;
-    for (i = 0; i < count; i++) { /* toward the land's corners */
-        side += (land[i].x - a->x) * nx + (land[i].y - a->y) * ny;
-    }
-    side = side < 0.0f ? -7.0f : 7.0f;
-    {
-        /* A little long at both ends, so that the pieces join on bends. */
-        const float ex = (b->x - a->x) / length * 2.5f;
-        const float ey = (b->y - a->y) / length * 2.5f;
-        const float ax = a->x - ex, ay = a->y - ey;
-        const float bx = b->x + ex, by = b->y + ey;
-        const float sx = nx * side, sy = ny * side;
-        const int n = count_pieces(v, ax, ay, bx, by, sx, sy);
+    find_seaward(v, a, na);
+    find_seaward(v, b, nb);
+    na[0] *= -COPING;
+    na[1] *= -COPING;
+    nb[0] *= -COPING;
+    nb[1] *= -COPING;
+    /* Short pieces, so that a ramp takes out no more than its width. */
+    n = v->h->ramp_count > 0 &&
+                (is_way_down(v->h, a->x, a->y) ||
+                 is_way_down(v->h, b->x, b->y))
+            ? (int)(length / 3.0f) + 1
+            : count_pieces(v, a->x, a->y, b->x, b->y, na[0], na[1]);
+    for (i = 0; i < n; i++) {
+        const float t = (float)i / n, u = (float)(i + 1) / n;
+        const float x = a->x + (b->x - a->x) * t, y = a->y + (b->y - a->y) * t;
+        const float z = a->x + (b->x - a->x) * u, w = a->y + (b->y - a->y) * u;
+        const float points[4][2] = {
+            {x, y},
+            {z, w},
+            {z + na[0] + (nb[0] - na[0]) * u, w + na[1] + (nb[1] - na[1]) * u},
+            {x + na[0] + (nb[0] - na[0]) * t, y + na[1] + (nb[1] - na[1]) * t}};
+        float light[4];
+        int k;
 
-        for (i = 0; i < n; i++) {
-            const float t = (float)i / n, u = (float)(i + 1) / n;
-            const float x = ax + (bx - ax) * t, y = ay + (by - ay) * t;
-            const float z = ax + (bx - ax) * u, w = ay + (by - ay) * u;
-            const float points[4][2] = {
-                {x, y}, {z, w}, {z + sx, w + sy}, {x + sx, y + sy}};
-            float light[4];
-            int k;
-
-            for (k = 0; k < 4; k++) {
-                light[k] = _pc_get_wall_light(v->light, points[k][0],
-                                              points[k][1]);
-            }
-            draw_quad(v, points, level, stone, light);
+        if (is_way_down(v->h, (x + z) / 2.0f, (y + w) / 2.0f)) {
+            continue;
         }
+        for (k = 0; k < 4; k++) {
+            light[k] = _pc_get_wall_light(v->light, points[k][0],
+                                          points[k][1]);
+        }
+        draw_quad(v, points, level, stone, light);
     }
 }
 
@@ -338,7 +364,7 @@ static void cut_cell(const VIEW *v, const CELL *cell, float x, float y,
     if (pass == PASS_LAND) {
         draw_shape(v, cell, first, count, true);
         for (i = 0; i + 1 < edges; i += 2) {
-            draw_coping(v, &edge[i], &edge[i + 1], first, count);
+            draw_coping(v, &edge[i], &edge[i + 1]);
         }
         return;
     }
