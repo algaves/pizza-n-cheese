@@ -282,6 +282,9 @@ static void test_moving_camera(void)
             memcpy(before[k], world.traffic.cars[k].vehicle.collider.center,
                    sizeof(before[k]));
         }
+        /* With his health gone he would be towed onto a lane, among them. */
+        memset(world.car_damage.zones, 0, sizeof(world.car_damage.zones));
+        memset(other.car_damage.zones, 0, sizeof(other.car_damage.zones));
         pc_step_world(&world, &drive);
         pc_step_world(&other, &drive);
         hits += count_hits(&world);
