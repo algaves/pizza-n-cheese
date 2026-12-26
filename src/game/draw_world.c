@@ -242,6 +242,8 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
             _pc_draw_terrain(g, scene, &view, camera.position[0],
                              camera.position[1], radius,
                              eye, &scope);
+        } else if (node->kind == _PC_DRIVE_TRACKS) {
+            _pc_draw_effects(g, scene, _PC_LAYER_GROUND, eye, &scope);
         } else if (node->kind == _PC_DRIVE_SHADOWS) {
             _pc_draw_shadows(g, s, &scope);
         } else if (node->kind == _PC_DRIVE_EXHAUST ||

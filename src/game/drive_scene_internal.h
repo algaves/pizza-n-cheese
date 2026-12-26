@@ -9,6 +9,7 @@
 /* A node's kind is also its layer: drawn in this order. */
 enum {
     _PC_DRIVE_TERRAIN,
+    _PC_DRIVE_TRACKS, /* what is painted on the ground, after it */
     _PC_DRIVE_SHADOWS, /* all of them, under everything that casts one */
     _PC_DRIVE_EXHAUST, /* on the ground, under every vehicle */
     _PC_DRIVE_SPRAY,   /* what flies and foams, on the ground too */
@@ -173,6 +174,7 @@ void _pc_draw_smoke(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, bool engine,
 /* The layers of the effects. */
 typedef enum _PC_LAYER {
     _PC_LAYER_LOW, /* below the land: between the sand and the walls */
+    _PC_LAYER_GROUND, /* tracks on the land */
     _PC_LAYER_AIR, /* puffs under the vehicles */
     _PC_LAYER_OVER /* puffs over them */
 } _PC_LAYER;

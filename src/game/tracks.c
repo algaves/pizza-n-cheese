@@ -36,6 +36,7 @@ PC_SPRAY_PUFF *_pc_add_spray(PC_TRACKS *t, const PC_WORLD *w,
                              float vy, float from, float to, float life)
 {
     PC_SPRAY_PUFF *p = &t->puffs[t->next_puff];
+    float along;
 
     t->next_puff = (t->next_puff + 1) % PC_MAX_SPRAY;
     memset(p, 0, sizeof(*p));
@@ -48,6 +49,7 @@ PC_SPRAY_PUFF *_pc_add_spray(PC_TRACKS *t, const PC_WORLD *w,
     p->life = life;
     p->drag = DRAG;
     p->z = pc_get_height(&w->heights, x, y);
+    p->top = pc_find_ramp(&w->heights, x, y, &along) != NULL;
     p->born = t->step;
     p->row = (uint8_t)row;
     return p;
@@ -107,9 +109,11 @@ static void keep_foam_wet(PC_TRACKS *t, const PC_WORLD *w)
     }
 }
 
-void pc_step_tracks(PC_TRACKS *t, const PC_WORLD *w)
+void pc_step_tracks(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
+                    const PC_ROAD_NETWORK *network, const PC_CONTROLS *input)
 {
     t->step++;
     keep_foam_wet(t, w);
     _pc_step_sinking(t, w);
+    _pc_step_vehicles(t, w, level, network, input);
 }

@@ -101,6 +101,7 @@ static bool init_scene(PC_STAGE *s)
     _pc_fill_wall_light(scene);
 
     add_node(s, _PC_DRIVE_TERRAIN, 0);
+    add_node(s, _PC_DRIVE_TRACKS, 0);
     add_node(s, _PC_DRIVE_SHADOWS, 0);
     add_node(s, _PC_DRIVE_EXHAUST, 0);
     add_node(s, _PC_DRIVE_SPRAY, 0);
@@ -143,7 +144,8 @@ static void step_scene(PC_STAGE *s, const PC_CONTROLS *input, float dt)
     if (crowded == 0 && scene->world.crowded > 0) { /* once is enough */
         fprintf(stderr, "More things touch, or are near, than fit\n");
     }
-    pc_step_tracks(&scene->tracks, &scene->world);
+    pc_step_tracks(&scene->tracks, &scene->world, &scene->level,
+                   &scene->roads, input);
     _pc_step_smoke(scene);
     _pc_step_ground(scene);
     if (scene->instrument.sources[0] != NULL) {

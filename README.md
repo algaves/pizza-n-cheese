@@ -36,6 +36,8 @@ of its own.
   with manual zoom.
 - Drawing on the CPU or the GPU, chosen at start.
 - Keyboard and gamepads, with hot-plug.
+- Tyre tracks by ground, wet and dirty tyres, and what wheels throw up: smoke, sand,
+  earth, grass, stones and splashes.
 - Sound placed in space around the listener.
 - Scenes, nodes and events in plain C, with a fixed 120 Hz step.
 

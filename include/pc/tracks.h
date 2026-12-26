@@ -15,6 +15,29 @@
 #define PC_MAX_SPRAY 256 /* puffs, in a ring */
 #define PC_SPRAY_COLUMNS 12 /* ages, across spray.png */
 #define PC_SPRAY_ROWS 16
+#define PC_MAX_MARKS 1024 /* pieces of track, in a ring */
+#define PC_PIECE 12.0f    /* px, the length of one */
+#define PC_TRACK_COLUMNS 4 /* across tracks.png */
+#define PC_TRACK_ROWS 16
+#define PC_WET_FOR 270.0f   /* px of hard ground that a wet tyre marks */
+#define PC_DIRTY_FOR 180.0f /* and a dirty one */
+
+/* The rows of tracks.png. */
+typedef enum PC_TRACK_ROW {
+    PC_TRACK_RUBBER,
+    PC_TRACK_SAND,
+    PC_TRACK_SAND_DEEP,
+    PC_TRACK_GRASS,
+    PC_TRACK_TORN,
+    PC_TRACK_DIRT,
+    PC_TRACK_MUD,
+    PC_TRACK_GRAVEL,
+    PC_TRACK_ICE,
+    PC_TRACK_WET,
+    PC_TRACK_DIRTY,
+    PC_TRACK_FOAM,
+    PC_TRACK_RIPPLE
+} PC_TRACK_ROW;
 
 /* The rows of spray.png. */
 typedef enum PC_SPRAY_ROW {
@@ -46,8 +69,42 @@ typedef struct PC_SPRAY_PUFF {
     uint32_t born;        /* the step */
     uint8_t row;          /* PC_SPRAY_ROW */
     bool over;            /* drawn over the vehicles */
+    bool top;             /* on a ramp: drawn with the land, though below */
     bool ashore;          /* foam that was found on land */
 } PC_SPRAY_PUFF;
+
+/* A piece of track, between the ends at[0] and at[1]. */
+typedef struct PC_MARK {
+    PC_VEC2 at[2], side[2];    /* its ends, and a unit vector across each */
+    float width[2], strength[2]; /* 1 is 8 px wide; 0 to 1 */
+    float z[2];
+    uint32_t born;             /* the step */
+    float life;                /* s; 0: none */
+    uint8_t row, column;
+    bool joined, top;          /* begun where another ended; on a ramp */
+} PC_MARK;
+
+typedef struct PC_WHEEL {
+    uint32_t open;  /* the piece being laid: its number from 1, or 0 */
+    PC_VEC2 last;
+    float moved;    /* px since a piece began */
+    float wet, dirty; /* px of road left to mark */
+    uint8_t ground; /* what is under it, found once a piece */
+    uint8_t column;
+    bool placed;    /* last is known */
+} PC_WHEEL;
+
+/* A vehicle's memory: the front wheels are 0 and 1, the left ones even. */
+typedef struct PC_WHEELS {
+    PC_WHEEL wheel[4];
+    float due, dust; /* puffs not yet thrown */
+    int side, rings; /* which throws next; steps to the next ring */
+    int vehicle;     /* of the traffic, + 1; 0: nobody's */
+    bool wet;        /* its middle was over water */
+} PC_WHEELS;
+
+/* Those that leave tracks: the player, and two of the traffic. */
+#define PC_MAX_TRACKED 3
 
 /* A vehicle's way down, as the picture counts it. */
 typedef struct PC_SINKING {
@@ -63,6 +120,7 @@ typedef struct PC_SINKING {
 typedef struct PC_CRAFT {
     PC_VEC2 at, axis; /* its middle, and a unit vector to its nose */
     float f, r;       /* m/s, forward and to the right */
+    float yaw;        /* rad/s, to the right */
     float length, width; /* px */
 } PC_CRAFT;
 
@@ -71,11 +129,18 @@ typedef struct PC_TRACKS {
     PC_SPRAY_PUFF puffs[PC_MAX_SPRAY]; /* a ring: a new one replaces the oldest */
     int next_puff;
     PC_SINKING sinking[PC_MAX_SINKING];
+    PC_MARK marks[PC_MAX_MARKS];
+    uint32_t mark_count; /* laid in all: the ring's next is it, modulo */
+    PC_WHEELS wheels[PC_MAX_TRACKED];
 } PC_TRACKS;
 
 void pc_init_tracks(PC_TRACKS *t);
-/* After each step of the world, which it only reads. */
-void pc_step_tracks(PC_TRACKS *t, const PC_WORLD *w);
+/*
+ * After each step of the world, which it only reads. level and network are
+ * what the world was made of; input is what the step was given.
+ */
+void pc_step_tracks(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
+                    const PC_ROAD_NETWORK *network, const PC_CONTROLS *input);
 
 /*
  * The place, width and atlas column of puffs[index] at alpha between the last

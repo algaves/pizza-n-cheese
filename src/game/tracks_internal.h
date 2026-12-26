@@ -55,6 +55,51 @@ void _pc_place(const PC_CRAFT *c, float x, float y, PC_VEC2 out);
 void _pc_splash(PC_TRACKS *t, const PC_WORLD *w, const PC_CRAFT *c, bool deep,
                 float share);
 
+/* The craft of a vehicle of the world. */
+void _pc_make_craft(const PC_WORLD *w, const PC_WORLD_VEHICLE *v, float yaw,
+                    PC_CRAFT *c);
+
+/* How a tyre's ground takes it: a row of the table of docs/plans/tracks.md. */
+typedef enum _PC_TYRE_GROUND {
+    _PC_HARD,
+    _PC_PLANKS,
+    _PC_SANDY,
+    _PC_GRASSY,
+    _PC_CROP,
+    _PC_EARTH,
+    _PC_MUDDY,
+    _PC_STONY,
+    _PC_ICY,
+    _PC_WATERY,
+    _PC_TYRE_GROUNDS
+} _PC_TYRE_GROUND;
+
+/* What a tyre's slip is, over the ground. */
+typedef struct _PC_UNDER {
+    _PC_TYRE_GROUND ground; /* of the rear wheel that slips most */
+    float slip;             /* its, m/s */
+    PC_VEC2 push;           /* the rear patches' mean velocity, m/s */
+    bool front_wet;         /* a front wheel is in water */
+} _PC_UNDER;
+
+/* The slip from and to which the ground's marks and spray grow. */
+void _pc_get_slip_range(_PC_TYRE_GROUND ground, float *from, float *to);
+/*
+ * Lays the tracks of one vehicle and says what its rear tyres are doing.
+ * quiet: rear wheels only, and slipping marks only.
+ */
+void _pc_step_tyres(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
+                    const PC_ROAD_NETWORK *network, const PC_CRAFT *c,
+                    PC_WHEELS *g, float wheel, float throttle, bool handbrake,
+                    bool quiet, _PC_UNDER *under);
+/* What flies from them. */
+void _pc_emit_spray(PC_TRACKS *t, const PC_WORLD *w, const PC_CRAFT *c,
+                    PC_WHEELS *g, const _PC_UNDER *under);
+/* Those who leave tracks. */
+void _pc_step_vehicles(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
+                       const PC_ROAD_NETWORK *network,
+                       const PC_CONTROLS *input);
+
 void _pc_step_sinking(PC_TRACKS *t, const PC_WORLD *w);
 
 #endif

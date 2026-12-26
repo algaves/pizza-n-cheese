@@ -1,6 +1,113 @@
 /* What vehicles throw up. */
 #include "tracks_internal.h"
 
+/* A ground's puffs: per second rolling and slipping, px and s. */
+typedef struct SPRAY {
+    PC_SPRAY_ROW row;
+    float rolling, slipping, from, to, life;
+} SPRAY;
+
+static const SPRAY sprays[_PC_TYRE_GROUNDS] = {
+    [_PC_HARD] = {PC_SPRAY_SMOKE, 0, 22, 8, 26, 0.9f},
+    [_PC_SANDY] = {PC_SPRAY_SAND, 10, 40, 8, 20, 0.45f},
+    [_PC_GRASSY] = {PC_SPRAY_GRASS, 0, 28, 8, 20, 0.5f},
+    [_PC_CROP] = {PC_SPRAY_GRASS, 5, 28, 8, 20, 0.5f},
+    [_PC_EARTH] = {PC_SPRAY_EARTH, 0, 26, 8, 20, 0.5f},
+    [_PC_MUDDY] = {PC_SPRAY_EARTH, 6, 32, 8, 22, 0.5f},
+    [_PC_STONY] = {PC_SPRAY_STONES, 4, 30, 7, 20, 0.45f},
+    [_PC_ICY] = {PC_SPRAY_POWDER, 0, 26, 8, 20, 0.55f},
+    [_PC_WATERY] = {PC_SPRAY_SPLASH, 16, 24, 8, 22, 0.5f},
+};
+/* Dirt throws dust too. */
+static const SPRAY dust = {PC_SPRAY_DUST, 9, 16, 9, 28, 1.0f};
+
+void _pc_make_craft(const PC_WORLD *w, const PC_WORLD_VEHICLE *v, float yaw,
+                    PC_CRAFT *c)
+{
+    const float angle = v->shape->angle * 3.14159265358979323846f / 180.0f;
+
+    (void)w;
+    c->at[0] = v->shape->center[0];
+    c->at[1] = v->shape->center[1];
+    c->axis[0] = cosf(angle);
+    c->axis[1] = sinf(angle);
+    c->f = (v->velocity[0] * c->axis[0] + v->velocity[1] * c->axis[1]) /
+           _PC_PPM;
+    c->r = (v->velocity[1] * c->axis[0] - v->velocity[0] * c->axis[1]) /
+           _PC_PPM;
+    c->yaw = yaw;
+    c->length = pc_fleet[v->kind].length;
+    c->width = pc_fleet[v->kind].width;
+}
+
+static void throw_one(PC_TRACKS *t, const PC_WORLD *w, const PC_CRAFT *c,
+                      PC_WHEELS *g, const _PC_UNDER *under, const SPRAY *e,
+                      float *due)
+{
+    const float v = hypotf(c->f, c->r);
+    const float pace = _pc_smooth(1.5f, 10.0f, v);
+    const bool splash = e->row == PC_SPRAY_SPLASH;
+    float from, to, heat, strong, side, out, x, y, vx, vy, life;
+    PC_VEC2 at;
+
+    _pc_get_slip_range(under->ground, &from, &to);
+    if (under->ground == _PC_HARD) { /* smoke comes later than rubber */
+        from = 3.0f;
+        to = 8.0f;
+    }
+    heat = _pc_smooth(from, to, under->slip);
+    *due += (e->rolling * pace + e->slipping * heat) * _PC_STEP_S;
+    if (*due < 1.0f) {
+        return;
+    }
+    *due -= 1.0f;
+    g->side = !g->side;
+    side = g->side ? 1.0f : -1.0f;
+    strong = fmaxf(heat, pace * 0.7f);
+    x = splash && under->front_wet && (t->step & 1) ? 1.2f : -1.4f;
+    _pc_place(c, x * _PC_PPM, side * 0.8f * _PC_PPM, at);
+    out = side * (splash ? 12.0f + 4.0f * v : 8.0f);
+    vx = 0.45f * under->push[0] * _PC_PPM - c->axis[1] * out +
+         14.0f * _pc_get_tracks_random(t);
+    vy = 0.45f * under->push[1] * _PC_PPM + c->axis[0] * out +
+         14.0f * _pc_get_tracks_random(t);
+    y = e->to * _pc_mix(0.65f, 1.15f, strong);
+    life = e->life * (1.0f + 0.15f * _pc_get_tracks_random(t));
+    _pc_add_spray(t, w, e->row, at[0], at[1], vx, vy,
+                  e->from * _pc_mix(0.8f, 1.1f, strong), y, life);
+}
+
+void _pc_emit_spray(PC_TRACKS *t, const PC_WORLD *w, const PC_CRAFT *c,
+                    PC_WHEELS *g, const _PC_UNDER *under)
+{
+    const SPRAY *e = &sprays[under->ground];
+    PC_VEC2 at;
+
+    if (e->rolling == 0.0f && e->slipping == 0.0f) {
+        return; /* planks */
+    }
+    throw_one(t, w, c, g, under, e, &g->due);
+    if (under->ground == _PC_EARTH) {
+        throw_one(t, w, c, g, under, &dust, &g->dust);
+    }
+    if (under->ground != _PC_WATERY) {
+        return;
+    }
+    g->rings++;
+    if (hypotf(c->f, c->r) < 1.5f ? g->rings < 70 : g->rings < 16) {
+        return;
+    }
+    g->rings = 0;
+    if (hypotf(c->f, c->r) < 1.5f) {
+        _pc_add_spray(t, w, PC_SPRAY_RING, c->at[0], c->at[1], 0.0f, 0.0f,
+                      22.0f, 52.0f, 1.8f);
+    } else {
+        _pc_place(c, -13.0f, 0.0f, at);
+        _pc_add_spray(t, w, PC_SPRAY_FROTH, at[0], at[1], 0.0f, 0.0f, 12.0f,
+                      20.0f, 0.9f);
+    }
+}
+
 void _pc_splash(PC_TRACKS *t, const PC_WORLD *w, const PC_CRAFT *c, bool deep,
                 float share)
 {

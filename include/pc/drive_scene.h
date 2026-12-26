@@ -145,6 +145,7 @@ typedef struct PC_DRIVE_SCENE {
     PC_VEHICLE_ART paints[PC_FLEET_KINDS][PC_PAINTS - 1];
     PC_TEXTURE *smoke_texture; /* or NULL */
     PC_TEXTURE *spray_texture; /* or NULL */
+    PC_TEXTURE *tracks_texture; /* or NULL */
     PC_POST_ART signal, lamps[2]; /* for the curb, for medians */
     PC_TEXTURE *lens_texture;     /* the signal's lit lamps, or NULL */
     PC_TREE_ART trees[PC_TREE_KINDS];

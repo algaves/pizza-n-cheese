@@ -99,22 +99,6 @@ static void throw_up(PC_TRACKS *t, const PC_WORLD *w, PC_SINKING *s,
     }
 }
 
-static void make_craft(const PC_WORLD_VEHICLE *v, PC_CRAFT *c)
-{
-    const float angle = v->shape->angle * 3.14159265358979323846f / 180.0f;
-
-    c->at[0] = v->shape->center[0];
-    c->at[1] = v->shape->center[1];
-    c->axis[0] = cosf(angle);
-    c->axis[1] = sinf(angle);
-    c->f = (v->velocity[0] * c->axis[0] + v->velocity[1] * c->axis[1]) /
-           _PC_PPM;
-    c->r = (v->velocity[1] * c->axis[0] - v->velocity[0] * c->axis[1]) /
-           _PC_PPM;
-    c->length = pc_fleet[v->kind].length;
-    c->width = pc_fleet[v->kind].width;
-}
-
 /* Counts one vehicle's way down, and throws up its water if it may. */
 static void step_one(PC_TRACKS *t, const PC_WORLD *w, int index,
                      PC_HIT_REF ref, bool in_sea, bool throwing, float share)
@@ -146,7 +130,7 @@ static void step_one(PC_TRACKS *t, const PC_WORLD *w, int index,
     if (!throwing || !in_sea) {
         return;
     }
-    make_craft(&v, &c);
+    _pc_make_craft(w, &v, 0.0f, &c);
     if (plunging) {
         _pc_splash(t, w, &c, true, share);
     }
