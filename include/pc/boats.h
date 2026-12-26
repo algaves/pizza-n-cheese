@@ -70,6 +70,8 @@ typedef struct PC_BOAT {
     float along;        /* px of its route */
     float target;       /* m/s */
     float aside;        /* px to the right of its route, to pass others */
+    float mark;         /* where on it it last got on, */
+    int stalled;        /* and the steps since */
     int still, reversing; /* steps */
 } PC_BOAT;
 

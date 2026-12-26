@@ -19,25 +19,6 @@
 #define TRAFFIC_ROOM 45.0f /* px */
 #define LEVEL 4.0f        /* px that the ground under it may differ */
 
-/* From the point to the nearest side of the shape. */
-static float get_distance(const PC_POLYGON *p, const PC_VEC2 at)
-{
-    float nearest = 1e6f;
-    int i;
-
-    for (i = 0; i < p->count; i++) {
-        const int j = (i + 1) % p->count;
-        const float dx = p->x[j] - p->x[i], dy = p->y[j] - p->y[i];
-        const float x = at[0] - p->x[i], y = at[1] - p->y[i];
-        const float t = fmaxf(
-            fminf((x * dx + y * dy) / fmaxf(dx * dx + dy * dy, 1e-3f), 1.0f),
-            0.0f);
-
-        nearest = fminf(nearest, hypotf(x - t * dx, y - t * dy));
-    }
-    return nearest;
-}
-
 static void board(PC_WORLD *w)
 {
     PC_BOATS *boats = &w->boats;
@@ -53,8 +34,9 @@ static void board(PC_WORLD *w)
     }
     for (i = 0; i < boats->count; i++) {
         const float away = boats->items[i].kind < PC_BOAT_CARGO
-                               ? get_distance(&boats->items[i].vehicle.collider,
-                                              w->car.collider.center)
+                               ? _pc_get_shape_distance(
+                                     &boats->items[i].vehicle.collider,
+                                     w->car.collider.center)
                                : 1e6f;
 
         pc_get_boat_velocity(&boats->items[i].vehicle, its);

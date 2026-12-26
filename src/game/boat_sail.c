@@ -9,12 +9,12 @@
 #define LEAST_AHEAD 34.0f /* px */
 #define NEAR_PLACES 6     /* each way, where its place is sought first */
 #define LOST 100.0f       /* px from there: then the whole way is */
-#define ASIDE 24.0f       /* px, and half its width, to pass another */
-#define SHIFT 12.0f       /* px/s, how fast it moves over */
+#define SHIFT 12.0f       /* px/s, how fast it moves over to pass another */
 #define STILL 0.3f        /* m/s */
 #define PATIENCE 480      /* steps standing, before it goes astern */
 #define ASTERN 360        /* steps */
-#define STUCK 2400        /* steps standing, before it is put on its way */
+#define STUCK 2400        /* steps without progress, before it is put back */
+#define PROGRESS 48.0f    /* px of its way */
 #define UNSEEN 1100.0f    /* px from the camera, both places */
 
 /* The nearest place of its way, from the last one; its distance in px. */
@@ -78,18 +78,24 @@ static void think(PC_WORLD *w, int index)
     const PC_SEA_ROUTE *r = &w->boats.routes[b->route];
     const float dt = _PC_BOAT_THINK / 120.0f;
     const float f = b->vehicle.velocity[0] * b->vehicle.ppu / _PC_BOAT_PPM;
-    float limit = _PC_BOAT_CRUISE * look->top;
-    _PC_BOAT_SIGHT sight;
+    _PC_BOAT_VIEW view;
+    float limit, moved;
 
     find_place(r, b->vehicle.collider.center, &b->along);
-    limit = fminf(limit,
+    _pc_look_from_boat(w, index, &view);
+    limit = fminf(view.limit,
                   _pc_get_sea_place(r, (int)(b->along / PC_SEA_STEP) + 1)
                       ->speed);
-    sight = _pc_look_from_boat(w, index, &limit);
-    if (sight == _PC_BOAT_BLOCKED) {
-        b->aside = fminf(b->aside + SHIFT * dt, ASIDE + look->width / 2.0f);
-    } else if (sight == _PC_BOAT_CLEAR) {
-        b->aside = fmaxf(b->aside - SHIFT * dt, 0.0f);
+    if (view.blocked || !view.beside) { /* beside another it stays there */
+        b->aside += fmaxf(fminf(view.aside - b->aside, SHIFT * dt),
+                          -SHIFT * dt);
+    }
+    moved = b->along - b->mark;
+    moved += moved < 0.0f ? (float)r->count * PC_SEA_STEP : 0.0f;
+    b->stalled += _PC_BOAT_THINK;
+    if (moved > PROGRESS && moved < (float)r->count * PC_SEA_STEP / 2.0f) {
+        b->mark = b->along;
+        b->stalled = 0;
     }
     b->target = limit;
     b->still = fabsf(f) < STILL ? b->still + _PC_BOAT_THINK : 0;
@@ -161,7 +167,7 @@ void _pc_step_boats(PC_WORLD *w, const PC_VEHICLE *player, float dt)
         if ((boats->step + (uint32_t)i) % _PC_BOAT_THINK == 0) {
             think(w, i);
         }
-        if (b->still >= STUCK) {
+        if (b->stalled >= STUCK) {
             put_back(w, i);
             before[i] = b->vehicle;
         }

@@ -255,7 +255,8 @@ add_library(pc_game STATIC
     src/game/traffic_turn.c
     src/game/traffic_way.c
     src/game/traffic_yield.c
-    src/game/boat_table.c src/game/boat_place.c src/game/boat_drive.c
+    src/game/boat_table.c src/game/boat_place.c src/game/boat_route.c
+    src/game/boat_drive.c
     src/game/boat_sail.c src/game/boat_sense.c src/game/boat_hits.c
     src/game/boat_board.c
     src/game/level_routes.c

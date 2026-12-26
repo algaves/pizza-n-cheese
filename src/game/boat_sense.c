@@ -1,113 +1,163 @@
-/* What a boat's pilot sees before it: other boats, and the player's car. */
+/*
+ * What a boat's pilot sees on the way ahead, bends and all: other boats, and
+ * the player's car on the water. What lies beside the way does not count.
+ */
 #include <math.h>
 
 #include "boat_internal.h"
 
-#define SIDE 12.0f    /* px left clear on each side */
+#define SIDE 12.0f    /* px kept clear on each side of the way */
+#define ROOM 14.0f    /* px left to what it passes */
 #define KEPT 30.0f    /* px to what is ahead, at least */
-#define PASSING 48.0f /* px to the side: farther off is not beside it */
 #define SLOWS 1.0f    /* m/s^2 that a boat counts on */
 #define CRAWL 1.0f    /* m/s: it never stops, or could not turn away */
+#define PASSES 2.5f   /* m/s, once it has moved over */
 #define STANDS 1.5f   /* m/s: slower than that it is passed, not followed */
 
-/* A boat's place and way, and how far ahead it looks. */
-typedef struct LOOKOUT {
-    const PC_BOAT *boat;
-    PC_VEC2 way;
-    float half_length, half_width, sight;
-} LOOKOUT;
-
-/* A shape from the boat's middle: px along its way, and to its right. */
-typedef struct BOX {
-    float near, far, left, right;
-} BOX;
-
-static BOX get_box(const LOOKOUT *l, const PC_POLYGON *shape)
+float _pc_get_shape_distance(const PC_POLYGON *p, const PC_VEC2 at)
 {
-    const float *at = l->boat->vehicle.collider.center;
-    BOX b = {1e6f, -1e6f, 1e6f, -1e6f};
+    float nearest = 1e6f;
+    int i;
+
+    for (i = 0; i < p->count; i++) {
+        const int j = (i + 1) % p->count;
+        const float dx = p->x[j] - p->x[i], dy = p->y[j] - p->y[i];
+        const float x = at[0] - p->x[i], y = at[1] - p->y[i];
+        const float t = fmaxf(
+            fminf((x * dx + y * dy) / fmaxf(dx * dx + dy * dy, 1e-3f), 1.0f),
+            0.0f);
+
+        nearest = fminf(nearest, hypotf(x - t * dx, y - t * dy));
+    }
+    return nearest;
+}
+
+/*
+ * The first place of the way, from the boat's stern to sight px ahead, that the
+ * shape is on: px from the boat's middle, or false if it is on none.
+ */
+static bool find_on_way(const PC_WORLD *w, const PC_BOAT *b,
+                        const PC_POLYGON *shape, float sight, float *ahead,
+                        int *index)
+{
+    const PC_BOAT_LOOK *look = &pc_boats[b->kind];
+    const PC_SEA_ROUTE *r = &w->boats.routes[b->route];
+    const float reach = look->width / 2.0f + SIDE;
+    const int here = (int)(b->along / PC_SEA_STEP);
+    const int behind = (int)(look->length / 2.0f / PC_SEA_STEP) + 1;
+    const int last = (int)(sight / PC_SEA_STEP);
+    float longest = 0.0f;
     int i;
 
     for (i = 0; i < shape->count; i++) {
-        const float dx = shape->x[i] - at[0], dy = shape->y[i] - at[1];
-        const float along = dx * l->way[0] + dy * l->way[1];
-        const float side = dy * l->way[0] - dx * l->way[1];
-
-        b.near = fminf(b.near, along);
-        b.far = fmaxf(b.far, along);
-        b.left = fminf(b.left, side);
-        b.right = fmaxf(b.right, side);
+        longest = fmaxf(longest, hypotf(shape->x[i] - shape->center[0],
+                                        shape->y[i] - shape->center[1]));
     }
-    return b;
+    for (i = -behind; i <= last; i++) {
+        const PC_SEA_PLACE *p = _pc_get_sea_place(r, here + i);
+        const PC_VEC2 at = {p->x, p->y};
+
+        if (hypotf(at[0] - shape->center[0], at[1] - shape->center[1]) <
+                longest + reach &&
+            _pc_get_shape_distance(shape, at) < reach) {
+            *ahead = (float)i * PC_SEA_STEP;
+            *index = here + i;
+            return true;
+        }
+    }
+    return false;
 }
 
-/* One that goes the same way is followed; one that stands is passed. */
-static _PC_BOAT_SIGHT look_at(const LOOKOUT *l, const PC_VEHICLE *other,
-                              float *limit)
+/* The unit vector along the way at a place. */
+static void get_way(const PC_SEA_ROUTE *r, int index, PC_VEC2 way)
 {
-    const float *at = l->boat->vehicle.collider.center;
+    const PC_SEA_PLACE *a = _pc_get_sea_place(r, index);
+    const PC_SEA_PLACE *b = _pc_get_sea_place(r, index + 1);
+    const float length = fmaxf(hypotf(b->x - a->x, b->y - a->y), 1e-3f);
+
+    way[0] = (b->x - a->x) / length;
+    way[1] = (b->y - a->y) / length;
+}
+
+/* How far to move over to pass the shape, by the nearer side; > 0 right. */
+static float get_aside(const PC_BOAT *b, const PC_POLYGON *shape,
+                       const PC_SEA_PLACE *at, const PC_VEC2 way)
+{
+    const float room = pc_boats[b->kind].width / 2.0f + ROOM;
+    float left = 1e6f, right = -1e6f, aside;
+    int i;
+
+    for (i = 0; i < shape->count; i++) {
+        const float side = (shape->y[i] - at->y) * way[0] -
+                           (shape->x[i] - at->x) * way[1];
+
+        left = fminf(left, side);
+        right = fmaxf(right, side);
+    }
+    /* Whole pixels: dead ahead it is always to the right. */
+    aside = floorf(right + room) <= floorf(room - left) + 1.0f ? right + room
+                                                               : left - room;
+    return fmaxf(fminf(aside, _PC_BOAT_ASIDE), -_PC_BOAT_ASIDE);
+}
+
+static void look_at(const PC_WORLD *w, const PC_BOAT *b,
+                    const PC_VEHICLE *other, float sight, _PC_BOAT_VIEW *view)
+{
+    const float *at = b->vehicle.collider.center;
     const float *center = other->collider.center;
-    float gap, ahead, side;
-    PC_VEC2 velocity;
-    BOX b;
+    const PC_SEA_ROUTE *r = &w->boats.routes[b->route];
+    float ahead, gap, speed, slowest;
+    PC_VEC2 velocity, way;
+    int index;
 
-    if (hypotf(center[0] - at[0], center[1] - at[1]) >
-        l->sight + l->half_length + 100.0f) {
-        return _PC_BOAT_CLEAR;
+    if (hypotf(center[0] - at[0], center[1] - at[1]) > sight + 200.0f ||
+        !find_on_way(w, b, &other->collider, sight, &ahead, &index)) {
+        return;
     }
-    b = get_box(l, &other->collider);
-    gap = b.near - l->half_length;
-    side = fmaxf(b.left, -b.right) - l->half_width; /* < 0: before it */
-    if (b.far < -l->half_length || gap > l->sight || side > PASSING) {
-        return _PC_BOAT_CLEAR;
-    }
+    gap = ahead - pc_boats[b->kind].length / 2.0f;
     if (gap < 0.0f) {
-        return _PC_BOAT_BESIDE;
+        view->beside = true;
+        return;
     }
-    if (side > SIDE) {
-        return gap < KEPT ? _PC_BOAT_BESIDE : _PC_BOAT_CLEAR;
-    }
+    get_way(r, index, way);
     pc_get_boat_velocity(other, velocity);
-    ahead = fmaxf((velocity[0] * l->way[0] + velocity[1] * l->way[1]) /
-                      _PC_BOAT_PPM,
-                  CRAWL);
-    *limit = fminf(*limit, sqrtf(ahead * ahead +
-                                 2.0f * SLOWS * fmaxf(gap - KEPT, 0.0f) /
-                                     _PC_BOAT_PPM));
-    return ahead < STANDS ? _PC_BOAT_BLOCKED : _PC_BOAT_CLEAR;
+    speed = (velocity[0] * way[0] + velocity[1] * way[1]) / _PC_BOAT_PPM;
+    if (speed < STANDS && gap < view->gap) { /* the nearest says where to */
+        view->gap = gap;
+        view->aside = get_aside(b, &other->collider,
+                                _pc_get_sea_place(r, index), way);
+        view->blocked = true;
+    }
+    slowest = speed < STANDS && fabsf(b->aside - view->aside) < 4.0f ? PASSES
+                                                                     : CRAWL;
+    speed = fmaxf(speed, slowest);
+    view->limit = fminf(view->limit,
+                        sqrtf(speed * speed +
+                              2.0f * SLOWS * fmaxf(gap - KEPT, 0.0f) /
+                                  _PC_BOAT_PPM));
 }
 
-static _PC_BOAT_SIGHT get_worst(_PC_BOAT_SIGHT a, _PC_BOAT_SIGHT b)
-{
-    return a > b ? a : b;
-}
-
-_PC_BOAT_SIGHT _pc_look_from_boat(const PC_WORLD *w, int index, float *limit)
+void _pc_look_from_boat(const PC_WORLD *w, int index, _PC_BOAT_VIEW *view)
 {
     const PC_BOATS *boats = &w->boats;
     const PC_BOAT *b = &boats->items[index];
-    const PC_BOAT_LOOK *look = &pc_boats[b->kind];
-    const float angle = b->vehicle.collider.angle / 57.2957795f;
     const float speed =
         b->vehicle.velocity[0] * b->vehicle.ppu / _PC_BOAT_PPM;
-    const LOOKOUT l = {b,
-                       {cosf(angle), sinf(angle)},
-                       look->length / 2.0f,
-                       look->width / 2.0f,
-                       KEPT + 40.0f +
-                           speed * speed / (2.0f * SLOWS) * _PC_BOAT_PPM};
-    _PC_BOAT_SIGHT worst = _PC_BOAT_CLEAR;
+    const float sight = pc_boats[b->kind].length / 2.0f + KEPT + 40.0f +
+                        speed * speed / (2.0f * SLOWS) * _PC_BOAT_PPM;
     int i;
 
-    /* All of them: under 200, for one boat in each half step. */
+    view->limit = _PC_BOAT_CRUISE * pc_boats[b->kind].top;
+    view->gap = 1e6f;
+    view->aside = 0.0f;
+    view->blocked = view->beside = false;
+    /* All of them: under 200, and one boat looks in each half step. */
     for (i = 0; i < boats->count; i++) {
         if (i != index) {
-            worst = get_worst(
-                worst, look_at(&l, &boats->items[i].vehicle, limit));
+            look_at(w, b, &boats->items[i].vehicle, sight, view);
         }
     }
     if (_pc_is_player_low(w) && !pc_is_aboard(w)) { /* else it is a boat */
-        worst = get_worst(worst, look_at(&l, &w->car, limit));
+        look_at(w, b, &w->car, sight, view);
     }
-    return worst;
 }

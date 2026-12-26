@@ -17,6 +17,8 @@ const char *_pc_add_boats(PC_WORLD *w, const PC_LEVEL *level);
 /* As new, still, with its bow toward angle, degrees clockwise from east. */
 void _pc_place_boat(PC_VEHICLE *v, PC_BOAT_KIND kind, const PC_VEC2 at,
                     float angle);
+/* The level's route in equal steps; false if it is too long, or too short. */
+bool _pc_build_sea_route(PC_SEA_ROUTE *r, const PC_LEVEL_ROUTE *from);
 /* On its route, so far along, already at speed. */
 void _pc_launch_boat(PC_BOATS *boats, PC_BOAT *b, float along);
 
@@ -46,17 +48,19 @@ static inline bool _pc_is_player_low(const PC_WORLD *w)
     return w->heights.drop > 0.0f && w->car_z < -w->heights.drop / 2.0f;
 }
 
-typedef enum _PC_BOAT_SIGHT {
-    _PC_BOAT_CLEAR,
-    _PC_BOAT_BESIDE, /* passing something */
-    _PC_BOAT_BLOCKED /* something stands in the way, to be passed */
-} _PC_BOAT_SIGHT;
+#define _PC_BOAT_ASIDE 42.0f /* px at most that a boat leaves its way */
 
-/*
- * What a boat that sails has before it, at worst. *limit gets lower if it must
- * slow down, m/s.
- */
-_PC_BOAT_SIGHT _pc_look_from_boat(const PC_WORLD *w, int index, float *limit);
+/* What a boat that sails has on its way. */
+typedef struct _PC_BOAT_VIEW {
+    float limit; /* m/s: how fast it may go */
+    float gap;   /* px to the nearest to pass */
+    float aside; /* and how far to move over for it, > 0 to the right */
+    bool blocked, beside; /* something is to be passed; is being passed */
+} _PC_BOAT_VIEW;
+
+void _pc_look_from_boat(const PC_WORLD *w, int index, _PC_BOAT_VIEW *view);
+/* From the point to the nearest side of the shape. */
+float _pc_get_shape_distance(const PC_POLYGON *p, const PC_VEC2 at);
 
 /* What the player asked for, at the start of a step: on a boat, or off it. */
 void _pc_use_boat(PC_WORLD *w);

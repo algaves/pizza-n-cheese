@@ -231,8 +231,9 @@ static void test_player(void)
 
         pc_step_world(&world, &throttle);
         for (k = 0; k < world.hit_count; k++) {
-            if (world.hits[k].b.type == PC_HIT_BOAT ||
-                world.hits[k].a.type == PC_HIT_BOAT) {
+            if (found.severity[0] == 0.0f && /* the first */
+                (world.hits[k].b.type == PC_HIT_BOAT ||
+                 world.hits[k].a.type == PC_HIT_BOAT)) {
                 found = world.hits[k];
             }
         }
