@@ -3,7 +3,7 @@ import math
 
 from coasts import COASTS
 from curves import find_crossings, get_box, is_inside, trace
-from places import AREAS, PATHS
+from places import AREAS, PATHS, PROMENADE
 
 SIZE = 4480   # pixels from the middle of the map to its edges
 CELL = 10
@@ -115,7 +115,7 @@ class Ground:
             self.taken.stroke(road.curve, lambda i: road.width / 2 + KERB)
         for surface, points in AREAS[1:]:  # houses stand on the first
             self.taken.fill(trace(points, True)[:-1])
-        for surface, width, points in PATHS:
+        for width, points in [p[1:] for p in PATHS] + [PROMENADE]:
             self.taken.stroke(trace(points, False), lambda i: width / 2 + 4)
 
     def get_land(self, x, y):

@@ -17,7 +17,6 @@ BELOW = 50          # nor past its lower one,
 BESIDE = 14         # nor so near its sides
 PIER = 60           # a pier's cells stay at the land's height
 CAR = 13            # half a car's width, and some room
-WALK = 24           # as deep as the boardwalk is
 
 
 class Ramp:
@@ -44,23 +43,6 @@ class Ramp:
 def get_ramps(lands, ground):
     ramps = [Ramp(*r) for r in RAMPS]
     return [r for r in ramps if ground.get_land(r.x, r.y) in lands]
-
-
-def cut_path(path, ramps):
-    """The parts of a walk along the wall that no ramp breaks."""
-    surface, width, points = path
-    if len(points) == 2 or surface != "planks":
-        return [path]
-    boxes = [r.get_box(80, 0, 45) for r in ramps]
-    parts, part = [], []
-    for p in trace(points, False, 40):
-        if any(get_distance_to_box(p, b) == 0 for b in boxes):
-            parts.append(part)
-            part = []
-        else:
-            part.append(p)
-    parts.append(part)
-    return [(surface, width, p) for p in parts if len(p) > 1]
 
 
 def find_way(ramp, ground, roads, buildings, props):
@@ -141,7 +123,7 @@ def check_ramps(ramps, ground, roads, buildings, props):
             if get_distance_to_box((x, y), box) == 0:
                 yield "%s at %d %d is in the way of %s" % (kind, x, y, r)
         for surface, width, points in PATHS:
-            if surface == "planks" and width != WALK and any(
+            if surface == "planks" and any(
                     get_distance_to_box(p, box) < width / 2 + PIER
                     for p in trace(points, False)):
                 yield "a pier is too near %s" % r

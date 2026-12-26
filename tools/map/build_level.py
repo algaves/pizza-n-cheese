@@ -33,7 +33,7 @@ from pictures import (check_sets, use_pictures, wish_pictures,
 from places import AREAS, CUTS, PARKED, PATHS, STAGES
 from plots import PLOTS
 from props import DRAWN, place_props
-from ramps import check_ramps, cut_path, get_ramps
+from ramps import check_ramps, get_ramps
 from settle import settle
 from streets import STREETS
 
@@ -81,8 +81,7 @@ def write_level(stage, lands, roads, buildings, props, ground, ramps):
 
     coasts = [c for n, c in ground.coasts.items() if n in lands]
     areas = [a for a in AREAS if is_here(a[1], True)]
-    paths = [q for p in PATHS if is_here(p[2], False)
-             for q in cut_path(p, ramps)]
+    paths = [p for p in PATHS if is_here(p[2], False)]
     paths += [("concrete", *b.get_apron()) for b in buildings
               if b.kind in FORECOURTS]
     out = ["# %s. Written by tools/map/build_level.py: do not edit." % stage,

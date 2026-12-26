@@ -43,7 +43,7 @@ beach, 15 s to the docks, 19 s to the suburb, 45 s from corner to corner.
 | **Old Crust** (paving) | Old Quarter | small tilted blocks, alleys | Dough Square, the start |
 | | Downtown | offices of 4 floors, apartments of 3 | the 8 lanes of Provolone Avenue |
 | | North Town | terraces cut by a diagonal | Basil Green, a wood with a pond |
-| | The Crescent | hotels, ice cream, flats, 200 px of sand | the boardwalk, Breadstick Pier |
+| | The Crescent | hotels, ice cream, flats, 200 px of sand | the promenade, Breadstick Pier |
 | | East Side | flats and shops | the palm drive over the sea |
 | | Brine Docks | docks and stacked containers | container piers with cranes |
 | | Dough Point | homes on a headland | view of the keys |
@@ -127,7 +127,8 @@ and Caper Key; the north of Shallot Key; the north, east and west of Pearl Key.
 
 All ramps are 160 px long and 90 wide, and there may be 16 (`PC_MAX_RAMPS`). A ramp starts on ground
 that a car reaches from a street, ends on sand, and has nothing solid, no pier and no lamp in its
-way. The boardwalk is cut at each one. All piers are wood.
+way. All piers are wood, and planks are laid only as piers: the promenade behind the Crescent's wall is
+paved.
 
 ## 4. Level format
 
@@ -397,7 +398,7 @@ Drive flat out across today's city, at 640 x 480.
 | `PC_MAX_ROADS` | 24 | 75 | 128 |
 | `PC_MAX_ROAD_POINTS` | 64 | 105 | 128 |
 | `PC_MAX_ZONES` | 64 | 0 | 64 |
-| Islands, areas, paths | none | 12, 32, 63 | 16, 64, 96 |
+| Islands, areas, paths | none | 12, 32, 59 | 16, 64, 96 |
 | Samples of all their curves, 16 px apart, one pool | none | 8100 | 12,288 |
 | Points in one outline (`PC_MAX_SHAPE_POINTS`) | none | 64, Old Crust | 64 |
 | Ramps | none | 16 | 16 |
@@ -464,7 +465,7 @@ in a stage once every land it touches is, so no stage has a dead end.
 
 | Level | Adds | Roads, junctions | Buildings | Bridges | Needs |
 |---|---|---|---|---|---|
-| L1 `stage_1_old_crust` | the main island, its beach and boardwalk | 37, 134 | 448 | 0 | E1 to E7 |
+| L1 `stage_1_old_crust` | the main island, its beach and promenade | 37, 134 | 448 | 0 | E1 to E7 |
 | L2 `stage_2_keys` | the three keys, both rocks | 39, 141 | 454 | 11, 12, 13, 15 | E8 |
 | L3 `stage_3_wafer_field` | the airfield | 43, 147 | 477 | 10 | |
 | L4 `stage_4_basil_heights` | hills, farms, suburb, golf | 69, 210 | 637 | 1, 2, 3, 7, 8, 9, 16 | |
@@ -491,7 +492,7 @@ a wall that is long gone, and must turn with the building.
 | Limit of buildings | 768, with an index | 448 |
 | Shallow water | 60 px | 30 |
 | Beach | a depth at each point of the coast | one for the whole island |
-| Piers, runways, car parks, fields, boardwalk | `path` with a surface | a road kind for each, a `lot` statement, turned rectangles |
+| Piers, runways, car parks, fields | `path` with a surface | a road kind for each, a `lot` statement, turned rectangles |
 | Rows of lamps and woods | the script writes every prop | `row`, `line` and `scatter` rules in the engine |
 | Zebra crossings | style C paints them at every square crossing where the other road goes on | a `crossing` word |
 | Looks of bridges | one, the style's red rail | three |
@@ -511,7 +512,7 @@ Needs only Python 3.8, and takes half a minute to some minutes. Edit the sketch,
 |---|---|
 | `coasts.py`, `streets.py`, `places.py` | the drawing: land, roads, grounds, piers, ramps, landmarks, stages |
 | `plots.py` | the first coasts: rows of buildings are laid out on them, so that a new coast moves none |
-| `ramps.py` | the ramps' checks, and the cuts in the boardwalk |
+| `ramps.py` | the ramps' checks |
 | `buildings.py`, `props.py` | types, sizes and forecourts, the mix of each district, rules for trees and lamps |
 | `pictures.py` | the building pictures that are used, their budget and its list |
 | `clearance.py` | the room that trees, posts and cranes need from roads, corners and walls |
