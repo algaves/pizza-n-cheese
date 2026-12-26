@@ -1443,6 +1443,16 @@ the feet do not slide. Go from walking to running at frame 0 or 4 of both.
 | `strawhat` | 3.5 | 28.0 | 32 |
 | `shopper` | 3.3 | 26.4 | 30 |
 | `parasol` | 2.9 | 23.2 | 26 |
+| `courier_man`, with the box | 3.7 | 29.6 | 38 |
+| `courier_woman`, with the box | 4.4 | 35.2 | 48 |
+| `courier_man_free` | 4.6 | 36.8 | 46 |
+| `courier_woman_free` | 4.8 | 38.4 | 54 |
+| `chef_man` | 3.2 | 25.6 | 28 |
+| `chef_woman`, with her peel | 4.0 | 32.0 | 42 |
+| `police_man` | 4.6 | 36.8 | 52 |
+| `police_woman` | 4.5 | 36.0 | 48 |
+| `postal_man`, a letter in his hand | 3.2 | 25.6 | 28 |
+| `postal_woman` | 4.3 | 34.4 | 45 |
 
 **Beach**, 1792 * 1792, 16 * 16 cells of 42 px, 112 texels (`swimmer` 448 *
 1792). The pivot is the middle of the body, and of the towel.
@@ -1593,10 +1603,10 @@ Buildings are best left out: the streets read better without them.
 
 Real things, rounder and warmer than life, and a little exaggerated: an even, low
 engine with no metallic edge, a low squeal of rubber, short and heavy crashes,
-two-note horns, and water that is neither hiss nor bubbles. No beeps, no cartoon
-effects. All sounds are made by `art/audio/make_sounds.sh`, with
+two-note horns, sirens of the 1950s to 80s, each with a voice of its own, and
+water that is neither hiss nor bubbles. No beeps, no cartoon effects. All sounds are made by `art/audio/make_sounds.sh`, with
 no recordings of others: OGG, mono, 32 kHz, loops at -20 LUFS, one-shots peaking
-near -2 dBFS, 900 kB in all at most. `docs/plans/audio.md` says which plays when.
+near -2 dBFS, 950 kB in all at most. `docs/plans/audio.md` says which plays when.
 
 ## Level file
 
