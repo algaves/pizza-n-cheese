@@ -757,6 +757,34 @@ path 30 planks
 3986.2 -3333.3
 4147.8 -3280.7
 end
+path 110 concrete
+-392.9 -550.1
+-394.2 -524.1
+end
+path 110 concrete
+2831.2 -1633.1
+2829.3 -1607.2
+end
+path 110 concrete
+2816.1 2830
+2815.2 2856
+end
+path 110 concrete
+-3549 2443
+-3549.4 2469
+end
+path 150 concrete
+-147 928
+-147 1035
+end
+path 150 concrete
+2819 -1351
+2819 -1244
+end
+path 150 concrete
+-1036 2781
+-1036 2888
+end
 
 # Streets
 # Crust East
@@ -2433,7 +2461,7 @@ building office_burgundy 1380 -1114 angle 269
 building bakery_cafe 1439 -802 angle 264
 building apartments 1479 -232 angle 272
 building apartments 1494 135 angle 276
-building plain 1475 263 angle 279
+building apartments 1470 262 angle 279
 building apartments_blue 1978 -308 angle 89
 building hotel 2004 103 angle 88
 building bakery_sweets 1944 284 angle 99
@@ -2441,22 +2469,20 @@ building office 972 -1253 angle 169
 building plain_butter 1045 -810 angle 175
 building office_navy 1019 -1071 angle 355
 building apartments_mint 1168 -1062 angle 2
-building plain 907 -174 angle 259
+building apartments 902 -173 angle 259
 building office_burgundy 957 179 angle 261
 building bakery 997 287 angle 265
 building apartments_blue 1215 140 angle 81
 building apartments_mint 2277 223 angle 352
 building office 2290 46 angle 173
 building apartments_mint 2251 -305 angle 353
-building plain_dusk 2386 -322 angle 352
+building apartments_mint 2385 -327 angle 352
 building bakery 1162 -814 angle 272
 building apartments 2048 516 angle 263
-building bakery_tools -129 985 angle 1
-building house_teal -237 967 angle 2
-building bakery_sweets -1152 1058 angle 65
+building bakery_tools -1152 1058 angle 65
 building house_ochre -1352 787 angle 48
 building flats_green -1454 702 angle 46
-building bakery_tools -1531 617 angle 46
+building bakery_sweets -1531 617 angle 46
 building house_ochre -1606 350 angle 84
 building bakery_tools -1629 67 angle 88
 building house_ochre -1651 -181 angle 80
@@ -2485,19 +2511,20 @@ building bakery_cafe -981 209 angle 263
 building bakery -968 309 angle 263
 building house -964 546 angle 267
 building bakery_cafe -955 650 angle 273
+building house -994 918 angle 276
 building flats_green -1005 1035 angle 282
 building bakery_tools -828 -285 angle 88
 building bakery_sweets -797 -53 angle 82
 building flats_green -764 206 angle 83
-building bakery_tools -788 1048 angle 102
+building bakery_sweets -788 1048 angle 102
 building bakery -616 -71 angle 259
 building house -586 169 angle 260
 building flats_green -557 1099 angle 272
-building bakery_sweets -428 -211 angle 81
-building bakery_tools -410 -120 angle 79
-building bakery_sweets -392 -24 angle 79
+building bakery_tools -428 -211 angle 81
+building bakery_sweets -410 -120 angle 79
+building bakery_tools -392 -24 angle 79
 building house_ochre -341 499 angle 93
-building bakery_sweets -367 613 angle 96
+building bakery_tools -367 613 angle 96
 building flats_green -342 903 angle 84
 building bakery_sweets -1545 44 angle 173
 building bakery_flowers -1547 -171 angle 353
@@ -2505,18 +2532,16 @@ building house_teal -1506 293 angle 176
 building flats -1442 556 angle 173
 building bakery_flowers -1323 546 angle 175
 building house_teal -1211 548 angle 174
-building bakery_flowers -242 486 angle 183
-building house -140 508 angle 184
+building bakery_sweets -242 486 angle 183
+building house_teal -140 508 angle 184
 building bakery_flowers -572 267 angle 351
 building bakery_flowers -1200 964 angle 140
-building flats -245 864 angle 173
-building bakery_flowers -133 862 angle 181
 building house_teal -1253 726 angle 329
-building bakery_tools -282 651 angle 353
+building bakery_flowers -282 651 angle 353
 building house_teal -170 629 angle 357
 building flats -23 662 angle 8
 building bakery -1159 678 angle 262
-building bakery_flowers -1916 769 angle 319
+building bakery_tools -1916 769 angle 319
 building bakery_sweets -1782 926 angle 139
 building bakery_cafe 3165 414 angle 298
 building bakery 2883 876 angle 298
@@ -2524,20 +2549,20 @@ building office_burgundy 2797 1021 angle 289
 building flats_green 2825 1257 angle 265
 building bakery_cafe 2874 1414 angle 249
 building office_burgundy 2919 1571 angle 242
-building bakery_flowers 2951 1812 angle 344
+building bakery_tools 2951 1812 angle 344
 building bakery_gelato 2804 1768 angle 52
-building bakery_tools 2756 1688 angle 59
+building bakery_sweets 2756 1688 angle 59
 building hotel 2737 1551 angle 71
 building bakery_gelato 2657 1414 angle 67
 building bakery_gelato 2488 1199 angle 52
 building hotel 2434 1064 angle 55
 building flats 2273 940 angle 43
-building bakery_tools 2037 819 angle 25
-building bakery_flowers 1468 722 angle 6
-building bakery_tools 990 736 angle 356
-building bakery_flowers 872 751 angle 352
-building plain_dusk 508 814 angle 346
-building bakery_tools 29 985 angle 353
+building bakery_flowers 2037 819 angle 25
+building bakery_tools 1468 722 angle 6
+building bakery_flowers 990 736 angle 356
+building bakery_tools 872 751 angle 352
+building apartments_mint 507 809 angle 346
+building bakery_flowers 29 985 angle 353
 building hotel 3521 418 angle 114
 building flats_green 3418 557 angle 117
 building bakery_sweets 3346 672 angle 121
@@ -2571,7 +2596,7 @@ building bakery 1506 538 angle 267
 building bakery_cafe 1494 637 angle 276
 building bakery_gelato 1951 545 angle 89
 building flats_green 1937 696 angle 96
-building bakery_sweets -30 505 angle 186
+building bakery_flowers -30 505 angle 186
 building office 107 553 angle 187
 building bakery_ices 808 536 angle 177
 building bakery_ices 1221 526 angle 180
@@ -2585,18 +2610,18 @@ building bakery_ices -21 894 angle 200
 building bakery 221 597 angle 271
 building bakery_tools 422 555 angle 94
 building bakery_gelato 1433 537 angle 92
-building plain 2051 644 angle 269
+building apartments 2046 644 angle 269
 building bakery_gelato 2277 536 angle 87
 building flats_green 2272 794 angle 93
 building bakery_cafe 2379 526 angle 264
 building bakery 2431 741 angle 256
-building plain 2441 868 angle 256
+building apartments 2436 869 angle 256
 building bakery_gelato 2627 701 angle 76
 building flats_green 2656 822 angle 76
 building bakery_sweets 2689 942 angle 75
 building bakery_gelato 2721 1138 angle 85
 building apartments_blue 2716 1307 angle 105
-building bakery_flowers 903 529 angle 354
+building bakery_tools 903 529 angle 354
 building bakery_sweets 2831 640 angle 168
 building bakery_ices 2945 632 angle 178
 building bakery_gelato 3080 2174 angle 86
@@ -2606,7 +2631,7 @@ building containers_red 2375 -1475 angle 86
 building containers_red 2419 -1722 angle 103
 building containers 3168 -1725 angle 257
 building containers 3161 -1393 angle 274
-building plain 2075 -1532 angle 269
+building apartments 2070 -1532 angle 269
 building containers 2134 -1695 angle 282
 building containers 2167 -1837 angle 282
 building containers 2203 -1979 angle 284
@@ -2624,16 +2649,14 @@ building containers_red 3434 -1420 angle 94
 building containers_red 3416 -1293 angle 99
 building dock_navy 3425 -1153 angle 96
 building containers 2475 -1257 angle 347
-building dock 2812 -1310 angle 357
 building containers_red 3099 -1281 angle 2
 building containers_green 2500 -1754 angle 191
-building containers_green 2840 -1720 angle 184
 building containers 2499 -1943 angle 14
 building containers_red 2824 -1908 angle 4
 building containers 3094 -1926 angle 353
 building containers_green 2454 -1494 angle 190
-building containers_green 2812 -1457 angle 185
 building containers 2487 -1683 angle 10
+building containers_red 3111 -1642 angle 1
 building dock_navy 2836 -2014 angle 95
 building containers_red 2838 -2452 angle 95
 building containers 2572 -1292 angle 267
@@ -2656,24 +2679,25 @@ building terrace_ochre 3634 -317 angle 77
 building flats_green 3630 -103 angle 87
 building terrace_ochre 3628 107 angle 97
 building office 2517 -530 angle 170
-building bakery_sweets 2628 -578 angle 171
+building bakery_flowers 2628 -578 angle 171
 building flats 2876 -608 angle 173
 building apartments_mint 2827 -908 angle 353
 building bakery_tools 3115 -919 angle 351
 building flats 2815 -1083 angle 178
 building apartments_mint 2588 201 angle 357
 building office_navy 2934 163 angle 355
-building bakery_flowers 2577 -17 angle 175
+building bakery_sweets 2577 -17 angle 175
 building flats 2926 -39 angle 177
 building apartments_mint 2513 -336 angle 355
 building bakery_tools 2633 -321 angle 355
 building flats 2904 -336 angle 357
 building apartments_blue 2596 78 angle 91
-building bakery_sweets 2898 55 angle 86
+building bakery_tools 2898 55 angle 86
 building flats_green 2867 -440 angle 84
+building apartments 2636 -420 angle 264
 building bakery_cafe 2581 -1028 angle 263
 building flats_green 2954 -516 angle 258
-building bakery_tools -976 -1630 angle 133
+building bakery_sweets -976 -1630 angle 133
 building terrace_ochre -856 -1758 angle 129
 building apartments_blue -733 -1881 angle 131
 building bakery_sweets -676 -1983 angle 132
@@ -2682,7 +2706,7 @@ building house_teal -189 -2021 angle 183
 building bakery_flowers 101 -2064 angle 170
 building bakery_sweets 429 -2167 angle 164
 building house 536 -2167 angle 172
-building bakery_sweets 638 -2190 angle 175
+building bakery_flowers 638 -2190 angle 175
 building bakery_cafe 947 -2040 angle 250
 building house 946 -1936 angle 262
 building terrace 970 -1601 angle 265
@@ -2698,7 +2722,7 @@ building bakery_flowers -6 -2329 angle 354
 building house_teal 116 -2373 angle 345
 building bakery_tools 218 -2395 angle 340
 building apartments_mint 331 -2458 angle 343
-building bakery_flowers 599 -2468 angle 355
+building bakery_tools 599 -2468 angle 355
 building flats 735 -2472 angle 0
 building house_teal 875 -2480 angle 3
 building terrace_slate 1095 -2384 angle 29
@@ -2735,10 +2759,10 @@ building bakery_flowers -899 -2289 angle 24
 building flats -1518 -554 angle 356
 building house_teal -813 -585 angle 358
 building bakery_flowers -708 -580 angle 355
-building terrace_slate -366 -586 angle 2
-building bakery_tools -39 -590 angle 357
+building bakery_flowers -39 -590 angle 357
 building flats 111 -573 angle 8
-building bakery_flowers 344 -543 angle 5
+building house_teal 244 -566 angle 9
+building bakery_tools 344 -543 angle 5
 building bakery 157 -1993 angle 250
 building house 176 -1887 angle 252
 building bakery_cafe 230 -1643 angle 263
@@ -2756,7 +2780,6 @@ building bakery_sweets 528 -1689 angle 83
 building flats_green -888 -1193 angle 227
 building house -682 -1032 angle 216
 building bakery_sweets -590 -976 angle 220
-building apartments -408 -742 angle 230
 building bakery_tools -1412 -2005 angle 42
 building house_ochre -906 -1566 angle 46
 building bakery_flowers -690 -1324 angle 37
@@ -2765,18 +2788,18 @@ building bakery_tools -385 -1088 angle 42
 building flats_green -291 -988 angle 48
 building house_ochre -190 -890 angle 50
 building bakery_flowers -1778 -1336 angle 198
-building bakery_flowers -1574 -1246 angle 204
+building bakery_sweets -1574 -1246 angle 204
 building flats -1266 -1147 angle 195
 building house_teal -1109 -1121 angle 181
-building bakery_sweets -685 -1427 angle 135
-building bakery_flowers -608 -1502 angle 136
+building bakery_flowers -685 -1427 angle 135
+building bakery_sweets -608 -1502 angle 136
 building house -260 -1615 angle 169
-building bakery_sweets -153 -1641 angle 174
-building bakery_flowers 119 -1650 angle 178
+building bakery_flowers -153 -1641 angle 174
+building bakery_sweets 119 -1650 angle 178
 building house_teal 625 -1679 angle 184
-building bakery_flowers -805 -1600 angle 315
+building bakery_tools -805 -1600 angle 315
 building terrace_slate -689 -1722 angle 318
-building bakery_flowers -318 -1829 angle 349
+building bakery_tools -318 -1829 angle 349
 building flats -190 -1845 angle 353
 building house_teal 633 -1915 angle 4
 building bakery_flowers -292 -1158 angle 156
@@ -2784,13 +2807,14 @@ building plain_butter -178 -1175 angle 161
 building bakery_sweets 129 -1207 angle 181
 building house_teal -465 -1342 angle 323
 building terrace_slate -170 -1442 angle 343
-building bakery_tools 124 -1430 angle 1
+building bakery_flowers 124 -1430 angle 1
 building bakery_flowers 567 -1451 angle 353
 building flats -31 -678 angle 151
-building house_teal 98 -710 angle 163
+building house 98 -710 angle 163
 building bakery_sweets 197 -749 angle 166
 building apartments_mint -68 -923 angle 334
-building bakery_tools 203 -966 angle 348
+building bakery_flowers 203 -966 angle 348
+building flats_green -554 -2021 angle 271
 building house -553 -1872 angle 263
 building bakery_cafe -472 -1569 angle 257
 building bakery -454 -1466 angle 260
@@ -2798,7 +2822,7 @@ building flats_green -347 -1945 angle 86
 building bakery_cafe -107 -1956 angle 266
 building bakery -92 -1567 angle 267
 building flats_green -61 -1073 angle 258
-building bakery_sweets 136 -1118 angle 77
+building bakery_tools 136 -1118 angle 77
 building bakery_cafe 660 -2105 angle 268
 building flats_green 863 -2138 angle 91
 building bakery_tools 861 -1659 angle 90
@@ -2822,26 +2846,26 @@ building house -186 1289 angle 181
 building house -322 1282 angle 183
 building bakery -329 1565 angle 310
 building house_teal -739 1673 angle 358
-building bakery_tools -1052 1561 angle 62
+building bakery_sweets -1052 1561 angle 62
 building house_ochre -1077 1222 angle 84
 building house_ochre 132 1372 angle 98
 building bakery_tools -117 1756 angle 130
 building house_teal -220 1867 angle 141
 building flats -440 1939 angle 162
 building house -839 1984 angle 183
-building bakery_sweets -976 1947 angle 190
+building bakery_flowers -976 1947 angle 190
 building house_teal -1109 1927 angle 196
 building terrace -1309 1741 angle 230
 building house -1376 1479 angle 260
 building bakery_cafe -1368 1344 angle 266
 building house -1459 1140 angle 235
 building house_ochre -794 1153 angle 102
-building bakery_sweets -814 1461 angle 88
+building bakery_tools -814 1461 angle 88
 building house -580 1214 angle 274
 building house -631 1481 angle 281
 building bakery_cafe -624 1623 angle 272
 building house -840 2089 angle 274
-building bakery_tools -606 1973 angle 90
+building bakery_sweets -606 1973 angle 90
 building house_teal -695 1232 angle 3
 building villa 1084 2170 angle 184
 building villa 1251 2182 angle 182
@@ -2876,15 +2900,15 @@ building containers_green 1307 -3422 angle 168
 building containers_green 1571 -3420 angle 189
 building containers_green 1710 -3395 angle 189
 building containers_red 141 -3596 angle 4
-building containers_red 434 -3547 angle 9
-building containers 550 -3560 angle 353
+building containers 434 -3547 angle 9
+building containers_red 550 -3560 angle 353
 building dock 712 -3615 angle 351
-building containers_red 899 -3601 angle 357
-building containers 1049 -3599 angle 2
-building containers_red 1371 -3639 angle 349
-building containers 1549 -3627 angle 8
-building containers_red 1696 -3600 angle 11
-building containers 1827 -3585 angle 6
+building containers 899 -3601 angle 357
+building containers_red 1049 -3599 angle 2
+building containers 1371 -3639 angle 349
+building containers_red 1549 -3627 angle 8
+building containers 1696 -3600 angle 11
+building containers_red 1827 -3585 angle 6
 building containers_red 915 -3334 angle 94
 building containers_green 534 -3639 angle 154
 building containers_green 839 -3664 angle 179
@@ -2896,7 +2920,7 @@ building house -2409 2077 angle 251
 building bakery -2297 2446 angle 249
 building flats_green -2122 2671 angle 231
 building house_teal -999 3065 angle 179
-building bakery_flowers -670 3068 angle 187
+building bakery_sweets -670 3068 angle 187
 building house -550 3132 angle 202
 building flats 215 3122 angle 174
 building house_ochre -2190 1939 angle 67
@@ -2909,12 +2933,10 @@ building house_teal -1679 2703 angle 26
 building house_teal -1538 2761 angle 21
 building house_teal -1396 2796 angle 12
 building bakery_flowers -1252 2830 angle 7
-building house_teal -1106 2817 angle 359
-building flats -923 2832 angle 1
 building house_teal -58 2927 angle 350
 building house_teal 105 2898 angle 350
 building house_teal 408 2902 angle 6
-building bakery_sweets 606 3051 angle 48
+building bakery_tools 606 3051 angle 48
 building house -3769 1948 angle 253
 building house -3763 2081 angle 270
 building house -3793 2222 angle 282
@@ -2936,7 +2958,7 @@ building flats -1866 3871 angle 171
 building house -1682 3850 angle 168
 building house_teal -1519 3816 angle 170
 building house -1368 3802 angle 175
-building bakery_sweets -1225 3788 angle 182
+building bakery_flowers -1225 3788 angle 182
 building house_teal -1078 3818 angle 186
 building flats -889 3811 angle 181
 building house -693 3801 angle 172
@@ -2948,20 +2970,20 @@ building flats 144 3660 angle 189
 building house 304 3712 angle 193
 building house_teal 493 3734 angle 182
 building house 706 3677 angle 157
-building bakery_tools -3527 2044 angle 88
+building bakery_sweets -3527 2044 angle 88
 building house_ochre -3538 2230 angle 101
-building house_ochre -3573 2395 angle 100
-building bakery_sweets -3587 2625 angle 87
+building bakery_tools -3587 2625 angle 87
 building house_ochre -3532 2733 angle 66
 building flats_green -3458 2861 angle 52
 building house_ochre -3269 3073 angle 53
 building house_ochre -3172 3210 angle 54
 building house_ochre -3073 3317 angle 45
+building bakery_flowers -2756 3434 angle 11
 building house_teal -2584 3466 angle 16
 building flats -2411 3548 angle 22
 building house_teal -2241 3608 angle 24
 building house_teal -2096 3654 angle 15
-building bakery_flowers -1808 3636 angle 350
+building bakery_tools -1808 3636 angle 350
 building house_teal -1582 3573 angle 349
 building flats -1311 3564 angle 357
 building house_teal -971 3576 angle 5
@@ -2971,7 +2993,7 @@ building house_teal -36 3402 angle 358
 building flats 211 3449 angle 9
 building house_teal 392 3475 angle 12
 building house_teal 527 3481 angle 358
-building bakery_tools 644 3430 angle 323
+building bakery_flowers 644 3430 angle 323
 building house -913 2718 angle 267
 building flats_green -907 3074 angle 273
 building house -904 3386 angle 267
@@ -2982,7 +3004,7 @@ building bakery_cafe -2629 2442 angle 253
 building house -2626 2599 angle 270
 building flats_green -2670 2721 angle 298
 building house_ochre -3267 2569 angle 89
-building bakery_tools -3270 2424 angle 95
+building bakery_sweets -3270 2424 angle 95
 building house_teal -2826 1950 angle 355
 building flats -2591 2058 angle 32
 building house_ochre -2393 2437 angle 75
@@ -2990,7 +3012,6 @@ building house_ochre -2391 2657 angle 97
 building house_ochre -2550 2956 angle 123
 building bakery_sweets -2732 3077 angle 152
 building house_teal -3029 3143 angle 175
-building flats_green -3483 2395 angle 275
 building house_teal -3230 2050 angle 320
 building house -3105 1944 angle 227
 building bakery -3456 2137 angle 234
@@ -3010,25 +3031,25 @@ building flats 680 3197 angle 4
 building house -2074 3261 angle 287
 building bakery_cafe -2046 3564 angle 262
 building house_ochre -1783 2947 angle 92
+building flats_green -1849 3455 angle 88
 building house -1215 3408 angle 267
 building bakery_cafe -1200 3556 angle 272
 building containers_green 2809 3009 angle 183
 building containers_green 3680 2954 angle 181
-building containers_red 3621 3232 angle 359
+building containers 3621 3232 angle 359
 building dock 3371 3193 angle 3
-building containers 2730 3248 angle 353
-building plain_dusk 2411 3259 angle 352
+building containers_red 2730 3248 angle 353
+building apartments_mint 2411 3254 angle 352
 building dock_navy 2254 3156 angle 76
 building containers_green 2394 2990 angle 169
-building dock 2796 2783 angle 4
-building containers_red 3179 2798 angle 355
-building containers 3330 2776 angle 352
-building containers_red 3561 2755 angle 356
-building containers 3730 2759 angle 4
-building containers_red 3909 2824 angle 26
+building containers 3179 2798 angle 355
+building containers_red 3330 2776 angle 352
+building containers 3561 2755 angle 356
+building containers_red 3730 2759 angle 4
+building containers 3909 2824 angle 26
 building dock_navy 4095 3106 angle 80
 building containers 2080 3359 angle 228
-building plain 1994 3045 angle 267
+building apartments 1989 3045 angle 267
 building containers_green 1865 3329 angle 166
 building containers_red 3612 3120 angle 90
 building containers_red 2693 3154 angle 92
@@ -3065,7 +3086,7 @@ building house -3464 -213 angle 249
 building house_ochre -3322 -604 angle 77
 building house -3018 -3234 angle 161
 building villa -2180 -4026 angle 351
-building bakery_tools 787 317 angle 85
+building bakery_sweets 787 317 angle 85
 building bakery 728 -1228 angle 258
 building flats_green 816 -773 angle 264
 building bakery_cafe 839 -658 angle 259
@@ -3075,7 +3096,14 @@ building bakery_flowers 2030 282 angle 347
 building flats 1163 -184 angle 350
 building bakery_sweets 1362 -806 angle 92
 building bakery_gelato 3211 1998 angle 126
-building bakery_tools 1423 628 angle 97
+building bakery_sweets 1423 628 angle 97
+building garage -390 -605 angle 3
+building garage 2835 -1688 angle 4
+building garage 2818 2775 angle 2
+building garage -3548 2388 angle 1
+building gas_station -147 893 angle 0
+building gas_station 2819 -1386 angle 0
+building gas_station -1036 2746 angle 0
 
 # Vehicles left standing
 parked delivery_a -160 -140 0
@@ -3112,7 +3140,6 @@ prop lamp 2408 1160 235
 prop lamp 2171 1179 46
 prop lamp 960 985 353
 prop lamp 522 879 164
-prop lamp -228 1028 183
 prop lamp -597 -2091 344
 prop lamp -211 -2272 183
 prop lamp 907 -2205 37
@@ -3276,7 +3303,6 @@ prop lamp 2564 1118 85
 prop lamp 2652 1262 290
 prop lamp 2513 -1789 9
 prop lamp 2451 -1531 10
-prop lamp 2869 -1610 183
 prop lamp 3143 -1605 182
 prop lamp 3001 -3822 129
 prop lamp 3173 -3819 334
@@ -3370,7 +3396,6 @@ prop lamp -3403 1930 239
 prop lamp -3417 2101 53
 prop lamp -2942 3216 78
 prop lamp -2814 3335 264
-prop lamp 2855 2852 181
 prop lamp 3115 2847 176
 prop lamp 3266 2944 351
 prop lamp 3383 2813 173
@@ -3511,7 +3536,6 @@ prop palm 595 1070
 prop palm 464 892
 prop palm 383 1138
 prop palm 161 1217
-prop palm -155 1025
 prop palm -156 1233
 prop palm -238 1231
 prop palm -303 1019
@@ -3524,7 +3548,6 @@ prop basil -1276 -520
 prop basil -1082 -525
 prop basil -704 -539
 prop basil -420 -339
-prop basil -412 -535
 prop basil -318 -531
 prop basil -37 -352
 prop basil -36 -548
@@ -3740,7 +3763,7 @@ prop basil -2787 2817
 prop basil -2328 2779
 prop basil -2075 2754
 prop basil -1316 2820
-prop basil -1005 2819
+prop basil -1163 2802
 prop basil -3740 2918
 prop fir -3237 2847
 prop basil -3102 2847
@@ -3978,7 +4001,6 @@ prop basil -811 -818
 prop basil -711 -861
 prop basil -163 -824
 prop basil -479 -675
-prop basil -348 -643
 prop basil 181 -554
 prop basil 144 -237
 prop basil 407 74
@@ -3991,7 +4013,6 @@ prop basil -1023 520
 prop basil -111 580
 prop basil -1394 639
 prop basil -91 640
-prop basil -154 908
 prop basil -1711 1002
 prop basil -1642 1032
 prop basil -645 1080

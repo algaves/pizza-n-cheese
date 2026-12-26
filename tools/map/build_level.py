@@ -21,9 +21,9 @@ import argparse
 import os
 import sys
 
-from buildings import place_buildings, thin
-from check_level import (check_buildings, check_counts, check_props,
-                         check_roads)
+from buildings import FORECOURTS, place_buildings, thin
+from check_level import (check_buildings, check_counts, check_forecourts,
+                         check_props, check_roads)
 from curves import Road, find_crossings, trace
 from ground import Ground, find_bridges, get_lands
 from pictures import (check_sets, use_pictures, wish_pictures,
@@ -78,6 +78,8 @@ def write_level(stage, lands, roads, buildings, props, ground):
     coasts = [c for n, c in ground.coasts.items() if n in lands]
     areas = [a for a in AREAS if is_here(a[1], True)]
     paths = [p for p in PATHS if is_here(p[2], False)]
+    paths += [("concrete", *b.get_apron()) for b in buildings
+              if b.kind in FORECOURTS]
     out = ["# %s. Written by tools/map/build_level.py: do not edit." % stage,
            "# The format is in docs/plans/map.md. y down, 9 px = 1 m.",
            "", "traffic %d" % TRAFFIC, "sea", "", "# Land: x, y, beach"]
@@ -178,7 +180,8 @@ def main():
             standing, props, ground)
         problems += ["stage %d: %s" % (number, p) for p in
                      (*check_roads(here, crossings), *check_counts(counts),
-                      *check_props(props, here, standing))]
+                      *check_props(props, here, standing),
+                      *check_forecourts(standing, here, props, PARKED))]
         path = os.path.join(options.out_dir,
                             "stage_%d_%s.txt" % (number, name))
         with open(path, "w", encoding="ascii", newline="\n") as file:

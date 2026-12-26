@@ -46,6 +46,9 @@ class Clearance:
         for b in buildings:
             corners = b.get_corners()
             self._add(self.buildings, corners, 20, (b, corners))
+            corners = b.get_forecourt()
+            if corners:
+                self._add(self.buildings, corners, 20, (b, corners))
 
     @staticmethod
     def _add(cells, points, reach, item):

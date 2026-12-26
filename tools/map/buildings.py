@@ -4,7 +4,7 @@ import random
 
 from curves import make_box
 from ground import SIZE, Mask
-from places import LANDMARKS, MOVED, REBUILT, get_district
+from places import LANDMARKS, MOVED, REBUILT, SERVICES, get_district
 
 # Width and depth in pixels, floors, and the names it has: its colours.
 # As in DESIGN.md, "Buildings".
@@ -40,7 +40,15 @@ TYPES = {
     "barn": (130, 90, 2, ("barn",)),
     "greenhouse": (110, 60, 1, ("greenhouse",)),
     "villa": (130, 100, 1, ("villa",)),
+    "garage": (140, 110, 2, ("garage",)),
+    "gas_station": (100, 70, 1, ("gas_station",)),
 }
+
+# What cars drive in on, from the wall to the road's edge: how far that is, how
+# wide it is paved, and how wide nothing may stand on it. The canopy that the
+# game puts up before a gas_station is 130 x 80 px, its middle 100 px south of
+# the building's.
+FORECOURTS = {"garage": (26, 110, 124), "gas_station": (107, 150, 200)}
 
 # For each district, in the order they are filled: the types in turn, the gap
 # between two buildings, how often a place is used, and how much of it stays
@@ -90,6 +98,37 @@ class Building:
         width, depth = TYPES[self.kind][:2]
         return make_box(self.x, self.y, width + 2 * more, depth + 2 * more,
                         self.degrees)
+
+    def get_forecourt(self):
+        """The corners of the ground to keep free before it, or None."""
+        if self.kind not in FORECOURTS:
+            return None
+        length, _, width = FORECOURTS[self.kind]
+        return make_box(*self._get_place_before(length / 2), width, length,
+                        self.degrees)
+
+    def get_apron(self):
+        """The paved part of it: a path's width and its two ends."""
+        length, width, _ = FORECOURTS[self.kind]
+        return width, [self._get_place_before(s) for s in (0, length)]
+
+    def _get_place_before(self, far):
+        """The point this far before the middle of the front."""
+        far += TYPES[self.kind][1] / 2
+        a = math.radians(self.degrees)
+        return self.x - far * math.sin(a), self.y + far * math.cos(a)
+
+
+def overlap(p, q):
+    """Whether two rectangles touch: no side of either parts them."""
+    for corners in (p, q):
+        for (ax, ay), (bx, by) in zip(corners, corners[1:3]):
+            u, v = bx - ax, by - ay
+            one = [x * u + y * v for x, y in p]
+            two = [x * u + y * v for x, y in q]
+            if max(one) <= min(two) or max(two) <= min(one):
+                return False
+    return True
 
 
 class _Planner:
@@ -220,6 +259,26 @@ def _rebuild(planner):
         planner.taken.fill(b.get_corners(PAD))
 
 
+def _serve(planner):
+    """Garages and gas stations, and nothing before them. Last, so that the
+    other buildings stay as they were."""
+    for kind, x, y, degrees in SERVICES:
+        b = Building(kind, x, y, degrees, planner.ground.get_land(x, y))
+        b.weight = math.inf
+        if not planner.ground.taken.is_free(b.get_corners()):
+            raise ValueError("no room for %s at %d %d" % (kind, x, y))
+        for o in list(planner.buildings):
+            if (overlap(o.get_corners(PAD), b.get_corners())
+                    or overlap(o.get_corners(), b.get_forecourt())):
+                if o.weight == math.inf:
+                    raise ValueError("%s at %d %d is in the way of %s" % (
+                        o.name, o.x, o.y, kind))
+                planner.buildings.remove(o)
+        planner.taken.fill(b.get_corners(PAD))
+        planner.taken.fill(b.get_forecourt())
+        planner.buildings.append(b)
+
+
 def place_buildings(ground, roads):
     """Landmarks first, then rows, the densest districts first."""
     planner = _Planner(ground, roads)
@@ -233,6 +292,7 @@ def place_buildings(ground, roads):
     _rebuild(planner)
     _choose_variants(planner.buildings)
     _weigh(planner.buildings)
+    _serve(planner)
     return planner.buildings, planner.taken
 
 

@@ -1,8 +1,8 @@
 """What the game's own tests would refuse, or would not notice."""
 import math
 
-from buildings import TYPES
-from clearance import Clearance, get_distance_to_box
+from buildings import TYPES, overlap
+from clearance import SOLID, Clearance, get_distance_to_box
 from curves import get_lengths
 from ground import KERB
 
@@ -48,31 +48,41 @@ def check_roads(roads, crossings):
             yield "%s is %.0f px long" % (road.name, lengths[-1])
 
 
-def _overlap(p, q):
-    """Whether two rectangles touch: no side of either parts them."""
-    for corners in (p, q):
-        for (ax, ay), (bx, by) in zip(corners, corners[1:3]):
-            u, v = bx - ax, by - ay
-            one = [x * u + y * v for x, y in p]
-            two = [x * u + y * v for x, y in q]
-            if max(one) <= min(two) or max(two) <= min(one):
-                return False
-    return True
-
-
 def check_buildings(buildings, roads):
     boxes = [(b, b.get_corners(), math.hypot(*TYPES[b.kind][:2]) / 2)
              for b in buildings]
     for i, (a, p, r) in enumerate(boxes):
         for b, q, s in boxes[:i]:
             if (math.dist((a.x, a.y), (b.x, b.y)) < r + s
-                    and _overlap(p, q)):
+                    and overlap(p, q)):
                 yield "%s and %s overlap at %d %d" % (a.name, b.name, a.x, a.y)
         for road in roads.values():
             need = road.width / 2 + KERB - 5
             if any(math.dist(c, (a.x, a.y)) < r + need
                    and get_distance_to_box(c, p) < need for c in road.curve):
                 yield "%s at %d %d is on %s" % (a.name, a.x, a.y, road.name)
+
+
+def check_forecourts(buildings, roads, props, parked):
+    """Anything in the way before a garage or a gas station, and one that
+    does not reach its street."""
+    for b in buildings:
+        court = b.get_forecourt()
+        if not court:
+            continue
+        where = "before the %s at %d %d" % (b.name, b.x, b.y)
+        for o in buildings:
+            if o is not b and overlap(o.get_corners(), court):
+                yield "%s is %s" % (o.name, where)
+        for kind, x, y, _ in (*props, *parked):
+            room = SOLID.get(kind, 0 if kind == "parasol" else 25)
+            if get_distance_to_box((x, y), court) < room:
+                yield "%s at %d %d is %s" % (kind, x, y, where)
+        _, (_, end) = b.get_apron()
+        edge = min(math.dist(end, p) - r.width / 2
+                   for r in roads.values() for p in r.curve)
+        if not -8 < edge < 8:
+            yield "the road is %.0f px from the ground %s" % (edge, where)
 
 
 def check_props(props, roads, buildings):

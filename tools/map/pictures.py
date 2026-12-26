@@ -31,7 +31,7 @@ SHOWN = {
     "bakery_sweets": "WN", "bakery_tools": "SW",
     "bakery_gelato": "W", "bakery_ices": "N",
     "office": "N", "office_burgundy": "E", "office_navy": "S",
-    "plain": "E", "plain_butter": "N", "plain_dusk": "S",
+    "plain_butter": "N",
     "apartments": "E", "apartments_blue": "W", "apartments_mint": "S",
     "flats": "SN", "flats_green": "WE",
     "terrace": "E", "terrace_ochre": "W", "terrace_slate": "S",
@@ -40,15 +40,17 @@ SHOWN = {
     "windmill": "S", "lighthouse": "S", "hangar": "S", "terminal": "S",
     "clubhouse": "S", "dancehall": "S", "arena": "S", "tower": "S",
     "barn": "S", "greenhouse": "S", "villa": "S",
+    "garage": "S", "gas_station": "S",
 }
 # A type in a facing that it has no set for, and the type that stands there.
 REPLACED = {
     ("hotel", "S"): "office", ("hotel", "N"): "office",
     ("hotel", "E"): "office", ("office", "W"): "apartments",
     ("apartments", "N"): "plain", ("plain", "W"): "apartments",
+    ("plain", "S"): "apartments", ("plain", "E"): "apartments",
     ("terrace", "N"): "flats",
-    ("warehouse", "S"): "plain", ("warehouse", "N"): "plain",
-    ("warehouse", "E"): "plain", ("warehouse", "W"): "dock",
+    ("warehouse", "S"): "apartments", ("warehouse", "N"): "plain",
+    ("warehouse", "E"): "apartments", ("warehouse", "W"): "dock",
     ("dock", "N"): "containers", ("dock", "E"): "containers",
     ("gelateria", "S"): "bakery", ("gelateria", "E"): "bakery",
 }
@@ -71,10 +73,12 @@ SIZES = {
     "dancehall": (0.45, 0.24, 1.23, 0.61), "arena": (0.53, 0.64, 1.65, 1.72),
     "tower": (0.12, 0.18, 0.37, 0.50), "barn": (0.31, 0.17, 0.93, 0.44),
     "greenhouse": (0.20, 0.08, 0.51, 0.20), "villa": (0.35, 0.12, 0.99, 0.30),
+    "garage": (0.41, 0.24, 1.22, 0.57), "gas_station": (0.21, 0.11, 0.57, 0.24),
 }
 COARSE = ("arena", "terminal", "hangar")  # roofs of 2 texels at most
 SOUTH_ONLY = ("windmill", "lighthouse", "hangar", "terminal", "clubhouse",
-              "dancehall", "arena", "tower", "barn", "greenhouse", "villa")
+              "dancehall", "arena", "tower", "barn", "greenhouse", "villa",
+              "garage", "gas_station")
 # What may stand in for a type where its set is dropped: no larger, or it
 # would not fit. In order of likeness.
 LIKE = {

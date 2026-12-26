@@ -168,6 +168,16 @@ MOVED = [
     ("greenhouse", (-3339, 1723), (-2524, 1535), 40),
 ]
 
+# These take the place of the buildings in their way, on streets that let them
+# face south: type, middle, degrees. FORECOURTS in buildings.py says how far
+# they stand from the road.
+SERVICES = [
+    ("garage", -390, -605, 3), ("garage", 2835, -1688, 4),
+    ("garage", 2818, 2775, 2), ("garage", -3548, 2388, 1),
+    ("gas_station", -147, 893, 0), ("gas_station", 2819, -1386, 0),
+    ("gas_station", -1036, 2746, 0),
+]
+
 PARKED = [  # kind, x, y, degrees
     ("delivery_a", -160, -140, 0), ("wagon", 2933, 747, 86),
     ("minivan", 3133, 3053, 87), ("familiar", -2220, 3393, 114),
