@@ -278,6 +278,17 @@ def hold_parasol(made, pose, frame):
     return prop, {"r": (hand, (-0.4, -1, -0.6))}
 
 
+def hold_box(made, pose, frame):
+    """A pizza box, level in front with both hands: up on the back too."""
+    turn = turned(pose["turn"] + 0.4 * pose["twist"], "Z").to_3x3()
+    offset = pose.get("box", (0.325, 0.0, -0.07))
+    prop = level(made["chest"] @ CHEST + turn @ Vector(offset),
+                 pose["turn"] + 0.4 * pose["twist"])
+    return prop, {key: (prop @ Vector((0.02, side * 0.185, -0.012)),
+                        (-0.7, 0.6 * side, -0.8))
+                  for key, side in (("l", 1.0), ("r", -1.0))}
+
+
 def hold_hat(made, pose, frame):
     """A hand on the brim when leaping."""
     if frame not in (10, 11):
@@ -587,6 +598,8 @@ def drape(style, part, how, point, normal):
             if point.x > 0.0 and how.get("placket"):
                 light -= 0.35 * bump(abs(point.y) - 0.017, 0.004)
         light -= 0.25 * bump(abs(point.y) - 0.185, 0.006)
+        # Darker than the cap over it, but not where it is cream.
+        light *= 1.0 - how.get("deep", 0.0)
     elif style == "trousers":
         at, hem = point.z, how.get("leg", 0.055)
         round_ = math.atan2(point.x, abs(point.y) - 0.088)
@@ -608,6 +621,16 @@ def drape(style, part, how, point, normal):
         light -= 0.3 * bump(point.z - hem - 0.025, 0.006)
         if how.get("open") and point.x > 0.0:
             light -= 0.6 * bump(point.y + 0.03, 0.006)
+    elif style == "worn":
+        # Trainers that have walked: grey at the toe and along the sole.
+        light -= 0.30 * soft(rough, -0.1, 0.5) + 0.25 * soft(
+            -point.z, -0.055, -0.03) + 0.2 * soft(point.x, 0.14, 0.19)
+        if point.z > 0.05 and 0.03 < point.x < 0.11 and abs(
+                abs(point.y) - 0.09) < 0.02:
+            light -= 0.3 * (0.5 + 0.5 * math.sin(point.x * 330.0))
+    elif style == "beard":
+        light += 0.5 * noise.noise(point * 120.0) + 0.3 * rough
+        out = 0.0025 * noise.noise(point * 150.0)
     elif style == "neckwear":
         ridge = math.sin(36.0 * math.hypot(point.x, point.y) + 9.0 * grain +
                          60.0 * point.z + 1.2 * around)
@@ -696,6 +719,21 @@ def printed(name, part, point):
         at = (0.045 + 0.27 * t if abs(point.y) > 0.185 else
               1.405 - point.z)
         return soft(math.sin(at * 2.0 * math.pi / 0.092 - 1.9), -0.12, 0.12)
+    if name.startswith("courier") and part == "head_red":
+        # The front of the cap.
+        way = math.atan2(point.y, point.x + 0.018)
+        return soft(-abs(way), -0.98, -0.94) * soft(point.x, 0.0, 0.004)
+    if (name, part) == ("courier_man", "body_red"):
+        # The sleeves, from the shoulder seam to the cuffs.
+        t, _ = along_bone("fore" + ("l" if point.y > 0.0 else "r"), point)
+        return soft(abs(point.y), 0.196, 0.202) * soft(-t, -0.80, -0.78)
+    if (name, part) == ("courier_woman", "body_red"):
+        # Hems of the sleeves, and piping along the shoulders.
+        t, _ = along_bone("upper" + ("l" if point.y > 0.0 else "r"), point)
+        hem = soft(0.27 * t, 0.128, 0.132) if abs(point.y) > 0.19 else 0.0
+        pipe = soft(-abs(point.x + 0.008), -0.017, -0.013) * soft(
+            point.z, 1.27, 1.28) * soft(abs(point.y), 0.05, 0.055)
+        return max(hem, pipe)
     if (name, part) == ("swimmer", "prop_ring"):
         return soft(math.sin(4.0 * math.atan2(point.y, point.x) + 0.8),
                     -0.06, 0.06)
@@ -815,6 +853,44 @@ def hair_of(name):
                                       0.008 * math.sin(math.pi * j / 6.0))
                              for j in range(7)], 0.003,
                             0.6 + 0.9 * pick.random()))
+    elif name == "courier_man":
+        # Cropped: what the cap leaves out, at the sides and the nape.
+        for k in range(520):
+            a = math.radians(75.0 + 210.0 * pick.random())
+            high = 0.018 - 0.062 * pick.random()
+            line = [on_scalp(Vector((math.cos(a) * 0.1, math.sin(a) * 0.082,
+                                     high - 0.014 * t)), 0.001 + 0.005 * t)
+                    for t in (0.0, 0.5, 1.0)]
+            strands.append((line, 0.0026, 0.55 + 0.9 * pick.random()))
+    elif name == "courier_woman":
+        # Drawn back under the cap, and a tail that swings behind.
+        root = Vector((-0.1, 0.0, 0.004))
+        for k in range(260):
+            side = 1.0 if k % 2 else -1.0
+            a = math.radians(38.0 + 140.0 * pick.random())
+            start = Vector((math.cos(a) * 0.095, side * math.sin(a) * 0.08,
+                            0.028 - 0.070 * pick.random() * soft(a, 1.0, 1.7)))
+            strands.append(([on_scalp(start.lerp(root, j / 7.0), 0.003 +
+                                      0.006 * math.sin(math.pi * j / 7.0))
+                             for j in range(8)], 0.0027,
+                            0.6 + 0.8 * pick.random()))
+        for k in range(330):
+            turn = 6.3 * pick.random()
+            wide = math.sqrt(pick.random())
+            long = 0.85 + 0.3 * pick.random()
+            line = []
+            for j in range(12):
+                t = j / 11.0
+                full = 0.012 + 0.026 * math.sin(math.pi * min(
+                    0.12 + 0.85 * t, 1.0))
+                middle_ = Vector((
+                    -0.142 - 0.115 * math.sin(1.9 * t * long),
+                    0.014 * math.sin(3.0 * t), 1.578 + 0.028 * math.sin(
+                        2.6 * t) - 0.24 * (t * long) ** 1.6))
+                line.append(middle_ + full * wide * Vector((
+                    0.55 * math.cos(turn), math.sin(turn + 0.7 * t),
+                    0.8 * math.cos(turn))))
+            strands.append((line, 0.0032, 0.6 + 0.8 * pick.random()))
     elif name == "parasol":
         # Swept back from the forehead into a bun.
         root = Vector((-0.085, 0.0, 0.045))
@@ -948,6 +1024,9 @@ STUFF = {"top": (0.88, 0.12, 0.0, 380.0, 0.25),
          "cloth": (0.6, 0.15, 0.0, 420.0, 0.1),
          "rubber": (0.33, 0.0, 0.25, 0.0, 0.0),
          "plastic": (0.25, 0.0, 0.5, 0.0, 0.0),
+         "worn": (0.7, 0.0, 0.0, 0.0, 0.0),
+         "beard": (0.75, 0.0, 0.0, 500.0, 0.8),
+         "card": (0.62, 0.0, 0.05, 0.0, 0.0),
          "glass": (0.05, 0.0, 1.0, 0.0, 0.0)}
 
 
@@ -1057,11 +1136,31 @@ PEOPLE = {
               "buckle": (0.85, 0.62, 0.22), "mustard": (0.78, 0.42, 0.025),
               "cream": (0.84, 0.73, 0.52), "sole": (0.70, 0.60, 0.42)},
 }
+# The couriers wear the red and cream of the delivery van.
+LIVERY = {"red": (0.70, 0.018, 0.014), "cream": (0.86, 0.76, 0.55),
+          "crust": (0.62, 0.31, 0.08), "cheese": (0.93, 0.58, 0.09),
+          "salami": (0.55, 0.025, 0.015), "basil": (0.04, 0.25, 0.03),
+          "board": (0.50, 0.32, 0.16), "lid": (0.88, 0.85, 0.76),
+          "trainer": (0.66, 0.65, 0.61), "sole": (0.42, 0.40, 0.36)}
+PEOPLE["courier_man"] = {
+    **LIVERY, "skin": (0.27, 0.125, 0.065), "mouth": (0.24, 0.06, 0.05),
+    "hair": (0.022, 0.015, 0.012), "scalp": (0.016, 0.011, 0.009),
+    "beard": (0.022, 0.014, 0.011), "brow": (0.010, 0.007, 0.006),
+    "charcoal": (0.040, 0.042, 0.050)}
+PEOPLE["courier_woman"] = {
+    **LIVERY, "skin": (0.60, 0.33, 0.205), "mouth": (0.48, 0.09, 0.08),
+    "hair": (0.080, 0.036, 0.019), "scalp": (0.034, 0.017, 0.010),
+    "brow": (0.03, 0.016, 0.010), "belt": (0.05, 0.025, 0.015),
+    "navy": (0.030, 0.050, 0.115)}
 # The second colour of what is striped or dotted.
 PRINTS = {("kid", "body_red"): (0.82, 0.82, 0.80),
           ("swimmer", "prop_ring"): (0.84, 0.84, 0.82),
           ("swimmer", "body_blue"): (0.82, 0.82, 0.80),
-          ("grower", "head_orange"): (0.88, 0.86, 0.80)}
+          ("grower", "head_orange"): (0.88, 0.86, 0.80),
+          ("courier_man", "head_red"): LIVERY["cream"],
+          ("courier_man", "body_red"): LIVERY["cream"],
+          ("courier_woman", "head_red"): LIVERY["cream"],
+          ("courier_woman", "body_red"): LIVERY["cream"]}
 
 # How each differs from the student. wears: the kind of each garment, and what
 # drape() asks of it. scale: of the whole person, and head: of the head too.
@@ -1156,6 +1255,43 @@ MANNERS = {
                    "leather", {}), "shoer_emerald": ("leather", {})},
         press="body_coral"),
 }
+BOXED = {**{"prop_" + p: ("card", {}) for p in (
+             "board", "lid", "red", "crust", "cheese", "salami", "basil")},
+         "head_red": ("cap", {}), "head_red_peak": ("cap", {}),
+         "head_cream": ("cap", {}), "head_cream_tie": ("cap", {}),
+         "head_crust": ("card", {}), "head_cheese": ("card", {}),
+         "head_salami": ("card", {}), "body_cream_collar": ("neckwear", {}),
+         "shoel_trainer": ("worn", {}), "shoer_trainer": ("worn", {}),
+         "shoel_sole": ("worn", {}), "shoer_sole": ("worn", {})}
+CAP = ("head_red", "head_red_peak", "head_cream", "head_crust",
+       "head_cheese", "head_salami")
+# Where the box is from the chest, in the frames where it is not held level
+# in front: any other pose holds it there, unless it has a "box" of its own.
+BOX = {12: {"box": (0.24, 0.0, -0.07)}, 13: {"box": (0.30, 0.0, 0.02)},
+       14: {"box": (0.13, 0.0, 0.32)}, 15: {"box": (0.32, 0.0, 0.10)}}
+# Tall and heavy, with long rolling steps.
+MANNERS["courier_man"] = dict(
+    scale=1.03, twist=7.0, turn=6.0, sway=3.5, lean=2.0, wide=0.022,
+    bounce=0.04, out=(16.0, 16.0), hold=hold_box, hat=CAP, slips=24.0,
+    frames=BOX,
+    wears={**BOXED, "body_red": ("top", {"cuff": 0.46, "hem": 0.90,
+                                         "placket": True, "deep": 0.36}),
+           "body_charcoal": ("trousers", {}), "head_beard": ("beard", {})})
+# Slight and quick, on her toes.
+MANNERS["courier_woman"] = dict(
+    scale=0.97, twist=7.0, turn=9.0, sway=1.5, lean=5.0, wide=-0.014,
+    bounce=0.028, lift=1.3, out=(14.0, 14.0), elbow=(34.0, 34.0),
+    hold=hold_box, hat=CAP, slips=24.0,
+    frames=BOX,
+    wears={**BOXED, "body_red": ("top", {"cuff": 0.17, "placket": True,
+                                         "deep": 0.36}),
+           "body_navy": ("trousers", {}), "body_belt": ("belt", {})})
+# The same two without the box, with their arms free. model: whose OBJ it is.
+for _name, _swing in (("courier_man", 1.1), ("courier_woman", 1.3)):
+    PEOPLE[_name + "_free"] = PEOPLE[_name]
+    MANNERS[_name + "_free"] = {
+        **{k: v for k, v in MANNERS[_name].items() if k != "hold"},
+        "model": _name, "leaves": "prop_", "swing": _swing, "twist": 12.0}
 
 
 def shorten(mesh, end, way=(0.0, 0.0, 1.0)):
@@ -1174,6 +1310,7 @@ def load(name):
     what is carried."""
     colours = {**COMMON, **PEOPLE[name]}
     how = MANNERS.get(name, {})
+    name = how.get("model", name)
     wears = how.get("wears", {})
     rig = bpy.data.objects.new("rig", bpy.data.armatures.new("rig"))
     bpy.context.scene.collection.objects.link(rig)
@@ -1185,7 +1322,12 @@ def load(name):
     bpy.ops.object.mode_set(mode="OBJECT")
     bpy.ops.wm.obj_import(filepath=os.path.join(MODELS, name + ".obj"),
                           forward_axis="Y", up_axis="Z")
-    parts = list(bpy.context.selected_objects)
+    parts = []
+    for ob in list(bpy.context.selected_objects):
+        if ob.name.startswith(how.get("leaves", "-")):
+            bpy.data.objects.remove(ob)
+        else:
+            parts.append(ob)
     mesh, shades = strands_mesh(hair_of(name))
     hair = bpy.data.objects.new("head_hair", mesh)
     bpy.context.scene.collection.objects.link(hair)
@@ -1234,6 +1376,9 @@ def load(name):
             for v in ob.data.vertices:
                 out, light = (drape(style, part, wants, v.co, v.normal)
                               if wears else fold(part, v.co, v.normal))
+                if "deep" in wants:
+                    light *= 1.0 + printed(name, part, v.co) * (
+                        1.0 / (1.0 - wants["deep"]) - 1.0)
                 shades.append(light)
                 shifted.append(v.co + v.normal * out)
             if (name, part) in PRINTS:
@@ -1265,7 +1410,7 @@ def load(name):
             kind, colours[kind], STUFF.get(style), PRINTS.get((name, part))))
         ob.data.materials[0].name = key
         ob.data.shade_smooth()
-        if style == "wood":
+        if style in ("wood", "card"):
             ob.data.shade_flat()
         if ob.name in things:
             continue

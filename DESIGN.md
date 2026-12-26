@@ -1331,6 +1331,8 @@ stride. A true one would not read. All the frames of a person have one scale.
 | `kid` | child running, blue cap with a red propeller, striped shirt | parks, Cumin Hill, Dough Point, the beach |
 | `shopper` | stout old man, bald, white moustache, two full bags | Old Quarter, East Side, Market Street |
 | `scarf` | woman in a hurry, emerald headscarf, coral coat, mustard bag | Downtown, North Town, East Side |
+| `courier_man`, `courier_man_free` | tall, heavy, bearded pizza courier: red cap with a cream front, red jacket with cream sleeves; 350 and 321 KB | beside a parked delivery van, pizzerias, any door |
+| `courier_woman`, `courier_woman_free` | slight, quick pizza courier with a ponytail: the cap, red polo piped in cream, navy trousers; 323 and 292 KB | the same |
 
 **Atlas**, the same for all: 1024 * 1024, 16 * 16 cells of 64 * 64 texels, 24 *
 24 px (2.67 texels per px: do not reduce it at load). Straight alpha, RGBA, no
@@ -1366,6 +1368,9 @@ ground shadow. The pivot, between the feet, is the middle of the cell.
   advance) mod 8`, with an advance of 2.5 px, or 2.05 for `kid`: the planted foot
   then keeps its place at any speed, to within one advance. Usual speeds: 16
   px/s (6.4 frames a second), `kid` 18, `parasol` and `shopper` 12.
+- **Couriers:** they walk to the door with a pizza box held level in both hands,
+  and back to the van as `_free`, with empty hands and swinging arms. Change
+  the picture in frame 8, at the door. They walk at 18 px/s, 2.5 px a frame.
 - **Leap:** 10, 11, 12, then 8. Turn the person to where it leaps first: across
   the car's path, to the nearer side.
 - **Tumble:** 13, 14, 15, 12, then 8. Turn the person to where it was pushed. It
@@ -1380,8 +1385,8 @@ one leaves it out, as it would double the copies.
   do not push vehicles.
 - **Order:** over the ground and the vehicles' shadows, all the people's shadows
   and then all the people; under the vehicles, tree canopies, lamps and buildings.
-- **Memory:** 4 MB each once loaded, 34 MB for the eight. Load only those the
-  level uses.
+- **Memory:** 4 MB each once loaded, 34 MB for the eight, 4 MB more for each
+  picture of a courier. Load only those the level uses.
 
 ## Icons
 
