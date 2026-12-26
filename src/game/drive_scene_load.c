@@ -111,6 +111,7 @@ bool pc_load_drive_scene(void *state, PC_GRAPHICS *g, PC_AUDIO *audio)
             _pc_load_smoke(scene, g) && _pc_load_tracks(scene, g) &&
            _pc_load_lights(scene, g) &&
             _pc_load_trees(scene, g) && _pc_load_buildings(scene, g) &&
+            _pc_load_people(scene, g) &&
             _pc_load_instrument(scene, g))) {
         return false;
     }
@@ -133,6 +134,7 @@ void pc_unload_drive_scene(void *state)
     _pc_unload_tracks(scene);
     _pc_unload_lights(scene);
     _pc_unload_trees(scene);
+    _pc_unload_people(scene);
     _pc_unload_buildings(scene);
     _pc_unload_vehicle_art(scene);
     _pc_unload_ground(scene);

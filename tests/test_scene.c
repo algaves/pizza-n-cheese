@@ -605,6 +605,81 @@ static void test_missing_pictures(PC_GRAPHICS *g, const PC_IMAGE *target)
     state = whole;
 }
 
+static void place_person(int i, int kind, float x, float y, float heading,
+                         int move)
+{
+    PC_PERSON *p = &state.world.people.all[i];
+
+    memset(p, 0, sizeof(*p));
+    p->alive = true;
+    p->kind = (uint8_t)kind;
+    p->move = (uint8_t)move;
+    p->heading = heading;
+    p->place[0] = p->before[0] = x;
+    p->place[1] = p->before[1] = y;
+}
+
+static void copy_picture(const PC_IMAGE *target, PC_COLOR (*picture)[WIDTH])
+{
+    int row, column;
+
+    for (row = 0; row < HEIGHT; row++) {
+        for (column = 0; column < WIDTH; column++) {
+            picture[row][column] = pc_get_image_pixel(target, column, row);
+        }
+    }
+}
+
+/*
+ * Each person in sight changes the picture, one out of sight does not, also
+ * with a turned camera; without their pictures nothing is drawn.
+ */
+static void test_people(PC_GRAPHICS *g, const PC_IMAGE *target)
+{
+    static PC_COLOR with[HEIGHT][WIDTH], without[HEIGHT][WIDTH];
+    static const int moves[4] = {PC_MOVE_STAND, PC_MOVE_RUN, PC_MOVE_LEAP,
+                                 PC_MOVE_CRAWL};
+    const float x = -140.0f, y = -485.0f;
+    int i, angle;
+
+    state.level.people_count = 4;
+    state.level.cast_count = 2;
+    state.level.cast[0] = PC_PERSON_STUDENT;
+    state.level.cast[1] = PC_PERSON_SWIMMER;
+    CHECK(_pc_load_people(&state, g));
+    CHECK(state.person_art[PC_PERSON_STUDENT][PC_ATLAS_RUN] != NULL);
+    CHECK(state.person_shadow == NULL); /* the CPU renderer's */
+    for (angle = 0; angle < 90; angle += 45) {
+        for (i = 0; i < 4; i++) {
+            /* The last one is out of sight. */
+            place_person(i, i % 2 ? PC_PERSON_SWIMMER : PC_PERSON_STUDENT,
+                         x + (i < 3 ? (float)(i - 1) * 40.0f : 3000.0f), y,
+                         (float)i * 100.0f - 22.0f, moves[i]);
+        }
+        look_at(x, y);
+        state.world.view.angle = state.previous_view.angle = (float)angle;
+        pc_draw_stage(&stage, 1.0f, g);
+        copy_picture(target, with);
+        for (i = 0; i < 4; i++) {
+            state.world.people.all[i].alive = false;
+            pc_draw_stage(&stage, 1.0f, g);
+            copy_picture(target, without);
+            CHECK((memcmp(with, without, sizeof(with)) != 0) == (i < 3));
+            state.world.people.all[i].alive = true;
+        }
+    }
+    _pc_unload_people(&state);
+    pc_draw_stage(&stage, 1.0f, g);
+    copy_picture(target, with);
+    memset(state.world.people.all, 0, sizeof(state.world.people.all));
+    pc_draw_stage(&stage, 1.0f, g);
+    copy_picture(target, without);
+    CHECK(memcmp(with, without, sizeof(with)) == 0);
+    state.level.people_count = 0;
+    state.level.cast_count = 0;
+    state.world.view.angle = state.previous_view.angle = 0.0f;
+}
+
 /* An atlas of one colour, as large as asked. */
 static void set_plain_atlas(PC_GRAPHICS *g, PC_DAMAGE_LOOK look, int width,
                             PC_COLOR color)
@@ -1002,6 +1077,7 @@ int main(void)
         test_trees(g, target);
         test_missing_pictures(g, target);
         test_lamps(g, target);
+        test_people(g, target);
         test_sunk();
         test_blending(g, target);
         test_exhaust(g, target);
