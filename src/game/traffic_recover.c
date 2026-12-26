@@ -6,13 +6,15 @@
 
 /* A push that is not a hit counts too. In a turn it is 30 degrees off. */
 #define SHOVED 12.0f        /* pixels off its track */
+#define SHOVED_DUTY 20.0f   /* the same at a siren's speed, from line to line */
 #define SPUN 45.0f          /* degrees */
 #define CALM 10.0f          /* pixels/s: slower than this has stopped */
 #define CALM_STEPS 60       /* for as long */
 #define BACK_ON 5.0f        /* pixels, and degrees: it is on its track */
 #define BACK_ANGLE 20.0f
 #define LOST 1440           /* steps trying before it gives up */
-#define RETRY 1200          /* steps until it tries again */
+#define RETRY 1200          /* steps until it tries again, */
+#define RETRY_DUTY 240      /* sooner with a siren: who was before it has gone */
 #define TURNED 0.5f         /* pixels that a degree of turning counts as */
 #define SAME_WAY 150.0f     /* degrees it turns at most */
 #define NEW_TRACK 20.0f     /* pixels nearer that another has to be */
@@ -32,6 +34,12 @@
  */
 #define FACED 480
 #define PASSING 10.0f /* pixels aside: more than one that pulled over */
+/*
+ * On duty and between two lines it is nose to nose with someone, and cannot
+ * move aside without rolling: it backs away sooner, and passes with more room.
+ */
+#define SQUEEZED 240
+#define BETWEEN 2.0f /* pixels from both */
 
 static void change_state(PC_TRAFFIC_CAR *car, PC_TRAFFIC_STATE state)
 {
@@ -100,6 +108,11 @@ static bool must_back_away(const PC_WORLD *w, int index)
                                (turning && car->duty != PC_DUTY_NONE))) {
         return true;
     }
+    if (!turning && car->duty != PC_DUTY_NONE && car->stood > SQUEEZED &&
+        fabsf(car->aside) > BETWEEN &&
+        fabsf(car->aim - car->aside) > BETWEEN) {
+        return true;
+    }
     return turning && car->held_count == 0 &&
            car->still > FACED + index % 2 * FACED;
 }
@@ -116,7 +129,8 @@ void _pc_update_state(PC_WORLD *w, int index, float offset, float turned)
             change_state(car, PC_TRAFFIC_STUCK);
         }
     } else if (car->state == PC_TRAFFIC_STUCK) {
-        if (car->state_steps > RETRY) { /* repaired, or the way may be free */
+        if (car->state_steps >
+            (car->duty == PC_DUTY_NONE ? RETRY : RETRY_DUTY)) { /* repaired, or the way may be free */
             change_state(car, PC_TRAFFIC_KNOCKED);
         }
     } else if (car->state == PC_TRAFFIC_KNOCKED) {
@@ -128,7 +142,10 @@ void _pc_update_state(PC_WORLD *w, int index, float offset, float turned)
                                   : PC_TRAFFIC_STUCK);
         }
     } else if (car->state == PC_TRAFFIC_DRIVING) {
-        if (v->knock > 0.0f || fabsf(offset) > SHOVED ||
+        const float most =
+            car->duty == PC_DUTY_NONE ? SHOVED : SHOVED_DUTY;
+
+        if (v->knock > 0.0f || fabsf(offset) > most ||
             fabsf(turned) > SPUN) {
             change_state(car, PC_TRAFFIC_KNOCKED);
         } else if (must_back_away(w, index)) {

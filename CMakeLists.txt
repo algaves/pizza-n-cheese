@@ -209,10 +209,10 @@ add_library(pc_game STATIC
     src/game/noise.c
     src/game/walk_map.c src/game/walk_corner.c src/game/walk_cross.c
     src/game/walk_point.c src/game/walk_road.c src/game/walk_trace.c
-    src/game/walk_turns.c src/game/walk_leg.c src/game/people_table.c src/game/people_frame.c
+    src/game/walk_turns.c src/game/walk_leg.c src/game/walk_room.c src/game/people_table.c src/game/people_frame.c
     src/game/people_step.c src/game/people_walk.c src/game/people_spawn.c
     src/game/people_threat.c src/game/people_flee.c src/game/people_fall.c
-    src/game/people_push.c
+    src/game/people_push.c src/game/people_room.c
     src/game/traffic_people.c src/game/traffic_crossing.c
     src/game/events.c src/game/event_route.c src/game/event_way.c
     src/game/event_chase.c src/game/event_drive.c src/game/siren_sound.c
@@ -300,6 +300,7 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
         src/game/walk_map.c src/game/walk_corner.c src/game/walk_cross.c
         src/game/walk_point.c src/game/walk_road.c
         src/game/walk_trace.c src/game/walk_turns.c src/game/walk_leg.c
+        src/game/walk_room.c
         PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O2>")
 endif()
 

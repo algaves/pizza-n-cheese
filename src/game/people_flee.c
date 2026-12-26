@@ -69,6 +69,9 @@ void _pc_scare_person(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p,
 
     if (!fresh && fabsf(threat->side) < ACROSS && p->flee_side != 0) {
         side = p->flee_side;
+    } else if (fresh && fabsf(threat->side) < ACROSS && threat->beside != 0) {
+        /* Its nose swings to the curb and back: not into the road for that. */
+        side = threat->beside;
     }
     left = fminf(fmaxf(threat->room - (float)side * threat->side, ACROSS),
                  FARTHEST);

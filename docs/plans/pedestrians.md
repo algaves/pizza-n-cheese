@@ -108,6 +108,12 @@ Every state on a roadway ends by itself within 4 s moving to a pavement: nobody 
 Opposite walkers keep 2 px to their right (`aside`); people do not collide with each other. A body
 or stopped vehicle on the pavement: slide `aside` up to 10 px, else turn back after 3 s.
 
+**As built** (#51): the pavement's clear room beside each walk point is measured with the map
+(`walk_room.c`). Each person has one of four lanes in it, changes it for who comes or stands
+there, and goes no faster than whoever is close before him; who waits or stands takes a free place
+first, in rows, also on the corner's other pavements (`people_room.c`). They still only choose:
+nothing pushes them, so on a narrow pavement they can overlap for a while.
+
 ## 4. Nobody is run over, and seeing a car come
 
 **Guarantee (`people_push.c`, the last thing in `pc_step_world`, against the final poses):** every
@@ -148,6 +154,11 @@ leaps", DESIGN.md), unless a wall is within 20 px there; keep the side until blo
    under `GIVE_UP`. `still`, `CHANGE_MIND`, `PATIENCE` and relocation keep working unchanged;
    `_pc_is_place_open` also refuses a place within 30 px of a person. Verify as CLAUDE.md asks:
    48 vehicles and 192 people for three minutes, every vehicle passes junctions, no contacts.
+   **As built** (#51): with a light the crossing closes after 300 steps of keeping a vehicle, and
+   people let one that stands at its line, to turn over it, go first at the start of their red. Not over
+   an avenue (over 200 px), whose walk needs the whole red: there a vehicle may lose one green, not two. Before one
+   that has stood 10 s at its line (20 s with a light) nobody starts, on any crossing that its lane
+   turns over: its way has two or three, and they were hardly ever empty at once.
 5. **Manners:** a per-car temper from its own `random` (speed 0.9-1.1, courtesy delay); a short horn
    (`horn_sound.c` already serves the traffic kept waiting) for a person who delays it over 3 s.
 
@@ -195,7 +206,10 @@ Level line `events on` (absent: none, so old tests do not change).
   lane on its left, between those that pulled over and the oncoming ones; where there is no such room (parking on
   both sides, one lane, a boulevard's inner lane) who waits before it goes on, also at a red. A junction is kept for it
   from 450 px, for every turn but those from its own lane. After 4 s standing nobody waits for it, so that what
-  blocks it can move. It meets the player at any junction 6 to 20 s ahead of him, the one where both arrive most
+  blocks it can move. Fast, it steers at its line farther ahead and without the correction that the others have
+  (`BACK`), which made it swing off the road (#51); it slows to change its line and where there is little room beside.
+  Nose to nose with someone between two lines it backs away after 2 s. A fugitive who has not got 60 px away in 5 s,
+  back and forth or standing, with the police near, is caught. One that found no way back tries again after 2 s, not 10. It meets the player at any junction 6 to 20 s ahead of him, the one where both arrive most
   nearly at once (within 2 s, and 1 s more after each failed try). Who stands gets one over the nearest junction. The
   lights are `<name>_lights_a.png` and `_b.png`, atlases as the body's, not `beacon.png`. Police cars of one chase blink by
   turns. The per-car temper and the horn for people were left out.

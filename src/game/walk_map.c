@@ -136,6 +136,8 @@ bool pc_build_walk_map(PC_WALK_MAP *map, const PC_LEVEL *level,
             return false;
         }
     }
+    _pc_measure_walks(&b);
+
     return true;
 }
 

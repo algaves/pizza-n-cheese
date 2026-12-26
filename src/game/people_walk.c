@@ -6,7 +6,7 @@
 #define THINK 8          /* steps between two looks around, by index */
 #define LEAD 3.0f        /* pixels that the place they walk to is ahead */
 #define OFF_WALK 16.0f   /* pixels from it: something moved them */
-#define RIGHT 1.5f       /* pixels to their right that they keep */
+#define SET_OFF 45.0f    /* the same from where they stood, to the corner */
 #define TURN 540.0f      /* degrees/s */
 #define LOOK_AHEAD 10.0f /* pixels, for what stands on the pavement */
 #define KEEP_OFF 15.0f   /* pixels/s: what is faster will be gone */
@@ -28,7 +28,7 @@ void _pc_start_walk(PC_PERSON *p, int walk, int way, float along)
     p->walk = p->next = (uint16_t)walk;
     p->way = (int8_t)way;
     p->along = along;
-    p->aside = RIGHT * (float)way;
+    p->aside = _pc_get_lane_aside(p);
 }
 
 static void start_from(const PC_WALK_MAP *map, PC_PERSON *p, int walk,
@@ -124,6 +124,7 @@ static bool follow_walk(PC_WORLD *w, PC_PERSON *p, float speed, float dt)
 {
     const PC_WALK_MAP *map = &w->people.map;
     const float end = p->way > 0 ? map->walks[p->walk].length : 0.0f;
+    const float start = map->walks[p->walk].length - end;
     PC_VEC2 to, way;
     float dx, dy, left;
 
@@ -131,7 +132,7 @@ static bool follow_walk(PC_WORLD *w, PC_PERSON *p, float speed, float dt)
     dx = to[0] - way[1] * p->aside - p->place[0];
     dy = to[1] + way[0] * p->aside - p->place[1];
     left = hypotf(dx, dy);
-    if (left > OFF_WALK) {
+    if (left > (p->along == start ? SET_OFF : OFF_WALK)) {
         _pc_start_return(w, p);
         return false;
     }
@@ -177,31 +178,49 @@ static bool is_way_free(const PC_WORLD *w, const _PC_MOVERS *movers,
 }
 
 /*
- * Goes round what stands on the pavement, by a little. Where a wall, a tree or
- * a post is near, the walk may be at the very curb: there they keep to its
- * middle, and do not go round anything.
+ * Goes round what stands on the pavement and past who walks there, by a little.
+ * Where a wall, a tree or a post is near, all that stands counts.
  */
-static bool avoid(const PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p)
+static bool avoid(const PC_WORLD *w, const _PC_MOVERS *movers, int index,
+                  PC_PERSON *p)
 {
-    static const float asides[] = {4.0f, -4.0f, 7.0f, -7.0f};
+    float asides[_PC_ASIDES];
+    const int count = _pc_choose_asides(w, index, asides);
     PC_HIT_REF near;
     const bool narrow =
         _pc_find_obstacles(w, p->place, LOOK_AHEAD, &near, 1) != 0;
     int i;
 
-    p->aside = narrow ? 0.0f : RIGHT * (float)p->way;
-    if (is_way_free(w, movers, p, p->aside, false)) {
-        return true;
-    }
-    if (narrow) {
-        return false;
-    }
-    for (i = 0; i < 4; i++) {
-        if (is_way_free(w, movers, p, asides[i], true)) {
+    for (i = 0; i < count; i++) {
+        if (is_way_free(w, movers, p, asides[i], narrow)) {
             p->aside = asides[i];
             return true;
         }
     }
+    p->aside = 0.0f; /* the walk itself passes what always stands there */
+    return is_way_free(w, movers, p, 0.0f, false);
+}
+
+/* A step to where it stands. True once it is there. */
+static bool take_place(const PC_WORLD *w, PC_PERSON *p, float dt)
+{
+    const float step = pc_people[p->kind].walk_speed * dt;
+    PC_VEC2 to, way;
+    float left;
+
+    pc_get_walk_point(&w->people.map, p->walk, p->along, to, way);
+    to[0] -= way[1] * p->aside + p->place[0];
+    to[1] += way[0] * p->aside - p->place[1];
+    left = hypotf(to[0], to[1]);
+    if (left < 1.0f) {
+        return true;
+    }
+    way[0] = to[0] / left;
+    way[1] = to[1] / left;
+    _pc_set_person_move(p, PC_MOVE_WALK);
+    _pc_advance_person(p, way, fminf(step, left));
+    _pc_turn_person(p, atan2f(way[1], way[0]) * _PC_DEGREES, TURN * dt);
+
     return false;
 }
 
@@ -218,23 +237,32 @@ static float get_crossing_speed(const PC_WALK_MAP *map, const PC_PERSON *p,
                : speed;
 }
 
-static void wait_to_cross(PC_WORLD *w, PC_PERSON *p, bool thinks, float dt)
+static void wait_to_cross(PC_WORLD *w, const _PC_MOVERS *movers, int index,
+                          bool thinks, float dt)
 {
+    PC_PERSON *p = &w->people.all[index];
     const PC_WALK_MAP *map = &w->people.map;
     const PC_WALK *walk = &map->walks[p->next];
     const int corner = get_corner(map, p);
     const float speed = get_crossing_speed(map, p, walk);
+    const float *at = map->corners[corner].at;
+    const float away = hypotf(p->place[0] - at[0], p->place[1] - at[1]);
     PC_VEC2 way;
 
-    get_way_out(map, p->next, corner, way);
-    _pc_turn_person(p, atan2f(way[1], way[0]) * _PC_DEGREES, TURN * dt);
-    _pc_set_person_move(p, p->steps >= STOP && p->steps < LOOKED
-                               ? PC_MOVE_LOOK
-                               : PC_MOVE_STAND);
+    if (p->steps == 1) {
+        _pc_choose_stand(w, movers, index, p);
+    }
+    if (take_place(w, p, dt)) {
+        get_way_out(map, p->next, corner, way);
+        _pc_turn_person(p, atan2f(way[1], way[0]) * _PC_DEGREES, TURN * dt);
+        _pc_set_person_move(p, p->steps >= STOP && p->steps < LOOKED
+                                   ? PC_MOVE_LOOK
+                                   : PC_MOVE_STAND);
+    }
     if (!thinks || p->steps < LOOKED) {
         return;
     }
-    if (_pc_may_walk(w, walk->crossing, walk->length / speed)) {
+    if (_pc_may_walk(w, walk->crossing, (walk->length + away) / speed)) {
         start_from(map, p, p->next, corner);
         _pc_set_person_state(w, p, PC_PERSON_CROSSING);
     } else if (p->steps >= GIVE_UP) {
@@ -242,16 +270,17 @@ static void wait_to_cross(PC_WORLD *w, PC_PERSON *p, bool thinks, float dt)
     }
 }
 
-static void cross(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p,
+static void cross(PC_WORLD *w, const _PC_MOVERS *movers, int index,
                   bool thinks, float dt)
 {
+    PC_PERSON *p = &w->people.all[index];
     const PC_PERSON_LOOK *look = &pc_people[p->kind];
     const PC_WALK *walk = &w->people.map.walks[p->walk];
     const float speed = get_crossing_speed(&w->people.map, p, walk);
     const bool runs = speed >= look->run_speed || p->wary < UNEASY ||
                       (float)p->steps * dt > walk->length / speed * LATE;
 
-    if (thinks && !avoid(w, movers, p)) {
+    if (thinks && !avoid(w, movers, index, p)) {
         _pc_start_return(w, p); /* round it, to either side */
         return;
     }
@@ -271,12 +300,18 @@ void _pc_walk_person(PC_WORLD *w, const _PC_MOVERS *movers, int index,
 
     switch (p->state) {
     case PC_PERSON_WAITING:
-        wait_to_cross(w, p, thinks, dt);
+        wait_to_cross(w, movers, index, thinks, dt);
         break;
     case PC_PERSON_CROSSING:
-        cross(w, movers, p, thinks, dt);
+        cross(w, movers, index, thinks, dt);
         break;
     case PC_PERSON_STANDING:
+        if (p->steps == 1) {
+            _pc_choose_stand(w, movers, index, p);
+        }
+        if (take_place(w, p, dt)) {
+            _pc_set_person_move(p, PC_MOVE_STAND);
+        }
         /* random does not change while it stands. */
         if (p->steps >= STAND + (p->random >> 16) % STAND_MORE) {
             _pc_set_person_state(w, p, PC_PERSON_WALKING);
@@ -299,7 +334,10 @@ void _pc_walk_person(PC_WORLD *w, const _PC_MOVERS *movers, int index,
         }
         break;
     default:
-        if (thinks && !avoid(w, movers, p)) {
+        if (thinks) {
+            p->pace = _pc_get_pace(w, index);
+        }
+        if (thinks && !avoid(w, movers, index, p)) {
             if (walks[p->walk].crossing >= 0 ||
                 !is_point_free(w, movers, p, 0.0f, p->aside, false)) {
                 /* Never back over a road; and under a hull no way is free. */
@@ -309,7 +347,7 @@ void _pc_walk_person(PC_WORLD *w, const _PC_MOVERS *movers, int index,
             /* It stands a while before it, and goes back. */
             _pc_start_walk(p, p->walk, -p->way, p->along);
             _pc_set_person_state(w, p, PC_PERSON_STANDING);
-        } else if (follow_walk(w, p, speed, dt)) {
+        } else if (follow_walk(w, p, p->pace > 0 ? (float)p->pace : speed, dt)) {
             go_on(w, p, p->walk);
         }
         break;

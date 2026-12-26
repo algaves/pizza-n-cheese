@@ -6,13 +6,15 @@
 #define BOOST 1.6f          /* times the speed that the road allows, */
 #define FUGITIVE_BOOST 1.5f
 #define SIDEWAYS 55.0f      /* pixels/s^2: but no more than this in a curve */
+#define CHANGING 35.0f      /* the same while it goes from line to line */
 #define PASSING 120.0f      /* pixels/s beside those that stand */
+#define SQUEEZING 45.0f     /* pixels/s with less than TIGHT to them */
+#define TIGHT 3.5f          /* pixels at each side */
 #define PULL_OUT 25.0f      /* pixels/s: from behind one that stands */
 #define BETTER 15.0f        /* pixels/s that passing has to gain */
 #define SLOPE_OUT 0.25f     /* pixels aside for each one ahead, */
 #define SLOPE_BACK 0.12f    /* less until its tail is clear too */
 #define FASTEST_ASIDE 30.0f /* pixels/s */
-#define STEP_S (1.0f / 120.0f)
 
 /* It keeps what it needs to pull out, but comes near the player. */
 static const _PC_MANNER manner = {_PC_DUTY_BRAKING, 0.5f, 60.0f, 5.0f, 30.0f,
@@ -76,6 +78,9 @@ static float get_free_speed(const PC_TRAFFIC_CAR *car, const _PC_PIECE *pieces,
 {
     const float boost =
         car->duty == PC_DUTY_FUGITIVE ? FUGITIVE_BOOST : BOOST;
+    /* It needs some of what the tires hold to change its line. */
+    const float sideways =
+        fabsf(car->aim - car->aside) > 2.0f ? CHANGING : SIDEWAYS;
     float speed = _PC_DUTY_SPEED;
     int i;
 
@@ -89,7 +94,7 @@ static float get_free_speed(const PC_TRAFFIC_CAR *car, const _PC_PIECE *pieces,
                                             a[0] * b[0] + a[1] * b[1]));
 
             own = fminf(own,
-                        sqrtf(SIDEWAYS * p->length / fmaxf(turn, 1e-4f)));
+                        sqrtf(sideways * p->length / fmaxf(turn, 1e-4f)));
         }
         speed = fminf(speed, _pc_get_firm_speed(_PC_DUTY_BRAKING, own,
                                                 p->start));
@@ -168,17 +173,25 @@ float _pc_choose_duty_speed(PC_WORLD *w, int index)
                       look_aside(w, index, pieces, count, car->aim, &manner));
     }
     if (fabsf(car->aside) > 2.0f || fabsf(car->aim) > 2.0f) {
+        _PC_MANNER wide = manner;
+
         speed = fminf(speed, PASSING);
+        /* Slowly where it is narrow: they may move aside too. */
+        wide.side = TIGHT;
+        wide.kept = wide.kept_player = wide.kept_duty = 0.0f;
+        speed = fminf(speed, fmaxf(look_aside(w, index, pieces, count,
+                                              car->aside, &wide),
+                                   SQUEEZING));
     }
     return fminf(speed, free_speed);
 }
 
-void _pc_move_aside(PC_TRAFFIC_CAR *car)
+float _pc_get_aside(const PC_TRAFFIC_CAR *car, float seconds)
 {
     const float speed = fmaxf(car->vehicle.velocity[0] * car->vehicle.ppu, 0.0f);
     const float slope =
         fabsf(car->aim) < fabsf(car->aside) ? SLOPE_BACK : SLOPE_OUT;
-    const float most = fminf(speed * slope, FASTEST_ASIDE) * STEP_S;
+    const float most = fminf(speed * slope, FASTEST_ASIDE) * seconds;
 
-    car->aside += fminf(fmaxf(car->aim - car->aside, -most), most);
+    return car->aside + fminf(fmaxf(car->aim - car->aside, -most), most);
 }

@@ -18,7 +18,7 @@
 #define COURTEOUS 600  /* but not for longer: something else stops them, */
 #define AGAIN 1200     /* and it is tried again after so many */
 #define REFUSED 600    /* of vehicles kept waiting, then it closes */
-#define REFUSED_LIT 480 /* as much as one green */
+#define REFUSED_LIT 300 /* most of one green */
 #define CLOSED 240     /* for a vehicle to pass, once it is empty */
 #define CLOSED_LIT 3920 /* two whole cycles: that green comes back twice, for
                            who faces the vehicle may take the first */
@@ -28,6 +28,11 @@
  * and the slow ones need more for a street. The vehicles wait for them.
  */
 #define LATE 180
+#define FIRST 200      /* of a red that who waits to turn may go before them */
+#define STOOD 60       /* and how long it has stood then */
+#define AT_LINE 40.0f  /* pixels from its nose to its turn */
+#define LONG 1200      /* standing at its line: nobody starts before it, */
+#define LONG_LIT 2400  /* or, with a light, once a cycle has gone by */
 #define LAMP_STEPS 240 /* shorter than a green, not to miss one */
 
 #define LEFT 16.0f     /* pixels off a crossing: not on it any more */
@@ -101,6 +106,65 @@ static bool is_red_for(const PC_CROSSING *c, uint32_t step, uint32_t steps)
     return pc_get_lamp(c->controller, c->phase, step + steps) == PC_LAMP_RED;
 }
 
+/*
+ * True if people wait for one that stands at its line and turns over the
+ * crossing: its green begins with their own, and once they are on it all that
+ * green is lost. Only for the first of it, and if they have time left after.
+ */
+static bool is_let_first(const PC_WORLD *w, const PC_CROSSING *c,
+                         uint32_t steps)
+{
+    const PC_TRAFFIC *t = &w->traffic;
+    int i;
+
+    if (t->step < FIRST ||
+        pc_get_lamp(c->controller, c->phase, t->step - FIRST) == PC_LAMP_RED ||
+        !is_red_for(c, t->step + FIRST, steps)) {
+        return false;
+    }
+    for (i = 0; i < t->count; i++) {
+        const PC_TRAFFIC_CAR *car = &t->cars[i];
+        _PC_REQUEST r;
+
+        if (car->state == PC_TRAFFIC_DRIVING && car->stood > STOOD &&
+            _pc_get_request(&t->map, car, &r) && r.lane == car->route[0] &&
+            r.left < AT_LINE && is_over(&t->map, c, r.turn) &&
+            t->map.tracks[r.lane].phase != c->phase) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/*
+ * True if one has stood long at its line and may turn over the crossing: its
+ * way has two or three, of which one always has somebody on it. Whatever turn
+ * of its lane it wants now, for it changes its mind.
+ */
+static bool is_kept_long(const PC_WORLD *w, const PC_CROSSING *c)
+{
+    const PC_TRAFFIC *t = &w->traffic;
+    const int least = c->controller >= 0 ? LONG_LIT : LONG;
+    int i, k;
+
+    for (i = 0; i < t->count; i++) {
+        const PC_TRAFFIC_CAR *car = &t->cars[i];
+        const PC_TRACK *lane = &t->map.tracks[car->route[0]];
+
+        if (car->still < least || car->arrived == 0 ||
+            car->state != PC_TRAFFIC_DRIVING ||
+            car->route[0] >= t->map.lane_count) {
+            continue;
+        }
+        for (k = lane->next; k < lane->next + lane->next_count; k++) {
+            if (is_over(&t->map, c, k)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 bool _pc_may_walk(const PC_WORLD *w, int crossing, float seconds)
 {
     const PC_TRAFFIC *t = &w->traffic;
@@ -113,8 +177,13 @@ bool _pc_may_walk(const PC_WORLD *w, int crossing, float seconds)
         _pc_is_siren_coming(w, crossing)) {
         return false;
     }
+    if (is_kept_long(w, c)) {
+        return false;
+    }
     if (c->controller >= 0) {
-        if (!is_red_for(c, t->step, (uint32_t)(seconds * 120.0f))) {
+        const uint32_t steps = (uint32_t)(seconds * 120.0f);
+
+        if (!is_red_for(c, t->step, steps) || is_let_first(w, c, steps)) {
             return false;
         }
         watched = fminf(watched, TRUST);
@@ -186,9 +255,12 @@ static int find_crossing(const PC_WALK_MAP *map, const PC_PERSON *p)
     int i, found = -1;
 
     if (p->state == PC_PERSON_CROSSING) {
-        i = map->walks[p->walk].crossing;
-        return i >= 0 && get_walk_distance(map, &map->walks[p->walk],
-                                           p->place) < LEFT
+        const PC_WALK *walk = &map->walks[p->walk];
+
+        i = walk->crossing;
+        /* At its start it may still come from where it stood. */
+        return i >= 0 && (p->along == (p->way > 0 ? 0.0f : walk->length) ||
+                          get_walk_distance(map, walk, p->place) < LEFT)
                    ? i
                    : -1;
     }

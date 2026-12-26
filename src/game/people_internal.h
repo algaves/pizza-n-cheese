@@ -99,6 +99,13 @@ bool _pc_find_crossing_elbow(const _PC_WALKER *b, const _PC_ARM *a,
 /* The junction's crossings: where a zebra is painted or a light stands. */
 bool _pc_add_crossings(_PC_WALKER *b, const _PC_QUARTERS *q, int junction);
 
+/* PC_WALK_MAP.room, once all the walks are there. */
+void _pc_measure_walks(_PC_WALKER *b);
+/* The nearest to aside, pixels right of a walk there, that is still on it. */
+float _pc_fit_aside(const PC_WALK_MAP *map, int walk, float along, float aside);
+/* The same for who walks: near a corner, farther from who turns there. */
+float _pc_fit_lane(const PC_WALK_MAP *map, int walk, float along, float aside);
+
 /* --- People (P2) --- */
 
 /* What can touch a person, as the step leaves it. The player's car is first. */
@@ -129,6 +136,8 @@ typedef struct _PC_THREAT {
     float heading; /* of its path, degrees */
     float side;    /* pixels that the person is right of the path's middle */
     float room;    /* and how many it takes to be clear of it */
+    int beside;    /* 1 or -1: right or left of it as it goes now, if it keeps
+                      to its lane; else 0 */
 } _PC_THREAT;
 
 /* How bad the worst of what comes at p is; out is set unless it is calm. */
@@ -153,6 +162,20 @@ void _pc_advance_person(PC_PERSON *p, const float *way, float distance);
 /* Walking, standing, waiting, crossing and being wary. */
 void _pc_walk_person(PC_WORLD *w, const _PC_MOVERS *movers, int index,
                      float dt);
+/* Where p walks on its pavement if nobody is in its way. */
+float _pc_get_lane_aside(const PC_PERSON *p);
+#define _PC_ASIDES 6
+/* Those that it could take, the best first: away from the others. */
+int _pc_choose_asides(const PC_WORLD *w, int index, float *asides);
+/* PC_PERSON.pace. */
+uint8_t _pc_get_pace(const PC_WORLD *w, int index);
+/*
+ * Where p, who waits at the end of its walk or stands on it, does so: at the
+ * nearest place where nobody does, in rows from where it is; or from its corner
+ * along another pavement, which is then its walk. The least bad if all are taken.
+ */
+void _pc_choose_stand(const PC_WORLD *w, const _PC_MOVERS *movers, int index,
+                      PC_PERSON *p);
 /* Removes who is far behind, and adds others out of sight. */
 void _pc_spawn_people(PC_WORLD *w, const _PC_MOVERS *movers);
 
@@ -258,7 +281,7 @@ void _pc_leave_way(PC_WORLD *w, int index);
 #define _PC_DUTY_SPEED 170.0f /* pixels/s at most: to stop within _PC_SIGHT */
 /* As fast as it may go now; also sets the line that it takes. */
 float _pc_choose_duty_speed(PC_WORLD *w, int index);
-/* A step toward PC_TRAFFIC_CAR.aim. */
-void _pc_move_aside(PC_TRAFFIC_CAR *car);
+/* PC_TRAFFIC_CAR.aside after so many seconds more on the way to aim. */
+float _pc_get_aside(const PC_TRAFFIC_CAR *car, float seconds);
 
 #endif
