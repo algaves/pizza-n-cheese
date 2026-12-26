@@ -186,6 +186,8 @@ void _pc_unload_tracks(PC_DRIVE_SCENE *scene);
 /* The player's van as the water sees it, at pose; false if it does not sail. */
 bool _pc_get_player_craft(const PC_DRIVE_SCENE *scene, const PC_POSE *pose,
                           PC_CRAFT *c);
+/* The sea's frame and the water's sprites, after each step. */
+void _pc_step_water_picture(PC_DRIVE_SCENE *scene);
 /* One layer, the heights seen from above eye. */
 void _pc_draw_effects(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                       _PC_LAYER layer, const float eye[2],

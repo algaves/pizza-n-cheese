@@ -1,5 +1,6 @@
 /* Reads the level and loads what its ground is baked from. */
 #include <stdio.h>
+#include <string.h>
 
 #include "pc/image.h"
 #include "pc/system.h"
@@ -108,6 +109,48 @@ static bool load_art(PC_GROUND_PICTURE *ground)
     return true;
 }
 
+/*
+ * The other frames of the open sea: its chunk baked with each picture in the
+ * sea's place. Without one of them the sea stands still.
+ */
+static void bake_sea(PC_GROUND_PICTURE *ground, PC_DRIVE_SCENE *scene,
+                     PC_GRAPHICS *g)
+{
+    const PC_SOURCE still = ground->art.pictures[PC_PICTURE_SEA];
+    PC_SOURCE *source = &ground->art.pictures[PC_PICTURE_SEA];
+    int i, pitch;
+    uint8_t *pixels = pc_get_image_pixels(ground->chunk, &pitch);
+
+    for (i = 1; i < PC_SEA_FRAMES; i++) {
+        char name[64];
+        bool broken = false;
+        PC_IMAGE *image;
+
+        snprintf(name, sizeof(name), "ground/sea_%d.png", i);
+        image = _pc_load_optional_file(name, &broken);
+        if (image == NULL ||
+            pc_get_image_width(image) !=
+                pc_picture_sizes[PC_PICTURE_SEA][0] ||
+            pc_get_image_height(image) !=
+                pc_picture_sizes[PC_PICTURE_SEA][1]) {
+            pc_destroy_image(image);
+            break;
+        }
+        source->pixels = pc_get_image_pixels(image, &source->pitch);
+        pc_bake_chunk(&scene->level, &scene->roads, &ground->art, OUTER_PIXEL,
+                      OUTER_PIXEL, pixels, pitch);
+        ground->sea[i] = pc_create_opaque_texture(g, ground->chunk);
+        *source = still;
+        pc_destroy_image(image);
+    }
+    for (; i < PC_SEA_FRAMES; i++) { /* all or none */
+        for (i = 1; i < PC_SEA_FRAMES; i++) {
+            pc_destroy_texture(ground->sea[i]);
+            ground->sea[i] = NULL;
+        }
+    }
+}
+
 /* The two that need no camera. */
 static bool bake_backdrop(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
 {
@@ -132,6 +175,26 @@ static bool bake_backdrop(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
     pc_bake_chunk(&scene->level, &scene->roads, &ground->art, OUTER_PIXEL,
                   OUTER_PIXEL, pixels, pitch);
     ground->outer = pc_create_opaque_texture(g, ground->chunk);
+    ground->sea[0] = ground->outer;
+    if (scene->level.sea) {
+        ground->plain = pc_create_image(PC_CHUNK_IMAGE, PC_CHUNK_IMAGE);
+        if (ground->plain == NULL) {
+            return false;
+        }
+        {
+            int rows, plain_pitch;
+            uint8_t *plain =
+                pc_get_image_pixels(ground->plain, &plain_pitch);
+            uint8_t *baked = pc_get_image_pixels(ground->chunk, &pitch);
+
+            for (rows = 0; rows < PC_CHUNK_IMAGE; rows++) {
+                memcpy(plain + (size_t)rows * plain_pitch,
+                       baked + (size_t)rows * pitch,
+                       (size_t)PC_CHUNK_IMAGE * 4);
+            }
+        }
+        bake_sea(ground, scene, g);
+    }
 
     return ground->overview != NULL && ground->outer != NULL;
 }
@@ -166,6 +229,15 @@ void _pc_unload_ground(PC_DRIVE_SCENE *scene)
     }
     pc_destroy_texture(ground->overview);
     pc_destroy_texture(ground->outer);
+    for (i = 1; i < PC_SEA_FRAMES; i++) {
+        pc_destroy_texture(ground->sea[i]);
+    }
+    for (i = 0; i < PC_SEA_FRAMES; i++) {
+        ground->sea[i] = NULL;
+    }
+    pc_destroy_image(ground->plain);
+    ground->plain = NULL;
+    ground->frame = 0;
     pc_destroy_image(ground->chunk);
     ground->source_count = 0;
     ground->overview = ground->outer = NULL;

@@ -3,6 +3,8 @@
  * the world. It counts blocks and not time, so that the same drive is baked
  * the same way.
  */
+#include <string.h>
+
 #include "drive_scene_internal.h"
 
 /*
@@ -22,6 +24,45 @@ void _pc_drop_chunk(PC_GROUND_PICTURE *ground, int slot)
         pc_destroy_texture(ground->chunks[slot]);
     }
     ground->chunks[slot] = NULL;
+    ground->deep[slot] = 0;
+    ground->water[slot].count = 0;
+}
+
+/*
+ * The squares of the chunk just baked that came out as the open sea's, to
+ * the byte: those move with it. Anything painted on one keeps it still.
+ */
+static uint64_t find_deep(PC_GROUND_PICTURE *ground)
+{
+    const int side = PC_CHUNK_TEXELS / PC_SEA_SQUARES;
+    int pitch, plain_pitch, column, row, y;
+    const uint8_t *baked = pc_get_image_pixels(ground->chunk, &pitch);
+    const uint8_t *plain;
+    uint64_t deep = 0;
+
+    if (ground->plain == NULL) {
+        return 0;
+    }
+    plain = pc_get_image_pixels(ground->plain, &plain_pitch);
+    for (row = 0; row < PC_SEA_SQUARES; row++) {
+        for (column = 0; column < PC_SEA_SQUARES; column++) {
+            const int left = (PC_CHUNK_BORDER + column * side) * 4;
+
+            for (y = 0; y < side; y++) {
+                const int line = PC_CHUNK_BORDER + row * side + y;
+
+                if (memcmp(baked + (size_t)line * pitch + left,
+                           plain + (size_t)line * plain_pitch + left,
+                           (size_t)side * 4) != 0) {
+                    break;
+                }
+            }
+            if (y == side) {
+                deep |= (uint64_t)1 << (row * PC_SEA_SQUARES + column);
+            }
+        }
+    }
+    return deep;
 }
 
 /* Bakes rows of the planned chunk; the last makes its texture. The cost. */
@@ -54,6 +95,9 @@ static int bake_rows(PC_DRIVE_SCENE *scene, int rows)
         _pc_drop_chunk(ground, slot);
         ground->chunks[slot] =
             pc_create_opaque_texture(ground->graphics, ground->chunk);
+        ground->deep[slot] = find_deep(ground);
+        pc_pick_water(&ground->water[slot], &ground->nearby.level,
+                      &ground->nearby.roads, left, top, PC_CHUNK_PIXELS);
     }
     return rows * ROW_COST + slow;
 }

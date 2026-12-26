@@ -98,6 +98,7 @@ static bool init_scene(PC_STAGE *s)
     scene->previous_view = scene->world.view;
     pc_init_smoke(&scene->smoke);
     pc_init_tracks(&scene->tracks);
+    scene->water.count = 0;
     _pc_fill_wall_light(scene);
 
     add_node(s, _PC_DRIVE_TERRAIN, 0);
@@ -148,6 +149,7 @@ static void step_scene(PC_STAGE *s, const PC_CONTROLS *input, float dt)
                    &scene->roads, input);
     _pc_step_smoke(scene);
     _pc_step_ground(scene);
+    _pc_step_water_picture(scene);
     if (scene->instrument.sources[0] != NULL) {
         _pc_fit_instrument(scene, scene->ground.graphics);
     }

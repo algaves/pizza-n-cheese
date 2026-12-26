@@ -432,6 +432,9 @@ static void draw_pass(const VIEW *v, const PC_DRIVE_SCENE *scene, PASS pass,
             if (pass == PASS_SEA ? kind != ALL_LAND : kind == ALL_LAND) {
                 if (pass == PASS_SEA || pass == PASS_LAND) {
                     _pc_draw_ground_cell(v->g, &cell, scale);
+                    /* Land level or lower, whatever sea it has moves. */
+                    _pc_draw_deep(v->g, &scene->ground, column, row, &cell,
+                                  scale);
                 }
             } else if (kind == MIXED) {
                 draw_mixed(v, &cell, column, row, pass);
