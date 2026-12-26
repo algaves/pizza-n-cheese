@@ -1505,7 +1505,8 @@ person's row. The usual round shadow suits 14 and 15; leave it out in 10 to 13.
 ## Icons
 
 `assets/icons/`, made by `art/render_icons.py` (`helm` by `art/render_helm_icon.py`). Straight alpha, the pivot at the
-middle of each picture. Nothing in the game draws them yet.
+middle of each picture. `draw_instrument.c` draws the markers and `draw_items.c`
+the items; the CPU renderer leaves out their shadows.
 
 | Picture | Size | Drawn at | What |
 |---|---|---|---|

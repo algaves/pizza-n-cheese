@@ -4611,3 +4611,38 @@ ramp 3513 -3118 86 126 131 sand
 ramp 1185 2256 94 123 115 sand
 ramp 327 1362 73 168 117 sand
 ramp -95 2349 152 121 96 sand
+
+# Items for the player to take
+item fuel 2432 -2065
+item wrench 3404 -406
+item fuel 2542 1666
+item wrench -227 1174
+item fuel -251 -2135
+item wrench 1917 -1265
+item fuel -1148 1761
+item wrench -1995 -638
+item fuel -1115 -3102
+item wrench -3249 -3076
+item fuel -2859 -177
+item wrench -2010 2595
+item fuel 438 3077
+item wrench -351 -390
+item fuel 516 -1128
+item wrench -993 -1518
+item fuel 994 -236
+item wrench 2631 351
+item fuel 3644 -3856
+item wrench 2864 -2860
+item fuel -2520 -3788
+item wrench -43 -3481
+item fuel 808 -3785
+item wrench -3611 -1609
+item fuel -3873 1076
+item wrench -3128 3461
+item fuel -580 3623
+item wrench -2553 1318
+item fuel -3336 2370
+item wrench 3162 2926
+item fuel 2398 3415
+item wrench -1923 3496
+item fuel 1236 2077

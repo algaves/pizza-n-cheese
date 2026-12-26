@@ -92,6 +92,11 @@ void _pc_draw_pumps(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 /* Posts and roofs, leaning away from the car, see-through over it. */
 void _pc_draw_station_roofs(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                             const PC_VEC2 car, const _PC_SCOPE *scope);
+/* The items on the ground. */
+bool _pc_load_items(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
+void _pc_unload_items(PC_DRIVE_SCENE *scene);
+void _pc_draw_items(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                    const _PC_SCOPE *scope);
 /*
  * A picture by its path in assets/, at 1 / reduction of its size and with so
  * much of its alpha. NULL if it is not there; *broken if it cannot be used.

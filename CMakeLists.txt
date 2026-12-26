@@ -259,6 +259,7 @@ add_library(pc_game STATIC
     src/game/world_bodies.c
     src/game/world_buildings.c src/game/service.c
     src/game/world_services.c src/game/world_tow.c
+    src/game/world_items.c src/game/level_items.c
     src/game/world_cells.c
     src/game/world_obstacles.c
     src/game/world_parked.c
@@ -335,6 +336,7 @@ add_library(pc_demo STATIC
     src/game/drive_scene_sound.c
     src/game/prop_art_load.c
     src/game/station_art_load.c src/game/draw_station.c
+    src/game/draw_items.c
     src/game/person_art_load.c src/game/draw_people.c
     src/game/draw_people_shadows.c src/game/draw_beacons.c
 )
@@ -459,7 +461,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     target_include_directories(test_limits PRIVATE src/game)
     target_include_directories(test_bridges PRIVATE src/game)
     add_project_test(road pc_game)
-    foreach(name walk_map people flee crossings events)
+    foreach(name walk_map people flee crossings events items)
         add_project_test(${name} pc_game)
         target_include_directories(test_${name} PRIVATE src/game)
         target_compile_definitions(test_${name} PRIVATE

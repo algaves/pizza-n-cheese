@@ -143,6 +143,9 @@ void _pc_repair_player(PC_WORLD *w, float amount);
  * him before a garage, and tows him there if he has no health left.
  */
 void _pc_step_services(PC_WORLD *w, float dt);
+void _pc_add_items(PC_WORLD *w, const PC_LEVEL *level);
+/* Gives the player those that he is over, and counts the others back. */
+void _pc_step_items(PC_WORLD *w);
 /* Thinks for each vehicle and moves it, before the bodies' step. */
 void _pc_drive_traffic(PC_WORLD *w, const PC_TERRAIN_MAP *ground, float dt);
 

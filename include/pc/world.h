@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "pc/heights.h"
+#include "pc/item.h"
 #include "pc/body.h"
 #include "pc/camera.h"
 #include "pc/cells.h"
@@ -64,6 +65,8 @@ typedef struct PC_WORLD {
     /* The garages and filling stations among them; the pumps are solid. */
     int service_count;
     PC_SERVICE services[PC_MAX_SERVICES];
+    int item_count;
+    PC_ITEM items[PC_MAX_ITEMS];
     PC_PROPS props; /* the trees and the lamps' posts are solid */
     int rail_count;
     PC_RAIL rails[PC_MAX_RAILS]; /* solid */

@@ -1,0 +1,147 @@
+/* The items: how a level places them, who takes them and what they give. */
+#include <string.h>
+
+#include "check.h"
+#include "pc/world.h"
+#include "read_level.h"
+
+#include "world_internal.h"
+
+static PC_LEVEL level;
+static PC_ROAD_NETWORK network;
+static PC_WORLD world;
+
+static const PC_CONTROLS idle;
+
+static void load(const char *text)
+{
+    char error[128] = "";
+
+    if (!pc_parse_level(&level, text, error, sizeof(error))) {
+        printf("%s\n", error);
+        failures++;
+    }
+    CHECK(pc_build_road_network(&network, &level));
+    pc_init_world(&world);
+    CHECK(pc_apply_level(&world, &level, &network) == NULL);
+}
+
+static void put_player(float x, float y)
+{
+    const PC_VEC2 at = {x, y}, way = {1.0f, 0.0f};
+
+    _pc_stand_vehicle(&world.car, PC_PLAYER_KIND, at, way);
+}
+
+static void step(int steps)
+{
+    int i;
+
+    for (i = 0; i < steps; i++) {
+        pc_step_world(&world, &idle);
+    }
+}
+
+static void test_lines(void)
+{
+    static const char *const bad[] = {"item", "item fuel 1", "item cake 1 2",
+                                      "item fuel 1 2 3", "item fuel x 2"};
+    static char many[2048];
+    char error[128];
+    int i;
+
+    for (i = 0; i < COUNT(bad); i++) {
+        CHECK(!pc_parse_level(&level, bad[i], error, sizeof(error)));
+    }
+    /* A new statement also ends a road that was left open. */
+    CHECK(!pc_parse_level(&level, "road 80\n0 0\n9 9\nitem fuel 1 2", error,
+                          sizeof(error)));
+    load("item fuel 700 -10\nitem wrench 800 20.5");
+    CHECK(world.item_count == 2);
+    CHECK(world.items[1].kind == PC_ITEM_WRENCH && world.items[1].wait == 0);
+    CHECK(world.items[1].at[0] == 800.0f && world.items[1].at[1] == 20.5f);
+
+    many[0] = '\0';
+    for (i = 0; i < PC_MAX_ITEMS; i++) {
+        strcat(many, "item fuel 900 900\n");
+    }
+    CHECK(pc_parse_level(&level, many, error, sizeof(error)));
+    strcat(many, "item fuel 900 900\n");
+    CHECK(!pc_parse_level(&level, many, error, sizeof(error)));
+}
+
+static void test_taking(void)
+{
+    int i;
+
+    load("item fuel 700 600\nitem wrench 900 600");
+    world.fuel = 0.25f;
+    put_player(660.0f, 600.0f); /* its nose at 680.5: not yet */
+    step(10);
+    CHECK(world.items[0].wait == 0 && world.fuel == 0.25f);
+    put_player(671.0f, 600.0f);
+    step(1);
+    CHECK(world.items[0].wait > 0 && world.fuel == 0.75f);
+    step(60); /* once */
+    CHECK(world.fuel == 0.75f);
+    for (i = 0; i < 7300 && world.items[0].wait > 1; i++) {
+        step(1);
+    }
+    CHECK(i > 7000 && world.fuel == 0.75f);
+    step(2); /* there again, and he is still on it */
+    CHECK(world.fuel == 1.0f);
+
+    world.car_damage.zones[PC_ZONE_LEFT] = 0.75f;
+    world.car_damage.engine = 0.25f;
+    put_player(900.0f, 617.0f); /* beside it */
+    step(1);
+    CLOSE(world.car_damage.zones[PC_ZONE_LEFT], 0.25, 1e-6);
+    CHECK(world.car_damage.engine == 0.0f);
+}
+
+/* From below, on the water under a bridge, nothing is taken. */
+static void test_heights(void)
+{
+    load("sea\nisland grass\n-1200 -1200\n1200 -1200\n1200 1200\n"
+         "-1200 1200\nclose\nitem fuel 1700 0\nitem fuel 700 0");
+    world.fuel = 0.25f;
+    world.sails = true;
+    put_player(1700.0f, 0.0f);
+    world.car_z = -world.heights.drop;
+    step(5);
+    CHECK(world.fuel == 0.25f);
+    put_player(700.0f, 0.0f);
+    world.car_z = world.car_vz = 0.0f;
+    step(5);
+    CHECK(world.fuel == 0.75f);
+}
+
+/* Those of the shipped level lie clear of what is solid. */
+static void test_map(void)
+{
+    PC_HIT_REF hit;
+    int kinds[PC_ITEM_KINDS] = {0};
+    int i;
+
+    load(read_level_text(PC_MAP_FILE));
+    for (i = 0; i < world.item_count; i++) {
+        kinds[world.items[i].kind]++;
+        CHECK(_pc_find_obstacles(&world, world.items[i].at, 8.0f, &hit, 1) ==
+              0);
+        CHECK(pc_get_height(&world.heights, world.items[i].at[0],
+                            world.items[i].at[1]) == 0.0f);
+    }
+    for (i = 0; i < PC_ITEM_KINDS; i++) {
+        CHECK(kinds[i] >= 8);
+    }
+}
+
+int main(void)
+{
+    test_lines();
+    test_taking();
+    test_heights();
+    test_map();
+
+    return report();
+}

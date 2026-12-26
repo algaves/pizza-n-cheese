@@ -82,7 +82,7 @@ static bool init_scene(PC_STAGE *s)
     if (scene->level.zone_count > 0 || scene->level.road_count > 0 ||
         scene->level.building_count > 0 || scene->level.parked_count > 0 ||
         scene->level.sea || scene->level.cover_count > 0 ||
-        scene->level.prop_count > 0) {
+        scene->level.prop_count > 0 || scene->level.item_count > 0) {
         problem = pc_apply_level(&scene->world, &scene->level, &scene->roads);
     }
     if (problem != NULL) {

@@ -211,6 +211,7 @@ typedef struct PC_DRIVE_SCENE {
     PC_TEXTURE *lens_texture;     /* the signal's lit lamps, or NULL */
     PC_TREE_ART trees[PC_TREE_KINDS];
     PC_CANOPY_ART canopy;
+    PC_TEXTURE *item_art[PC_ITEM_KINDS], *item_shadows[PC_ITEM_KINDS];
     /* By quarters turned clockwise, those that the level uses. */
     PC_BUILDING_ART buildings[PC_DRAWN_LOOKS][4];
     PC_LEVEL level; /* no zones or roads until loaded */

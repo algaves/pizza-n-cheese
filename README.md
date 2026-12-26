@@ -267,7 +267,9 @@ An instrument in the bottom right corner has a map that turns with the view, the
 speed, the fuel, the engine, the van's damaged sides and the way to garages and
 filling stations. Fuel goes down with the
 throttle; with an empty tank the van only crawls, at walking pace. Stand before a
-filling station to refill it, in four seconds. <kbd>R</kbd> refills it anywhere.
+filling station to refill it, in four seconds. <kbd>R</kbd> refills it anywhere. Items lie on the
+streets: a pump gives half a tank and a wrench repairs half of every part's
+damage. Each is there again a minute after it is taken.
 
 ## Camera
 

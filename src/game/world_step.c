@@ -60,6 +60,7 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
     _pc_step_bodies(w, &map, dt);
     _pc_step_water(w, &map); /* before the sensor follows the car */
     _pc_step_services(w, dt);
+    _pc_step_items(w);
 
     moved[0] += car->center[0];
     moved[1] += car->center[1];
