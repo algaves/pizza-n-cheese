@@ -40,8 +40,11 @@ typedef struct PC_HEIGHTS {
     float drop; /* from the land to the sea; 0 and nothing has a height */
     int ramp_count;
     PC_RAMP ramps[PC_MAX_RAMPS];
-    PC_COAST nodes[PC_HEIGHT_NODES]; /* at the cells' corners */
-    /* Cells with a pier or a bridge: all of them stay at the land's height */
+    PC_COAST nodes[PC_HEIGHT_NODES]; /* at the cells' corners, under a deck */
+    /*
+     * Cells with a pier or a bridge: for what stands on them all of the cell
+     * is at the land's height.
+     */
     uint8_t flat[PC_HEIGHT_SIDE * PC_HEIGHT_SIDE];
 } PC_HEIGHTS;
 
@@ -51,6 +54,9 @@ void pc_fill_heights(PC_HEIGHTS *h, const PC_LEVEL *level,
 /* A cell's corners, clockwise from the north west; past the field, open sea. */
 void pc_get_height_cell(const PC_HEIGHTS *h, int column, int row,
                         PC_COAST corners[4]);
+/* The same under the piers and bridges: what the ground is drawn from. */
+void pc_get_bare_cell(const PC_HEIGHTS *h, int column, int row,
+                      PC_COAST corners[4]);
 
 /* The height of the coast itself, without ramps. */
 float pc_get_coast_height(const PC_HEIGHTS *h, const PC_COAST *coast);

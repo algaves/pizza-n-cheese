@@ -3,6 +3,7 @@
  * blocks of texels are told from their corners, without a search per texel.
  */
 #include <math.h>
+#include <string.h>
 
 #include "bake_internal.h"
 
@@ -17,6 +18,7 @@ typedef struct CHUNK {
     int left, top; /* the picture's first texel in the world */
     uint8_t *pixels;
     int pitch;
+    uint64_t *squares; /* the decks alone, and where they are; or NULL */
 } CHUNK;
 
 static int min_int(int a, int b)
@@ -35,7 +37,8 @@ static uint8_t to_byte(float value)
 }
 
 static void bake_texel(const CHUNK *chunk, const PC_SPOT *spot, bool plain,
-                       const _PC_WEATHER *w, float shade, int gx, int gy)
+                       const _PC_WEATHER *w, float shade, uint8_t alpha,
+                       int gx, int gy)
 {
     const PC_GROUND_ART *art = chunk->art;
     uint8_t *out = chunk->pixels + (gy - chunk->top) * chunk->pitch +
@@ -64,16 +67,46 @@ static void bake_texel(const CHUNK *chunk, const PC_SPOT *spot, bool plain,
     out[0] = to_byte(color[0] * (w->red + (1.0f - w->red) * calm) * scale);
     out[1] = to_byte(color[1] * (w->green + (1.0f - w->green) * calm) * scale);
     out[2] = to_byte(color[2] * (w->blue + (1.0f - w->blue) * calm) * scale);
-    out[3] = 255;
+    out[3] = alpha;
 }
 
-/* The part of the block at (left, top) in the chunk; true if it was slow. */
-static bool bake_block(const CHUNK *chunk, int left, int top,
+/* The square of the chunk that a texel is in; the border is in the nearest. */
+static uint64_t get_square(const CHUNK *chunk, int gx, int gy)
+{
+    const int side = PC_CHUNK_TEXELS / 8;
+    const int x = (gx - chunk->left - PC_CHUNK_BORDER) / side;
+    const int y = (gy - chunk->top - PC_CHUNK_BORDER) / side;
+
+    return (uint64_t)1 << (min_int(y, 7) * 8 + min_int(x, 7));
+}
+
+static void clear_block(const CHUNK *chunk, int left, int top, int right,
+                        int bottom)
+{
+    int y;
+
+    for (y = max_int(top, chunk->top); y < bottom; y++) {
+        const int from = max_int(left, chunk->left);
+
+        if (from < right) {
+            memset(chunk->pixels + (y - chunk->top) * chunk->pitch +
+                       (from - chunk->left) * 4,
+                   0, (size_t)(right - from) * 4);
+        }
+    }
+}
+
+#define EDGE_COST 8 /* slow blocks: a deck's edge looks around each texel */
+
+/* The part of the block at (left, top) in the chunk; how slow it was. */
+static int bake_block(const CHUNK *chunk, int left, int top,
                        const _PC_WEATHER *above, const _PC_WEATHER *below)
 {
     const int right = min_int(left + BLOCK, chunk->left + PC_CHUNK_IMAGE);
     const int bottom = min_int(top + BLOCK, chunk->top + PC_CHUNK_IMAGE);
     PC_SPOT corners[4], spot;
+    float places[4][2];
+    _PC_DECK deck = _PC_DECK_ALL;
     float shades[4]; /* too soft to need more than the corners' */
     _PC_BLOCK kind;
     int i, gx, gy;
@@ -82,10 +115,20 @@ static bool bake_block(const CHUNK *chunk, int left, int top,
         const float x = _pc_to_world(left + (i & 1) * (BLOCK - 1));
         const float y = _pc_to_world(top + (i >> 1) * (BLOCK - 1));
 
+        places[i][0] = x;
+        places[i][1] = y;
         pc_get_level_spot(&corners[i], chunk->level, chunk->network, x, y);
         shades[i] = _pc_get_shade(chunk->level, x, y);
     }
-    kind = _pc_classify_block(corners, BLOCK_REACH);
+    if (chunk->squares != NULL) {
+        deck = _pc_find_deck(chunk->level, chunk->network, corners, places);
+        if (deck == _PC_DECK_NONE) {
+            clear_block(chunk, left, top, right, bottom);
+            return 0;
+        }
+    }
+    kind = deck == _PC_DECK_SOME ? _PC_BLOCK_DETAILED
+                                 : _pc_classify_block(corners, BLOCK_REACH);
     spot = corners[0];
     for (gy = max_int(top, chunk->top); gy < bottom; gy++) {
         const float t = (float)(gy - top) / BLOCK;
@@ -98,6 +141,7 @@ static bool bake_block(const CHUNK *chunk, int left, int top,
         for (gx = max_int(left, chunk->left); gx < right; gx++) {
             const _PC_WEATHER w =
                 _pc_mix_weather(&from, &to, (float)(gx - left) / BLOCK);
+            uint8_t alpha = 255;
 
             if (kind == _PC_BLOCK_LANE) {
                 _pc_mix_road(&spot.road, corners,
@@ -110,23 +154,34 @@ static bool bake_block(const CHUNK *chunk, int left, int top,
                 pc_get_level_spot(&spot, chunk->level, chunk->network,
                                   _pc_to_world(gx), _pc_to_world(gy));
             }
+            if (deck == _PC_DECK_SOME) {
+                alpha = _pc_cover_deck(&spot, chunk->level, chunk->network,
+                                       _pc_to_world(gx), _pc_to_world(gy));
+            }
+            if (chunk->squares != NULL && alpha > 0) {
+                *chunk->squares |= get_square(chunk, gx, gy);
+            }
             bake_texel(chunk, &spot, kind == _PC_BLOCK_PLAIN, &w,
                        west + (east - west) * (float)(gx - left) / (BLOCK - 1),
-                       gx, gy);
+                       alpha, gx, gy);
         }
+    }
+    if (deck == _PC_DECK_SOME) {
+        return EDGE_COST;
     }
     return kind == _PC_BLOCK_DETAILED || kind == _PC_BLOCK_SMOOTH;
 }
 
-int pc_bake_chunk_rows(const PC_LEVEL *level, const PC_ROAD_NETWORK *network,
-                       const PC_GROUND_ART *art, float left, float top,
-                       uint8_t *pixels, int pitch, int first, int count)
+static int bake_rows(const PC_LEVEL *level, const PC_ROAD_NETWORK *network,
+                     const PC_GROUND_ART *art, float left, float top,
+                     uint8_t *pixels, int pitch, int first, int count,
+                     uint64_t *squares)
 {
     const CHUNK chunk = {
         level, network, art,
         (int)lroundf(left * PC_TEXELS_PER_PIXEL) - PC_CHUNK_BORDER,
         (int)lroundf(top * PC_TEXELS_PER_PIXEL) - PC_CHUNK_BORDER,
-        pixels, pitch};
+        pixels, pitch, squares};
     /* The world's block that holds the first texel */
     const int bx = chunk.left - (chunk.left & (BLOCK - 1));
     const int by = chunk.top - (chunk.top & (BLOCK - 1));
@@ -151,6 +206,23 @@ int pc_bake_chunk_rows(const PC_LEVEL *level, const PC_ROAD_NETWORK *network,
         }
     }
     return slow;
+}
+
+int pc_bake_chunk_rows(const PC_LEVEL *level, const PC_ROAD_NETWORK *network,
+                       const PC_GROUND_ART *art, float left, float top,
+                       uint8_t *pixels, int pitch, int first, int count)
+{
+    return bake_rows(level, network, art, left, top, pixels, pitch, first,
+                     count, NULL);
+}
+
+int pc_bake_deck_rows(const PC_LEVEL *level, const PC_ROAD_NETWORK *network,
+                      const PC_GROUND_ART *art, float left, float top,
+                      uint8_t *pixels, int pitch, int first, int count,
+                      uint64_t *squares)
+{
+    return bake_rows(level, network, art, left, top, pixels, pitch, first,
+                     count, squares);
 }
 
 void pc_bake_chunk(const PC_LEVEL *level, const PC_ROAD_NETWORK *network,

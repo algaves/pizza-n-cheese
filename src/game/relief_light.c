@@ -19,7 +19,7 @@ static bool has_wall(const PC_HEIGHTS *h, int column, int row)
     PC_COAST c[4];
     int i, land = 0;
 
-    pc_get_height_cell(h, column, row, c);
+    pc_get_bare_cell(h, column, row, c);
     for (i = 0; i < 4; i++) {
         land += c[i].inland > 0.0f;
     }

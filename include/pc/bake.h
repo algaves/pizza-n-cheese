@@ -5,6 +5,7 @@
 #ifndef PC_BAKE_H
 #define PC_BAKE_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "pc/level.h"
@@ -67,6 +68,18 @@ void pc_bake_chunk(const PC_LEVEL *level, const PC_ROAD_NETWORK *network,
 int pc_bake_chunk_rows(const PC_LEVEL *level, const PC_ROAD_NETWORK *network,
                        const PC_GROUND_ART *art, float left, float top,
                        uint8_t *pixels, int pitch, int first, int count);
+
+/* False if no bridge or pier of the network is near a chunk's. */
+bool pc_has_decks(const PC_ROAD_NETWORK *network);
+/*
+ * As pc_bake_chunk_rows, only the bridges and piers that are over the water or
+ * the sand, or near them, and clear elsewhere. In squares it sets the bit of
+ * each square, of 8 x 8 in the chunk, row by row, that has any of them.
+ */
+int pc_bake_deck_rows(const PC_LEVEL *level, const PC_ROAD_NETWORK *network,
+                      const PC_GROUND_ART *art, float left, float top,
+                      uint8_t *pixels, int pitch, int first, int count,
+                      uint64_t *squares);
 
 /* What a chunk's bake looks at, of a level of any size. Big: static. */
 typedef struct PC_NEARBY {

@@ -2,7 +2,7 @@
  * The ground in sight, with its heights (prototype). With the eye straight
  * down, a level plane below the land is its picture shrunk about the point
  * under the eye. Drawn from the bottom up: the sea, the sand, the walls, the
- * ramps, the land.
+ * ramps, the land, the bridges and piers.
  */
 #include <math.h>
 
@@ -12,7 +12,14 @@
 
 #define CELLS 8 /* of the heights, each way in a chunk */
 
-typedef enum PASS { PASS_SEA, PASS_SAND, PASS_WALLS, PASS_LAND } PASS;
+typedef enum PASS {
+    PASS_SEA,
+    PASS_SHADOWS, /* the decks', on the sea */
+    PASS_SAND,
+    PASS_WALLS,
+    PASS_LAND,
+    PASS_DECKS
+} PASS;
 
 #define MAX_CORNERS 8
 
@@ -27,13 +34,25 @@ typedef enum KIND { ALL_SEA, MIXED, ALL_LAND } KIND;
 typedef struct VIEW {
     PC_GRAPHICS *g;
     const PC_HEIGHTS *h;
+    const PC_TEXTURE *overview; /* its bridges are on the ground's picture */
     const uint8_t *light; /* on the walls */
     PC_TRANSFORM top, low; /* the land's and the sea's */
     float eye[2], k;       /* k: how much the sea shrinks */
     float scale;           /* screen pixels per world pixel of the land */
 } VIEW;
 
-static KIND get_kind(const VIEW *v, int column, int row)
+/* The corners of a chunk's cell of the heights. */
+static void get_corners(const VIEW *v, const CELL *cell, int column, int row,
+                        PC_COAST corners[4])
+{
+    if (cell->texture == v->overview) {
+        pc_get_height_cell(v->h, column, row, corners);
+    } else {
+        pc_get_bare_cell(v->h, column, row, corners);
+    }
+}
+
+static KIND get_kind(const VIEW *v, const CELL *cell, int column, int row)
 {
     bool land = true, sea = true;
     int x, y, i;
@@ -41,7 +60,7 @@ static KIND get_kind(const VIEW *v, int column, int row)
 
     for (y = 0; y < CELLS; y++) {
         for (x = 0; x < CELLS; x++) {
-            pc_get_height_cell(v->h, column * CELLS + x, row * CELLS + y, c);
+            get_corners(v, cell, column * CELLS + x, row * CELLS + y, c);
             for (i = 0; i < 4; i++) {
                 land = land && c[i].inland > 0.0f;
                 sea = sea && c[i].shore <= 0.0f;
@@ -190,7 +209,7 @@ static float get_shore(const PC_HEIGHTS *h, float x, float y)
     const float fx = u - (float)column, fy = v - (float)row;
     PC_COAST c[4];
 
-    pc_get_height_cell(h, column, row, c);
+    pc_get_bare_cell(h, column, row, c);
     return (c[0].shore * (1.0f - fx) + c[1].shore * fx) * (1.0f - fy) +
            (c[3].shore * (1.0f - fx) + c[2].shore * fx) * fy;
 }
@@ -395,8 +414,7 @@ static void draw_mixed(const VIEW *v, const CELL *cell, int column, int row,
             if (x < CELLS) {
                 int land = 0, sea = 0;
 
-                pc_get_height_cell(v->h, column * CELLS + x, row * CELLS + y,
-                                   c);
+                get_corners(v, cell, column * CELLS + x, row * CELLS + y, c);
                 for (i = 0; i < 4; i++) {
                     land += c[i].inland > 0.0f;
                     sea += c[i].shore <= 0.0f;
@@ -454,7 +472,13 @@ static void draw_pass(const VIEW *v, const PC_DRIVE_SCENE *scene, PASS pass,
                 sy >= height + margin) {
                 continue;
             }
-            kind = v->h->drop > 0.0f ? get_kind(v, column, row) : ALL_LAND;
+            if (pass == PASS_SHADOWS || pass == PASS_DECKS) {
+                _pc_draw_deck(v->g, &scene->ground, column, row, &cell, scale,
+                              pass == PASS_SHADOWS);
+                continue;
+            }
+            kind = v->h->drop > 0.0f ? get_kind(v, &cell, column, row)
+                                     : ALL_LAND;
             if (pass == PASS_SEA ? kind != ALL_LAND : kind == ALL_LAND) {
                 if (pass == PASS_SEA || pass == PASS_LAND) {
                     _pc_draw_ground_cell(v->g, &cell, scale);
@@ -474,7 +498,8 @@ void _pc_draw_terrain(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                       float radius, const float eye[2],
                       const _PC_SCOPE *scope)
 {
-    VIEW v = {g,         &scene->world.heights, scene->wall_light,
+    VIEW v = {g,         &scene->world.heights, scene->ground.overview,
+              scene->wall_light,
               *view,     *view,
               {eye[0], eye[1]}, 1.0f, hypotf(view->a, view->b)};
     int i;
@@ -494,6 +519,7 @@ void _pc_draw_terrain(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         v.low.ty = y - (v.low.b * ex + v.low.d * ey);
         pc_set_graphics_view(g, &v.low);
         draw_pass(&v, scene, PASS_SEA, &v.low, cx, cy, radius / v.k);
+        draw_pass(&v, scene, PASS_SHADOWS, &v.low, cx, cy, radius / v.k);
         pc_set_graphics_view(g, view);
         draw_pass(&v, scene, PASS_SAND, view, cx, cy, radius);
         /* What is on the water or the beach: the walls hide it. */
@@ -508,4 +534,8 @@ void _pc_draw_terrain(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         }
     }
     draw_pass(&v, scene, PASS_LAND, view, cx, cy, radius);
+    if (v.h->drop <= 0.0f) {
+        draw_pass(&v, scene, PASS_SHADOWS, view, cx, cy, radius);
+    }
+    draw_pass(&v, scene, PASS_DECKS, view, cx, cy, radius);
 }

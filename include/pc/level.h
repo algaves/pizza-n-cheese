@@ -313,6 +313,11 @@ typedef struct PC_ROAD_NETWORK {
     int count;
     PC_ROAD_PATH paths[PC_MAX_ROADS];
     bool bridges_full; /* a road has more than PC_MAX_BRIDGES: they lack */
+    /*
+     * The spots are of the water and the sand under the bridges and piers, and
+     * without their shadows. For the ground's picture; false once built.
+     */
+    bool bare;
     int island_count, cover_count, sample_count;
     PC_SHAPE_CURVE islands[PC_MAX_ISLANDS];
     PC_SHAPE_CURVE covers[PC_MAX_COVERS];
