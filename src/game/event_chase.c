@@ -27,7 +27,7 @@ void _pc_step_chase(PC_WORLD *w)
     }
     caught = fugitive->state == PC_TRAFFIC_STUCK;
     for (i = 1; i < now->car_count; i++) {
-        caught = caught || (fugitive->still > CORNERED &&
+        caught = caught || (fugitive->stood > CORNERED &&
                             w->traffic.cars[now->cars[i]].duty ==
                                 PC_DUTY_PURSUER &&
                             get_distance(w, now->cars[0], now->cars[i]) < NEAR);
@@ -38,14 +38,38 @@ void _pc_step_chase(PC_WORLD *w)
     }
 }
 
+/* True if it is one of the police, beside the fugitive. */
+static bool is_there(const PC_WORLD *w, int index)
+{
+    return w->traffic.cars[index].duty == PC_DUTY_PURSUER &&
+           get_distance(w, w->events.now.cars[0], index) < BESIDE;
+}
+
 bool _pc_is_halted(const PC_WORLD *w, int index)
 {
     const PC_EMERGENCY *now = &w->events.now;
-    const uint8_t duty = w->traffic.cars[index].duty;
+    const PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
+    int i;
 
-    return now->caught &&
-           (duty == PC_DUTY_FUGITIVE ||
-            (duty == PC_DUTY_PURSUER &&
-             w->traffic.cars[now->cars[0]].duty == PC_DUTY_FUGITIVE &&
-             get_distance(w, now->cars[0], index) < BESIDE));
+    if (!now->caught || car->duty == PC_DUTY_NONE) {
+        return false;
+    }
+    if (car->duty == PC_DUTY_FUGITIVE) {
+        return true;
+    }
+    if (car->duty != PC_DUTY_PURSUER ||
+        w->traffic.cars[now->cars[0]].duty != PC_DUTY_FUGITIVE) {
+        return false;
+    }
+    if (is_there(w, index)) {
+        return true;
+    }
+    /* Or it queues behind one that is there. */
+    for (i = 1; i < now->car_count && car->stood > 0; i++) {
+        if (now->cars[i] != index && is_there(w, now->cars[i]) &&
+            get_distance(w, now->cars[i], index) < BESIDE) {
+            return true;
+        }
+    }
+    return false;
 }

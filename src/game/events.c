@@ -139,7 +139,7 @@ static bool may_leave(const PC_WORLD *w, int slot)
     if (now->caught) {
         return step - now->caught_at > SHOWN;
     }
-    return car->still > STANDING || car->state == PC_TRAFFIC_STUCK ||
+    return car->stood > STANDING || car->state == PC_TRAFFIC_STUCK ||
            step - now->began > LONGEST;
 }
 

@@ -34,7 +34,6 @@
 #define TRUST 2.5f     /* s: at a red light they look no farther than that */
 #define SLOW 15.0f     /* pixels/s: such a vehicle frightens nobody */
 #define HALF_WIDTH 18.0f  /* pixels: of a vehicle, and half a WALK_STEP */
-#define HALF_LENGTH 25.0f /* of the largest */
 
 /* True if a turn, a track, drives over the crossing. */
 static bool is_over(const PC_TRAFFIC_MAP *map, const PC_CROSSING *c, int turn)
@@ -47,7 +46,7 @@ static bool is_over(const PC_TRAFFIC_MAP *map, const PC_CROSSING *c, int turn)
 /* True if something that goes straight on will be over it within seconds. */
 static bool is_coming(const PC_WALK_MAP *map, const PC_WALK *walk,
                       const PC_VEC2 center, const PC_VEC2 velocity,
-                      float seconds)
+                      float half_length, float seconds)
 {
     const float speed = hypotf(velocity[0], velocity[1]);
     int i;
@@ -58,8 +57,8 @@ static bool is_coming(const PC_WALK_MAP *map, const PC_WALK *walk,
         const float ahead = (dx * velocity[0] + dy * velocity[1]) / speed;
         const float aside = (dx * velocity[1] - dy * velocity[0]) / speed;
 
-        if (fabsf(aside) < HALF_WIDTH && ahead > -HALF_LENGTH &&
-            ahead - HALF_LENGTH < seconds * speed) {
+        if (fabsf(aside) < HALF_WIDTH && ahead > -half_length &&
+            ahead - half_length < seconds * speed) {
             return true;
         }
     }
@@ -80,7 +79,7 @@ static bool is_anyone_coming(const PC_WORLD *w, const PC_WALK *walk,
         if ((i < 0 || w->traffic.cars[i].state != PC_TRAFFIC_DRIVING) &&
             pc_get_world_vehicle(w, ref, &v) &&
             is_coming(&w->people.map, walk, v.shape->center, v.velocity,
-                      seconds)) {
+                      pc_fleet[v.kind].length / 2.0f, seconds)) {
             return true;
         }
     }

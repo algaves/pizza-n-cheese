@@ -37,7 +37,7 @@ void _pc_keep_way(PC_WORLD *w, int index)
     const int n = find_number(w, index);
     int p, i;
 
-    if (n < 0) {
+    if (n < 0 || now->at[n] < 0) {
         return;
     }
     p = now->at[n];
@@ -61,13 +61,22 @@ void _pc_keep_way(PC_WORLD *w, int index)
     }
 }
 
+void _pc_leave_way(PC_WORLD *w, int index)
+{
+    const int n = find_number(w, index);
+
+    if (n >= 0) {
+        w->events.now.at[n] = -1;
+    }
+}
+
 /* What its way allows, without anything on it. */
 static float get_free_speed(const PC_TRAFFIC_CAR *car, const _PC_PIECE *pieces,
                             int count)
 {
     const float boost =
         car->duty == PC_DUTY_FUGITIVE ? FUGITIVE_BOOST : BOOST;
-    float speed = _PC_NO_HIT;
+    float speed = _PC_DUTY_SPEED;
     int i;
 
     for (i = 0; i < count; i++) {

@@ -130,7 +130,8 @@ typedef struct PC_TRAFFIC_CAR {
     uint16_t held[PC_MAX_HELD];
     uint32_t arrived; /* the step it first asked for one; 0 if it is not */
     uint32_t waited_from; /* arrived, for the last one that it was given */
-    int still;        /* steps it has been standing */
+    int still;        /* steps it has been standing, or since it got a turn */
+    int stood;        /* the same, whatever it is given */
     int sea_steps;    /* and with its middle in the sea: it is stuck */
     uint32_t random;              /* its own, so that the others do not change it */
 } PC_TRAFFIC_CAR;

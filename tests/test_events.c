@@ -218,7 +218,7 @@ static void test_right_of_way(void)
     }
     CHECK(others > 0);
     /* Standing for long it has no privilege: nothing locks. */
-    car->still = 5 * SECOND;
+    car->stood = 5 * SECOND;
     CHECK(!_pc_is_rushing(&world, now->cars[0]));
     CHECK(!_pc_is_turn_preempted(&world, car->route[1]));
 }
@@ -237,12 +237,64 @@ static void test_patience(void)
     car->vehicle.velocity[0] = car->vehicle.velocity[1] = 0.0f;
     car->held_count = 1;
     car->held[0] = car->route[1];
-    for (i = 361; i <= 480; i++) {
+    /* So long before the line it gives its turn back; a new one it keeps. */
+    car->still = car->stood = 361;
+    _pc_yield(&world, now->cars[0]);
+    CHECK(car->held_count == 0 || car->still == 0);
+    for (i = 1; i < 100; i++) {
+        car->held_count = 1;
+        car->held[0] = car->route[1];
         car->still = i;
+        car->stood = 380 + i;
         _pc_yield(&world, now->cars[0]);
-        CHECK(car->still == i);
+        CHECK(car->held_count >= 1 && car->held[0] == car->route[1]);
+        CHECK(car->stood == 380 + i);
     }
+    CHECK(_pc_is_rushing(&world, now->cars[0]));
+    car->stood = 480;
     CHECK(!_pc_is_rushing(&world, now->cars[0]));
+}
+
+/* The player stands before it on a junction: it lets the others pass. */
+static void test_back_away(void)
+{
+    PC_TRAFFIC_CAR *car;
+
+    if (!begin(PC_EMERGENCY_AMBULANCE)) {
+        return;
+    }
+    car = &traffic->cars[now->cars[0]];
+    car->vehicle.knock = 0.0f;
+    _pc_start_route(&traffic->map, car, car->route[1], 10.0f);
+    car->held_count = 1;
+    car->held[0] = car->route[0];
+    car->still = car->stood = 480;
+    _pc_update_state(&world, now->cars[0], 0.0f, 0.0f);
+    CHECK(car->state == PC_TRAFFIC_DRIVING && car->held_count == 1);
+    car->stood = 481;
+    _pc_update_state(&world, now->cars[0], 0.0f, 0.0f);
+    CHECK(car->state == PC_TRAFFIC_REJOINING && car->reversing > 0);
+    CHECK(car->held_count == 0);
+}
+
+/* Once it has chosen another way, the event's does not come back. */
+static void test_other_way(void)
+{
+    PC_TRAFFIC_CAR *car;
+    uint16_t planned;
+
+    if (!begin(PC_EMERGENCY_AMBULANCE)) {
+        return;
+    }
+    car = &traffic->cars[now->cars[0]];
+    planned = car->route[1];
+    car->route[1] = 0;
+    _pc_keep_way(&world, now->cars[0]);
+    CHECK(car->route[1] == planned);
+    _pc_leave_way(&world, now->cars[0]);
+    car->route[1] = 0;
+    _pc_keep_way(&world, now->cars[0]);
+    CHECK(car->route[1] == 0);
 }
 
 /* A citizen on the ambulance's lane, ahead of it, pulls over if it can. */
@@ -279,6 +331,8 @@ static void test_making_way(void)
 static void test_caught(void)
 {
     PC_VEC2 at, way;
+    PC_TRAFFIC_CAR *second;
+    int slot = 0;
 
     if (!begin(PC_EMERGENCY_CHASE)) {
         return;
@@ -290,11 +344,32 @@ static void test_caught(void)
     CHECK(_pc_is_halted(&world, now->cars[0]));
     CHECK(_pc_is_halted(&world, now->cars[1])); /* 85 px behind */
     CHECK(!_pc_is_rushing(&world, now->cars[1]));
+    /* The second of the police, once it stands behind the first. */
+    while (traffic->cars[slot].duty != PC_DUTY_NONE) {
+        slot++;
+    }
+    slot = now->car_count > 2 ? now->cars[2] : slot;
+    now->cars[2] = slot;
+    now->car_count = 3;
+    second = &traffic->cars[slot];
+    second->duty = PC_DUTY_PURSUER;
+    at[0] = 2.0f * traffic->cars[now->cars[1]].vehicle.collider.center[0] -
+            traffic->cars[now->cars[0]].vehicle.collider.center[0];
+    at[1] = 2.0f * traffic->cars[now->cars[1]].vehicle.collider.center[1] -
+            traffic->cars[now->cars[0]].vehicle.collider.center[1];
+    way[0] = 1.0f;
+    way[1] = 0.0f;
+    _pc_stand_vehicle(&second->vehicle, PC_FLEET_POLICE, at, way);
+    second->stood = 0;
+    CHECK(!_pc_is_halted(&world, slot));
+    second->stood = 1;
+    CHECK(_pc_is_halted(&world, slot));
     pc_get_track_point(&traffic->map, 0, 0.0f, at, way);
     at[0] += 5000.0f;
     _pc_stand_vehicle(&traffic->cars[now->cars[1]].vehicle, PC_FLEET_POLICE,
                       at, way);
     CHECK(!_pc_is_halted(&world, now->cars[1]));
+    CHECK(!_pc_is_halted(&world, slot));
 }
 
 static void test_determinism(void)
@@ -371,6 +446,8 @@ int main(void)
     test_run(PC_EMERGENCY_CHASE);
     test_right_of_way();
     test_patience();
+    test_back_away();
+    test_other_way();
     test_making_way();
     test_caught();
     test_determinism();

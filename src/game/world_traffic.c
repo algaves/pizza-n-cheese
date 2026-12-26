@@ -4,7 +4,6 @@
 #include "people_internal.h"
 #include "world_internal.h"
 
-#define HALF_LENGTH 25.0f /* of the largest vehicle */
 #define HALF_WIDTH 10.0f
 #define ROOM 70.0f /* pixels between the middles of two vehicles */
 #define PERSON_ROOM 30.0f /* and to a person */
@@ -29,26 +28,36 @@ static bool is_far(const PC_VEC2 a, const PC_VEC2 b, float room)
     return hypotf(a[0] - b[0], a[1] - b[1]) > room;
 }
 
-/* The strip that the largest vehicle stands on there. */
-static _PC_PIECE get_strip(const PC_VEC2 place, const PC_VEC2 way)
+/* Of the vehicle with that index, as in _pc_is_place_open. */
+static float get_length(const PC_WORLD *w, int index)
 {
-    const _PC_PIECE under = {{place[0] - way[0] * HALF_LENGTH,
-                              place[1] - way[1] * HALF_LENGTH},
+    return pc_fleet[index >= 0            ? w->traffic.cars[index].kind
+                    : index == _PC_PLAYER ? PC_PLAYER_KIND
+                                          : PC_FLEET_FIRE_ENGINE]
+        .length;
+}
+
+/* The strip that a vehicle so long stands on there. */
+static _PC_PIECE get_strip(const PC_VEC2 place, const PC_VEC2 way,
+                           float length)
+{
+    const _PC_PIECE under = {{place[0] - way[0] * length / 2.0f,
+                              place[1] - way[1] * length / 2.0f},
                              {way[0], way[1]},
                              0.0f,
-                             2.0f * HALF_LENGTH,
+                             length,
                              0.0f};
 
     return under;
 }
 
-/* True if the largest vehicle would touch a building or a tree there. */
+/* True if a vehicle so long would touch a building or a tree there. */
 static bool is_obstructed(const PC_WORLD *w, const PC_VEC2 place,
-                          const PC_VEC2 way)
+                          const PC_VEC2 way, float length)
 {
-    const _PC_PIECE under = get_strip(place, way);
+    const _PC_PIECE under = get_strip(place, way, length);
     PC_HIT_REF refs[_PC_MAX_OBSTACLES];
-    const int count = _pc_find_obstacles(w, place, HALF_LENGTH + HALF_WIDTH,
+    const int count = _pc_find_obstacles(w, place, length / 2.0f + HALF_WIDTH,
                                          refs, _PC_MAX_OBSTACLES);
     const _PC_PIECE *hit = NULL;
     int i;
@@ -65,7 +74,8 @@ static bool is_obstructed(const PC_WORLD *w, const PC_VEC2 place,
 bool _pc_is_place_open(const PC_WORLD *w, int index, const PC_VEC2 place,
                        const PC_VEC2 way, float room)
 {
-    const _PC_PIECE under = get_strip(place, way);
+    const float length = get_length(w, index);
+    const _PC_PIECE under = get_strip(place, way, length);
     const _PC_PIECE *hit = NULL;
     int i;
 
@@ -90,7 +100,7 @@ bool _pc_is_place_open(const PC_WORLD *w, int index, const PC_VEC2 place,
     return (index == _PC_PLAYER ||
             is_far(place, w->car.collider.center, ROOM)) &&
            !_pc_has_person_near(w, place, PERSON_ROOM) &&
-           !is_obstructed(w, place, way);
+           !is_obstructed(w, place, way, length);
 }
 
 /* What a vehicle can use of a lane that comes that near the camera, or 0. */
@@ -176,7 +186,7 @@ static void place_car(PC_WORLD *w, int index, int lane, float along)
 
     _pc_release_all(car);
     car->state = PC_TRAFFIC_DRIVING;
-    car->state_steps = car->reversing = car->still = 0;
+    car->state_steps = car->reversing = car->still = car->stood = 0;
     car->sea_steps = 0;
     car->aside = car->aim = 0.0f;
     pc_get_track_point(map, lane, along, at, way);
@@ -239,7 +249,7 @@ const char *_pc_add_traffic(PC_WORLD *w, const PC_LEVEL *level,
         for (tries = 0; tries < 2 * TRIES; tries++) {
             float along;
             const int lane =
-                choose_place(w, -1, 0.0f, tries < TRIES ? FARTHEST : INFINITY,
+                choose_place(w, t->count, 0.0f, tries < TRIES ? FARTHEST : INFINITY,
                              ROOM, &random, &along);
 
             if (lane >= 0) {

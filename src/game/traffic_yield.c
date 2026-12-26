@@ -166,21 +166,24 @@ float _pc_yield(PC_WORLD *w, int index)
             car->held[car->held_count++] = (uint16_t)r.turn;
             car->waited_from = car->arrived;
             car->arrived = 0;
-            if (car->duty == PC_DUTY_NONE) { /* or it would rush for ever */
-                car->still = 0;
-            }
+            car->still = 0;
             if (!_pc_get_request(&t->map, car, &r)) {
                 return _PC_NO_HIT;
             }
         } else if (car->still > CHANGE_MIND &&
-                   car->duty == PC_DUTY_NONE && r.lane == car->route[0] &&
+                   (car->duty == PC_DUTY_NONE ||
+                    (car->duty == PC_DUTY_RESPONDER &&
+                     !_pc_is_rushing(w, index))) &&
+                   r.lane == car->route[0] &&
                    _pc_get_lane_lamp(t, r.lane) == PC_LAMP_GREEN) {
             /* The way it wanted is full: another may not be. */
             _pc_start_route(&t->map, car, r.lane, car->along);
+            _pc_leave_way(w, index);
         }
     }
     if (r.lane >= 0) {
-        kept = fminf(KEPT, t->map.tracks[r.lane].length - PC_LEAST_LANE);
+        kept = fminf(KEPT, t->map.tracks[r.lane].length -
+                               _pc_get_least_lane(car->kind));
     }
     return _pc_get_firm_speed(braking, 0.0f,
                               r.left - fmaxf(kept, LEAST_KEPT));
