@@ -210,4 +210,7 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
         }
     }
     pc_set_graphics_view(g, NULL);
+    if (car != NULL) {
+        _pc_draw_instrument(g, scene, pose.position, pose.angle, camera.angle);
+    }
 }

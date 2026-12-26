@@ -1,3 +1,5 @@
+#include <math.h>
+
 #include "pc/world.h"
 
 #include "pc/collision.h"
@@ -8,6 +10,7 @@
 
 #define ZOOM_NOTCHES_PER_S 6.0f /* with the key or stick held */
 #define SENSOR_REACH 40.0f /* farther than its corners from its center */
+#define TANK_SECONDS 300.0f /* that a tank lasts at full throttle */
 
 void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
 {
@@ -27,6 +30,7 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
     pc_sample_ground(&ground, &w->car, &handling, &map);
     pc_drive_vehicle_on(&w->car, &handling, &ground, input, dt);
     w->throttle = input->throttle;
+    w->fuel = fmaxf(w->fuel - fabsf(input->throttle) * dt / TANK_SECONDS, 0.0f);
     _pc_drive_traffic(w, &map, dt);
     _pc_step_bodies(w, &map, dt);
     _pc_step_water(w, &map); /* before the sensor follows the car */

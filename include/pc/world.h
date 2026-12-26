@@ -68,6 +68,7 @@ typedef struct PC_WORLD {
     bool sensor_hit;
     PC_CAMERA view;
     float throttle; /* the player's, in the last step */
+    float fuel; /* 0 empty to 1 full; an empty tank does nothing yet */
     PC_DAMAGE car_damage;
     PC_DAMAGE parked_damage[PC_MAX_PARKED];
     PC_DAMAGE traffic_damage[PC_MAX_TRAFFIC];
@@ -120,6 +121,11 @@ typedef struct PC_WORLD_VEHICLE {
 /* False, and *out unchanged, if ref is not a vehicle. */
 bool pc_get_world_vehicle(const PC_WORLD *w, PC_HIT_REF ref,
                           PC_WORLD_VEHICLE *out);
+
+/* The player's, in km/h. */
+float pc_get_player_speed(const PC_WORLD *w);
+/* 0 to 1, from the damage: the engine counts as two of the four zones. */
+float pc_get_player_health(const PC_WORLD *w);
 
 /* Leaves every vehicle undamaged. */
 void pc_repair_world(PC_WORLD *w);

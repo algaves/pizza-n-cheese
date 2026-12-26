@@ -77,6 +77,7 @@ void pc_init_world(PC_WORLD *w)
     memset(w->traffic_damage, 0, sizeof(w->traffic_damage));
     w->patrol = 1.0f;
     w->throttle = 0.0f;
+    w->fuel = 1.0f;
     pc_init_damage(&w->car_damage, PC_PLAYER_KIND);
     memset(w->parked_damage, 0, sizeof(w->parked_damage));
     memset(w->hits, 0, sizeof(w->hits));

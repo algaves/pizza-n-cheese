@@ -255,6 +255,10 @@ kinds of vehicle that have pictures for them
 (`assets/sprites/<name>_dented.png` and `_wrecked.png`). Tune it at the top of
 `src/game/damage.c`, and the smoke at the top of `src/game/smoke_emit.c`.
 
+An instrument in the bottom right corner has a map that turns with the view, the
+speed, the fuel, the health and the damaged parts. Fuel goes down with the
+throttle and <kbd>R</kbd> refills it; an empty tank does nothing yet.
+
 ## Camera
 
 The camera keeps the car horizontally centred, slides up or down to look ahead

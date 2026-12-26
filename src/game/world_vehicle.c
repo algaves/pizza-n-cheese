@@ -1,5 +1,25 @@
 /* What is done to any vehicle, whichever array it is in. */
+#include <math.h>
+
 #include "world_internal.h"
+
+float pc_get_player_speed(const PC_WORLD *w)
+{
+    const float *v = w->car.velocity; /* world units/s */
+
+    return hypotf(v[0], v[1]) * (float)w->car.ppu /
+           (float)w->handling.pixels_per_meter * 3.6f;
+}
+
+float pc_get_player_health(const PC_WORLD *w)
+{
+    const PC_DAMAGE *d = &w->car_damage;
+    const float lost = d->zones[PC_ZONE_FRONT] + d->zones[PC_ZONE_REAR] +
+                       d->zones[PC_ZONE_LEFT] + d->zones[PC_ZONE_RIGHT] +
+                       2.0f * d->engine;
+
+    return fmaxf(1.0f - lost / 6.0f, 0.0f);
+}
 
 bool pc_get_world_vehicle(const PC_WORLD *w, PC_HIT_REF ref,
                           PC_WORLD_VEHICLE *out)
@@ -44,6 +64,7 @@ void pc_repair_world(PC_WORLD *w)
 {
     int i;
 
+    w->fuel = 1.0f;
     pc_init_damage(&w->car_damage, w->car_damage.kind);
     for (i = 0; i < w->parked_count; i++) {
         pc_init_damage(&w->parked_damage[i], w->parked_damage[i].kind);

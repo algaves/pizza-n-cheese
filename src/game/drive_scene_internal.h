@@ -164,4 +164,18 @@ void _pc_draw_smoke(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, bool engine,
 /* The scene's draw callback; context is the PC_GRAPHICS. */
 void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context);
 
+/* The minimap covers the map and no more: past it its edge goes on. */
+#define _PC_MINIMAP_SIDE 448
+#define _PC_MINIMAP_TEXEL 20.0f /* world pixels */
+#define _PC_MINIMAP_REACH (_PC_MINIMAP_SIDE * _PC_MINIMAP_TEXEL / 2.0f)
+
+bool _pc_load_minimap(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
+
+/*
+ * In the window's corner: at is the car's place, heading its angle and angle
+ * the camera's, in degrees.
+ */
+void _pc_draw_instrument(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                         const float at[2], float heading, float angle);
+
 #endif

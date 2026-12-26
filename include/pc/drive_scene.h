@@ -115,6 +115,7 @@ typedef struct PC_DRIVE_SCENE {
     PC_LEVEL level; /* no zones or roads until loaded */
     PC_ROAD_NETWORK roads;
     PC_GROUND_PICTURE ground;
+    PC_TEXTURE *minimap; /* the whole level, flat */
     PC_TEXTURE *body_textures[PC_DRIVE_PICTURES];
     PC_SPRITE body_sprites[PC_DRIVE_PICTURES];
     PC_AUDIO *audio; /* not owned; it and the next two may be NULL */
