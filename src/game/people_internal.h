@@ -101,19 +101,94 @@ bool _pc_add_crossings(_PC_WALKER *b, const _PC_QUARTERS *q, int junction);
 
 /* --- People (P2) --- */
 
-/* One step of all of them, after the vehicles'. */
+/* What can touch a person, as the step leaves it. The player's car is first. */
+typedef struct _PC_MOVER {
+    PC_HIT_REF ref;
+    const PC_POLYGON *shape; /* in the world */
+    PC_VEC2 velocity;        /* pixels/s */
+    float speed, spin;       /* pixels/s; radians/s, as a body's */
+    float reach;             /* of the farthest corner from its center */
+    bool steady;             /* traffic that follows its lane */
+} _PC_MOVER;
+
+#define _PC_MAX_MOVERS \
+    (1 + PC_MAX_TRAFFIC + PC_MAX_PARKED + PC_WORLD_BODY_COUNT)
+typedef struct _PC_MOVERS {
+    int count;
+    _PC_MOVER all[_PC_MAX_MOVERS];
+} _PC_MOVERS;
+
+void _pc_find_movers(const PC_WORLD *w, _PC_MOVERS *out);
+
+typedef enum _PC_ALARM { _PC_CALM, _PC_BEWARE, _PC_RUN } _PC_ALARM;
+
+typedef struct _PC_THREAT {
+    PC_HIT_REF ref;
+    float seconds; /* until it is there */
+    float heading; /* of its path, degrees */
+    float side;    /* pixels that the person is right of the path's middle */
+    float room;    /* and how many it takes to be clear of it */
+} _PC_THREAT;
+
+/* How bad the worst of what comes at p is; out is set unless it is calm. */
+_PC_ALARM _pc_find_threat(const _PC_MOVERS *movers, const PC_PERSON *p,
+                          _PC_THREAT *out);
+
+/*
+ * One step of all of them: the last thing in pc_step_world. A crossing's
+ * people are those in PC_PERSON_CROSSING, with walk as its walk; who wants it
+ * is in PC_PERSON_WAITING, with next as its walk.
+ */
 void _pc_step_people(PC_WORLD *w, float dt);
-void _pc_walk_person(PC_WORLD *w, int index, float dt);
-void _pc_spawn_people(PC_WORLD *w);
-/* The vehicle that will hit p, if any, and the seconds until then. */
-bool _pc_find_threat(const PC_WORLD *w, const PC_PERSON *p, PC_HIT_REF *threat,
-                     float *seconds);
-void _pc_flee(PC_WORLD *w, int index, float dt);
-void _pc_knock_down(PC_WORLD *w, int index, PC_HIT_REF by, const PC_VEC2 push,
-                    float speed);
-void _pc_step_fallen(PC_WORLD *w, int index, float dt);
-/* The guarantee: nobody inside a vehicle. The last thing in pc_step_world. */
-void _pc_push_people(PC_WORLD *w);
+/* The only way to change a state: it enters and leaves the crossings. */
+void _pc_set_person_state(PC_WORLD *w, PC_PERSON *p, PC_PERSON_STATE state);
+/* Shows another move from its start, unless it is that already. */
+void _pc_set_person_move(PC_PERSON *p, PC_PERSON_MOVE move);
+/* Turns p toward an angle, by at most so many degrees. */
+void _pc_turn_person(PC_PERSON *p, float angle, float most);
+/* Moves p along its heading, or along way if it is not NULL. */
+void _pc_advance_person(PC_PERSON *p, const float *way, float distance);
+
+/* Walking, standing, waiting, crossing and being wary. */
+void _pc_walk_person(PC_WORLD *w, const _PC_MOVERS *movers, int index,
+                     float dt);
+/* Removes who is far behind, and adds others out of sight. */
+void _pc_spawn_people(PC_WORLD *w, const _PC_MOVERS *movers);
+
+/* Runs or leaps out of the way. */
+void _pc_scare_person(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p,
+                      const _PC_THREAT *threat);
+/* One step of running; aimed if _pc_scare_person has just been called. */
+void _pc_flee(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p, bool aimed,
+              float dt);
+void _pc_step_leap(PC_WORLD *w, PC_PERSON *p, float dt);
+/* Puts p on a walk, there, going its way (1) or against it (-1). */
+void _pc_start_walk(PC_PERSON *p, int walk, int way, float along);
+/* Sends p to the nearest pavement, and a step of the way there. */
+void _pc_start_return(PC_WORLD *w, PC_PERSON *p);
+void _pc_return_person(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p,
+                       float dt);
+
+/* Down p goes, away from and out of the way of what hit it at speed. */
+void _pc_knock_down(PC_WORLD *w, int index, const _PC_MOVER *by,
+                    const PC_VEC2 push, float speed);
+void _pc_step_fallen(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p,
+                     float dt);
+/* Pixels/s in the frame of a timed move that p shows; false once it is over. */
+bool _pc_get_move_speed(const PC_PERSON *p, float *speed);
+
+/*
+ * The first mover not faster than fastest with a circle in it, or NULL. push
+ * is then the unit vector of the shortest way out, and depth how far that is.
+ */
+const _PC_MOVER *_pc_find_overlap(const _PC_MOVERS *movers,
+                                  const PC_VEC2 place, float radius,
+                                  float fastest, PC_VEC2 push, float *depth);
+/* True if a person fits there: no mover, nothing that stands, dry and level. */
+bool _pc_is_free(const PC_WORLD *w, const _PC_MOVERS *movers,
+                 const PC_VEC2 place, float radius);
+/* The guarantee: nobody inside a vehicle. The last thing of a step. */
+void _pc_push_people(PC_WORLD *w, const _PC_MOVERS *movers);
 
 /* --- People and traffic (P3 implements, P2 calls the first three) --- */
 
