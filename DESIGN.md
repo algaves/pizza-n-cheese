@@ -1337,8 +1337,8 @@ stride. A true one would not read. All the frames of a person have one scale.
 | `chef_woman` | pizza cook, solid and brisk: low white cap, red neckerchief, slate apron, a wooden peel on her shoulder; 332 KB | the same |
 | `police_man` | upright young officer: peaked cap with a white top, navy uniform, white shoulder boards; 332 KB | beside police cars, Downtown, the harbour |
 | `police_woman` | calm older officer, fair bun: navy cap and vest, pale blue shirt; 312 KB | the same |
-| `medic_man` | tall paramedic, cropped hair: orange jacket with white shoulders, an orange case with the ambulance's pulse line; 354 KB | beside ambulances, Downtown |
-| `medic_woman` | small, fast paramedic with a black bob: white shirt, orange vest, white medical pack with the pulse line; 307 KB | the same |
+| `medic_man` | tall ambulance man of the 60s, sideburns and moustache: belted cream tunic with orange shoulder straps, charcoal peaked cap piped in orange, a boxy leather case; 330 KB | beside ambulances, Downtown |
+| `medic_woman` | small, fast ambulance woman of the 70s, black hair with turned-up ends: burnt orange tunic with cream collar and belt, cream flares and side cap, a white enamelled case; 304 KB | the same |
 | `postal_man` | lean postman near his pension, white beard: mustard cap, blue-grey shirt and shorts, mustard bag of letters, one in his hand; 326 KB | Old Quarter, North Town, the Crescent, any door |
 | `postal_woman` | sturdy postwoman, auburn plait: blue-grey sun visor and bag, mustard shirt; 323 KB | the same |
 | `onepiece` | full-figured woman in her fifties, raspberry one-piece edged in white, dark bun | beaches, boardwalk and piers only |
@@ -1385,9 +1385,10 @@ ground shadow. The pivot, between the feet, is the middle of the cell.
   the picture in frame 8, at the door. They walk at 18 px/s, 2.5 px a frame.
 - **In uniform:** 2.5 px a frame too, at 16 px/s, `chef_man` and `postal_man`
   13, `medic_woman` 20. The police wear navy and white, with POLICE on the back
-  of the vest, and carry no weapon. The medics have the ambulance's white and
-  orange, and no red cross or star of life. The post office is our own:
-  blue-grey and mustard, no badge.
+  of the vest, and carry no weapon. The medics are retro, as an ambulance crew
+  of the 60s and 70s, in cream and the ambulance's orange: no reflective vest,
+  red cross or star of life. The post office is our own: blue-grey and mustard,
+  no badge.
 - **Leap:** 10, 11, 12, then 8. Turn the person to where it leaps first: across
   the car's path, to the nearer side.
 - **Tumble:** 13, 14, 15, 12, then 8. Turn the person to where it was pushed. It
@@ -1443,6 +1444,17 @@ the feet do not slide. Go from walking to running at frame 0 or 4 of both.
 | `strawhat` | 3.5 | 28.0 | 32 |
 | `shopper` | 3.3 | 26.4 | 30 |
 | `parasol` | 2.9 | 23.2 | 26 |
+| `courier_man`, with the box | 3.7 | 29.6 | 38 |
+| `courier_woman`, with the box | 4.4 | 35.2 | 48 |
+| `courier_man_free` | 4.6 | 36.8 | 46 |
+| `courier_woman_free` | 4.8 | 38.4 | 54 |
+| `chef_man` | 3.2 | 25.6 | 28 |
+| `chef_woman`, with her peel | 4.0 | 32.0 | 42 |
+| `police_man` | 4.6 | 36.8 | 52 |
+| `police_woman` | 4.5 | 36.0 | 48 |
+| `postal_man`, a letter in his hand | 3.2 | 25.6 | 28 |
+| `postal_woman` | 4.3 | 34.4 | 45 |
+| `medic_woman`, with her case | 4.6 | 36.8 | 52 |
 
 **Beach**, 1792 * 1792, 16 * 16 cells of 42 px, 112 texels (`swimmer` 448 *
 1792). The pivot is the middle of the body, and of the towel.
@@ -1593,10 +1605,10 @@ Buildings are best left out: the streets read better without them.
 
 Real things, rounder and warmer than life, and a little exaggerated: an even, low
 engine with no metallic edge, a low squeal of rubber, short and heavy crashes,
-two-note horns, and water that is neither hiss nor bubbles. No beeps, no cartoon
-effects. All sounds are made by `art/audio/make_sounds.sh`, with
+two-note horns, sirens of the 1950s to 80s, each with a voice of its own, and
+water that is neither hiss nor bubbles. No beeps, no cartoon effects. All sounds are made by `art/audio/make_sounds.sh`, with
 no recordings of others: OGG, mono, 32 kHz, loops at -20 LUFS, one-shots peaking
-near -2 dBFS, 900 kB in all at most. `docs/plans/audio.md` says which plays when.
+near -2 dBFS, 950 kB in all at most. `docs/plans/audio.md` says which plays when.
 
 ## Level file
 

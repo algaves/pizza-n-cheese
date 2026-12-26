@@ -1,8 +1,6 @@
 /*
  * Horns, as steady loops: the game fades them in and out, for a tap or a long
- * note.   horn <out.wav> <van_a|van_b|van_c|car|
- *                                                           diesel|boat>
- * <seconds>
+ * note.   horn <out.wav> <van_a|van_b|van_c|car|diesel|boat|fire> <seconds>
  *
  * Two horns blow at once, as in any real vehicle. In each a coil pulls a steel
  * plate until it opens the circuit: a buzz at a steady pitch, with many
@@ -30,7 +28,9 @@ static const HORN table[] = {
     {"van_c",  294, 370, .80, -6.0, {{ 560, 1.3, 1.2}, {1200, 1.6,  .8}, {2300, 1.8, .25}}, 8, .09, -30, 3000},
     {"car",    420, 500, .90, -4.5, {{1000, 1.2,  .6}, {2300, 1.8,  .8}, {3500, 2.0, .35}}, 3, .03, -36, 4800},
     {"diesel", 277, 330, .90, -4.5, {{ 620, 1.4, 1.0}, {1500, 1.8,  .9}, {2600, 2.0, .40}}, 4, .05, -32, 3800},
-    {"boat",   165, 208, .80, -5.0, {{ 370, 1.2, 1.0}, { 900, 1.5,  .8}, {1900, 1.6, .35}}, 6, .07, -26, 3000}};
+    {"boat",   165, 208, .80, -5.0, {{ 370, 1.2, 1.0}, { 900, 1.5,  .8}, {1900, 1.6, .35}}, 6, .07, -26, 3000},
+    /* two long trumpets on compressed air, a fifth apart: brassy, not deep only */
+    {"fire",   208, 311, .85, -3.5, {{ 480, 1.0, 1.0}, {1300, 1.5,  .9}, {2400, 1.8, .45}}, 5, .06, -24, 3600}};
 /* clang-format on */
 
 /* What the trumpet does to a harmonic: a plain part, and its resonances. */

@@ -145,14 +145,19 @@ static void test_distance(void)
             wrong += (s.shore > 0.0f) != (d > 0.0f) || fabsf(d) < 80.0f ||
                      (d < 0.0f && s.shore > -70.0f);
         } else {
+            const float in = big - 150.0f;
+
+            /* The sand's edge does not wander: there is a wall on it. */
+            wrong += small < big && d > 0.0f &&
+                     fabsf(s.shore - s.beach - in) > 1.5f;
             wrong += fabsf(s.shore - d) > 9.5f;
             straying += fabsf(s.shore - d) > 3.0f;
         }
         /* What grips and what is seen change at the same place. */
         if (s.shore > 0.0f) {
             wrong += s.terrain != (small > big            ? PC_TERRAIN_GRASS
-                                   : s.shore < 150.0f ? PC_TERRAIN_SAND
-                                                      : PC_TERRAIN_GRAVEL);
+                                   : s.shore < s.beach ? PC_TERRAIN_SAND
+                                                       : PC_TERRAIN_GRAVEL);
         } else {
             wrong += s.terrain != (s.shore > -PC_SHALLOWS ? PC_TERRAIN_WATER
                                                           : PC_TERRAIN_SEA);
@@ -160,8 +165,9 @@ static void test_distance(void)
         bands |= 1 << s.terrain;
         wrong += s.paved;
         wrong += d > -80.0f && fabsf(s.shore) < 1000.0f &&
-                 fabsf(s.wet - (big > small && s.shore < 150.0f ? 22.5f
-                                                                : 0.0f)) > 0.01f;
+                 fabsf(s.wet - (big > small && s.shore < s.beach
+                                    ? 22.5f
+                                    : 0.0f)) > 0.01f;
         /* Without a beach it is a sea wall, built straight. */
         if (fabsf(d) < 60.0f) {
             wrong += s.seawall != (small > big);

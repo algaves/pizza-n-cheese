@@ -11,7 +11,8 @@ beach (person_<name>_beach.png) or towels (towel_<print>.png). NAME is any that
 has that kind (default all). The rest as in render_people.py.
 
 The swimwear people are modelled in art/people/<name>.sculta, evaluated after
-common.sculta and bare.sculta. Their files are indexed PNGs of 255 colours.
+common.sculta and bare.sculta. Their files are indexed PNGs of at
+most 255 colours.
 """
 
 import math
@@ -79,7 +80,38 @@ RUNS = {
     "trunks": dict(advance=4.9, kick=1.1, out=(20.0, 20.0)),
     "twopiece": dict(advance=4.9, kick=1.15, lean=12.0),
     "strawhat": dict(advance=3.5, kick=0.6, drive=0.65, lean=5.0, swing=0.7,
-                     out=(24.0, 24.0), elbow=(74.0, 74.0), bounce=0.028)}
+                     out=(24.0, 24.0), elbow=(74.0, 74.0), bounce=0.028),
+    # Upright over the box, which is held closer than on foot; the big man with
+    # shorter steps, or it would leave the cell. keep: more for the pose.
+    "courier_man": dict(advance=3.7, kick=0.72, drive=0.75, lean=5.0,
+                        twist=7.0, turn=6.0, bounce=0.028,
+                        keep={"box": (0.280, 0.0, -0.05)}),
+    "courier_woman": dict(advance=4.4, kick=0.95, lean=7.0, twist=7.0,
+                          keep={"box": (0.305, 0.0, -0.05)}),
+    "courier_man_free": dict(advance=4.6, kick=0.9, lean=9.0),
+    "courier_woman_free": dict(advance=4.8, kick=1.1, swing=1.1, lean=12.0),
+    # A stout man's trot, belly first, his arms well out.
+    "chef_man": dict(advance=3.2, kick=0.55, drive=0.6, swing=0.65, lean=3.0,
+                     twist=9.0, sway=5.0, nod=-7.0, out=(26.0, 26.0),
+                     elbow=(70.0, 70.0), bounce=0.026),
+    # The peel stands steeper on her shoulder than when she walks.
+    "chef_woman": dict(advance=4.0, kick=0.8, drive=0.85, lean=7.0, twist=10.0,
+                       out=(18.0, 16.0), elbow=(84.0, 40.0), keep={
+                           "peel": ((0.20, -0.215, 0.03),
+                                    (-0.58, -0.03, 0.80))}),
+    "police_man": dict(advance=4.6, lean=9.0, out=(20.0, 20.0)),
+    "police_woman": dict(advance=4.5, kick=0.9, lean=9.0, turn=10.0,
+                         out=(20.0, 20.0), elbow=(86.0, 86.0)),
+    # Trots: his feet hardly rise, a hand on the bag and a letter in the other.
+    "postal_man": dict(advance=3.2, kick=0.5, drive=0.5, swing=0.4, twist=7.0,
+                       turn=6.0, lean=6.0, nod=-12.0, out=(20.0, 18.0),
+                       elbow=(78.0, 30.0), bounce=0.022, low=-0.065),
+    "postal_woman": dict(advance=4.3, kick=0.85, drive=0.9, lean=8.0,
+                         twist=13.0, out=(22.0, 21.0)),
+    # The case hangs from her left hand and swings little.
+    "medic_woman": dict(advance=4.6, kick=1.05, swing=0.45, lean=9.0,
+                        twist=11.0, out=(17.0, 16.0), elbow=(14.0, 90.0),
+                        inwards=16.0)}
 
 
 def stride(name):
@@ -129,7 +161,8 @@ def run(i, name):
                 math.sin(2.0 * math.pi * i / 8.0),
                 feet=(stages[i], stages[(i + 4) % 8]),
                 arms=(arm(-late, 0), arm(late, 1)),
-                head=(g["nod"], -4.0 * swing), reach=g.get("reach", {}))
+                head=(g["nod"], -4.0 * swing), reach=g.get("reach", {}),
+                **g.get("keep", {}))
 
 
 # --- swimming and lying ------------------------------------------------------
@@ -709,7 +742,8 @@ def render(kind, name, samples, out, zoomed, columns):
     if zoomed:
         people["write_png"](path, image)
     else:
-        write_indexed(path, people["few_colours"](image))
+        write_indexed(path, people["few_colours"](image, MANNERS.get(
+            name, {}).get("colours", people["COLOURS"])))
 
 
 # --- towels ------------------------------------------------------------------

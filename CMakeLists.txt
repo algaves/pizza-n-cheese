@@ -268,6 +268,8 @@ add_library(pc_game STATIC
     src/game/world_step.c
     src/game/world_traffic.c src/game/world_water.c
     src/game/world_fall.c src/game/heights.c
+    src/game/heights_load.c src/game/heights_fine.c
+    src/game/land_cut.c
     src/game/world_vehicle.c
 )
 target_link_libraries(pc_game PUBLIC pc_physics pc_controls)
@@ -317,6 +319,7 @@ add_library(pc_demo STATIC
     src/game/draw_decks.c
     src/game/draw_piers.c
     src/game/draw_relief.c
+    src/game/draw_seawalls.c
     src/game/relief_light.c
     src/game/draw_ramps.c
     src/game/draw_mound.c
@@ -435,6 +438,10 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     # The others above keep a small city to test on; this one, what ships.
     add_project_test(map pc_game)
     target_compile_definitions(test_map PRIVATE
+        PC_MAP_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
+    add_project_test(relief pc_game)
+    target_include_directories(test_relief PRIVATE src/game)
+    target_compile_definitions(test_relief PRIVATE
         PC_MAP_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
     add_project_test(decks pc_demo)
     target_include_directories(test_decks PRIVATE src/game)

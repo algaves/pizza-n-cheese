@@ -1,6 +1,7 @@
 # The coast's faults, and whether to move to real 3D
 
-A proposal; nothing of it is built. Written against `development/retro-city`
+A proposal. Of it, stage 0's fixes 1 to 3 and the test of the land's edge are built
+(`heights_fine.c`, `land_cut.c`, `test_relief`). Written against `development/retro-city`
 after commit 62572f8. Efforts are rough estimates for one person.
 
 ## Summary

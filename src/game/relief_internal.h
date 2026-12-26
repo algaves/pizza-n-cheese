@@ -32,6 +32,18 @@ void _pc_draw_squares(PC_GRAPHICS *g, const PC_TEXTURE *texture,
                       const CELL *cell, uint64_t squares, float scale,
                       float off, float lap, PC_COLOR color);
 
+/* What draws the land's edge needs to know of the frame. */
+typedef struct _PC_COAST_VIEW {
+    PC_GRAPHICS *g;
+    const PC_HEIGHTS *h;
+    const uint8_t *light; /* on the walls */
+    float eye[2];
+} _PC_COAST_VIEW;
+
+/* draw_seawalls.c: a cell's walls, or their stone tops. */
+void _pc_draw_coast_edges(const _PC_COAST_VIEW *v, const PC_LAND_CUT *cut,
+                          bool tops);
+
 /* relief_light.c: what the shadows leave of the light on the coast's walls. */
 void _pc_fill_wall_light(PC_DRIVE_SCENE *scene);
 
