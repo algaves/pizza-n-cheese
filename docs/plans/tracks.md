@@ -50,7 +50,8 @@ Measured on the software renderer, best of 3 runs, us each:
 | drawn at most on the CPU renderer | 48, 40, 96; half of each where a px is over 2 screen px |
 | drawn at most on the GPU renderer | the whole ring |
 | `WET_FOR`, `DIRTY_FOR` (road that a tyre marks) | 270 px, 180 px |
-| `PC_SINK_STEPS` | **360** (3 s) instead of 180, see "Sinking" |
+| `PC_SINK_STEPS` | **360** (3 s; it was 180), decided |
+| steps in the sea after which the controls are ignored | **60**, decided |
 
 **Limits.** Go through a ring from its newest entry back, count only what is alive and in sight, and stop
 at the limit. Both layers of puffs share one limit. The last quarter of a limit that is full fades out:
@@ -187,7 +188,7 @@ the hull is widest. From the boats' outlines (px, all on the waterline):
 | boat_launch | 19.3 | -21.6 | -17 | -1, 7.4 | 14.8 |
 | boat_sail (no churn) | 19.1 | -21.2 | none | -1, 7.3 | 14.6 |
 | boat_ski | 13.1 | -14.4 | -15 | -1, 4.5 | 9.2 |
-| the float kit | 20 | -20.5 | -26 | 6, 12.7 | 20 |
+| a delivery van, under the water power-up | 20.5 | -20.5 | -23 | 14, 8 | 16 |
 
 Ships stand still: only the standing ripples.
 
@@ -203,7 +204,7 @@ shallows the other spots of `PC_TERRAIN_WATER`.
 2. **Idling (v <= .8, |throttle| > .1):** a churn of 6 to 14 px, 1.1 s, every 28 steps, pushed 14 px/s
    away from the propeller.
 3. **Bow waves (v > 1.2, going forward):** a point a side every 14 px. It starts at
-   x `mix(stem - 2, shoulder x, planing)`, y `side * mix(1.5, shoulder y, planing)`, and drifts
+   x `mix(stem - 2, shoulder x, planing)`, y `side * mix(1.5, shoulder y, planing)` (a van's blunt nose: 5, not 1.5), and drifts
    outwards at `min(.36 v, 2.3)` m/s, carried forward at .12 v. That alone makes the V: 20 degrees a side
    when slow, narrower when planing, as the real one. Strength
    `clamp((v - .8) / 3, .25, 1) * clamp(outer, .35, 1.2)`, .85 of it in shallows, with
@@ -233,14 +234,38 @@ none for boats farther away. The rings are filled alike on both, for the player 
 nearest; the renderer only chooses what it draws, so keep the boat's number in each wave and puff. The
 standing ripples do not use the rings.
 
-### The float kit, in and out
-With the kit on, a van over water is a boat: rules B with the kit's hull, no tracks nor wheel spray, and
-it never sinks (that is the game's rule to change). Its middle passing between land and water, either
-way, is a **shore splash**, as for any vehicle that enters shallow water:
-`n = 3 + .6 v` splashes along the sides from the leading end, 8 + .4 v to 14 + .8 v px, .5 + .025 v s,
-out at `14 + 3 v` px/s and carried at .55 of its velocity; a ring of 1.2 to 2.4 widths over the water,
-.6 of a length ahead of it, or behind it when coming out. Ashore its wheels are wet: 270 px of wet
-tracks on hard ground, and dark dirty ones after dirt.
+### The van that sails: the water power-up
+While the power-up is active a delivery van (`PC_FLEET_DELIVERY_A`, `_B`, `_C`) whose middle is over water or
+sea sails. **It looks just as on land**: no floats, no motor, no picture of its own, the same size. It is a
+boat to the rules B, with the hull above, and counts as the player's boat; it leaves no tracks nor wheel
+spray, and never sinks. One outline does for the three vans, a px or less off each picture:
+```
+-20.8,-5  -18.8,-7.7  -10,-8.1  0,-8  9,-8  15.5,-7.5  19,-5.3  20.9,-1.9
+20.9,1.9  19,5.3  15.5,7.5  9,8  0,8  -10,8.1  -18.8,7.7  -20.8,5
+```
+- **The wake** begins behind the middle of the rear bumper, half under it, so that no gap shows. The bow
+  waves leave the front corners. The froth at the side (rule 4) begins at 1.2 m/s, not 3.5, and is born at
+  x `14 rnd`, so that foam runs back along the whole body.
+- **Where the body meets the water:** a line of foam hugs the outline, 16 pieces of row foam, one from each
+  point to the next, under the shadow and the van. The crest (v = 0) is outwards, the inner edge hides under
+  the body. No memory. At point i, with n its normal, ahead = `max(n.x, 0)` (in reverse `max(-n.x, 0)`),
+  `pace = smooth(1, 8, v)` and `beat = sin(step / 24 + 2.4 i)`:
+  - width `w = (4.5 + pace (1.5 + 2.5 ahead)) (1 + .18 beat)`: it swells in front with speed;
+  - middle `w / 2 - 1.8` px out from the point, along n;
+  - alpha `mix(.45, .9, pace) (1 + .25 beat)`, at most 1, and **0 if the point is not over water or
+    sea** in the terrain grid: the sea closes round the van as it drives in. Column `i & 3`.
+
+  Standing, the ripples of rule 1 spread around it too. Neither counts in the limits.
+- **Its shadow:** `wet` = how many of the 16 points are over water, 0 to 1. The ground shadow is drawn at
+  alpha `1 - .5 wet` and `2 wet` px nearer the van in x and in y (north west). On water it is half as strong
+  and barely shows, and it returns by itself at the shore.
+- **In and out:** its middle passing between land and water, either way, is a **shore splash**, as for any
+  vehicle that enters shallow water: `n = 3 + .6 v` splashes along the sides from the leading end, 8 + .4 v
+  to 14 + .8 v px, .5 + .025 v s, out at `14 + 3 v` px/s and carried at .55 of its velocity; a ring of 1.2 to
+  2.4 widths over the water, .6 of a length ahead of it, or behind it when coming out. Ashore its wheels are
+  wet: 270 px of wet tracks on hard ground, and dark dirty ones after dirt.
+- **If the power-up ends at sea** the van is any vehicle again: the plunge of C begins in that step, with
+  p at 0, and the line of foam stops under its splashes.
 
 ## C. Sinking
 **The moment**, with `p = steps in the sea / PC_SINK_STEPS`:
@@ -274,8 +299,9 @@ s, shown .4, at a random place across it; and one beside a random place of its s
 shown .3.
 
 **Why 3 s:** in the 1.5 s of today the water shuts at 1.2 s and the box shows for .5 s. Everything is
-in terms of p, so it works at any value. **What the game should add** (rules, not picture): from 60
-steps in the sea ignore the throttle and the steering, so that a half sunk van does not drive out.
+in terms of p, so it works at any value. **Decided, both for the game:** `PC_SINK_STEPS` is 360,
+and from 60 steps in the sea the throttle, the steering and the handbrake are ignored until the vehicle is
+out of it or has come back on the road, so that a half sunk van does not drive out.
 
 **Driving out in time:** do not use `sea_steps` itself, which falls to 0 at once. The scene keeps a count
 for each vehicle that rises by 1 a step in the sea and falls by 6 out of it, and p comes from that. At 0
@@ -289,8 +315,8 @@ vehicle is gone. **Lakes** (`PC_TERRAIN_WATER`) sink nothing: only A's splashes.
 ## Order of drawing
 Two new node kinds, `_PC_DRIVE_TRACKS` and `_PC_DRIVE_SPRAY`; the rest as in `drive_scene_internal.h`:
 1. terrain, then the water's glints and laps
-2. **tracks**: bow waves, standing ripples, then tyre tracks
-3. shadows (a sinking vehicle's with its alpha), exhaust
+2. **tracks**: bow waves, standing ripples, tyre tracks, then the sailing van's line of foam
+3. shadows (a sinking vehicle's with its alpha, a sailing van's by `wet`), exhaust
 4. **spray**: puffs with `over` false, oldest first
 5. bodies, parked, traffic, boats, the player
 6. puffs with `over` true, just before the engine smoke
@@ -314,6 +340,7 @@ standing vehicle with the player's zoom at 2: 3.2 screen px a px, limits halved.
 | a boat at 4 m/s; at 12 m/s; turning hard | .3; .95; 1.0 | 1.3; 1.6; 2.7 | 1.5; 4.3; 5.9 |
 | the plunge and the sinking, without the vehicle | .6 | 1.7 | 2.6 |
 | moored, foam only; its ripples (estimate) | .02; .1 | .05 | .06 |
+| a sailing van: standing, foam and ripples; under way; at the shore | .45; .8; .8 to 1.0 | under way 2.8; 3.2 | under way 3.8; 4.5 |
 
 - **It is tight.** In the worst slide on dirt this takes 1.4 ms, and engine smoke (.7) and the water's
   sprites (.3 to .5) come on top: together over the 1 to 2 ms spare. Driving and ordinary turns cost far
@@ -340,13 +367,16 @@ standing vehicle with the player's zoom at 2: 3.2 screen px a px, limits halved.
   in a turn; joints share corners; a jump lays no long piece (none over 16 px); wet tracks end after 270
   px; a full ring replaces the oldest.
 - `test_wake`: more waves outside a turn; none on land or past a pier after 8 steps; a planing V is
-  narrower than a slow one; no churn for a sailing boat; standing boats use no ring.
+  narrower than a slow one; no churn for a sailing boat; standing boats use no ring; `wet` goes from 0
+  to 1 as a van drives in, and its foam has no strength at a point on land or on a pier.
 - `test_sink`: dip grows from the nose, is 1 everywhere at p .84; the box once, and only for pizza vans;
-  a car that drives out comes back whole within 60 steps; nothing sinks in a lake or with the kit.
+  a car that drives out comes back whole within 60 steps; after 60 steps the controls do
+  nothing; nothing sinks in a lake, nor a delivery van under the power-up; when it ends at sea, p begins at 0.
 - `test_scene`: with and without the pictures; each layer in its order; no upright part drawn at 64 px;
   the CPU limits hold, and halve near.
 - By eye, both renderers: zoom 1.0 and 1.6, the camera turning, dark tracks on asphalt.
 
 ## Steps
 1. Rings, tyre tracks and their layer. 2. Spray. 3. Sinking, with `PC_SINK_STEPS`. 4. Standing ripples
-of the moored boats. 5. Wakes, when boats move. 6. The float kit, when it exists.
+of the moored boats. 5. Wakes, when boats move. 6. The van that sails, with the water
+power-up.
