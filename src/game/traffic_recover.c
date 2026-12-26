@@ -13,7 +13,8 @@
 #define BACK_ON 5.0f        /* pixels, and degrees: it is on its track */
 #define BACK_ANGLE 20.0f
 #define LOST 1440           /* steps trying before it gives up */
-#define RETRY 1200          /* steps until it tries again */
+#define RETRY 1200          /* steps until it tries again, */
+#define RETRY_DUTY 240      /* sooner with a siren: who was before it has gone */
 #define TURNED 0.5f         /* pixels that a degree of turning counts as */
 #define SAME_WAY 150.0f     /* degrees it turns at most */
 #define NEW_TRACK 20.0f     /* pixels nearer that another has to be */
@@ -128,7 +129,8 @@ void _pc_update_state(PC_WORLD *w, int index, float offset, float turned)
             change_state(car, PC_TRAFFIC_STUCK);
         }
     } else if (car->state == PC_TRAFFIC_STUCK) {
-        if (car->state_steps > RETRY) { /* repaired, or the way may be free */
+        if (car->state_steps >
+            (car->duty == PC_DUTY_NONE ? RETRY : RETRY_DUTY)) { /* repaired, or the way may be free */
             change_state(car, PC_TRAFFIC_KNOCKED);
         }
     } else if (car->state == PC_TRAFFIC_KNOCKED) {

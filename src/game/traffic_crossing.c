@@ -28,7 +28,7 @@
  * and the slow ones need more for a street. The vehicles wait for them.
  */
 #define LATE 180
-#define FIRST 360      /* of a red that who waits to turn may go before them */
+#define FIRST 200      /* of a red that who waits to turn may go before them */
 #define STOOD 60       /* and how long it has stood then */
 #define AT_LINE 40.0f  /* pixels from its nose to its turn */
 #define LONG 1200      /* standing at its line: nobody starts before it, */

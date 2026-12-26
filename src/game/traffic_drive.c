@@ -16,6 +16,8 @@
 #define STEADY 90.0f
 #define UNSTEADY 45.0f    /* pixels/s: slower, as the others */
 #define FARTHER 0.3f      /* and looks so many pixels ahead more, per pixel/s */
+#define LOCKED 0.9f       /* of the steering: in a curve it has no more left, */
+#define EASE 8.0f         /* and slows by so many pixels/s at a time */
 #define CREEP 3.0f        /* pixels/s: asked for less, it stops */
 #define HOLD 6.0f         /* pixels/s: slower, the handbrake holds it */
 #define AIM 14.0f         /* pixels ahead of its middle where it steers to, */
@@ -196,6 +198,12 @@ static void drive_car(PC_WORLD *w, int index, const PC_HANDLING *h,
         }
         car->aside = _pc_get_aside(car, 1.0f / 120.0f);
         follow_track(&w->traffic.map, car, h, offset - car->aside, controls);
+        if (car->duty != PC_DUTY_NONE && fabsf(controls->steering) > LOCKED) {
+            const float speed = car->vehicle.velocity[0] * car->vehicle.ppu;
+
+            car->target_speed =
+                fminf(car->target_speed, fmaxf(speed - EASE, UNSTEADY));
+        }
     } else if (car->state == PC_TRAFFIC_REJOINING) {
         _pc_rejoin(w, index, offset, controls);
     } else {
