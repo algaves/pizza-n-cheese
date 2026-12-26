@@ -90,6 +90,37 @@ typedef struct PC_BUILDING_ART {
     PC_TEXTURE *walls[PC_BUILDING_SIDES][PC_BUILDING_LEVELS][PC_WALL_LEANS];
 } PC_BUILDING_ART;
 
+/* The instrument's pictures, from assets/hud and assets/icons. */
+typedef enum PC_HUD {
+    PC_HUD_FRAME,
+    PC_HUD_NORTH,
+    PC_HUD_SHUTTER,
+    PC_HUD_WRENCH,
+    PC_HUD_FUEL,
+    PC_HUD_PLAYER,
+    PC_HUD_ZONES,
+    PC_HUD_DIGITS,
+    PC_HUD_NEEDLE,
+    PC_HUD_POINTER,
+    PC_HUDS
+} PC_HUD;
+
+#define PC_MAX_MARKERS 16
+
+/* The instrument in the corner, sized for the window. */
+typedef struct PC_INSTRUMENT {
+    PC_IMAGE *sources[PC_HUDS];  /* all NULL without one of them */
+    PC_TEXTURE *pictures[PC_HUDS];
+    float scale;     /* of the 640 x 480 screen's pixels, or 0 */
+    PC_TEXTURE *map; /* the whole level, flat */
+    /* Where the map shows a picture: garages and filling stations */
+    struct {
+        PC_VEC2 at;
+        PC_HUD picture;
+    } markers[PC_MAX_MARKERS];
+    int marker_count;
+} PC_INSTRUMENT;
+
 /* The scene's state. Zero it once before loading (static storage is enough). */
 typedef struct PC_DRIVE_SCENE {
     PC_WORLD world;
@@ -115,7 +146,7 @@ typedef struct PC_DRIVE_SCENE {
     PC_LEVEL level; /* no zones or roads until loaded */
     PC_ROAD_NETWORK roads;
     PC_GROUND_PICTURE ground;
-    PC_TEXTURE *minimap; /* the whole level, flat */
+    PC_INSTRUMENT instrument;
     PC_TEXTURE *body_textures[PC_DRIVE_PICTURES];
     PC_SPRITE body_sprites[PC_DRIVE_PICTURES];
     PC_AUDIO *audio; /* not owned; it and the next two may be NULL */

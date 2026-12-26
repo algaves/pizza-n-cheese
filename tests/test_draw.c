@@ -391,6 +391,46 @@ static void test_reduced(void)
     pc_destroy_image(image);
 }
 
+/* A picture at an exact size, and a part of one copied to the window. */
+static void test_copy(PC_GRAPHICS *g, const PC_IMAGE *target)
+{
+    const PC_COLOR black = {0, 0, 0, 255};
+    PC_IMAGE *image = pc_create_image(8, 4);
+    PC_IMAGE *small;
+    PC_TEXTURE *texture;
+    PC_TRANSFORM view;
+    int x, y;
+
+    for (y = 0; y < 4; y++) {
+        for (x = 0; x < 4; x++) {
+            pc_put_image_pixel(image, x, y, red);
+        }
+    }
+    small = pc_create_resized_image(image, 3, 3);
+    CHECK(small != NULL && pc_get_image_width(small) == 3 &&
+          pc_get_image_height(small) == 3);
+    CHECK_PIXEL(small, 0, 1, red);
+    CHECK(pc_get_image_pixel(small, 2, 1).a == 0);
+    pc_destroy_image(small);
+
+    texture = pc_create_texture(g, image);
+    pc_identity_transform(&view);
+    pc_translate_transform(&view, 40.0f, 40.0f);
+    pc_set_graphics_view(g, &view);
+    pc_clear_graphics(g, black);
+    /* The red half, its edges rounded to whole pixels. */
+    pc_copy_texture_part(g, texture, 0.0f, 0.0f, 0.5f, 1.0f, 9.6f, 10.4f,
+                         14.4f, 13.6f);
+    pc_set_graphics_view(g, NULL);
+    CHECK_PIXEL(target, 10, 10, red);
+    CHECK_PIXEL(target, 13, 13, red);
+    CHECK_PIXEL(target, 9, 10, black);
+    CHECK_PIXEL(target, 14, 13, black);
+    CHECK_PIXEL(target, 10, 14, black);
+    pc_destroy_texture(texture);
+    pc_destroy_image(image);
+}
+
 static void test_png(void)
 {
     const char *path = "test_draw.png"; /* in CTest's working directory */
@@ -431,6 +471,7 @@ int main(void)
         test_upright(g, target);
         test_opaque(g, target);
         test_text(g, target);
+        test_copy(g, target);
         pc_clear_graphics(g, red);
         pc_present_graphics(g);
         shot = pc_read_graphics(g);

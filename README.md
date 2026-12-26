@@ -256,7 +256,8 @@ kinds of vehicle that have pictures for them
 `src/game/damage.c`, and the smoke at the top of `src/game/smoke_emit.c`.
 
 An instrument in the bottom right corner has a map that turns with the view, the
-speed, the fuel, the health and the damaged parts. Fuel goes down with the
+speed, the fuel, the engine, the van's damaged sides and the way to garages and
+filling stations. Fuel goes down with the
 throttle and <kbd>R</kbd> refills it; an empty tank does nothing yet.
 
 ## Camera

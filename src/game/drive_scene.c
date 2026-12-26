@@ -140,6 +140,9 @@ static void step_scene(PC_STAGE *s, const PC_CONTROLS *input, float dt)
     }
     _pc_step_smoke(scene);
     _pc_step_ground(scene);
+    if (scene->instrument.sources[0] != NULL) {
+        _pc_fit_instrument(scene, scene->ground.graphics);
+    }
     mirror_world(s);
 
     if (scene->world.sensor_hit != was_hit) {

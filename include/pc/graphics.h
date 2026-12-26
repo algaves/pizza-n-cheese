@@ -63,6 +63,17 @@ void pc_draw_upright_part(PC_GRAPHICS *g, const struct PC_TEXTURE *texture,
                           float u1, float v1);
 
 /*
+ * A part of the texture, (u0, v0) to (u1, v1) in 0 to 1 and in whole texels,
+ * on a rectangle of the window: the view does not apply, and the edges are
+ * rounded to whole pixels. A rectangle copy, so cheap on the CPU: for pictures
+ * that never turn. A blended texture is cheapest when always copied at its own
+ * size, and slow when that and a scaled copy of it take turns.
+ */
+void pc_copy_texture_part(PC_GRAPHICS *g, const struct PC_TEXTURE *texture,
+                          float u0, float v0, float u1, float v1, float left,
+                          float top, float right, float bottom);
+
+/*
  * Printable ASCII in a fixed 8 x 8 font, scale times as large, with its top
  * left at (x, y) in window pixels: the view does not apply.
  */

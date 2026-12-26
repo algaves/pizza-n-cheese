@@ -166,6 +166,7 @@ static void test_reload(PC_GRAPHICS *g)
     turn_to(0.0f, 0.0f);
     state.world.view.zoom = 1.6f;
     CHECK(pc_load_drive_scene(&state, g, NULL));
+    CHECK(state.instrument.scale > 0.0f); /* its pictures are all there */
     CHECK(count_baked() == 9);
     pc_stop_stage(&stage);
     CHECK(pc_start_stage(&stage, &pc_drive_scene, &state));

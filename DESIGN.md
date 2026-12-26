@@ -71,6 +71,9 @@ Everything is composed on the CPU when the level loads (`include/pc/bake.h`).
 |---|---|---|
 | asphalt (zones and roads) | `asphalt_wang.png`, 16 pieces of 40 px | Wang tiles, 2 edge colours |
 | paving | `paving.png`, 4 pieces of 40 px, slabs of 20 px | identical borders; the plain piece, and one in about five a marked one; each slab has a shade of its own, one in 32 a warmer stone |
+| promenade, beside a sea wall | `paving_promenade.png`, as the paving; mean `#CDC3AE` | pale warm slabs of 20 px, a small grey-green round stone where four meet |
+| brick | `paving_brick.png`, as the paving; mean `#B29581` | muted terracotta, bricks of 10 * 5 px in pairs, each pair across the next |
+| large stone | `paving_stone.png`, as the paving; mean `#A6A9AA` | slabs of 40 px, light grey, without the quay's lifting eyes; its shade must be one for each 40 px, or a slab shows its quarters |
 | dirt, gravel, grass, sand, mud, water, ice | 256 * 256, seamless, even detail | hex-tiling: random offsets, patches 70 px apart |
 | all of them | `detail.png`, grey, mean 128, almost flat | multiplied over the colour and the paint, against banding |
 | all of them | value noise in world space | large, faint stains (up to 210 px), warm and cool shifts, wear |
@@ -95,7 +98,58 @@ the bake, in a road's own coordinates.
 | `railing`, `railing_side` | 160 * 24, 160 * 40; 4 texels per px | 40 px of a bridge's rail from above (6 px wide, the road at the foot) and from the side (10 px high) |
 | `runway_marks` | 520 * 96, grey | mask of 13 figures of 25 * 60 px: 0 to 9, L, C, R |
 
+The three other pavings have no marked piece: their four differ only in faint
+clouds, and every 20 px line (40 for the stone) is a joint, where the shade of
+the bake may change.
+
+Where an island's beach is narrower than 12 px, the coast is a sea wall
+(`bake_shore.c`), painted without a picture: from the waterline inland, 8 px of
+wall face `#807568`, dark at its foot, then 10 px of coping in stones of 24 px,
+the quay's `#D8CDB6` with a lit outer edge, and a dark joint. It shades the
+first 16 px of the water.
+
 Planks, joint and railing are lit from overhead, since they turn.
+
+### Animated water
+
+Made by `art/render_water.py`. The baked ground stays still: only the open sea
+changes picture, and small sprites live over the coasts and the lakes.
+
+| Picture | Size | What |
+|---|---|---|
+| `ground/sea.png`, `sea_1.png` to `sea_7.png` | 512 * 512, 320 px | a loop of 8 frames, `sea` is frame 0; 8 frames a second |
+| `sprites/water.png` | 512 * 320, 32 px cells, 2 texels per px | 16 ages (columns, 0.1 s each) by 10 sprites (rows); straight alpha |
+
+**Open sea.** Bake the open-sea chunk once per frame, with that frame as the
+sea's picture, and draw the current one: it costs no more than a still sea.
+Choose the frame when drawing: the slots keep the pointer of `ground->outer`,
+which must stay the same. Every frame has the mean and contrast of `sea.png`,
+and crests stay within a few px of where that has them. Coast chunks hold frame
+0, so some crests are cut where they meet an animated one. To move their deep
+part too, and that seam close to the shore, draw the chunk in 40 px squares, and
+take those wholly past `_PC_OPEN_SEA` from the current open-sea chunk, at the
+same place in it. Never blend two frames.
+
+**Sprites.** Rows 0 to 2 are glints for the shallows, 3 to 5 for lakes, 6 to 9
+clots of foam. Column 0 is empty and need not be drawn; the last is almost so.
+Use `pc_draw_upright_part`: they have no light direction and stay upright on the
+screen. Draw them right after the ground, under bridges and piers if those are
+ever drawn apart, and never where a spot is a bridge, a pier or in shadow. Pick
+places when a chunk is baked, not while drawing, and derive row, size, start and
+rest from a hash of the place and of the turn.
+
+- **Glints:** 13 to 18 px, one place per 24 px square in the shallows (16 to 56
+  px from the shore), 3 in 10 squares in lakes, 10 px or more from their edge.
+  Each lives 1.6 s, then rests 1.5 to 4.5 s and moves up to 4 px.
+- **Foam laps:** seven clots 7 px apart along the shore, 13 to 18 px, the outer
+  ones a third smaller and up to 0.3 s later. The engine moves them along the
+  shore's normal, which makes the lap whatever its direction. By a beach from 15
+  px out to 2 px and half way back; by a sea wall from 13 px to 8 px, and never
+  nearer than 0.45 of the clot's size, or it climbs the wall. A lap returns every
+  3.4 to 5 s; one in five is left out.
+- **Limit:** 60 sprites alive at 640 * 480 (0.3 to 0.5 ms on the CPU renderer),
+  30 where they are drawn over 40 screen px. Past it no new one starts; one that
+  has started always runs to its last column, or it would pop.
 
 ## Roads
 
@@ -195,6 +249,8 @@ but the awnings are opaque, so the CPU renderer copies them fast.
 | `arena` | 340 x 280 | 4 | 140 | 6 | 72 to 80 | |
 | `lighthouse` | 44 x 44 | 4 | 22 | 7 | 90 to 97 | |
 | `windmill` | 56 x 56 | 4 | 28 | 8 | 83 to 91 | |
+| `garage` | 140 x 110 | 2 | 10 | 5 | 49 to 60 | |
+| `gas_station` | 100 x 70 | 1 | 12 | 4 | 23 to 34 | |
 
 `tower`, `lighthouse` and `windmill` are round: their corner radius is half the
 footprint, and each wall picture shows the shaft from that side.
@@ -226,6 +282,8 @@ footprint, and each wall picture shows the shaft from that side.
 | `arena` | S 0, 72, 40, 33 |
 | `lighthouse` | S 0, 22, 26, 22 |
 | `windmill` | S 0, 24, 26, 22 |
+| `garage` | S 0, 124, 43, 36 |
+| `gas_station` | S 0, 74, 25, 17 |
 
 | Variant | Colours | On the roof |
 |---|---|---|
@@ -278,6 +336,8 @@ footprint, and each wall picture shows the shaft from that side.
 | `arena` | ivory and teal, seats in coral, yellow and blue | the bowl, football |
 | `lighthouse` | red and white | lit lamp under a red cap |
 | `windmill` | cream, white and blue | four sails, which do not turn |
+| `garage` | petrol teal and yellow; one bay half open on a car lift | wrench, two tyres, "GARAGE" |
+| `gas_station` | tomato red and cream | fuel pump with its hose, "FUEL" |
 
 At most four awnings and ten blocks to a building, and 24 corners to a block's
 outline (12 but for the large round ones).
@@ -751,6 +811,30 @@ building's own come after those:
         26,35 30,32.5 32.5,30 35,26 35,25 11.5,2 10.5,2 3.5,1 1,3.5 2,10.5 2,11.5 25,35
     windmill: hub 104-113 #D7A84E
         0,6.5 4,5.5 5.5,4 6.5,0 5.5,-4 4,-5.5 0,-6.5 -2,-6.5 -4,-5.5 -5.5,-4 -6.5,-2 -6.5,0 -6.5,2 -5.5,4 -4,5.5 -2,6.5
+    garage: shaft 55-65 #8A8E94
+        -36.5,4.5 -13,-3 37,-21 32,-34 -17,-14.5 -40,-4
+    garage: jaw 55-67 #8A8E94
+        39.5,-46 35.5,-44.5 32,-42 29.5,-39 28,-35 27.5,-31 28,-27 29.5,-23.5 31.5,-20 35,-17.5 38.5,-16 42.5,-15.5
+    garage: jaw 55-67 #8A8E94
+        55.5,-40 54,-41.5 52.5,-43 51,-44 49,-45 47.5,-45.5 45.5,-46 43.5,-46.5 41.5,-46.5 39.5,-46 38,-37
+    garage: jaw 55-67 #8A8E94
+        39.5,-24 42.5,-15.5 44.5,-15.5 46.5,-16 48.5,-16.5 50.5,-17 52,-18.5 53.5,-19.5 55,-21 56,-22.5 57,-24.5
+    garage: ring 55-67 #8A8E94
+        -45.5,17.5 -41,17 -37,15 -34,12.5 -32,10 -31,7.5 -30.5,3 -31,-1 -32,-3.5 -34.5,-7 -37.5,-10 -41.5,-11.5 -46,-11.5 -48.5,-11 -54,-8.5 -56,-6.5 -58,-3 -59.5,1 -59.5,4 -59,6.5 -58,9.5 -55.5,13 -52,15.5 -49.5,16.5
+    garage: sign 55-64 #E3AE23
+        -49.5,49 33.5,49 38,47 40,43 40,31 38,28 33.5,26.5 -49.5,26.5 -55,29 -56,32.5 -56,43 -55,46
+    garage: tyres 55-71 #252529
+        -45,-26 -39.5,-30.5 -37.5,-37.5 -40,-44 -43.5,-47.5 -49.5,-48.5 -53,-48 -57.5,-45 -60.5,-40 -60.5,-35 -57,-28.5 -52,-25.5
+    garage: fan 55-65 #D7D6D0
+        44.5,19.5 59.5,19.5 61.5,19 62.5,16.5 62.5,1.5 62,-0.5 59.5,-1.5 44.5,-1.5 42.5,-1 41.5,1.5 41.5,16.5 42.5,19
+    gas_station: pump 29-43 #C0231A
+        -34,25.5 -8,21.5 -7,21 -6,20 -6,19 -6.5,16.5 -15.5,-20 -15.5,-21.5 -16,-22.5 -17.5,-24 -18.5,-24.5 -20.5,-25 -21.5,-25 -35.5,-22.5 -36.5,-22.5 -37.5,-22 -39,-20.5 -39.5,-19.5 -40,-17.5 -40,-16.5 -37,21.5 -36.5,24 -36,25 -35.5,25.5
+    gas_station: hose 29-38 #252529
+        -4.5,7.5 -1,5 0.5,0.5 1,-6 0.5,-12 -1,-18 -3.5,-22.5 -8,-25 -13,-24.5 -18,-21 -9,4 -7.5,6.5
+    gas_station: sign 29-36 #C0231A
+        3,28 39,28 43,26 44,23.5 44,15.5 43,13 39,11 3,11 -1,13 -2,15.5 -2,23.5 -1,26
+    gas_station: fan 29-39 #D7D6D0
+        27.5,-5.5 40.5,-5.5 42.5,-6 43.5,-8.5 43.5,-21.5 42.5,-24 40.5,-24.5 27.5,-24.5 25,-23.5 24.5,-21.5 24.5,-8.5 25,-6.5
 
 `art/render_buildings.py` makes the pictures and prints the blocks; the parts it
 builds with are in `art/building_parts.py`:
@@ -762,6 +846,35 @@ builds with are in `art/building_parts.py`:
 A set without a suffix faces south. `--facing` turns one under the same sun, for
 a street on another side: a set of its own, called `<name>_E`, `_N` or `_W`.
 
+### The filling station's canopy
+
+It stands apart from `gas_station`, before its door: vehicles pass under it.
+The engine does not draw it yet. `art/render_canopy.py` makes its pictures, as
+the trees': straight alpha, seen from straight above, already at the density
+they are drawn at. One cell each, not square and not turned.
+
+| Picture `sprites/` | Size | Covers | Middle, from the island's: east, south |
+|---|---|---|---|
+| `gas_canopy.png`, the roof | 368 * 232 | 138 x 87 px | (0, 0) |
+| `gas_canopy_base.png`, island, two pumps, posts | 288 * 80 | 108 x 30 px | (0, 0) |
+| `gas_canopy_shadow.png`, of both | 360 * 264 | 180 x 132 px | (18, 18) |
+
+- **Pivot:** the middle of the island. 100 px south of the shop's middle leaves
+  25 px between its wall and the roof.
+- **Size:** the roof is 130 x 80 px with corners of 14, its edge from 34 to
+  42 px high. The island is 100 x 19 px; the posts are 6 px wide, 43 px east and
+  west of the pivot, and end at 34 px. A lane of 30 px stays free on each side.
+- **Order:** shadow, then base, under the vehicles; then the posts and the roof
+  over them and under the buildings.
+- **Lean:** the roof is a flat picture at 42 px, moved away from the car like a
+  building's (`540 / (540 - 42)`), and each post a white strip from its foot to
+  the same point at 34 px.
+- **Fade:** the posts and the roof at about 40% while the player's car is under
+  it; on the CPU renderer from a faded copy, and without the shadow.
+- **Light:** in the base it is that of the roof's shade. Turn the station by a
+  few degrees at most: the shadow falls to the south east.
+- **Collider:** the island alone.
+
 ### Turned sets
 
 A facing is the side with the door. A building at any other angle takes the set
@@ -769,7 +882,7 @@ of the nearest facing, and the rest of its angle, 45 degrees at most, is
 geometry. Angles in a level are clockwise on screen: 0 faces south, 90 west
 (`_W`), 180 north (`_N`), 270 east (`_E`).
 
-These exist, beside the 39 that face south: all the variants above but
+These exist, beside the 41 that face south: all the variants above but
 `apartments`, `apartments_blue`, `terrace`, `terrace_ochre`, `dock_navy`,
 `hotel`, `hotel_rose`, `hotel_green`, `containers_green` and `bakery_ices`.
 Floors, corner radius, overhang, edge and ridge heights are the type's; a ridge
@@ -1025,6 +1138,113 @@ left to right) by 4 tones (rows): exhaust `#C2C2C4` peak alpha 35%, thin
 `#EEEEEE` 45%, thick `#303030` 60%, black `#1C1C1C` 75%. A row's colour is on
 every texel, transparent ones too. No light direction: puffs stay upright on
 the screen. See `docs/plans/effects.md`.
+
+## Icons
+
+`assets/icons/`, made by `art/render_icons.py`. Straight alpha, the pivot at the
+middle of each picture. Nothing in the game draws them yet.
+
+| Picture | Size | Drawn at | What |
+|---|---|---|---|
+| `map_<name>.png` | 64 * 64 | 12 to 16 screen px | minimap marker |
+| `item_<name>.png` | 128 * 128 | 32 px cell, 4 texels per px; the item is about 29 px | pickup on the road |
+| `item_<name>_shadow.png` | 128 * 128 | 64 px cell, 2 texels per px | its ground shadow |
+
+| Name | Meaning | Marker | Item |
+|---|---|---|---|
+| `fuel` | gas station, fuel | red `#D4241C` | red pump, cream face with a drop, black hose, red nozzle |
+| `wrench` | garage, repair | teal `#00808A` | steel, a ring and an open jaw, yellow grip |
+
+- **Same objects:** they match the giant ones on the roofs of the gas station
+  and the garage.
+- **Markers:** flat, a cream `#FFF4DC` shape and rim on the badge, and a thin
+  dark line `#2B262C` that keeps the rim visible over sand. One colour per
+  meaning. Always upright on the screen, though the minimap turns. Halve them
+  at load.
+- **Items:** a cream rim, 1 px wide, sets them off the asphalt. Their sun is
+  fixed to the world, so draw them at world angle 0, never turned or flipped.
+- **Shadow:** drawn first, at the same middle, with the item 3 px off the road.
+  To bob the item, move only its own picture.
+
+## Instrument
+
+One round instrument in the lower right corner: the map, the speed, the fuel,
+the engine and the van's four sides, with a place for the delivery's time.
+Polished chrome, a brass lip, a satin dial and tomato enamel, as on the
+dashboard of an old delivery van. `art/render_hud.py` renders it:
+
+    blender -b --factory-startup --python-exit-code 1 -P art/render_hud.py
+
+Lengths are in px of the 640 * 480 screen, times `s = min(width / 640,
+height / 480)`. Positions are from the instrument's centre, x right and y down.
+Angles are in degrees, clockwise on the screen from straight up. The centre is at
+`(width - 88 s, height - 90 s)`: the whole is 168 * 170 px, 4 px from the
+corner's edges.
+
+Every picture has 4 texels per px. Reduce each at load
+(`pc_create_reduced_image` to its px times `s`), and again if the window
+changes size. It turns about its own middle, as `pc_draw_sprite` does. From the
+back to the front:
+
+| Order | Picture `hud/` | Texels | Px | Middle | Turned by |
+|---|---|---|---|---|---|
+| 1 | the map, a textured fan | - | radius 53.5 | (0, 0) | see below |
+| 2 | `../icons/map_wrench.png`, `../icons/map_fuel.png` | 64 * 64 | 15 * 15 | its place, at most 43 from the centre | 0 |
+| 3 | `player.png` | 56 * 72 | 14 * 18 | (0, 14) | `camera.angle + 90 - chassis.angle` |
+| 4 | `north.png` | 56 * 56 | 14 * 14 | 44.5 from the centre, at `camera.angle` | 0 |
+| 5 | `frame.png` | 672 * 680 | 168 * 170 | (0, 1) | 0 |
+| 6 | `zones.png`, a part for each side | 168 * 104 | see below | see below | 0 |
+| 7 | `digits.png`, a cell for each figure | 272 * 40 | 6 * 10 | (-27.5, 64), (-21.5, 64), (-15.5, 64) | 0 |
+| 8 | `shutter.png` | 80 * 40 | 20 * 10 | (21.5, 64) | 0 |
+| 9 | `needle.png`, fuel | 32 * 120 | 8 * 30 | (-53, 53) | -100 empty to 100 full |
+| 10 | `needle.png`, engine | 32 * 120 | 8 * 30 | (53, 53) | -100 dead to 100 sound |
+| 11 | `pointer.png` | 40 * 72 | 10 * 18 | 73 from the centre, at its own angle | -110 at 0 to 110 at 200 km/h |
+
+| Side | In a van of `zones.png`: left, top, width, height | Middle |
+|---|---|---|
+| front | 0, 0, 14, 7 | (0, 61) |
+| left | 0, 7, 7, 12 | (-3.5, 70.5) |
+| right | 7, 7, 7, 12 | (3.5, 70.5) |
+| rear | 0, 19, 14, 7 | (0, 80) |
+
+- **Map:** 1 px shows 20 world px (2.2 m), at any speed: 231 m across the
+  window, whose glass has a radius of 52 px, and 147 m ahead of the van, 3 s at
+  its top speed. It turns with the camera about the van's place, (0, 14), not
+  about the middle: a point `d` world px from the van is drawn at
+  `(0, 14) + turn(d, camera.angle) / 20`. Outside the level all is sea.
+- **Markers:** one that would fall more than 43 px from the centre stays at that
+  distance, on the line from the van to its place.
+- **Speed:** `-110 + 1.1 * min(pc_get_player_speed, 200)`; the slider rides on
+  the bezel and its tip points at the figures. The van reaches 174 km/h. The
+  counter shows the same number, with the blank cell (the 11th, 60 px from the
+  left) in place of leading zeros.
+- **Engine:** `100 - 200 * car_damage.engine`. The dial turns amber at 0.3 and
+  red at 0.7, as the engine weakens and smokes. **Fuel:** `-100 + 200 * fuel`,
+  red below about an eighth.
+- **The van's sides:** `zones.png` holds three vans of 14 * 26 px side by side,
+  sound, dented and wrecked (`pc_get_zone_look`): add 14 px to the left for each
+  step.
+- **Delivery's time:** not in use, so the shutter covers its window. To show
+  `m:ss`, leave the shutter out and draw from `digits.png` the minutes at
+  (14.5, 64), the colon (the last 2 px, from 66) at (18.5, 64) and the seconds
+  at (22.5, 64) and (28.5, 64).
+- **Opaque:** `zones.png`, `digits.png` and `shutter.png`. The frame holds the
+  lip's shadow and the glass's glare, so there is no other picture over the map.
+- **CPU renderer:** what is not turned must be a rectangle copy, not triangles.
+  Scale the frame once to its exact size on screen and always copy it 1 to 1:
+  0.01 ms at 640 * 480 and 0.05 at 1920 * 1080, against 0.15 and 1.1 as a scaled
+  copy, and 2 and 10 as two triangles. The fan takes 0.4 and 1.8 ms, a turned
+  picture under 0.1.
+
+| Map | Colour | Map | Colour |
+|---|---|---|---|
+| road, with its median | `#F3E9D0` | grass, meadow, crops | `#7F9A58` |
+| bridge | `#E0823C` | sand | `#D2B27A` |
+| paving, dirt, gravel | `#A79D86` | lake, shallows | `#5FA0A8` |
+| asphalt lot, runway, quay, pier | `#C9C2B0` | sea | `#2F6A86` |
+| building, if drawn | `#6E6558` | | |
+
+Buildings are best left out: the streets read better without them.
 
 ## Level file
 

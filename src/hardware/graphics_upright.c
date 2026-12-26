@@ -1,4 +1,4 @@
-/* Pictures that never turn, such as smoke: a rectangle copy on the CPU. */
+/* Pictures that never turn, such as smoke: rectangle copies. */
 #include <math.h>
 
 #include "graphics_internal.h"
@@ -59,5 +59,25 @@ void pc_draw_upright_part(PC_GRAPHICS *g, const PC_TEXTURE *texture, float x,
         pc_set_graphics_view(g, NULL);
         pc_draw_geometry(g, texture, quad, 4, indices, 6);
         pc_set_graphics_view(g, &view);
+    }
+}
+
+void pc_copy_texture_part(PC_GRAPHICS *g, const PC_TEXTURE *texture, float u0,
+                          float v0, float u1, float v1, float left, float top,
+                          float right, float bottom)
+{
+    const float w = (float)pc_get_texture_width(texture);
+    const float h = (float)pc_get_texture_height(texture);
+    const float x = floorf(u0 * w + 0.5f), y = floorf(v0 * h + 0.5f);
+    const SDL_FRect part = {x, y, floorf(u1 * w + 0.5f) - x,
+                            floorf(v1 * h + 0.5f) - y};
+    SDL_FRect place = {floorf(left + 0.5f), floorf(top + 0.5f), 0.0f, 0.0f};
+
+    place.w = floorf(right + 0.5f) - place.x;
+    place.h = floorf(bottom + 0.5f) - place.y;
+    if (place.w > 0.0f && place.h > 0.0f) {
+        SDL_RenderTexture(g->renderer, _pc_get_texture_handle(texture), &part,
+                          &place);
+        _pc_flush_image(g);
     }
 }

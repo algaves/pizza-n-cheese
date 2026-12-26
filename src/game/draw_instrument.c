@@ -1,51 +1,62 @@
 /*
- * The instrument in the corner: the map turning with the camera, the speed,
- * the fuel, the health and what is damaged. A plain stand-in for its art; its
- * numbers, for a 640 x 480 window, are all here.
+ * The instrument in the corner (DESIGN.md, "Instrument"): the map turning with
+ * the camera, the speed, the fuel, the engine and the van's sides. Places are
+ * pixels of the 640 x 480 screen from its middle, x right and y down.
  */
 #include <math.h>
-#include <stdio.h>
-
-#include "pc/shape.h"
 
 #include "drive_scene_internal.h"
 
 #define DEG_TO_RAD (3.14159265358979323846f / 180.0f)
-#define MARGIN 10.0f
-#define RADIUS 56.0f       /* of the map's disc */
-#define SEEN 1200.0f       /* world pixels from its middle to its rim */
 #define SIDES 32
-#define BAR_WIDTH 8.0f
-#define GAP 5.0f
+#define GLASS 53.5f  /* the map's radius */
+#define VAN_Y 14.0f  /* where the van is on it */
+#define RIM 43.0f    /* a marker farther out stays here */
+#define SEEN 20.0f   /* world pixels in one of the map's */
 
-static const PC_COLOR rim = {58, 60, 66, 255}, dark = {24, 26, 30, 230},
-                      white = {240, 240, 232, 255}, red = {214, 64, 52, 255},
-                      amber = {232, 176, 56, 255}, good = {108, 190, 96, 255};
+typedef struct DIAL {
+    PC_GRAPHICS *g;
+    const PC_INSTRUMENT *in;
+    float x, y, scale; /* its middle in the window */
+} DIAL;
 
-static void draw_box(PC_GRAPHICS *g, float x, float y, float w, float h,
-                     PC_COLOR color)
+/* A picture, or a part of it, upright: width x height about (x, y). */
+static void put(const DIAL *d, PC_HUD picture, float x, float y, float width,
+                float height, float u0, float v0, float u1, float v1)
 {
-    const float xs[4] = {x, x + w, x + w, x}, ys[4] = {y, y, y + h, y + h};
+    const float left = d->x + (x - width / 2.0f) * d->scale;
+    const float top = d->y + (y - height / 2.0f) * d->scale;
 
-    pc_draw_filled_polygon(g, xs, ys, 4, color);
+    pc_copy_texture_part(d->g, d->in->pictures[picture], u0, v0, u1, v1, left,
+                         top, left + width * d->scale,
+                         top + height * d->scale);
 }
 
-static void draw_disc(PC_GRAPHICS *g, float x, float y, float radius,
-                      PC_COLOR color)
+/* One made to its very size: copied 1 to 1. */
+static void put_exact(const DIAL *d, PC_HUD picture, float x, float y)
 {
-    float xs[SIDES], ys[SIDES];
-    int i;
+    const PC_TEXTURE *texture = d->in->pictures[picture];
+    const float w = (float)pc_get_texture_width(texture);
+    const float h = (float)pc_get_texture_height(texture);
+    const float left = floorf(d->x + x * d->scale - w / 2.0f + 0.5f);
+    const float top = floorf(d->y + y * d->scale - h / 2.0f + 0.5f);
 
-    for (i = 0; i < SIDES; i++) {
-        xs[i] = x + radius * cosf(i * 360.0f / SIDES * DEG_TO_RAD);
-        ys[i] = y + radius * sinf(i * 360.0f / SIDES * DEG_TO_RAD);
-    }
-    pc_draw_filled_polygon(g, xs, ys, SIDES, color);
+    pc_copy_texture_part(d->g, texture, 0.0f, 0.0f, 1.0f, 1.0f, left, top,
+                         left + w, top + h);
 }
 
-/* angle turns the world into the screen, as the camera's. */
-static void draw_map(PC_GRAPHICS *g, const PC_TEXTURE *map, float x, float y,
-                     float radius, const float at[2], float angle)
+/* Turned about its own middle, degrees clockwise. */
+static void turn(const DIAL *d, PC_HUD picture, float x, float y, float width,
+                 float height, float angle)
+{
+    PC_SPRITE sprite = {d->in->pictures[picture], width * d->scale,
+                        height * d->scale};
+
+    pc_draw_sprite(d->g, &sprite, d->x + x * d->scale, d->y + y * d->scale,
+                   angle * DEG_TO_RAD);
+}
+
+static void draw_map(const DIAL *d, const float at[2], float angle)
 {
     const float side = 2.0f * _PC_MINIMAP_REACH;
     const float c = cosf(angle * DEG_TO_RAD), s = sinf(angle * DEG_TO_RAD);
@@ -54,14 +65,16 @@ static void draw_map(PC_GRAPHICS *g, const PC_TEXTURE *map, float x, float y,
     int i;
 
     for (i = 0; i <= SIDES; i++) {
-        const float turn = i * 360.0f / SIDES * DEG_TO_RAD;
-        const float dx = i == SIDES ? 0.0f : cosf(turn);
-        const float dy = i == SIDES ? 0.0f : sinf(turn);
+        const float around = i * 360.0f / SIDES * DEG_TO_RAD;
+        const float x = i == SIDES ? 0.0f : GLASS * cosf(around);
+        const float y = i == SIDES ? 0.0f : GLASS * sinf(around);
+        const float wx = at[0] + SEEN * (c * x + s * (y - VAN_Y));
+        const float wy = at[1] + SEEN * (c * (y - VAN_Y) - s * x);
 
-        v[i].x = x + radius * dx;
-        v[i].y = y + radius * dy;
-        v[i].u = (at[0] + SEEN * (c * dx + s * dy) + _PC_MINIMAP_REACH) / side;
-        v[i].v = (at[1] + SEEN * (c * dy - s * dx) + _PC_MINIMAP_REACH) / side;
+        v[i].x = d->x + x * d->scale;
+        v[i].y = d->y + y * d->scale;
+        v[i].u = fminf(fmaxf((wx + _PC_MINIMAP_REACH) / side, 0.0f), 1.0f);
+        v[i].v = fminf(fmaxf((wy + _PC_MINIMAP_REACH) / side, 0.0f), 1.0f);
         v[i].color = (PC_COLOR){255, 255, 255, 255};
     }
     for (i = 0; i < SIDES; i++) {
@@ -69,86 +82,101 @@ static void draw_map(PC_GRAPHICS *g, const PC_TEXTURE *map, float x, float y,
         indices[3 * i + 1] = i;
         indices[3 * i + 2] = (i + 1) % SIDES;
     }
-    pc_draw_geometry(g, map, v, SIDES + 1, indices, SIDES * 3);
+    pc_draw_geometry(d->g, d->in->map, v, SIDES + 1, indices, SIDES * 3);
 }
 
-/* A triangle pointing along angle, as degrees on the screen. */
-static void draw_arrow(PC_GRAPHICS *g, float x, float y, float angle,
-                       float size, PC_COLOR color)
+/* On the line from the van to its place, but never past the rim. */
+static void draw_marker(const DIAL *d, int i, const float at[2], float angle)
 {
     const float c = cosf(angle * DEG_TO_RAD), s = sinf(angle * DEG_TO_RAD);
-    const float xs[3] = {x + c * size, x - c * size * 0.7f - s * size * 0.7f,
-                         x - c * size * 0.7f + s * size * 0.7f};
-    const float ys[3] = {y + s * size, y - s * size * 0.7f + c * size * 0.7f,
-                         y - s * size * 0.7f - c * size * 0.7f};
+    const float wx = d->in->markers[i].at[0] - at[0];
+    const float wy = d->in->markers[i].at[1] - at[1];
+    float x = (c * wx - s * wy) / SEEN, y = (s * wx + c * wy) / SEEN;
 
-    pc_draw_filled_polygon(g, xs, ys, 3, color);
+    if (hypotf(x, VAN_Y + y) > RIM) {
+        /* |(0, VAN_Y) + t (x, y)| = RIM */
+        const float a = x * x + y * y, b = VAN_Y * y;
+        const float t =
+            (sqrtf(b * b + a * (RIM * RIM - VAN_Y * VAN_Y)) - b) / a;
+
+        x *= t;
+        y *= t;
+    }
+    put_exact(d, d->in->markers[i].picture, x, VAN_Y + y);
 }
 
-static PC_COLOR get_wear(float damage)
+/* The van's four sides, as sound, dented or wrecked. */
+static void draw_zones(const DIAL *d, const PC_DAMAGE *damage)
 {
-    return damage >= PC_WRECKED_FROM ? red
-           : damage >= PC_DENTED_FROM ? amber
-                                      : good;
+    static const struct {
+        PC_DAMAGE_ZONE zone;
+        float left, top, width, height, x, y;
+    } parts[] = {
+        {PC_ZONE_FRONT, 0, 0, 14, 7, 0.0f, 61.0f},
+        {PC_ZONE_LEFT, 0, 7, 7, 12, -3.5f, 70.5f},
+        {PC_ZONE_RIGHT, 7, 7, 7, 12, 3.5f, 70.5f},
+        {PC_ZONE_REAR, 0, 19, 14, 7, 0.0f, 80.0f},
+    };
+    int i;
+
+    for (i = 0; i < 4; i++) {
+        const float left =
+            parts[i].left + 14.0f * pc_get_zone_look(damage, parts[i].zone);
+
+        put(d, PC_HUD_ZONES, parts[i].x, parts[i].y, parts[i].width,
+            parts[i].height, left / 42.0f, parts[i].top / 26.0f,
+            (left + parts[i].width) / 42.0f,
+            (parts[i].top + parts[i].height) / 26.0f);
+    }
 }
 
-static void draw_bar(PC_GRAPHICS *g, float x, float y, float height,
-                     float width, float level, PC_COLOR color)
+/* Three figures, blank in place of leading zeros. */
+static void draw_number(const DIAL *d, int number)
 {
-    draw_box(g, x, y, width, height, dark);
-    draw_box(g, x, y + height * (1.0f - level), width, height * level, color);
+    const int figures[3] = {number >= 100 ? number / 100 : 10,
+                            number >= 10 ? number / 10 % 10 : 10, number % 10};
+    int i;
+
+    for (i = 0; i < 3; i++) {
+        const float left = 6.0f * figures[i];
+
+        put(d, PC_HUD_DIGITS, -27.5f + 6.0f * i, 64.0f, 6.0f, 10.0f,
+            left / 68.0f, 0.0f, (left + 6.0f) / 68.0f, 1.0f);
+    }
 }
 
 void _pc_draw_instrument(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                          const float at[2], float heading, float angle)
 {
     const PC_WORLD *w = &scene->world;
-    const float *zones = w->car_damage.zones;
-    float scale, r, x, y, left, top, bar;
-    int width, height, size;
-    char text[16];
+    const float speed = pc_get_player_speed(w);
+    const float north = angle * DEG_TO_RAD;
+    DIAL d = {g, &scene->instrument, 0.0f, 0.0f, scene->instrument.scale};
+    float pointer;
+    int width, height, i;
 
+    if (d.scale <= 0.0f) {
+        return;
+    }
     pc_get_graphics_size(g, &width, &height);
-    scale = fminf(width / 640.0f, height / 480.0f);
-    r = RADIUS * scale;
-    x = width - (MARGIN * scale) - r - 3.0f * scale;
-    y = height - (MARGIN * scale) - r - 3.0f * scale;
-    bar = BAR_WIDTH * scale;
+    d.x = width - 88.0f * d.scale;
+    d.y = height - 90.0f * d.scale;
 
-    draw_disc(g, x, y, r + 3.0f * scale, rim);
-    draw_map(g, scene->minimap, x, y, r, at, angle);
-    draw_arrow(g, x, y, heading + angle, 6.0f * scale, red);
-    draw_arrow(g, x + (r - 2.0f * scale) * sinf(angle * DEG_TO_RAD),
-               y - (r - 2.0f * scale) * cosf(angle * DEG_TO_RAD),
-               angle - 90.0f, 6.0f * scale, white); /* north */
-
-    /* Left of the map: fuel and health, then the car's zones and engine. */
-    top = y - r;
-    left = x - r - 3.0f * scale - 2.0f * (bar + GAP * scale);
-    draw_bar(g, left, top, 2.0f * r, bar, w->fuel, amber);
-    draw_bar(g, left + bar + GAP * scale, top, 2.0f * r, bar,
-             pc_get_player_health(w), good);
-    left -= 34.0f * scale;
-    draw_box(g, left - 2.0f * scale, y - 6.0f * scale, 30.0f * scale,
-             r + 6.0f * scale, dark);
-    draw_box(g, left + 7.0f * scale, y - 2.0f * scale, 12.0f * scale,
-             9.0f * scale, get_wear(zones[PC_ZONE_FRONT]));
-    draw_box(g, left + 1.0f * scale, y + 9.0f * scale, 5.0f * scale,
-             24.0f * scale, get_wear(zones[PC_ZONE_LEFT]));
-    draw_box(g, left + 20.0f * scale, y + 9.0f * scale, 5.0f * scale,
-             24.0f * scale, get_wear(zones[PC_ZONE_RIGHT]));
-    draw_box(g, left + 7.0f * scale, y + 35.0f * scale, 12.0f * scale,
-             9.0f * scale, get_wear(zones[PC_ZONE_REAR]));
-    draw_box(g, left + 9.0f * scale, y + 14.0f * scale, 8.0f * scale,
-             12.0f * scale, get_wear(w->car_damage.engine));
-
-    snprintf(text, sizeof(text), "%3.0f", pc_get_player_speed(w));
-    size = scale < 1.5f ? 2 : (int)(2.0f * scale);
-    left -= 8.0f * 3 * size + 8.0f * scale;
-    draw_box(g, left - 3.0f * scale, y + r - 30.0f * scale,
-             8.0f * 3 * size + 6.0f * scale, 30.0f * scale, dark);
-    pc_draw_debug_text(g, (int)left, (int)(y + r - 28.0f * scale), size, text,
-                       white);
-    pc_draw_debug_text(g, (int)left, (int)(y + r - 10.0f * scale), 1, "km/h",
-                       white);
+    draw_map(&d, at, angle);
+    for (i = 0; i < d.in->marker_count; i++) {
+        draw_marker(&d, i, at, angle);
+    }
+    turn(&d, PC_HUD_PLAYER, 0.0f, VAN_Y, 14.0f, 18.0f, heading + angle + 90.0f);
+    put_exact(&d, PC_HUD_NORTH, 44.5f * sinf(north), -44.5f * cosf(north));
+    put_exact(&d, PC_HUD_FRAME, 0.0f, 1.0f);
+    draw_zones(&d, &w->car_damage);
+    draw_number(&d, (int)fminf(speed + 0.5f, 999.0f));
+    put_exact(&d, PC_HUD_SHUTTER, 21.5f, 64.0f);
+    turn(&d, PC_HUD_NEEDLE, -53.0f, 53.0f, 8.0f, 30.0f,
+         -100.0f + 200.0f * w->fuel);
+    turn(&d, PC_HUD_NEEDLE, 53.0f, 53.0f, 8.0f, 30.0f,
+         100.0f - 200.0f * w->car_damage.engine);
+    pointer = -110.0f + 1.1f * fminf(speed, 200.0f);
+    turn(&d, PC_HUD_POINTER, 73.0f * sinf(pointer * DEG_TO_RAD),
+         -73.0f * cosf(pointer * DEG_TO_RAD), 10.0f, 18.0f, pointer);
 }
