@@ -319,6 +319,12 @@ typedef struct PC_BRIDGE {
                           right one; they stop where there is land beside */
 } PC_BRIDGE;
 
+/* A road's end on another one, which goes on both ways; way is 0, 0 if not. */
+typedef struct PC_TEE {
+    PC_VEC2 at;  /* on the other's centerline */
+    PC_VEC2 way; /* unit, square to it, to its side across from this road */
+} PC_TEE;
+
 typedef struct PC_ROAD_PATH {
     float width;
     bool closed; /* then the last sample repeats the first */
@@ -332,6 +338,7 @@ typedef struct PC_ROAD_PATH {
     float runs[PC_MAX_ROAD_SAMPLES / PC_ROAD_RUN][4];
     int bridge_count;
     PC_BRIDGE bridges[PC_MAX_BRIDGES];
+    PC_TEE tees[2]; /* at its start and its end */
 } PC_ROAD_PATH;
 
 /* A PC_SHAPE as a polyline, its samples in the pool of the network. */

@@ -32,6 +32,19 @@ static const GROUND grounds[PC_TYRE_GROUNDS] = {
     [PC_TYRE_WATER] = {NONE, NONE},
 };
 
+/* A concrete ramp lies over the sand or the water that the level has there. */
+static PC_TYRE_GROUND get_ground(const PC_WORLD *w, const PC_LEVEL *level,
+                                 const PC_ROAD_NETWORK *network,
+                                 const PC_VEC2 at)
+{
+    float along;
+    const PC_RAMP *ramp = pc_find_ramp(&w->heights, at[0], at[1], &along);
+
+    return ramp != NULL && !ramp->sand
+               ? PC_TYRE_HARD
+               : pc_get_tyre_ground(level, network, at[0], at[1]);
+}
+
 /* What a wheel leaves: own says that its line is not the rear one's. */
 static _PC_LOOK choose(const PC_WHEEL *w, float slip, bool own)
 {
@@ -118,8 +131,7 @@ void _pc_step_tyres(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
         one->moved += moved;
         full = one->moved >= PC_PIECE;
         if (full) { /* a look at the ground is dear: once a piece */
-            one->ground = (uint8_t)pc_get_tyre_ground(level, network,
-                                                      at[0], at[1]);
+            one->ground = (uint8_t)get_ground(w, level, network, at);
             one->moved = 0.0f;
         }
         soil(one, moved);

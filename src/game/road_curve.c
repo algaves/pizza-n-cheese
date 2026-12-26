@@ -167,6 +167,7 @@ bool pc_build_road_network(PC_ROAD_NETWORK *network, const PC_LEVEL *level)
         }
         end_path(path, trace.count);
     }
+    _pc_find_tees(network);
     if (!_pc_build_shapes(network, level)) {
         return false;
     }

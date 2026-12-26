@@ -50,13 +50,14 @@ static bool has_bays(const PC_ROAD_HIT *road)
 
 /*
  * The hit's edge is that of all the roads together, as it is the nearest
- * road's: so the line turns the corner where two meet, along the curb.
+ * road's: so the line turns the corner where two meet, along the curb. A road
+ * with a zebra has none beside it, nor its part of the corner.
  */
 void _pc_paint_edge(float color[3], const PC_ROAD_HIT *road, float paint)
 {
     const bool right_of_oneway = road->oneway && road->right;
 
-    if (!has_bays(road) && !(road->roads == 1 && _pc_is_crossing(road))) {
+    if (!has_bays(road) && !_pc_is_crossing(road)) {
         _pc_mix_color(color, right_of_oneway ? _pc_paint_white : yellow,
                       paint * _pc_cover(road->edge, -PC_EDGE_MARGIN, -4.4f));
     }

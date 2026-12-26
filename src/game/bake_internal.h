@@ -167,7 +167,10 @@ extern const float _pc_paint_white[3];
 /* An arrow pointing forward, from its foot. */
 void _pc_paint_arrow(float color[3], float paint, float across, float along);
 
-/* True just before a junction where the road has a zebra and a stop line. */
+/*
+ * True just before a junction where the road has a zebra and a stop line, and
+ * in its corners where the road is the nearest.
+ */
 bool _pc_is_crossing(const PC_ROAD_HIT *road);
 void _pc_paint_crossing(float color[3], const PC_ROAD_HIT *road, float paint);
 
