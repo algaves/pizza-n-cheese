@@ -1007,11 +1007,13 @@ big pizza on the roof tells it from above.
 
 The ambulance and the citizens' cars share that style, old and well used too.
 Each tells what it is from above by its silhouette and what it carries. Shadow
-cells are 90 * 60 px, the ambulance's 99 * 66.
+cells are 90 * 60 px, the ambulance's 99 * 66, the fire engine's 120 * 80.
 
 | Vehicle | Body | Ornament | Headlamps | Collider, cell, cut (px) |
 |---|---|---|---|---|
 | `ambulance`, La Doctora | white box van with an orange nose | stethoscope round AMBULANCE | large round ones in painted bowls | 50 * 19, 60 * 30, 8.25 |
+| `police`, El Sargento | 1950s turtle back, navy with a white roof and doors | handcuffs on the hood, POLICE, two big beacons | half moons under frowning lids | 42 * 16, 51 * 25.5, 6.75 |
+| `fire_engine`, La Sirena | short red pumper, white cab | ladder, coiled hose, FIRE, a brass bell | flames blown back | 62 * 22, 72 * 36, 10.5 |
 | `hatchback`, La Canica | small and round | folding canvas roof | almonds with a pupil | 35 * 15, 48 * 24, 6 |
 | `familiar`, El Contador | family sedan with small tail fins | none, a clean roof | three small lenses in a row | 41 * 16, 51 * 25.5, 6.75 |
 | `wagon`, La Excursion | long roof, wood trim | luggage on a chrome rack | square brackets round the corners | 42 * 16, 51 * 25.5, 6.75 |
@@ -1029,8 +1031,24 @@ cells are 90 * 60 px, the ambulance's 99 * 66.
 - `loose` in `FLEET` moves pieces a crash knocks off their place (luggage, spare
   wheel, spoiler). They must not cross a cut: the renderer stops if they do.
 - Keep mirrors clear of the cut too, or a lost one leaves a sliver behind.
-- The ambulance has no red cross or star of life. AMBULANCE is set in Noto Serif
-  Black Italic (OFL).
+- The ambulance has no red cross or star of life, the police car no badge. Their
+  names and FIRE are set in Noto Serif Black Italic (OFL).
+- Nothing on the road is longer than 62 px, or it cannot take the 45 px turns.
+
+**Flashing lights:** `police`, `fire_engine` and `ambulance` have
+`<name>_lights_a.png` and `<name>_lights_b.png`, with the lamps on the left (a)
+and on the right (b) as if lit, a small glow and nothing else, in the same cells
+and texels as `<name>.png`. Draw one over the body, turned the same way, and
+change to the other every 0.25 s; the bodies' own lamps are unlit. The police car
+is red on the left and blue on the right.
+
+    blender -b --factory-startup -P art/render_vehicle.py -- <name> --lights assets/sprites
+
+- The sun does not reach them, so the 64 cells are all alike: one would do.
+- The lamps by the middle, all but the fire engine's and the ambulance's rear
+  ones, are in the zones left and right. Dented, the police car and the fire
+  engine keep them whole and may go on flashing; wrecked they are broken, so draw
+  no lights. The ambulance loses its lamps already when dented.
 
 A vehicle is `assets/sprites/<name>.png`, an 8 * 8 atlas of 2:1 cells
 with straight alpha, row by row. A cell (48 * 24 px for the sedan's 40 * 15

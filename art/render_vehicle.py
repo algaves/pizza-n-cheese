@@ -4,6 +4,7 @@ exported from Sculta to <name>.obj beside it.
     blender -b --factory-startup -P art/render_vehicle.py -- <name>
         [--states intact,dented,wrecked] [--shadow 1] [--frames 0,16]
         [--width 1024] [--samples 160] [--preview DIR]
+        [--lights assets/sprites]
 
 Every vehicle faces +x. Frame i is the world heading i * 5.625 degrees,
 clockwise on screen from east, so only the sun and the sky turn, counter
@@ -20,10 +21,15 @@ the vehicle's cut (cut_of), left and right are the middle, split at y = 0. It
 dies out at those cuts, so a game may take each zone from another state's
 atlas. The damaged ones are shown at half size, where 64 samples are enough.
 
+With --lights only <name>_lights_a.png and _b.png are written, to the directory
+given: the lamps named in the vehicle's "lights" as if lit, those on its left in
+a and on its right in b, each with a glow, and nothing else. They are drawn over
+the body, in the same cells.
+
 Of an ornament on the roof, only pieces that lie in one zone are taken away.
 
 Needs Blender 4.3 or newer (Cycles), SIGN_FONT for the delivery fleet and
-ROOF_FONT for the ambulance. No numpy.
+ROOF_FONT for the ambulance, the police car and the fire engine. No numpy.
 """
 
 import array
@@ -47,6 +53,7 @@ TEXELS = 16.0 / 3.0                 # per world px
 SHADOW_TEXELS = 2.0
 SHADOW_FLOOR = 40.0
 SHADOW_STRENGTH = 0.62
+GLOW, GLOW_REACH = 0.62, 4.0         # a lit lamp's: opacity, and radii
 CUT = 0.338                         # of the half length: the middle zone
 SUN_TILT = math.radians(40.0)       # from straight overhead
 STATES = ("intact", "dented", "wrecked")
@@ -55,12 +62,29 @@ STATES = ("intact", "dented", "wrecked")
 FLEET = {
     "sedan": {"collider": (40, 15), "cell": (48, 24), "model": (4.46, 1.69),
               "paint": (0.72, 0.006, 0.004), "shadow": (72, 48)},
+    # Navy and white; its lamps are unlit (see --lights).
     "police": {"collider": (42, 16), "cell": (51, 25.5),
-               "model": (4.667, 1.778), "paint": (0.006, 0.014, 0.06),
-               "shadow": (78, 52),
-               "lettering": [("black", "911", -0.6, 0.46),
-                             ("white", "POLICE", 1.6, 0.34),
-                             ("white", "POLICE", -1.98, 0.27)]},
+               "model": (42 / 9.0, 16 / 9.0), "paint": (0.008, 0.02, 0.1),
+               "shadow": (90, 60), "worn": True, "boxy": True,
+               "wear": (0.02, 0.5), "hood": (0.5, 0.86),
+               "hooded": ("trim_lines", "chrome_cuffs"),
+               "roof_sign": {"material": "signnavy", "text": "POLICE",
+                             "at": (-1.08, 0.0), "height": 0.62,
+                             "widest": 1.9, "stretch": 1.8, "bold": 0.018},
+               "lights": (("beacon_offred", (1.0, 0.02, 0.012)),
+                          ("beacon_offblue", (0.01, 0.12, 1.0)))},
+    "fire_engine": {"collider": (62, 22), "cell": (72, 36),
+                    "model": (62 / 9.0, 22 / 9.0),
+                    "paint": (0.75, 0.01, 0.006),
+                    "shadow": (120, 80), "worn": True, "boxy": True,
+                    "wear": (0.02, 0.6), "hood": (0.635, 0.9),
+                    "hooded": ("trim_lines", "gold_bell", "chrome_bell"),
+                    "bends": ("chrome_rails", "steel"),
+                    "roof_sign": {"material": "signmatte", "text": "FIRE",
+                                  "at": (0.86, 0.0), "height": 0.7,
+                                  "widest": 1.5, "stretch": 1.8, "bold": 0.012,
+                                  "across": True},
+                    "lights": (("beacon_offdome", (1.0, 0.02, 0.012)),)},
     "pickup": {"collider": (48, 17), "cell": (57, 28.5),
                "model": (5.333, 1.889), "paint": (0.62, 0.33, 0.004),
                "shadow": (90, 60)},
@@ -73,7 +97,9 @@ FLEET = {
                   "roof_sign": {"material": "signmatte", "text": "AMBULANCE",
                                 "at": (-1.14, 0.0), "height": 0.8,
                                 "widest": 2.86, "stretch": 1.85,
-                                "bold": 0.014}},
+                                "bold": 0.014},
+                  "lights": (("beacon_dome", (1.0, 0.02, 0.012)),
+                             ("amber_domes", (1.0, 0.34, 0.01)))},
     # The pizza delivery fleet: old, chipped paint ("worn") and a roof ornament.
     # A sign also has its greatest width, and how much it may be stretched to
     # reach its height. "bites" are the holes a crash leaves in the ornament:
@@ -171,8 +197,8 @@ FLEET = {
 # Signs are set in URW Bookman Demi Italic (AGPL-3 with a font exception; the
 # package fonts-urw-base35). Only pictures of the letters are shipped.
 SIGN_FONT = "/usr/share/fonts/opentype/urw-base35/URWBookman-DemiItalic.otf"
-# The ambulance's name is in Noto Serif Black Italic (OFL, package
-# fonts-noto-core or fonts-noto-extra).
+# The names of the ambulance, the police car and the fire engine are in Noto
+# Serif Black Italic (OFL, package fonts-noto-core or fonts-noto-extra).
 ROOF_FONT = "/usr/share/fonts/truetype/noto/NotoSerif-BlackItalic.ttf"
 
 # A part's prefix, or its whole name: base colour (linear), metallic,
@@ -215,6 +241,12 @@ MATERIALS = {
     # The ambulance and the citizens' cars.
     "signmatte": ((0.55, 0.008, 0.006), 0.0, 0.5, 0.0, 0.0),
     "beacon_dome": ((0.85, 0.004, 0.004), 0.0, 0.08, 1.0, 0.55),
+    "signnavy": ((0.006, 0.014, 0.07), 0.0, 0.5, 0.0, 0.0),
+    # Lamps that are lit by a second picture.
+    "beacon_offred": ((0.34, 0.004, 0.004), 0.0, 0.08, 1.0, 0.05),
+    "beacon_offblue": ((0.004, 0.035, 0.34), 0.0, 0.08, 1.0, 0.05),
+    "beacon_offdome": ((0.34, 0.004, 0.004), 0.0, 0.08, 1.0, 0.05),
+    "gold": ((0.95, 0.56, 0.08), 0.45, 0.3, 0.6, 0.06),
     "plaster": ((0.8, 0.42, 0.24), 0.0, 0.7, 0.0, 0.0),
     "sack": ((0.8, 0.7, 0.52), 0.0, 0.85, 0.0, 0.0),
     "canvas": ((0.05, 0.043, 0.036), 0.0, 0.85, 0.0, 0.0),
@@ -605,8 +637,9 @@ def sign(text, height, widest, stretch=1.0):
 
 def roof_sign(parts, spec):
     """A line that runs along the vehicle, for a roof too long and narrow for
-    letters read from behind. The font's outlines overlap, so a curve offset
-    tears them: bolder letters are eight shifted copies."""
+    letters read from behind, or, with "across", one read so. The font's
+    outlines overlap, so a curve offset tears them: bolder letters are eight
+    shifted copies."""
     curve = bpy.data.curves.new("text", "FONT")
     curve.font = bpy.data.fonts.load(ROOF_FONT, check_existing=True)
     curve.body = spec["text"]
@@ -638,8 +671,9 @@ def roof_sign(parts, spec):
         mesh.from_mesh(data)
     body = surface_under(parts)
     for vertex in mesh.verts:
-        spot = Vector((spec["at"][0] + vertex.co.x, spec["at"][1] + vertex.co.y,
-                       0.0))
+        spot = Vector((vertex.co.y, -vertex.co.x) if spec.get("across")
+                      else vertex.co.xy)
+        spot = (spot + Vector(spec["at"])).to_3d()
         hit = body.ray_cast(spot + Vector((0.0, 0.0, 10.0)),
                             Vector((0.0, 0.0, -1.0)))[0]
         vertex.co = (spot.x, spot.y,
@@ -762,6 +796,8 @@ RIGID = ("paint_spoiler", "paint_stands", "paint_duct", "paint_mirrors",
 BENDS = ("chrome_belt", "chrome_bumpers", "chrome_boards", "chrome_screen",
          "chrome_arms", "chrome_chest", "chrome_neck", "chrome_frame",
          "chrome_crease", "chrome_spears", "chrome_rack", "chrome_strip")
+# What only breaks in a wreck.
+STURDY = ("glass", "beacon_off")
 # The lid of delivery_c's box, hinged at this x and z and tilted back.
 LID = ("card_lid", "check_lid", "print")
 LID_HINGE = (-0.766, 1.695)
@@ -903,6 +939,8 @@ def torn_off(part, centre, half, level):
         return False
     weight = zones(centre, half)
     w = max(weight.values())
+    if part.startswith(STURDY) and level == 1:
+        return False
     if part.startswith(("chrome_projectors", "lamp", "amber", "beacon")):
         chance = 0.35 if level == 1 else 0.8
     elif "mirrors" in part or "handles" in part or "wipers" in part:
@@ -963,9 +1001,9 @@ def dress(parts, spec, level):
         data.materials.clear()
         data.materials.append(make(name, False, old=old, wear=wear))
         if level:
-            # Glass only breaks in a wreck.
-            data.materials.append(make(name, not name.startswith("glass") or
-                                       level == 2,
+            # Glass and lamps that flash only break in a wreck.
+            data.materials.append(make(name, level == 2 or
+                                       not name.startswith(STURDY),
                                        half if spec.get("boxy") else None,
                                        old, wear))
             data.materials.append(material("engine", (0.006, 0.006, 0.007),
@@ -1259,6 +1297,92 @@ def atlas(cells):
     return width * 8, height * 8, b"".join(rows)
 
 
+def lit(name, colour):
+    """A lamp that shines: white hot in the middle and of its colour around."""
+    made = bpy.data.materials.new(name)
+    made.use_nodes = True
+    tree = made.node_tree
+    tree.nodes.clear()
+    facing = tree.nodes.new("ShaderNodeLayerWeight")
+    facing.inputs["Blend"].default_value = 0.5
+    shine = tree.nodes.new("ShaderNodeEmission")
+    hot = tuple(0.25 * c + 0.75 for c in colour)
+    tree.links.new(blend(tree, rise(tree, facing.outputs["Facing"], 0.08, 0.5),
+                         hot, colour), shine.inputs["Color"])
+    output = tree.nodes.new("ShaderNodeOutputMaterial")
+    tree.links.new(shine.outputs["Emission"], output.inputs["Surface"])
+    return made
+
+
+def glow(image, cell, lamps):
+    """Puts a soft glow under the lamps of a cell, which are (x, y, radius,
+    colour) in metres. It ends inside the cell."""
+    width, height, data = image
+    out = bytearray(data)
+    scale = cell[0] / METRE / width
+    halos = []
+    for x, y, radius, colour in lamps:
+        room = min(cell[0] / METRE / 2.0 - abs(x),
+                   cell[1] / METRE / 2.0 - abs(y)) - 2.0 * scale
+        halos.append((x, y, radius, min(GLOW_REACH * radius, room), colour))
+    for i in range(width * height):
+        x = (i % width + 0.5 - width / 2.0) * scale
+        y = (height / 2.0 - 0.5 - i // width) * scale
+        rest, light = 1.0, [0.0, 0.0, 0.0]
+        for cx, cy, radius, reach, colour in halos:
+            away = (math.hypot(x - cx, y - cy) - radius) / (reach - radius)
+            if away < 1.0:
+                alpha = GLOW * (1.0 - max(away, 0.0)) ** 2
+                rest *= 1.0 - alpha
+                light = [a + alpha * c for a, c in zip(light, colour)]
+        if rest == 1.0:
+            continue
+        over = data[4 * i + 3] / 255.0
+        total = sum(light) and 1.0 - rest
+        alpha = over + total * (1.0 - over)
+        peak = max(light)
+        for c in range(3):
+            under = encode(light[c] / peak)
+            out[4 * i + c] = int((data[4 * i + c] * over + under * total *
+                                  (1.0 - over)) / alpha + 0.5)
+        out[4 * i + 3] = int(alpha * 255.0 + 0.5)
+    return width, height, bytes(out)
+
+
+def light_cells(name, spec, width, samples, scratch):
+    """The cells with the left lamps lit and with the right ones."""
+    studio = Studio(name, spec, 0)
+    unseen = bpy.data.materials.new("unseen")
+    unseen.use_nodes = True
+    tree = unseen.node_tree
+    tree.nodes.clear()
+    tree.links.new(tree.nodes.new("ShaderNodeHoldout").outputs["Holdout"],
+                   tree.nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
+    for ob in studio.parts.values():
+        ob.data.materials.clear()
+        ob.data.materials.append(unseen)
+    for part, colour in spec["lights"]:
+        studio.parts[part].data.materials.append(lit(part + "_lit", colour))
+    cells = []
+    for side in (1.0, -1.0):
+        lamps = []
+        for part, colour in spec["lights"]:
+            data = studio.parts[part].data
+            for face in data.polygons:
+                face.material_index = 1 if face.center.y * side > 0.0 else 0
+            mesh = bmesh.new()
+            mesh.from_mesh(data)
+            for piece in islands(mesh):
+                xs, ys = ([v.co[axis] for v in piece] for axis in (0, 1))
+                x, y = (min(xs) + max(xs)) / 2.0, (min(ys) + max(ys)) / 2.0
+                if y * side > 0.0:
+                    lamps.append((x, y, (max(xs) - min(xs)) / 2.0, colour))
+            mesh.free()
+        cells.append(glow(studio.frame(spec["cell"], width, samples, scratch),
+                          spec["cell"], lamps))
+    return cells
+
+
 def arguments():
     given = sys.argv[sys.argv.index("--") + 1:]
     options = dict(zip(given[1::2], given[2::2]))
@@ -1283,6 +1407,13 @@ def main():
     os.makedirs(out, exist_ok=True)
     with tempfile.TemporaryDirectory() as temporary:
         scratch = os.path.join(temporary, "frame.png")
+        if "--lights" in options:
+            # The sun does not reach these, so every heading is the same.
+            for side, cell in zip("ab", light_cells(name, spec, width, samples,
+                                                    scratch)):
+                write_png(os.path.join(options["--lights"], "%s_lights_%s.png" %
+                                       (name, side)), atlas([cell] * FRAMES))
+            return
         for state in [s for s in states if s]:
             studio = Studio(name, spec, STATES.index(state))
             bases, layers = [], []
