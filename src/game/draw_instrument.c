@@ -208,6 +208,7 @@ void _pc_draw_instrument(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     d.y = height - 90.0f * d.scale;
 
     draw_map(&d, at, angle);
+    _pc_draw_gauges(g, w, d.x, d.y, d.scale);
     draw_markers(&d, at, angle);
     turn(&d, PC_HUD_PLAYER, 0.0f, VAN_Y, 14.0f, 18.0f, heading + angle + 90.0f);
     put_exact(&d, PC_HUD_NORTH, 44.5f * sinf(north), -44.5f * cosf(north));

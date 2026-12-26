@@ -1,9 +1,10 @@
-/* What a filling station does for the player, and what an empty tank does. */
+/* What the garages and filling stations do for the player. */
 #include <math.h>
 
 #include "world_internal.h"
 
 #define FILL_SECONDS 4.0f /* standing there, from empty to full */
+#define REPAIR_SECONDS 4.0f /* and from wrecked to sound, in a garage */
 #define STANDING 3.0f     /* km/h: slower than this */
 #define CRAWL 2.0f        /* m/s that an empty tank leaves: walking pace */
 #define EASE 1.0f         /* m/s under it from which the throttle falls */
@@ -47,14 +48,23 @@ void _pc_step_services(PC_WORLD *w, float dt)
 {
     int i;
 
+    if (pc_get_player_health(w) <= 0.0f) {
+        _pc_tow_player(w);
+        return;
+    }
     if (pc_get_player_speed(w) >= STANDING) {
         return;
     }
     for (i = 0; i < w->service_count; i++) {
         const PC_SERVICE *s = &w->services[i];
 
-        if (s->kind == PC_SERVICE_FUEL && is_on_forecourt(w, s)) {
+        if (!is_on_forecourt(w, s)) {
+            continue;
+        }
+        if (s->kind == PC_SERVICE_FUEL) {
             w->fuel = fminf(w->fuel + dt / FILL_SECONDS, 1.0f);
+        } else {
+            _pc_repair_player(w, dt / REPAIR_SECONDS);
         }
     }
 }

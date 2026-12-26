@@ -99,7 +99,8 @@ typedef struct PC_WORLD {
     PC_TERRAIN_TYPE outside; /* past the tiles */
     /*
      * The player's car sinks after PC_SINK_STEPS with its middle in the sea,
-     * and is put back on a road. The view jumps with it.
+     * and is put back on a road. The view jumps with it. sunk also tells of
+     * the same jump when it is towed to a garage.
      */
     int sea_steps; /* in it, without a break */
     bool sunk;     /* in the last step */
@@ -143,7 +144,10 @@ bool pc_get_world_vehicle(const PC_WORLD *w, PC_HIT_REF ref,
 
 /* The player's, in km/h. */
 float pc_get_player_speed(const PC_WORLD *w);
-/* 0 to 1, from the damage: the engine counts as two of the four zones. */
+/*
+ * 0 to 1, from the damage: 0 with a dead engine and one zone gone, or as much
+ * spread otherwise; the engine counts as two zones. At 0 the car is towed.
+ */
 float pc_get_player_health(const PC_WORLD *w);
 
 /* Leaves every vehicle undamaged. */

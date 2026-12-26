@@ -258,7 +258,7 @@ add_library(pc_game STATIC
     src/game/world_level.c
     src/game/world_bodies.c
     src/game/world_buildings.c src/game/service.c
-    src/game/world_services.c
+    src/game/world_services.c src/game/world_tow.c
     src/game/world_cells.c
     src/game/world_obstacles.c
     src/game/world_parked.c
@@ -312,7 +312,7 @@ add_library(pc_demo STATIC
     src/game/draw_hull.c
     src/game/draw_strips.c
     src/game/draw_water.c
-    src/game/draw_instrument.c
+    src/game/draw_instrument.c src/game/draw_gauges.c
     src/game/minimap.c
     src/game/instrument_art.c
     src/game/draw_solid.c

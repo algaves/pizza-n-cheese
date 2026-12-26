@@ -18,7 +18,18 @@ float pc_get_player_health(const PC_WORLD *w)
                        d->zones[PC_ZONE_LEFT] + d->zones[PC_ZONE_RIGHT] +
                        2.0f * d->engine;
 
-    return fmaxf(1.0f - lost / 6.0f, 0.0f);
+    return fmaxf(1.0f - lost / 3.0f, 0.0f);
+}
+
+void _pc_repair_player(PC_WORLD *w, float amount)
+{
+    PC_DAMAGE *d = &w->car_damage;
+    int i;
+
+    for (i = 0; i < PC_DAMAGE_ZONES; i++) {
+        d->zones[i] = fmaxf(d->zones[i] - amount, 0.0f);
+    }
+    d->engine = fmaxf(d->engine - amount, 0.0f);
 }
 
 bool pc_get_world_vehicle(const PC_WORLD *w, PC_HIT_REF ref,

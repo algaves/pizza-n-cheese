@@ -130,7 +130,18 @@ void _pc_step_fall(PC_WORLD *w, const PC_HANDLING *handling, float dt,
 void _pc_step_water(PC_WORLD *w, const PC_TERRAIN_MAP *map);
 /* world_services.c. With an empty tank the engine only drives at a crawl. */
 void _pc_limit_empty(const PC_WORLD *w, PC_CONTROLS *controls);
-/* Fills the tank of the player who stands before a filling station. */
+/* The nearest place of a lane with nothing on it, or where the game starts. */
+void _pc_find_road(const PC_WORLD *w, PC_VEC2 at, PC_VEC2 way);
+/* Stands the player's car there, and the view with it: a cut. */
+void _pc_put_player(PC_WORLD *w, const PC_VEC2 at, const PC_VEC2 way);
+/* To the nearest garage with room, or else to a road, repaired. */
+void _pc_tow_player(PC_WORLD *w);
+/* Takes so much off the damage of each zone and of the engine. */
+void _pc_repair_player(PC_WORLD *w, float amount);
+/*
+ * Fills the tank of the player who stands before a filling station, repairs
+ * him before a garage, and tows him there if he has no health left.
+ */
 void _pc_step_services(PC_WORLD *w, float dt);
 /* Thinks for each vehicle and moves it, before the bodies' step. */
 void _pc_drive_traffic(PC_WORLD *w, const PC_TERRAIN_MAP *ground, float dt);

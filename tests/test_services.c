@@ -163,12 +163,91 @@ static void test_filling(void)
     CHECK(world.fuel == 0.5f);
 }
 
+static void set_damage(float zones, float engine)
+{
+    int i;
+
+    for (i = 0; i < PC_DAMAGE_ZONES; i++) {
+        world.car_damage.zones[i] = zones;
+    }
+    world.car_damage.engine = engine;
+}
+
+static void test_garage(void)
+{
+    load("building garage 600 600");
+    CLOSE(pc_get_player_health(&world), 1.0, 1e-6);
+    /* The wall is at 655 and the street at 681. */
+    put_player(600.0f, 668.0f, 180.0f);
+    set_damage(0.5f, 0.25f);
+    CLOSE(pc_get_player_health(&world), 1.0 - 2.5 / 3.0, 1e-5);
+    step(&idle, 120);
+    CLOSE(world.car_damage.zones[PC_ZONE_LEFT], 0.25, 0.01);
+    CLOSE(world.car_damage.engine, 0.0, 0.01);
+    step(&idle, 180);
+    CLOSE(pc_get_player_health(&world), 1.0, 1e-6);
+    /* Nose in is enough; beside it is not. */
+    put_player(600.0f, 685.0f, 270.0f);
+    set_damage(0.5f, 0.0f);
+    step(&idle, 60);
+    CHECK(world.car_damage.zones[PC_ZONE_REAR] < 0.45f);
+    put_player(700.0f, 668.0f, 270.0f);
+    set_damage(0.5f, 0.0f);
+    step(&idle, 60);
+    CHECK(world.car_damage.zones[PC_ZONE_REAR] == 0.5f);
+}
+
+/* Towed with a view cut, to the nearest garage that has room. */
+static void test_tow(void)
+{
+    load("building garage 600 600\nbuilding garage -1500 600 angle 90\n"
+         "building gas_station 300 -600");
+    put_player(300.0f, 100.0f, 0.0f);
+    world.view.zoom_factor = 1.5f;
+    world.fuel = 0.25f;
+    set_damage(0.25f, 0.99f);
+    step(&idle, 1);
+    CHECK(!world.sunk); /* something is left */
+    set_damage(0.25f, 1.0f);
+    step(&idle, 1);
+    CHECK(world.sunk);
+    CLOSE(world.car.collider.center[0], 600.0, 1e-2);
+    CLOSE(world.car.collider.center[1], 668.0, 1e-2);
+    CLOSE(fabsf(remainderf(world.car.collider.angle, 360.0f)), 180.0, 1e-2);
+    CLOSE(world.view.position[0], 600.0, 1.0);
+    CLOSE(world.view.zoom_factor, 1.5, 1e-6);
+    CLOSE(pc_get_player_health(&world), 1.0, 1e-6);
+    CLOSE(world.fuel, 0.25, 1e-6); /* it is no filling station */
+    step(&idle, 1);
+    CHECK(!world.sunk && !world.touching);
+
+    /* With a crate there, the other one; it faces west. */
+    pc_set_polygon_position(&world.bodies[PC_WORLD_CRATE].shape,
+                            (PC_VEC2){600.0f, 672.0f});
+    put_player(300.0f, 100.0f, 0.0f);
+    set_damage(1.0f, 1.0f);
+    step(&idle, 1);
+    CHECK(world.sunk);
+    CLOSE(world.car.collider.center[0], -1568.0, 1e-2);
+    CLOSE(world.car.collider.center[1], 600.0, 1e-2);
+
+    /* No garage and no lanes: where the game starts. */
+    load("building gas_station 300 -600");
+    put_player(300.0f, 100.0f, 0.0f);
+    set_damage(1.0f, 1.0f);
+    step(&idle, 1);
+    CHECK(world.sunk && pc_get_player_health(&world) == 1.0f);
+    CLOSE(world.car.collider.center[0], 0.0, 1e-2);
+}
+
 int main(void)
 {
     test_places();
     test_pumps();
     test_empty();
     test_filling();
+    test_garage();
+    test_tow();
 
     return report();
 }
