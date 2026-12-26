@@ -27,6 +27,7 @@ typedef enum KIND { ALL_SEA, MIXED, ALL_LAND } KIND;
 typedef struct VIEW {
     PC_GRAPHICS *g;
     const PC_HEIGHTS *h;
+    const uint8_t *light; /* on the walls */
     PC_TRANSFORM top, low; /* the land's and the sea's */
     float eye[2], k;       /* k: how much the sea shrinks */
     float scale;           /* screen pixels per world pixel of the land */
@@ -129,9 +130,15 @@ static int clip(const POINT *in, int count, bool inland, bool over,
     return kept;
 }
 
-/* A level quad in one colour, each corner at its own depth. */
+#define PIECE 8.0f /* pixels, where a shadow crosses a wall */
+#define MAX_PIECES 8
+
+/*
+ * A level quad in one colour, each corner at its own depth and under its own
+ * light.
+ */
 static void draw_quad(const VIEW *v, const float (*points)[2],
-                      const float *depths, PC_COLOR color)
+                      const float *depths, PC_COLOR color, const float *light)
 {
     static const int indices[6] = {0, 1, 2, 0, 2, 3};
     PC_VERTEX vertices[4];
@@ -143,9 +150,35 @@ static void draw_quad(const VIEW *v, const float (*points)[2],
         vertices[i].x = v->eye[0] + (points[i][0] - v->eye[0]) * k;
         vertices[i].y = v->eye[1] + (points[i][1] - v->eye[1]) * k;
         vertices[i].u = vertices[i].v = 0.0f;
-        vertices[i].color = color;
+        vertices[i].color =
+            (PC_COLOR){(uint8_t)(color.r * light[i]),
+                       (uint8_t)(color.g * light[i]),
+                       (uint8_t)(color.b * light[i]), color.a};
     }
     pc_draw_geometry(v->g, NULL, vertices, 4, indices, 6);
+}
+
+/*
+ * How many pieces a strip from a to b, side away, is drawn in: one where the
+ * light is the same all along.
+ */
+static int count_pieces(const VIEW *v, float ax, float ay, float bx, float by,
+                        float sx, float sy)
+{
+    int n = (int)ceilf(hypotf(bx - ax, by - ay) / PIECE);
+    const float first = _pc_get_wall_light(v->light, ax, ay);
+    int i;
+
+    n = n < 1 ? 1 : n > MAX_PIECES ? MAX_PIECES : n;
+    for (i = 0; i <= n; i++) {
+        const float x = ax + (bx - ax) * i / n, y = ay + (by - ay) * i / n;
+
+        if (_pc_get_wall_light(v->light, x, y) != first ||
+            _pc_get_wall_light(v->light, x + sx, y + sy) != first) {
+            return n;
+        }
+    }
+    return 1;
 }
 
 /* Soft shade on the sand along the foot of a beach's wall. */
@@ -186,20 +219,31 @@ static void draw_wall(const VIEW *v, const POINT *a, const POINT *b)
 {
     static const PC_COLOR face = {140, 127, 110, 255},
                           foot = {70, 72, 80, 255};
-    const float points[4][2] = {{a->x, a->y}, {b->x, b->y},
-                                {b->x, b->y}, {a->x, a->y}};
     PC_COAST at_a = a->coast, at_b = b->coast;
     float deep_a, deep_b;
+    int i, n;
 
     at_a.inland = at_b.inland = 0.0f; /* what is at its foot */
     deep_a = -pc_get_coast_height(v->h, &at_a);
     deep_b = -pc_get_coast_height(v->h, &at_b);
-    {
-        const float upper[4] = {0.0f, 0.0f, 0.7f * deep_b, 0.7f * deep_a};
-        const float lower[4] = {0.7f * deep_a, 0.7f * deep_b, deep_b, deep_a};
+    n = count_pieces(v, a->x, a->y, b->x, b->y, 0.0f, 0.0f);
+    for (i = 0; i < n; i++) {
+        const float t = (float)i / n, u = (float)(i + 1) / n;
+        const float x = a->x + (b->x - a->x) * t,
+                    y = a->y + (b->y - a->y) * t;
+        const float z = a->x + (b->x - a->x) * u,
+                    w = a->y + (b->y - a->y) * u;
+        const float from = deep_a + (deep_b - deep_a) * t;
+        const float to = deep_a + (deep_b - deep_a) * u;
+        const float points[4][2] = {{x, y}, {z, w}, {z, w}, {x, y}};
+        const float upper[4] = {0.0f, 0.0f, 0.7f * to, 0.7f * from};
+        const float lower[4] = {0.7f * from, 0.7f * to, to, from};
+        const float at_x = _pc_get_wall_light(v->light, x, y);
+        const float at_z = _pc_get_wall_light(v->light, z, w);
+        const float light[4] = {at_x, at_z, at_z, at_x};
 
-        draw_quad(v, points, upper, face);
-        draw_quad(v, points, lower, foot);
+        draw_quad(v, points, upper, face, light);
+        draw_quad(v, points, lower, foot, light);
     }
     if (a->coast.beach >= 12.0f) {
         draw_foot_shade(v, a, b, deep_a, deep_b);
@@ -229,13 +273,26 @@ static void draw_coping(const VIEW *v, const POINT *a, const POINT *b,
         /* A little long at both ends, so that the pieces join on bends. */
         const float ex = (b->x - a->x) / length * 2.5f;
         const float ey = (b->y - a->y) / length * 2.5f;
-        const float points[4][2] = {
-            {a->x - ex, a->y - ey},
-            {b->x + ex, b->y + ey},
-            {b->x + ex + nx * side, b->y + ey + ny * side},
-            {a->x - ex + nx * side, a->y - ey + ny * side}};
+        const float ax = a->x - ex, ay = a->y - ey;
+        const float bx = b->x + ex, by = b->y + ey;
+        const float sx = nx * side, sy = ny * side;
+        const int n = count_pieces(v, ax, ay, bx, by, sx, sy);
 
-        draw_quad(v, points, level, stone);
+        for (i = 0; i < n; i++) {
+            const float t = (float)i / n, u = (float)(i + 1) / n;
+            const float x = ax + (bx - ax) * t, y = ay + (by - ay) * t;
+            const float z = ax + (bx - ax) * u, w = ay + (by - ay) * u;
+            const float points[4][2] = {
+                {x, y}, {z, w}, {z + sx, w + sy}, {x + sx, y + sy}};
+            float light[4];
+            int k;
+
+            for (k = 0; k < 4; k++) {
+                light[k] = _pc_get_wall_light(v->light, points[k][0],
+                                              points[k][1]);
+            }
+            draw_quad(v, points, level, stone, light);
+        }
     }
 }
 
@@ -361,7 +418,8 @@ void _pc_draw_terrain(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                       const PC_TRANSFORM *view, float cx, float cy,
                       float radius, const float eye[2])
 {
-    VIEW v = {g,         &scene->world.heights, *view, *view,
+    VIEW v = {g,         &scene->world.heights, scene->wall_light,
+              *view,     *view,
               {eye[0], eye[1]}, 1.0f, hypotf(view->a, view->b)};
     int i;
 
