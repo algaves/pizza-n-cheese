@@ -221,6 +221,7 @@ add_library(pc_game STATIC
     src/game/road_bounds.c
     src/game/road_curve.c
     src/game/road_find.c
+    src/game/road_tee.c
     src/game/road_lane.c
     src/game/shape_curve.c
     src/game/shore_find.c src/game/cover_find.c
@@ -285,7 +286,8 @@ set_project_warnings(pc_game)
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     set_source_files_properties(
         src/game/bake_ground.c src/game/bake_paint.c src/game/bake_tiling.c
-        src/game/bake_weather.c src/game/road_find.c src/game/ground_at.c
+        src/game/bake_weather.c src/game/road_find.c src/game/road_tee.c
+        src/game/ground_at.c
         src/game/noise.c src/game/bake_lanes.c src/game/bake_roof.c
         src/game/bake_blocks.c src/game/bake_decks.c src/game/road_lane.c
         src/game/bake_bridge.c src/game/level_bridges.c

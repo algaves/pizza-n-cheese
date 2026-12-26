@@ -46,8 +46,13 @@ void _pc_paint_arrow(float color[3], float paint, float across, float along)
  */
 bool _pc_is_crossing(const PC_ROAD_HIT *road)
 {
+    /* Over the other road, as where the zebra is. */
+    const float end = road->roads > 1
+                          ? road->end - road->other + _PC_ZEBRA_TO
+                          : road->end;
+
     return road->other < STOP_TO + 1.0f && fabsf(road->ahead) > 0.94f &&
-           road->end > _PC_CLEAR && road->other_end > road->half + _PC_CLEAR;
+           end > _PC_CLEAR && road->other_end > road->half + _PC_CLEAR;
 }
 
 static float get_stop_line_start(const PC_ROAD_HIT *road)

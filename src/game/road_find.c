@@ -145,19 +145,27 @@ void pc_find_road(PC_ROAD_HIT *hit, const PC_ROAD_NETWORK *network, float x,
         }
         edge = best.offset - half;
         hit->roads += edge < 0.0f;
-        if (edge < hit->edge) {
-            hit->other = hit->edge;
+        /* Past a T the edge is the other road's, but it is a junction. */
+        if (edge < hit->edge && !_pc_is_past_tee(&best, x, y)) {
+            if (hit->edge < hit->other) {
+                hit->other = hit->edge;
+                second = first;
+            }
             hit->edge = edge;
-            second = first;
             first = best;
         } else if (edge < hit->other) {
             hit->other = edge;
             second = best;
         }
     }
-    if (first.path != NULL) {
-        take_road(hit, &first);
+    if (hit->edge >= 0.0f) {
+        hit->roads = 0;
     }
+    if (first.path == NULL) {
+        hit->other = NO_ROAD;
+        return;
+    }
+    take_road(hit, &first);
     if (second.path != NULL) {
         take_other(hit, &first, &second);
     }

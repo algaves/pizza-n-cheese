@@ -53,6 +53,14 @@ typedef struct _PC_NEAREST {
 void _pc_find_nearest(_PC_NEAREST *best, const _PC_POLYLINE *line, float x,
                       float y);
 
+/* Sets every road's tees, from the finished paths. */
+void _pc_find_tees(PC_ROAD_NETWORK *network);
+/*
+ * True where the place is of a road that ended before it, at a T: over the
+ * centerline of the other, whose far edge its round end must not bulge.
+ */
+bool _pc_is_past_tee(const _PC_NEAREST *best, float x, float y);
+
 /* Where the roads go over the sea. Call it with all else built. */
 void _pc_find_bridges(PC_ROAD_NETWORK *network, const PC_LEVEL *level);
 /* True if there is only water at the point, but for roads. */

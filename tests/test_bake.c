@@ -102,9 +102,9 @@ static void test_markings(void)
     CHECK(get_paint(442.5f, 395.0f) > 200.0f);
     CHECK(get_paint(442.5f, 420.0f) > 200.0f);
 
-    /* The edge line turns the corner of the crossing, along the curb... */
-    CHECK(get_paint(465.5f, -54.5f) > 200.0f);
+    /* The edge line follows the curb, leaves no stub at a corner of zebras... */
     CHECK(get_paint(465.5f, -150.0f) > 200.0f);
+    CHECK(get_paint(465.5f, -54.5f) == 0.0f);
     /* ...and does not run across the other road. */
     CHECK(get_paint(500.0f, -54.5f) == 0.0f);
     CHECK(get_paint(465.5f, 0.0f) == 0.0f);
