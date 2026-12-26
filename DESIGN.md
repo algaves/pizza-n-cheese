@@ -1337,6 +1337,14 @@ stride. A true one would not read. All the frames of a person have one scale.
 | `chef_woman` | pizza cook, solid and brisk: low white cap, red neckerchief, slate apron, a wooden peel on her shoulder; 332 KB | the same |
 | `police_man` | upright young officer: peaked cap with a white top, navy uniform, white shoulder boards; 332 KB | beside police cars, Downtown, the harbour |
 | `police_woman` | calm older officer, fair bun: navy cap and vest, pale blue shirt; 312 KB | the same |
+| `medic_man` | tall paramedic, cropped hair: orange jacket with white shoulders, an orange case with the ambulance's pulse line; 354 KB | beside ambulances, Downtown |
+| `medic_woman` | small, fast paramedic with a black bob: white shirt, orange vest, white medical pack with the pulse line; 307 KB | the same |
+| `postal_man` | lean postman near his pension, white beard: mustard cap, blue-grey shirt and shorts, mustard bag of letters, one in his hand; 326 KB | Old Quarter, North Town, the Crescent, any door |
+| `postal_woman` | sturdy postwoman, auburn plait: blue-grey sun visor and bag, mustard shirt; 323 KB | the same |
+| `onepiece` | full-figured woman in her fifties, raspberry one-piece edged in white, dark bun | beaches, boardwalk and piers only |
+| `trunks` | broad man of thirty, lime green trunks, short fair hair | the same |
+| `twopiece` | lean young woman, violet sports top and swim shorts edged in yellow, black ponytail | the same |
+| `strawhat` | old man with a round belly and a white beard, straw hat, teal spotted trunks | the same |
 
 **Atlas**, the same for all: 1024 * 1024, 16 * 16 cells of 64 * 64 texels, 24 *
 24 px (2.67 texels per px: do not reduce it at load). Straight alpha, RGBA, no
@@ -1375,8 +1383,11 @@ ground shadow. The pivot, between the feet, is the middle of the cell.
 - **Couriers:** they walk to the door with a pizza box held level in both hands,
   and back to the van as `_free`, with empty hands and swinging arms. Change
   the picture in frame 8, at the door. They walk at 18 px/s, 2.5 px a frame.
-- **In uniform:** 2.5 px a frame too, at 16 px/s, `chef_man` 13. The police wear
+- **In uniform:** 2.5 px a frame too, at 16 px/s, `chef_man` and
+  `postal_man` 13, `medic_woman` 20. The police wear
   navy and white, with POLICE on the back of the vest, and carry no weapon.
+  The medics have the ambulance's white and orange and no red cross or star of
+  life. The post office is our own: blue-grey and mustard, no badge.
 - **Leap:** 10, 11, 12, then 8. Turn the person to where it leaps first: across
   the car's path, to the nearer side.
 - **Tumble:** 13, 14, 15, 12, then 8. Turn the person to where it was pushed. It
@@ -1393,6 +1404,81 @@ one leaves it out, as it would double the copies.
   and then all the people; under the vehicles, tree canopies, lamps and buildings.
 - **Memory:** 4 MB each once loaded, 34 MB for the eight, 4 MB more for each
   picture of a courier or of somebody in uniform. Load only those the level uses.
+
+### Moves
+
+Running, the people in swimwear, swimming, sunbathing and towels, made by
+`art/render_people_moves.py`, which takes everything else from
+`render_people.py`. The people in swimwear are modelled as the others, after
+`common.sculta` and `bare.sculta`. They are adults in plain sports swimwear.
+
+    blender -b --factory-startup -P art/render_people_moves.py -- KIND [NAME ...]
+
+| KIND | File | Who |
+|---|---|---|
+| `walk` | `person_<name>.png` | the swimwear people, 16 columns as everybody's |
+| `run` | `person_<name>_run.png` | the people of the table below |
+| `beach` | `person_<name>_beach.png` | the swimwear people; `swimmer`, in his ring, has only columns 0 to 3 |
+| `towels` | `towel_stripes.png`, `towel_pizza.png`, `towel_sunny.png` | |
+
+Rows, light, straight alpha and texels per px are those of the walk atlas. The
+files are indexed PNGs of 255 colours with alpha, a third smaller than RGBA;
+`pc_load_image` gives the same RGBA.
+
+**Run**, 512 * 1024, 8 * 16 cells of 24 px, the pivot between the feet: a closed
+loop. A foot stands for 3 frames (0 to 2 the left, 4 to 6 the right), and in 3
+and 7 both are in the air (`parasol` hurries: 4 frames each, never in the air).
+Take the column from the distance run, `floor(distance / advance) mod 8`, and
+the feet do not slide. Go from walking to running at frame 0 or 4 of both.
+
+| Who | Advance, px | Loop, px | Usual speed, px/s |
+|---|---|---|---|
+| `student`, `scarf` | 4.6 | 36.8 | 48 |
+| `swimmer` | 4.8 | 38.4 | 50 |
+| `trunks`, `twopiece` | 4.9 | 39.2 | 54 |
+| `sunhat`, a hand on her hat | 4.0 | 32.0 | 40 |
+| `onepiece` | 4.0 | 32.0 | 42 |
+| `grower` | 3.9 | 31.2 | 38 |
+| `kid` | 3.8 | 30.4 | 44 |
+| `strawhat` | 3.5 | 28.0 | 32 |
+| `shopper` | 3.3 | 26.4 | 30 |
+| `parasol` | 2.9 | 23.2 | 26 |
+
+**Beach**, 1792 * 1792, 16 * 16 cells of 42 px, 112 texels (`swimmer` 448 *
+1792). The pivot is the middle of the body, and of the towel.
+
+| Column | Frame | Shown for | Moves along the heading |
+|---|---|---|---|
+| 0 to 3 | treading water, a closed loop; `swimmer` drifting in his ring | 0.3 s each, `swimmer` 0.45 | 0 to 2 px/s |
+| 4 to 9 | front crawl, a closed loop | by distance, 0.25 s each | 25 px a loop, 4.2 a frame, 16 px/s |
+| 10, 11 | on the back: still, then the chest full and a knee and the head moved | 10 for 2 to 4 s, 11 for 0.8 to 1.5 s | 0 |
+| 12, 13 | on the front: still, then a shin up and the head moved | the same | 0 |
+| 14 | sitting back on the hands | as long as wanted; 0.4 s on the way | 0 |
+| 15 | sitting over the knees | 0.4 s on the way | 0 |
+
+- **Lying down:** 12 of the walk atlas, 15, 14, 10. Standing up is the reverse.
+  On to the front: 14, 12. The heading is where the feet point: the head is at
+  the other end in 10 to 13, so that nobody changes row to roll over. In 15 and 14
+  the person looks along the heading.
+- **Water:** what is under it is tinted `#2E8696` and fades to nothing 0.6 m
+  down, by its alpha, over `sea` and `shallows` alike. No shadow in the water.
+  `strawhat` takes his hat off to swim; on his back it is over his face, on his
+  front over his nape.
+- **For the game to add**, in px from the pivot, along the heading and to the
+  left of it. Crawl: a small splash where the left hand goes in at the start of
+  column 4, (16, 2.5), and the right one at 7, (16, -2.5); foam where the feet
+  break the surface, (-16, 1) in columns 5 and 8 and (-16, -1) in 6 and 9, and a
+  wake from there. Treading: a ripple ring of 7 to 10 px round (0, 0), once a
+  loop. `swimmer`: his ring's outer edge is 6 px from (-1, 0).
+
+**Towels:** 104 * 56 texels, 39 * 21 px, of which the towel is 33 * 17; the soft
+dark edge is where it meets the sand. Lit from overhead, so drawn turned at any
+angle, along the person's heading, on the same pivot, before all the shadows
+of people. The slice's crust is at the head, opposite the heading. On the CPU renderer turn them to the
+person's row. The usual round shadow suits 14 and 15; leave it out in 10 to 13.
+
+- **Memory:** a run is 2 MB once loaded, a beach atlas 12.3 MB (`swimmer` 3.1),
+  a walk 4. Load the beach ones only for a level with a beach.
 
 ## Icons
 
