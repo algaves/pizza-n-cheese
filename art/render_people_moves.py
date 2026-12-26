@@ -11,7 +11,8 @@ beach (person_<name>_beach.png) or towels (towel_<print>.png). NAME is any that
 has that kind (default all). The rest as in render_people.py.
 
 The swimwear people are modelled in art/people/<name>.sculta, evaluated after
-common.sculta and bare.sculta. Their files are indexed PNGs of 255 colours.
+common.sculta and bare.sculta. Their files are indexed PNGs of at
+most 255 colours.
 """
 
 import math
@@ -106,7 +107,11 @@ RUNS = {
                        turn=6.0, lean=6.0, nod=-12.0, out=(20.0, 18.0),
                        elbow=(78.0, 30.0), bounce=0.022, low=-0.065),
     "postal_woman": dict(advance=4.3, kick=0.85, drive=0.9, lean=8.0,
-                         twist=13.0, out=(22.0, 21.0))}
+                         twist=13.0, out=(22.0, 21.0)),
+    # The case hangs from her left hand and swings little.
+    "medic_woman": dict(advance=4.6, kick=1.05, swing=0.45, lean=9.0,
+                        twist=11.0, out=(17.0, 16.0), elbow=(14.0, 90.0),
+                        inwards=16.0)}
 
 
 def stride(name):
@@ -737,7 +742,8 @@ def render(kind, name, samples, out, zoomed, columns):
     if zoomed:
         people["write_png"](path, image)
     else:
-        write_indexed(path, people["few_colours"](image))
+        write_indexed(path, people["few_colours"](image, MANNERS.get(
+            name, {}).get("colours", people["COLOURS"])))
 
 
 # --- towels ------------------------------------------------------------------
