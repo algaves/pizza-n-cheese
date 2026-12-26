@@ -338,6 +338,9 @@ void _pc_draw_terrain(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         draw_pass(&v, scene, PASS_SAND, view, cx, cy, radius);
         /* What is on the water or the beach: the walls hide it. */
         _pc_draw_effects(g, scene, _PC_LAYER_LOW, eye, scope);
+        _pc_draw_towels(g, scene, scope);
+        _pc_draw_people_shadows(g, scene, scope, true);
+        _pc_draw_people(g, scene, scope, true);
         _pc_draw_boats(g, scene, eye, scope);
         draw_pass(&v, scene, PASS_WALLS, view, cx, cy, radius);
         for (i = 0; i < v.h->ramp_count; i++) {

@@ -24,6 +24,8 @@ struct PC_WORLD; /* pc/world.h, which includes this */
 #define PC_MAX_CROSSINGS 1280
 #define PC_MAX_BUMPS 8           /* a step's, for sound and score later */
 #define PC_WALK_STEP 16.0f       /* longest distance between two points */
+#define PC_MAX_BEACH_SPOTS 2048  /* places for a towel */
+#define PC_MAX_KITCHENS 64       /* where the cooks and couriers belong */
 #define PC_NO_CORNER 0xFFFFu     /* a walk's dead end */
 
 /* The rows of DESIGN.md's "People". */
@@ -69,11 +71,12 @@ typedef enum PC_PERSON_MOVE {
     PC_MOVE_TUMBLE,
     PC_MOVE_RISE,
     PC_MOVE_RUN,
-    /* later, no code change: */
-    PC_MOVE_TREAD,
+    PC_MOVE_TREAD, /* these are the bathers' */
     PC_MOVE_CRAWL,
-    PC_MOVE_SIT,
-    PC_MOVE_LIE,
+    PC_MOVE_HUNCH, /* sitting over the knees */
+    PC_MOVE_SIT,   /* back on the hands */
+    PC_MOVE_LIE,   /* on the back */
+    PC_MOVE_PRONE, /* on the front */
     PC_PERSON_MOVES
 } PC_PERSON_MOVE;
 
@@ -87,7 +90,10 @@ typedef enum PC_PERSON_STATE {
     PC_PERSON_LEAPING,
     PC_PERSON_FALLEN,
     PC_PERSON_RISING,
-    PC_PERSON_RETURNING
+    PC_PERSON_RETURNING,
+    PC_PERSON_SUNNING, /* these are the bathers': on the towel, */
+    PC_PERSON_ROAMING, /* on foot, */
+    PC_PERSON_SWIMMING
 } PC_PERSON_STATE;
 
 /* pc_people[kind]: DESIGN.md's numbers, px and px/s. */
@@ -114,6 +120,14 @@ typedef struct PC_PERSON_FRAME {
     float lift; /* px the shadow lies farther south east, in the air */
 } PC_PERSON_FRAME;
 
+/* Where a bather is going. */
+typedef enum PC_ERRAND {
+    PC_ERRAND_HOME, /* to its towel */
+    PC_ERRAND_SWIM,
+    PC_ERRAND_STROLL,
+    PC_ERRAND_STAY /* nowhere */
+} PC_ERRAND;
+
 typedef struct PC_PERSON {
     bool alive;
     uint8_t kind, state, move;
@@ -128,6 +142,12 @@ typedef struct PC_PERSON {
     PC_HIT_REF threat;
     PC_VEC2 pushed;
     uint32_t random;
+    /* A bather's, in the place of a walk: */
+    uint8_t errand;
+    uint8_t laps;  /* that it still swims */
+    uint16_t spot; /* of its towel, in PC_BEACH.spots */
+    uint16_t left; /* steps that it goes on with what it does */
+    PC_VEC2 goal;
 } PC_PERSON;
 
 /* A pavement stretch or a crossing: a polyline. */
@@ -173,10 +193,31 @@ typedef struct PC_WALK_MAP {
     uint16_t junction_first[PC_MAX_JUNCTIONS + 1];
 } PC_WALK_MAP;
 
+/* A place for a towel. */
+typedef struct PC_BEACH_SPOT {
+    PC_VEC2 at, way; /* unit, to the water */
+    float heading;   /* of who lies there: the feet, near that way */
+    float out;       /* px along the way to where one swims */
+} PC_BEACH_SPOT;
+
+/* The sand under the walls, clear of ramps, roads, piers and what stands. */
+typedef struct PC_BEACH {
+    int count;
+    PC_BEACH_SPOT spots[PC_MAX_BEACH_SPOTS];
+} PC_BEACH;
+
+/*
+ * Those of the cast who have pictures of the beach live there alone, and all
+ * others beside the roads.
+ */
 typedef struct PC_PEOPLE {
     PC_WALK_MAP map;
+    PC_BEACH beach; /* empty without bathers in the cast */
+    int kitchen_count;
+    PC_VEC2 kitchens[PC_MAX_KITCHENS];
     int wanted, count, cast_count;
-    uint8_t cast[PC_MAX_CAST]; /* PC_PERSON_KIND */
+    int walker_count;          /* the first so many of the cast walk, */
+    uint8_t cast[PC_MAX_CAST]; /* PC_PERSON_KIND; the others are bathers */
     PC_PERSON all[PC_MAX_PEOPLE];
     PC_CROSSING_USE use[PC_MAX_CROSSINGS];
     int bump_count;
@@ -203,6 +244,12 @@ void pc_get_walk_point(const PC_WALK_MAP *map, int walk, float along,
 
 /* What the picture shows; the drawing derives the row from the heading. */
 PC_PERSON_FRAME pc_get_person_frame(const PC_PERSON *p);
+
+/* True if it lives on the beach. */
+static inline bool pc_is_bather(const PC_PERSON *p)
+{
+    return (pc_people[p->kind].atlases & (1u << PC_ATLAS_BEACH)) != 0;
+}
 
 /* px from the camera: nothing appears or goes nearer. */
 float pc_get_people_sight(const PC_CAMERA *view);

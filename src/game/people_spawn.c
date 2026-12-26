@@ -62,7 +62,7 @@ static bool place_person(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p,
     uint32_t random = p->random;
     PC_VEC2 push, place, way;
     float depth, along = 0.0f;
-    int walk, i;
+    int walk, kind, i;
 
     pc_get_boat_velocity(&w->car, travel);
     if (away < nearest || away > farthest ||
@@ -76,13 +76,17 @@ static bool place_person(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p,
         _pc_has_person_near(w, at, APART)) {
         return false;
     }
+    kind = people->cast[_pc_get_random(&random) %
+                        (uint32_t)people->walker_count];
+    if (!_pc_is_kind_at_home(w, kind, at)) {
+        return false;
+    }
     for (i = map->walks[walk].first + 1; i <= point; i++) {
         along += hypotf(map->points[i][0] - map->points[i - 1][0],
                         map->points[i][1] - map->points[i - 1][1]);
     }
     memset(p, 0, sizeof(*p)); /* its padding too: worlds are compared */
-    p->kind = people->cast[_pc_get_random(&random) %
-                           (uint32_t)people->cast_count];
+    p->kind = (uint8_t)kind;
     p->lane = (uint8_t)(_pc_get_random(&random) % 4);
     _pc_start_walk(p, walk, _pc_get_random(&random) % 2 == 0 ? 1 : -1, along);
     p->aside = _pc_fit_lane(map, walk, along, p->aside);
@@ -100,7 +104,8 @@ static bool place_person(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p,
     return true;
 }
 
-void _pc_spawn_people(PC_WORLD *w, const _PC_MOVERS *movers)
+void _pc_spawn_people(PC_WORLD *w, const _PC_MOVERS *movers,
+                      const _PC_MOVERS *beach)
 {
     PC_PEOPLE *people = &w->people;
     const float sight = pc_get_people_sight(&w->view);
@@ -117,8 +122,12 @@ void _pc_spawn_people(PC_WORLD *w, const _PC_MOVERS *movers)
         people->all[i].random = seed;
     }
     remove_far(w, sight + LEFT_BEHIND);
+    if (people->beach.count > 0) {
+        _pc_spawn_bathers(w, beach, cut);
+    }
     for (i = 0; i < PC_MAX_PEOPLE && people->count < people->wanted &&
-                left > 0 && people->map.point_count > 0;
+                left > 0 && people->map.point_count > 0 &&
+                people->walker_count > 0;
          i++) {
         PC_PERSON *p = &people->all[i];
 

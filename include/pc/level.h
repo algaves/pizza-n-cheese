@@ -57,7 +57,8 @@
  *   people <count> [name ...]
  *       How many walk about, up to PC_MAX_PEOPLE, and up to PC_MAX_CAST of
  *       DESIGN.md's kinds; without names, the default cast. Without the line,
- *       none. They walk beside the roads and over crossings.
+ *       none. They walk beside the roads and over crossings; those in swimwear
+ *       are on the beaches alone, and take the place of others near one.
  *   events on
  *       From time to time an ambulance or a fire engine cuts across the
  *       player's way, or police chase a car (pc/events.h). Needs traffic.

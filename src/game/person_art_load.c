@@ -1,6 +1,6 @@
 /*
- * The cast's pictures, at scene load: walk and run, at full size. The beach
- * atlases are not loaded yet. Shadows are drawn on an accelerated renderer
+ * The cast's pictures, at scene load, at full size: walk and run, and of the
+ * bathers the beach's, with their towels. Shadows are drawn on an accelerated renderer
  * alone, so only it loads theirs.
  */
 #include <stdio.h>
@@ -11,7 +11,7 @@
 
 #include "drive_scene_internal.h"
 
-#define MOST_BYTES (64L * 1000000L)
+#define MOST_BYTES (100L * 1000000L) /* a walk is 4.2 MB, a run 2.1, a beach 12.8 */
 
 /* False if the picture is broken; a missing one is not drawn. */
 static bool load_picture(PC_TEXTURE **texture, PC_GRAPHICS *g,
@@ -37,9 +37,13 @@ static bool load_picture(PC_TEXTURE **texture, PC_GRAPHICS *g,
 
 bool _pc_load_people(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
 {
-    static const char *const suffixes[PC_PERSON_PICTURES] = {"", "_run"};
+    static const char *const suffixes[PC_PERSON_PICTURES] = {"", "_run",
+                                                              "_beach"};
+    static const char *const towels[PC_TOWELS] = {
+        "towel_stripes", "towel_pizza", "towel_sunny"};
     const PC_LEVEL *level = &scene->level;
     long bytes = 0;
+    bool bathers = false;
     int i, atlas;
 
     if (level->people_count == 0) {
@@ -49,6 +53,8 @@ bool _pc_load_people(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
         const int kind = level->cast[i];
         char name[48];
 
+        bathers = bathers ||
+                  (pc_people[kind].atlases & (1u << PC_ATLAS_BEACH)) != 0;
         snprintf(name, sizeof(name), "person_%s", pc_people[kind].name);
         for (atlas = 0; atlas < PC_PERSON_PICTURES; atlas++) {
             if ((pc_people[kind].atlases & (1u << atlas)) &&
@@ -57,6 +63,12 @@ bool _pc_load_people(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
                 fprintf(stderr, "A picture of %s is broken\n", name);
                 return false;
             }
+        }
+    }
+    for (i = 0; i < PC_TOWELS && bathers; i++) {
+        if (!load_picture(&scene->towels[i], g, towels[i], "", &bytes)) {
+            fprintf(stderr, "The picture of a towel is broken\n");
+            return false;
         }
     }
     if (bytes > MOST_BYTES) {
@@ -77,6 +89,10 @@ void _pc_unload_people(PC_DRIVE_SCENE *scene)
         }
     }
     memset(scene->person_art, 0, sizeof(scene->person_art));
+    for (kind = 0; kind < PC_TOWELS; kind++) {
+        pc_destroy_texture(scene->towels[kind]);
+        scene->towels[kind] = NULL;
+    }
     pc_destroy_texture(scene->person_shadow);
     scene->person_shadow = NULL;
 }

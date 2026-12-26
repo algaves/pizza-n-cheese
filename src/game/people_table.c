@@ -46,7 +46,8 @@ const PC_MOVE_FRAMES pc_person_moves[PC_PERSON_MOVES] = {
     [PC_MOVE_TREAD] = {PC_ATLAS_BEACH, 0, 4, false, true,
                        {0.3f, 0.3f, 0.3f, 0.3f}, {0}},
     [PC_MOVE_CRAWL] = {PC_ATLAS_BEACH, 4, 6, true, true, {0}, {0}},
-    [PC_MOVE_SIT] = {PC_ATLAS_BEACH, 14, 2, false, false, {0.4f, 0.4f}, {0}},
-    [PC_MOVE_LIE] = {PC_ATLAS_BEACH, 10, 4, false, false,
-                     {3.0f, 1.0f, 3.0f, 1.0f}, {0}},
+    [PC_MOVE_HUNCH] = {PC_ATLAS_BEACH, 15, 1, false, false, {0.4f}, {0}},
+    [PC_MOVE_SIT] = {PC_ATLAS_BEACH, 14, 1, false, false, {0.4f}, {0}},
+    [PC_MOVE_LIE] = {PC_ATLAS_BEACH, 10, 2, false, true, {3.0f, 1.1f}, {0}},
+    [PC_MOVE_PRONE] = {PC_ATLAS_BEACH, 12, 2, false, true, {3.4f, 1.2f}, {0}},
 };

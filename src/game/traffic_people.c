@@ -52,6 +52,7 @@ static bool is_on_road(const PC_PERSON *p)
            p->state != PC_PERSON_WAITING && p->state != PC_PERSON_WARY;
 }
 
+/* A bather is on the beach, below the bridges. */
 static void look_at(LOOK *look, const PC_PERSON *p)
 {
     const bool on_road = is_on_road(p);
@@ -132,12 +133,16 @@ float _pc_see_people(const PC_WORLD *w, int index, const _PC_PIECE *pieces,
                  _PC_NO_HIT,
                  _pc_get_braking(car),
                  car->duty != PC_DUTY_NONE ? RUSHED : CAREFUL};
+    const bool on_beach = w->people.beach.count > 0 &&
+                          pc_get_height(&w->heights, eye[0], eye[1]) <
+                              -w->heights.drop / 2.0f;
     int i;
 
     for (i = 0; i < PC_MAX_PEOPLE && w->people.wanted > 0; i++) {
         const PC_PERSON *p = &w->people.all[i];
 
-        if (p->alive && fabsf(p->place[0] - eye[0]) < _PC_SIGHT + NEAR &&
+        if (p->alive && (!pc_is_bather(p) || on_beach) &&
+            fabsf(p->place[0] - eye[0]) < _PC_SIGHT + NEAR &&
             fabsf(p->place[1] - eye[1]) < _PC_SIGHT + NEAR) {
             look_at(&look, p);
         }

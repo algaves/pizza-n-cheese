@@ -250,7 +250,7 @@ Each: `build-verifier` before done, `physics-reviewer` not needed (no solver cha
 
 1. Districts for the cast (DESIGN.md's "Where")? The level has no district names. **Default:** one
    cast per level; a `district` line later.
-2. Beach, parks, sitting, swimming, couriers at doors? **Default:** not in #45; the move and atlas
+2. Beach, parks, sitting, swimming, couriers at doors? The beach is in section 11. **Default:** not in #45; the move and atlas
    tables already hold them, so it is data plus one `people_idle.c` later.
 3. Jaywalking mid-block? **Default:** no; only crossings.
 4. Crossings on a T's through road (no zebra painted)? **Default:** none unless it has a light.
@@ -263,3 +263,31 @@ Each: `build-verifier` before done, `physics-reviewer` not needed (no solver cha
 10. May the responder actually hit the player? **Default:** it brakes for him as traffic does, at
     half the kept distance: a near miss by design, a crash if he pulls out.
 11. Fire engine longer than 62 px? **Default:** ask art for a short pumper.
+
+## 11. The beach (#35), as built
+
+- **Who:** the kinds with a beach atlas (`pc_is_bather`) live on the sand and in the shallows and
+  never leave them; all others never go there. `PC_PEOPLE.cast` has the walkers first. Without a
+  bather in the cast nothing changes, not one random number.
+- **Where** (`people_beach.c`): `PC_BEACH` has the places for towels, found at load on a grid of 44
+  px: level sand 20 px around, so no ramp nor the 60 px before its foot, no road, nothing under a
+  pier or a bridge, 24 px from what stands, and a straight way to water they can swim in. 65% of
+  the places have a bather, always the same ones, once they are near but out of sight, at most `MOST`
+  (72) in all (`people_places.c`); walkers whom nobody sees give up their slot to them. A towel lies there as long as its owner is alive.
+- **What they do:** `SUNNING` (stand, crouch, 15, 14, then 10 or 12, and back: `people_bathe.c`),
+  `ROAMING` (on foot to the water, running one time in three, along the beach, or home) and
+  `SWIMMING` (treading, then laps along the beach: `people_swim.c`). They step into the swimming
+  pictures 8 px from the water's edge and keep 12 px to the deep sea. `swimmer`, in his ring, stands
+  by his place and drifts. They find their way by looking 9 px ahead, round the towels of others.
+- **Never run over:** `_pc_is_free` asks `_pc_is_beach` for a bather. The circle of who sits is
+  9 px and of who lies or swims 17. Who lies sits up when something comes, and crouches 0.15 s before
+  running. In the water nobody tumbles: they are pushed aside. Boats are movers for them alone, and
+  nothing above the walls scares them. Traffic up there does not see them.
+- **Drawn** at their own height, between the sand and the walls, with their towels and shadows; on a
+  ramp, where only flight takes them, with the others.
+- **The cooks and couriers** appear within 170 px of a pizzeria, a market or a bakery cafe
+  (`PC_PEOPLE.kitchens`), and then walk on as everybody.
+- **The cast** is in `tools/map/build_level.py`. Memory: a walker 6.3 MB (a courier's `_free` pictures,
+  6.3 more, are not loaded), `swimmer` 9.4, the others in swimwear 19.1. The shipped ten take 92 MB.
+- **Left:** splashes, foam and ripple rings, couriers who go to a door and back with free hands,
+  cooks who stay by their kitchen.

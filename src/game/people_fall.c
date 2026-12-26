@@ -60,15 +60,14 @@ void _pc_knock_down(PC_WORLD *w, int index, const _PC_MOVER *by,
 void _pc_step_fallen(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p,
                      float dt)
 {
-    const float radius = pc_people[p->kind].radius;
     float speed;
 
     if (_pc_get_move_speed(p, &speed)) {
         const PC_VEC2 to = {p->place[0] + p->pushed[0] * speed * dt,
                             p->place[1] + p->pushed[1] * speed * dt};
 
-        if (speed > 0.0f && (_pc_is_free(w, movers, to, radius) ||
-                             !_pc_is_free(w, movers, p->place, radius))) {
+        if (speed > 0.0f && (_pc_is_free(w, movers, p, to) ||
+                             !_pc_is_free(w, movers, p, p->place))) {
             _pc_advance_person(p, p->pushed, speed * dt);
         }
     } else if (p->state == PC_PERSON_FALLEN) {

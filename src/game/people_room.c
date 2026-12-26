@@ -194,7 +194,7 @@ static bool find_stand(const PC_WORLD *w, const _PC_MOVERS *movers, int index,
             at[1] += to[0] * aside;
             nearest = get_nearest(w, index, at);
             if (nearest > best->nearest + 0.1f &&
-                _pc_is_free(w, movers, at, pc_people[p->kind].radius)) {
+                _pc_is_free(w, movers, p, at)) {
                 *best = (STAND){walk, along, aside, nearest};
                 if (nearest >= WIDE - 0.1f) {
                     return true;

@@ -141,6 +141,50 @@ bool pc_build_walk_map(PC_WALK_MAP *map, const PC_LEVEL *level,
     return true;
 }
 
+/* Those who walk first, then the bathers. */
+static void set_cast(PC_PEOPLE *people, const PC_LEVEL *level)
+{
+    int pass, i;
+
+    for (pass = 0; pass < 2; pass++) {
+        for (i = 0; i < level->cast_count; i++) {
+            const PC_PERSON p = {.kind = level->cast[i]};
+
+            if (pc_is_bather(&p) == (pass == 1)) {
+                people->cast[people->cast_count++] = p.kind;
+            }
+        }
+        if (pass == 0) {
+            people->walker_count = people->cast_count;
+        }
+    }
+}
+
+/* Where there are cooks, and couriers at the door. */
+static bool add_kitchens(PC_PEOPLE *people, const PC_LEVEL *level)
+{
+    static const char *const names[] = {"pizzeria", "market", "bakery_cafe"};
+    int i, k;
+
+    for (i = 0; i < level->building_count; i++) {
+        const PC_BUILDING *b = &level->buildings[i];
+
+        for (k = 0; b->look != NULL && k < 3; k++) {
+            if (strcmp(b->look->name, names[k]) != 0) {
+                continue;
+            }
+            if (people->kitchen_count == PC_MAX_KITCHENS) {
+                return false;
+            }
+            people->kitchens[people->kitchen_count][0] =
+                b->left + b->width / 2.0f;
+            people->kitchens[people->kitchen_count++][1] =
+                b->top + b->height / 2.0f;
+        }
+    }
+    return true;
+}
+
 const char *_pc_add_people(PC_WORLD *w, const PC_LEVEL *level,
                            const PC_ROAD_NETWORK *network)
 {
@@ -151,9 +195,12 @@ const char *_pc_add_people(PC_WORLD *w, const PC_LEVEL *level,
         return NULL;
     }
     people->wanted = level->people_count;
-    people->cast_count = level->cast_count;
-    memcpy(people->cast, level->cast, sizeof(people->cast));
-    pc_build_walk_map(&people->map, level, network, w);
-
-    return people->map.full;
+    set_cast(people, level);
+    if (!pc_build_walk_map(&people->map, level, network, w)) {
+        return people->map.full;
+    }
+    if (people->walker_count < people->cast_count && !_pc_find_beaches(w)) {
+        return "too many places on the beaches";
+    }
+    return add_kitchens(people, level) ? NULL : "too many kitchens";
 }

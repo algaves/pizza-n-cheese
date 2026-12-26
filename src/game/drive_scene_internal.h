@@ -226,13 +226,24 @@ void _pc_fade_image(PC_IMAGE *image, float opacity);
 /* The pictures of the level's cast; false if one is broken. */
 bool _pc_load_people(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
 void _pc_unload_people(PC_DRIVE_SCENE *scene);
+/*
+ * Those on the land, or the bathers down on the beach and in the sea, which
+ * the walls may hide.
+ */
 void _pc_draw_people_shadows(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
-                             const _PC_SCOPE *scope);
+                             const _PC_SCOPE *scope, bool low);
 void _pc_draw_people(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                     const _PC_SCOPE *scope, bool low);
+/* The bathers' towels, also of who is away from his. */
+void _pc_draw_towels(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                      const _PC_SCOPE *scope);
-/* Where a living person is drawn; false if not alive or out of sight. */
-bool _pc_get_person_place(const PC_PERSON *p, const _PC_SCOPE *scope,
-                          PC_VEC2 at);
+/*
+ * Where a living person is drawn and in size how much smaller for its height;
+ * false if not alive, out of sight or not of the layer.
+ */
+bool _pc_get_person_place(const PC_DRIVE_SCENE *scene, const PC_PERSON *p,
+                          const _PC_SCOPE *scope, bool low, PC_VEC2 at,
+                          float *size);
 /*
  * Square quads in world axes of one texture, drawn when the batch is full and
  * by the flush. Set g, texture and count = 0.

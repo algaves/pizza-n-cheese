@@ -14,6 +14,8 @@
 #define NEAR_RINGS 3   /* free of everything, */
 #define RINGS 16       /* and of vehicles alone, if there is no such place */
 #define DROP 2.0f      /* pixels: lower than the pavement is off a wall */
+#define SITTING 9.0f   /* pixels: the circle of who sits, */
+#define STRETCHED 17.0f /* and of who lies or swims: all of the body */
 #define GRAZE 1.0f     /* pixels that they may be into what stands */
 
 /* The circle's shortest way out of the shape; false if it is not in it. */
@@ -87,19 +89,38 @@ const _PC_MOVER *_pc_find_overlap(const _PC_MOVERS *movers,
     return NULL;
 }
 
-bool _pc_is_free(const PC_WORLD *w, const _PC_MOVERS *movers,
-                 const PC_VEC2 place, float radius)
+float _pc_get_person_radius(const PC_PERSON *p)
 {
+    switch (p->move) {
+    case PC_MOVE_LIE:
+    case PC_MOVE_PRONE:
+    case PC_MOVE_CRAWL:
+        return STRETCHED;
+    case PC_MOVE_HUNCH:
+    case PC_MOVE_SIT:
+        return SITTING;
+    default:
+        return pc_people[p->kind].radius;
+    }
+}
+
+bool _pc_is_free(const PC_WORLD *w, const _PC_MOVERS *movers,
+                 const PC_PERSON *p, const PC_VEC2 place)
+{
+    const float radius = _pc_get_person_radius(p);
     const PC_TERRAIN_MAP map = pc_get_world_map(w);
     const PC_TERRAIN_TYPE ground = pc_get_terrain_at(&map, place[0], place[1]);
     PC_HIT_REF near;
     PC_VEC2 push;
     float depth;
 
-    return ground != PC_TERRAIN_SEA && ground != PC_TERRAIN_WATER &&
+    return (pc_is_bather(p)
+                ? _pc_is_beach(w, p->place, place)
+                : ground != PC_TERRAIN_SEA && ground != PC_TERRAIN_WATER &&
+                      pc_get_height(&w->heights, place[0], place[1]) >
+                          -DROP) &&
            _pc_find_overlap(movers, place, radius, INFINITY, push, &depth) ==
                NULL &&
-           pc_get_height(&w->heights, place[0], place[1]) > -DROP &&
            _pc_find_obstacles(w, place, radius - GRAZE, &near, 1) == 0;
 }
 
@@ -109,7 +130,7 @@ static bool find_place(const PC_WORLD *w, const _PC_MOVERS *movers,
                        bool among_all, PC_VEC2 out)
 {
     const PC_POLYGON *s = m->shape;
-    const float radius = pc_people[p->kind].radius;
+    const float radius = _pc_get_person_radius(p);
     float nearest = INFINITY;
     int i, k;
 
@@ -128,7 +149,7 @@ static bool find_place(const PC_WORLD *w, const _PC_MOVERS *movers,
         at[1] = s->center[1] + dy * (far + radius + SLACK + away);
         distance = hypotf(at[0] - p->place[0], at[1] - p->place[1]);
         if (distance < nearest &&
-            (among_all ? _pc_is_free(w, movers, at, radius)
+            (among_all ? _pc_is_free(w, movers, p, at)
                        : _pc_find_overlap(movers, at, radius, INFINITY, push,
                                           &depth) == NULL)) {
             nearest = distance;
@@ -156,7 +177,7 @@ static void settle(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p,
     }
     w->crowded++; /* the vehicle wins, then, not the wall */
     for (i = 0; i < RINGS && _pc_find_overlap(movers, p->place,
-                                              pc_people[p->kind].radius,
+                                              _pc_get_person_radius(p),
                                               INFINITY, push, &depth);
          i++) {
         if (find_place(w, movers, p, m, (float)i * RING, false, at)) {
@@ -180,7 +201,8 @@ static void react(PC_WORLD *w, int index, const _PC_MOVER *m,
     if (p->state == PC_PERSON_FALLEN) {
         return; /* once is enough: it ends, and p gets away */
     }
-    if (speed >= KNOCK) {
+    if (speed >= KNOCK &&
+        !(pc_is_bather(p) && _pc_is_afloat(w, p->place))) {
         _pc_knock_down(w, index, m, push, speed);
     } else if (speed > STILL && p->state != PC_PERSON_LEAPING &&
                p->state != PC_PERSON_RISING) {
@@ -193,20 +215,22 @@ static void react(PC_WORLD *w, int index, const _PC_MOVER *m,
     }
 }
 
-void _pc_push_people(PC_WORLD *w, const _PC_MOVERS *movers)
+void _pc_push_people(PC_WORLD *w, const _PC_MOVERS *land,
+                     const _PC_MOVERS *beach)
 {
     int i, pass;
 
     for (i = 0; i < PC_MAX_PEOPLE; i++) {
         PC_PERSON *p = &w->people.all[i];
-        const float radius = pc_people[p->kind].radius;
+        const _PC_MOVERS *movers = pc_is_bather(p) ? beach : land;
         const _PC_MOVER *last = NULL;
 
         for (pass = 0; p->alive && pass < PASSES; pass++) {
             PC_VEC2 push;
             float depth;
-            const _PC_MOVER *m = _pc_find_overlap(movers, p->place, radius,
-                                                  INFINITY, push, &depth);
+            const _PC_MOVER *m =
+                _pc_find_overlap(movers, p->place, _pc_get_person_radius(p),
+                                 INFINITY, push, &depth);
 
             if (m == NULL) {
                 break;
@@ -216,7 +240,7 @@ void _pc_push_people(PC_WORLD *w, const _PC_MOVERS *movers)
             p->place[1] += push[1] * (depth + SLACK);
             react(w, i, m, push);
         }
-        if (last != NULL && !_pc_is_free(w, movers, p->place, radius)) {
+        if (last != NULL && !_pc_is_free(w, movers, p, p->place)) {
             settle(w, movers, p, last);
         }
     }

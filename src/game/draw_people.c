@@ -8,24 +8,47 @@
 
 #include "pc/people.h"
 
-#include "drive_scene_internal.h"
+#include "draw_tracks_internal.h"
 
-#define SIDE 24.0f   /* world pixels of a cell */
-#define REACH 17.0f  /* from the feet to a cell's corner */
-#define TEXELS 64    /* of a cell */
+#define SIDE 24.0f   /* world pixels of a cell, */
+#define TEXELS 64    /* and how large it is in the picture */
+#define BEACH_SIDE 42.0f /* the same of the beach's */
+#define BEACH_TEXELS 112
+#define REACH 30.0f  /* from the feet to a cell's corner */
 #define ROWS 16      /* headings */
 #define STAND_COLUMN 8
+#define TOWEL_WIDTH 39.0f /* world pixels, along who lies on it */
+#define TOWEL_HEIGHT 21.0f
 #define DEG_TO_RAD (3.14159265358979323846f / 180.0f)
 #define MOST_QUADS (PC_MAX_DRAW_VERTICES / 4)
 
-bool _pc_get_person_place(const PC_PERSON *p, const _PC_SCOPE *scope,
-                          PC_VEC2 at)
+/* On a ramp they are over it, not behind the wall. */
+static bool is_low(const PC_HEIGHTS *h, const PC_PERSON *p, const PC_VEC2 at,
+                   float *z)
 {
+    float along;
+
+    *z = pc_is_bather(p) ? pc_get_height(h, at[0], at[1]) : 0.0f;
+
+    return _pc_is_low(*z, false) &&
+           pc_find_ramp(h, at[0], at[1], &along) == NULL;
+}
+
+bool _pc_get_person_place(const PC_DRIVE_SCENE *scene, const PC_PERSON *p,
+                          const _PC_SCOPE *scope, bool low, PC_VEC2 at,
+                          float *size)
+{
+    float z;
+
     if (!p->alive) {
         return false;
     }
     at[0] = p->before[0] + (p->place[0] - p->before[0]) * scope->alpha;
     at[1] = p->before[1] + (p->place[1] - p->before[1]) * scope->alpha;
+    if (is_low(&scene->world.heights, p, at, &z) != low) {
+        return false;
+    }
+    *size = z < 0.0f ? _pc_lower(at, z, scope->car.position) : 1.0f;
 
     return _pc_is_in_sight(scope, at, REACH);
 }
@@ -86,11 +109,10 @@ static const PC_TEXTURE *find_picture(const PC_DRIVE_SCENE *scene,
     int atlas = frame.atlas;
 
     *column = frame.column;
-    if (atlas == PC_ATLAS_BEACH) {
-        atlas = PC_ATLAS_WALK;
-        *column = STAND_COLUMN;
-    }
     if (scene->person_art[p->kind][atlas] == NULL) {
+        if (atlas == PC_ATLAS_BEACH) {
+            *column = STAND_COLUMN;
+        }
         atlas = PC_ATLAS_WALK;
     }
     return scene->person_art[p->kind][atlas];
@@ -98,32 +120,35 @@ static const PC_TEXTURE *find_picture(const PC_DRIVE_SCENE *scene,
 
 /* One person of a kind, if its picture is texture, or any on the CPU. */
 static void draw_person(PC_GRAPHICS *g, const PC_PERSON *p,
-                        const PC_TEXTURE *texture, int column,
-                        const PC_VEC2 at, const _PC_SCOPE *scope,
+                        const PC_TEXTURE *texture, bool beach, int column,
+                        const PC_VEC2 at, float size, const _PC_SCOPE *scope,
                         _PC_PERSON_QUADS *quads)
 {
+    const float side = (beach ? BEACH_SIDE : SIDE) * size;
     const int row =
         get_row(quads == NULL ? turn_heading(&scope->view, p->heading)
                               : p->heading);
-    const float u = (float)TEXELS / (float)pc_get_texture_width(texture);
+    const float u = (float)(beach ? BEACH_TEXELS : TEXELS) /
+                    (float)pc_get_texture_width(texture);
     const float u0 = (float)column * u, v0 = (float)row / ROWS;
     const float v1 = (float)(row + 1) / ROWS;
 
     if (quads == NULL) {
-        pc_draw_upright_part(g, texture, at[0], at[1], SIDE, u0, v0, u0 + u,
+        pc_draw_upright_part(g, texture, at[0], at[1], side, u0, v0, u0 + u,
                              v1);
     } else {
-        _pc_add_person_quad(quads, at[0], at[1], SIDE, u0, v0, u0 + u, v1);
+        _pc_add_person_quad(quads, at[0], at[1], side, u0, v0, u0 + u, v1);
     }
 }
 
 void _pc_draw_people(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
-                     const _PC_SCOPE *scope)
+                     const _PC_SCOPE *scope, bool low)
 {
     const bool software = strcmp(pc_get_graphics_name(g), "software") == 0;
     const PC_PEOPLE *people = &scene->world.people;
     _PC_PERSON_QUADS quads;
     int kind, atlas, i, column;
+    float size;
     PC_VEC2 at;
 
     quads.g = g;
@@ -133,9 +158,11 @@ void _pc_draw_people(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
             const PC_PERSON *p = &people->all[i];
             const PC_TEXTURE *texture;
 
-            if (_pc_get_person_place(p, scope, at) &&
+            if (_pc_get_person_place(scene, p, scope, low, at, &size) &&
                 (texture = find_picture(scene, p, &column)) != NULL) {
-                draw_person(g, p, texture, column, at, scope, NULL);
+                draw_person(g, p, texture,
+                            texture == scene->person_art[p->kind][PC_ATLAS_BEACH],
+                            column, at, size, scope, NULL);
             }
         }
         return;
@@ -150,13 +177,49 @@ void _pc_draw_people(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
             for (i = 0; i < PC_MAX_PEOPLE; i++) {
                 const PC_PERSON *p = &people->all[i];
 
-                if (p->kind == kind && _pc_get_person_place(p, scope, at) &&
+                if (p->kind == kind &&
+                    _pc_get_person_place(scene, p, scope, low, at, &size) &&
                     find_picture(scene, p, &column) == quads.texture) {
-                    draw_person(g, p, quads.texture, column, at, scope,
-                                &quads);
+                    draw_person(g, p, quads.texture, atlas == PC_ATLAS_BEACH,
+                                column, at, size, scope, &quads);
                 }
             }
             _pc_flush_person_quads(&quads);
+        }
+    }
+}
+
+void _pc_draw_towels(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                     const _PC_SCOPE *scope)
+{
+    const bool software = strcmp(pc_get_graphics_name(g), "software") == 0;
+    const PC_PEOPLE *people = &scene->world.people;
+    int i;
+
+    for (i = 0; i < PC_MAX_PEOPLE; i++) {
+        const PC_PERSON *p = &people->all[i];
+        const PC_BEACH_SPOT *s = &people->beach.spots[p->spot];
+        const PC_TEXTURE *towel = scene->towels[p->spot % PC_TOWELS];
+        PC_VEC2 at = {s->at[0], s->at[1]};
+        PC_SPRITE sprite = {towel, TOWEL_WIDTH, TOWEL_HEIGHT};
+        float size, heading = s->heading;
+
+        if (!p->alive || !pc_is_bather(p) || p->kind == PC_PERSON_SWIMMER ||
+            people->beach.count == 0 || towel == NULL) {
+            continue;
+        }
+        size = _pc_lower(at,
+                         pc_get_height(&scene->world.heights, at[0], at[1]),
+                         scope->car.position);
+        sprite.width *= size;
+        sprite.height *= size;
+        if (_pc_is_in_sight(scope, at, REACH)) {
+            if (software) { /* as the one on it, who turns by rows */
+                const float seen = turn_heading(&scope->view, heading);
+
+                heading += get_row(seen) * 360.0f / ROWS - seen;
+            }
+            pc_draw_sprite(g, &sprite, at[0], at[1], heading * DEG_TO_RAD);
         }
     }
 }
