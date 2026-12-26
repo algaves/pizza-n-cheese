@@ -1454,6 +1454,7 @@ the feet do not slide. Go from walking to running at frame 0 or 4 of both.
 | `police_woman` | 4.5 | 36.0 | 48 |
 | `postal_man`, a letter in his hand | 3.2 | 25.6 | 28 |
 | `postal_woman` | 4.3 | 34.4 | 45 |
+| `medic_man`, with his case | 4.3 | 34.4 | 47 |
 | `medic_woman`, with her case | 4.6 | 36.8 | 52 |
 
 **Beach**, 1792 * 1792, 16 * 16 cells of 42 px, 112 texels (`swimmer` 448 *
