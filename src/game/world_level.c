@@ -131,7 +131,9 @@ static void pave_ramps(PC_WORLD *w)
 
                 if (down >= 0.0f && down <= r->length + PAST_FOOT &&
                     fabsf(across) <= r->half_width) {
-                    w->tiles[row * map.columns + column] = PC_TERRAIN_ASPHALT;
+                    /* Packed sand grips as dirt, and climbs. */
+                    w->tiles[row * map.columns + column] =
+                        r->sand ? PC_TERRAIN_DIRT : PC_TERRAIN_ASPHALT;
                 }
             }
         }

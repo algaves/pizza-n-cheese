@@ -200,9 +200,9 @@ const char *_pc_add_ramp(PC_LEVEL *level, char *const *words, int count)
     float n[5];
     PC_RAMP_LINE *r;
 
-    if (count != 6 || !_pc_to_numbers(words + 1, n, 5) || n[3] <= 0.0f ||
-        n[4] <= 0.0f) {
-        return "expected: ramp <x> <y> <degrees> <length> <width>";
+    if ((count != 6 && !(count == 7 && strcmp(words[6], "sand") == 0)) ||
+        !_pc_to_numbers(words + 1, n, 5) || n[3] <= 0.0f || n[4] <= 0.0f) {
+        return "expected: ramp <x> <y> <degrees> <length> <width> [sand]";
     }
     if (level->ramp_count == PC_MAX_RAMPS) {
         return "too many ramps";
@@ -213,5 +213,6 @@ const char *_pc_add_ramp(PC_LEVEL *level, char *const *words, int count)
     r->angle = n[2];
     r->length = n[3];
     r->width = n[4];
+    r->sand = count == 7;
     return NULL;
 }

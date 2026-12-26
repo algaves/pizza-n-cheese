@@ -70,7 +70,7 @@ static bool is_at_ramp(const PC_WORLD *w)
         const float across = dy * r->axis[0] - dx * r->axis[1];
 
         if (down >= 0.0f && down <= r->length + reach &&
-            fabsf(across) <= r->half_width) {
+            fabsf(across) <= r->half_width + (r->sand ? reach : 0.0f)) {
             return true;
         }
     }

@@ -160,8 +160,33 @@ static void test_climb(void)
     CHECK(world.car_z > -10.0f);
 }
 
+/* A mound of sand is climbed as a ramp is. */
+static void test_mound(void)
+{
+    static const PC_CONTROLS go = {1.0f, 0.0f, false, 0.0f};
+    int i;
+
+    load(ISLAND "ramp 1395 0 0 150 100 sand\n");
+    CHECK(world.heights.ramps[0].sand);
+    put(1560.0f, 0.0f, -PC_SEA_DROP, 180.0f, 0.0f);
+    for (i = 0; i < 900 && world.car.collider.center[0] > 1380.0f; i++) {
+        pc_step_world(&world, &go);
+    }
+    CHECK(world.car.collider.center[0] <= 1380.0f);
+    CHECK(world.car_z > -8.0f);
+
+    /* No side of it is a wall: from beside it, across its middle. */
+    put(1470.0f, 130.0f, pc_get_height(&world.heights, 1470.0f, 130.0f),
+        270.0f, 0.0f);
+    for (i = 0; i < 900 && world.car.collider.center[1] > -100.0f; i++) {
+        pc_step_world(&world, &go);
+    }
+    CHECK(world.car.collider.center[1] < 0.0f);
+}
+
 int main(void)
 {
+    test_mound();
     test_slow_drop();
     test_pier();
     test_climb();

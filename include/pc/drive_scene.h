@@ -174,6 +174,7 @@ typedef struct PC_DRIVE_SCENE {
     PC_LEVEL level; /* no zones or roads until loaded */
     PC_ROAD_NETWORK roads;
     PC_GROUND_PICTURE ground;
+    PC_TEXTURE *sand_texture; /* for the mounds, or NULL */
     PC_INSTRUMENT instrument;
     /* 255 in full light; what the buildings' shadows leave of it */
     uint8_t wall_light[PC_WALL_LIGHT_SIDE * PC_WALL_LIGHT_SIDE];

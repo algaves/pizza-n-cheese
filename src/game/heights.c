@@ -110,6 +110,7 @@ void pc_fill_heights(PC_HEIGHTS *h, const PC_LEVEL *level,
         r->axis[1] = sinf(turn);
         r->length = line->length;
         r->half_width = line->width / 2.0f;
+        r->sand = line->sand;
         /* Down to what is there, found before the ramp is. */
         r->fall = 0.0f;
     }
@@ -209,11 +210,25 @@ const PC_RAMP *pc_find_ramp(const PC_HEIGHTS *h, float x, float y,
     return NULL;
 }
 
+/*
+ * How much of a ramp's height is left at a point across it: a mound of sand
+ * slopes off at its sides, over the outer half. outward is the way there.
+ */
+static float get_flank(const PC_RAMP *r, float x, float y, float *outward)
+{
+    const float across = (y - r->top[1]) * r->axis[0] -
+                         (x - r->top[0]) * r->axis[1];
+
+    *outward = across < 0.0f ? -1.0f : 1.0f;
+    return r->sand ? fminf(2.0f - 2.0f * fabsf(across) / r->half_width, 1.0f)
+                   : 1.0f;
+}
+
 float pc_get_height(const PC_HEIGHTS *h, float x, float y)
 {
     PC_COAST corners[4], coast;
     const PC_RAMP *r;
-    float along, ground;
+    float along, ground, side;
 
     if (h->drop <= 0.0f) {
         return 0.0f;
@@ -222,7 +237,10 @@ float pc_get_height(const PC_HEIGHTS *h, float x, float y)
     ground = pc_get_coast_height(h, &coast);
     r = pc_find_ramp(h, x, y, &along);
 
-    return r != NULL ? fmaxf(ground, -r->fall * along) : ground;
+    if (r == NULL || -r->fall * along <= ground) {
+        return ground;
+    }
+    return ground + (-r->fall * along - ground) * get_flank(r, x, y, &side);
 }
 
 void pc_get_slope(const PC_HEIGHTS *h, float x, float y, PC_VEC2 downhill)
@@ -237,8 +255,20 @@ void pc_get_slope(const PC_HEIGHTS *h, float x, float y, PC_VEC2 downhill)
     }
     r = pc_find_ramp(h, x, y, &along);
     if (r != NULL) {
-        downhill[0] = r->axis[0] * r->fall / r->length;
-        downhill[1] = r->axis[1] * r->fall / r->length;
+        float side;
+        const float flank = get_flank(r, x, y, &side);
+        float lateral = 0.0f;
+
+        if (flank < 1.0f) {
+            coast = get_coast(h, x, y, s);
+            lateral = fmaxf(-r->fall * along -
+                                pc_get_coast_height(h, &coast), 0.0f) *
+                      2.0f / r->half_width * side;
+        }
+        downhill[0] = r->axis[0] * r->fall / r->length * flank -
+                      r->axis[1] * lateral;
+        downhill[1] = r->axis[1] * r->fall / r->length * flank +
+                      r->axis[0] * lateral;
         return;
     }
     coast = get_coast(h, x, y, s);

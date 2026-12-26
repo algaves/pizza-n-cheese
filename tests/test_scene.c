@@ -954,7 +954,8 @@ static void test_wall_light(PC_GRAPHICS *g, PC_IMAGE *target)
         "-1200 1200 0\nclose\nbuilding bakery_cafe 0 1440\n";
     const PC_TRANSFORM to_middle = {1.0f, 0.0f, 0.0f, 1.0f,
                                     WIDTH / 2.0f, HEIGHT / 2.0f};
-    const PC_RAMP ramp = {{-100.0f, 0.0f}, {1.0f, 0.0f}, 200.0f, 45.0f, 36.0f};
+    const PC_RAMP ramp = {{-100.0f, 0.0f}, {1.0f, 0.0f}, 200.0f, 45.0f, 36.0f,
+                          false};
     static float eye[2];
     char error[128] = "";
     int i, dim = 0, lit, dark;

@@ -38,7 +38,7 @@
  *           wagon|suv|minivan|ambulance> <x> <y> <degrees>
  *       A vehicle left standing, which can be pushed. The angle is clockwise
  *       on screen from east.
- *   ramp <x> <y> <degrees> <length> <width>
+ *   ramp <x> <y> <degrees> <length> <width> [sand]
  *       A slipway from the land down to what is at its lower end, the sand or
  *       the sea, from the middle of its upper end, running toward degrees.
  *   traffic <count>
@@ -92,7 +92,7 @@
 #define PC_MAX_SHAPE_SAMPLES 12288 /* of all their curves; whole runs */
 #define PC_SHAPE_SAMPLE_STEP 16.0f
 #define PC_MAX_PARKED 16
-#define PC_MAX_RAMPS 16
+#define PC_MAX_RAMPS 48
 #define PC_MAX_TRAFFIC 48
 #define PC_ROAD_RUN 32 /* segments that share a bounding box */
 #define PC_SHADOW 12.0f /* pixels a building's shadow reaches */
@@ -243,11 +243,12 @@ typedef struct PC_ROAD {
     bool oneway;
 } PC_ROAD;
 
-/* A slipway down to the sea or the sand, as "ramp" says. */
+/* A slipway, or a mound of sand, down from the land, as "ramp" says. */
 typedef struct PC_RAMP_LINE {
     float x, y;          /* the middle of its upper end */
     float angle;         /* downhill, degrees clockwise on screen from east */
     float length, width;
+    bool sand; /* a mound of sand, not of concrete */
 } PC_RAMP_LINE;
 
 /* Big (about 330 KiB), as the next ones: keep them in static storage. */

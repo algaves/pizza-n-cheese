@@ -286,7 +286,7 @@ static bool is_way_down(const PC_HEIGHTS *h, float x, float y)
         const float across = dy * r->axis[0] - dx * r->axis[1];
 
         if (fabsf(down) < PC_HEIGHT_CELL &&
-            fabsf(across) < r->half_width - CURB) {
+            fabsf(across) < r->half_width - (r->sand ? 0.0f : CURB)) {
             return true;
         }
     }
@@ -503,9 +503,20 @@ void _pc_draw_terrain(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
             const PC_RAMP *r = &v.h->ramps[i];
 
             if (hypotf(r->top[0] - cx, r->top[1] - cy) < radius + r->length) {
-                _pc_draw_ramp(g, r, v.h->drop, v.eye, v.light);
+                if (!r->sand) {
+                    _pc_draw_ramp(g, r, v.h->drop, v.eye, v.light);
+                }
             }
         }
     }
     draw_pass(&v, scene, PASS_LAND, view, cx, cy, radius);
+    /* Over the land: a mound's sand spills onto it. */
+    for (i = 0; v.h->drop > 0.0f && i < v.h->ramp_count; i++) {
+        const PC_RAMP *r = &v.h->ramps[i];
+
+        if (r->sand &&
+            hypotf(r->top[0] - cx, r->top[1] - cy) < radius + r->length) {
+            _pc_draw_mound(g, r, scene->sand_texture, v.eye, v.light);
+        }
+    }
 }

@@ -28,6 +28,7 @@ typedef struct PC_RAMP {
     PC_VEC2 axis; /* unit, downhill */
     float length, half_width;
     float fall; /* to what is at its lower end */
+    bool sand;  /* a mound */
 } PC_RAMP;
 
 /* The coast at a point: > 0 inland of the waterline and of the sand. */

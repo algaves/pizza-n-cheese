@@ -102,6 +102,7 @@ bool pc_load_drive_scene(void *state, PC_GRAPHICS *g, PC_AUDIO *audio)
     /* For a reload mid-scene; the scene's init plays it at every start. */
     pc_play_voice(scene->boulder_voice, scene->boulder_sample, true);
 
+    scene->sand_texture = load_texture(g, "ground/sand.png", 256);
     return _pc_load_ground(scene, g) && load_bodies(scene, g) &&
            load_car(scene, g) && _pc_load_vehicle_art(scene, g) &&
            _pc_load_smoke(scene, g) && _pc_load_tracks(scene, g) && _pc_load_lights(scene, g) &&
@@ -118,6 +119,7 @@ void pc_unload_drive_scene(void *state)
     pc_destroy_sample(scene->boulder_sample);
     pc_destroy_texture(scene->car_texture);
     pc_destroy_texture(scene->smoke_texture);
+    pc_destroy_texture(scene->sand_texture);
     _pc_unload_tracks(scene);
     _pc_unload_lights(scene);
     _pc_unload_trees(scene);
@@ -133,4 +135,5 @@ void pc_unload_drive_scene(void *state)
     scene->boulder_sample = NULL;
     scene->car_texture = NULL;
     scene->smoke_texture = NULL;
+    scene->sand_texture = NULL;
 }
