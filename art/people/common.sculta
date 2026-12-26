@@ -1,28 +1,47 @@
 # Evaluate this file and then one person, in the same Sculta call, in an empty
-# scene. 1 unit is 1 m at 9 px, already exaggerated; the person stands on z = 0,
-# faces +x and has +y on the left. Everybody is built on the same skeleton,
-# which art/render_people.py poses, so a part's name starts with what it moves
-# with: body, head, arml, armr, legl, legr, shoel, shoer or prop. The rest of
-# the name is the material, from the person's row in that script.
-# Joints: shoulders (0, +-0.31, 0.88), hips (0, +-0.15, 0.46), ankles
-# (0, +-0.15, 0.12), neck (0, 0, 1.0). Head: radius HR round (0, 0, HZ).
-HR = 0.29
-HZ = 1.24
-AY = 0.31
-LY = 0.15
-def ball(a,b,c,x,y,z)=sphere(1, segs=32) | scale(a,b,c) | move(x,y,z)
-# A point on the head, r out from its middle: turned a degrees left, up e.
-def face_at(r,a,e)=(r*cos(e*pi/180)*cos(a*pi/180), r*cos(e*pi/180)*sin(a*pi/180), HZ+r*sin(e*pi/180))
-def skull(f)=union([ball(HR,HR*f,HR,0,0,HZ), ball(0.065,0.07,0.06,HR,0,HZ+0.06), ball(0.06,0.05,0.08,0,HR*f,HZ-0.02), ball(0.06,0.05,0.08,0,-HR*f,HZ-0.02)]) | smooth(60)
-def eyes(e)=union([sphere(0.052, segs=20, at=face_at(HR-0.005,sd*24,e)) for sd in [-1,1]]) | smooth(60)
-def glints(e)=union([sphere(0.018, segs=12, at=face_at(HR+0.042,sd*24+5,e+6)) for sd in [-1,1]]) | smooth(60)
-def cheeks(e)=union([sphere(0.06, segs=16, at=face_at(HR-0.03,sd*43,e)) for sd in [-1,1]]) | smooth(60)
-def smile(e)=tube([face_at(HR+0.004,18*(k/3),e+7*(k/3)*(k/3)) for k in range(-3,4)], r=0.018) | smooth(60)
-def trunk(a,b)=union([ball(a,b,0.33,0,0,0.7), ball(a*0.85,b*1.05,0.16,0,0,0.88)]) | smooth(60)
-def pants(a,b)=ball(a,b,0.2,0,0,0.48) | smooth(60)
-# An arm hangs from the shoulder: a sleeve down to z, and what shows below it.
-def sleeve(y,z)=union([sphere(0.14, segs=24, at=(0,y,0.88)), tube([(0,y,0.88),(0,y,z)], r=0.12), sphere(0.127, segs=24, at=(0,y,z))]) | smooth(60)
-def hand(y)=union([tube([(0,y,0.8),(0,y,0.52)], r=0.09), ball(0.12,0.1,0.13,0,y,0.47), sphere(0.05, segs=16, at=(0.1,y*0.93,0.52))]) | smooth(60)
-def leg(y,r,z)=union([sphere(r*1.05, segs=24, at=(0,y,0.46)), tube([(0,y,0.46),(0,y,z)], r=r), sphere(r, segs=24, at=(0,y,z))]) | smooth(60)
-def shoe(y)=union([ball(0.215,0.135,0.11,0.085,y,0.11), ball(0.12,0.115,0.12,-0.02,y,0.13)]) | smooth(60)
-def sole(y)=ball(0.235,0.15,0.05,0.085,y,0.05) | smooth(60)
+# scene. 1 unit is 1 m of a real person, who stands on z = 0 and faces +x, with
+# +y on the left, the arms held out by ARM degrees. art/render_people.py bends
+# them at these joints: hip (0, +-0.088, 0.87), knee 0.47, ankle 0.085, waist
+# 1.0, chest 1.2, shoulder (-0.005, +-0.165, 1.365), elbow 0.27 and wrist 0.51
+# along the arm, neck 1.43 and head 1.5.
+ARM = 38
+# A section of a body: middle x and y, half depth and width, squareness.
+def fac(c,s,n)=pow(pow(abs(c),n)+pow(abs(s),n),-1/n)
+def loop(cx,cy,a,b,n)=[(cx+a*cos(k*pi/20)*fac(cos(k*pi/20),sin(k*pi/20),n), cy+b*sin(k*pi/20)*fac(cos(k*pi/20),sin(k*pi/20),n)) for k in range(40)]
+def body(L,n)=loft([(z,loop(cx,cy,a,b,n)) for (z,cx,cy,a,b) in L])
+def ell(a,b,c,x,y,z)=sphere(1, segs=32) | scale(a,b,c) | move(x,y,z)
+# An arm is made hanging from the origin and then held out. side: 1 left.
+def hold(m,side)=m | rot(side*ARM,0,0) | move(-0.005,side*0.165,1.365)
+def fingers(side)=union([tube([(0.027-0.018*k,0,-0.585),(0.029-0.019*k,-side*0.004,-0.64),(0.028-0.018*k,-side*0.018,-0.678+0.006*(k-1)*(k-1))], r=0.0095) for k in range(4)]) | sadd(sphere(0.012, at=(0.0,-side*0.015,-0.67)), 0.01, voxel_size=0.004)
+def palm(side)=body([(-0.60,0,0,0.036,0.013),(-0.575,0,0,0.041,0.016),(-0.54,0,0,0.036,0.018),(-0.51,0,0,0.026,0.02),(-0.45,0,0,0.029,0.024)],2.3)
+def thumb(side)=tube([(0.02,-side*0.004,-0.53),(0.05,-side*0.012,-0.565),(0.06,-side*0.018,-0.605)], r=0.0115)
+def hand(side)=hold(palm(side) | sadd(fingers(side),0.012,voxel_size=0.004) | sadd(thumb(side),0.014,voxel_size=0.004), side)
+# A shoe: its outline, from the heel to the toe, shrinks upwards.
+SX = [-0.075,-0.07,-0.045,0.0,0.05,0.1,0.14,0.175,0.195,0.203]
+SO = [0.012,0.026,0.034,0.034,0.038,0.047,0.048,0.038,0.02,0.006]
+SI = [0.012,0.026,0.033,0.031,0.031,0.036,0.038,0.033,0.018,0.006]
+def print2(side,g,k0,k1)=[(SX[i], side*(-SI[i]-g)) for i in range(k0,k1)] + [(SX[k1-1-i], side*(SO[k1-1-i]+g)) for i in range(k1-k0)]
+def sole(side)=extrude2d([(x,y) for (x,y) in print2(side,0.004,0,10)], 0.0, 0.03) | move(0,side*0.088,0) | bevel(all,0.006)
+# The upper: along x, half a width and a height at each step.
+def upper(side)=loft([(x,[(h*max(0,sin(k*pi/12))+0.022, cy*side+w*cos(k*pi/12)) for k in range(0,13)]) for (x,cy,w,h) in [(-0.076,0,0.018,0.05),(-0.06,0,0.032,0.075),(-0.03,0.001,0.036,0.085),(0.01,0.002,0.036,0.085),(0.045,0.003,0.037,0.066),(0.085,0.005,0.042,0.05),(0.13,0.005,0.044,0.04),(0.17,0.003,0.036,0.03),(0.197,0.001,0.016,0.018)]]) | rot(0,90,0) | scale(1,1,-1) | move(0,side*0.088,0)
+# The head, chin at 1.435 and crown at 1.665, without hair.
+def skull(b)=ell(0.097,0.077,0.09,-0.012,0,1.572) | sadd(ell(0.07,0.061,0.075,0.024,0,1.53),0.03,voxel_size=0.005) | sadd(ell(0.04,0.036,0.03,0.05,0,1.465),0.035,voxel_size=0.005) | sadd(tube([(0.09,0,1.565),(0.107,0,1.535),(0.118,0,1.515)],r=0.0095),0.014,voxel_size=0.005) | sadd(ell(0.012,0.017,0.01,0.1,0,1.511),0.01,voxel_size=0.005) | sadd(ell(0.016,0.05,0.01,0.078,0,1.578),0.016,voxel_size=0.005) | sadd(cyl(0.05,0.12,at=(-0.012,0,1.43)),0.025,voxel_size=0.005)
+def ear(side)=ell(0.021,0.009,0.031,-0.006,side*0.079,1.54) | rot(0,0,side*0)
+# What the others share. f: how stout, 1 slim. The voxels are finer on faces.
+def face_skin(b)=skull(1) | sadd(ear(1),0.008,voxel_size=0.005) | sadd(ear(-1),0.008,voxel_size=0.005)
+def eyewhites(k)=union([ell(0.007,0.013,0.0065*k,0.0935,sd*0.03,1.555) for sd in [-1,1]])
+def pupils(k)=union([sphere(0.0075, segs=16, at=(0.0965,sd*0.03,1.555)) for sd in [-1,1]])
+def brows(r)=union([tube([(0.107,sd*0.013,1.577),(0.0995,sd*0.03,1.583),(0.093,sd*0.047,1.577)], r=r) for sd in [-1,1]])
+def lips(w)=ell(0.011,w,0.0085,0.097,0,1.485)
+def long_sleeve(side,f,end)=hold(body([(-end-0.055,0,0,0.028,0.028),(-end-0.05,0,0,0.037*f,0.036*f),(-end,0,0,0.039*f,0.038*f),(-0.37,0.0,0,0.048*f,0.046*f),(-0.27,-0.002,0,0.05*f,0.047*f),(-0.18,0,0,0.054*f,0.05*f),(-0.08,0,0,0.059*f,0.055*f),(0.0,0,0,0.058*f,0.056*f),(0.045,0,0,0.03,0.03)],2),side)
+def short_sleeve(side,f,end)=hold(body([(-end-0.004,0,0,0.04,0.04),(-end,0,0,0.062*f,0.058*f),(-0.1,0,0,0.062*f,0.057*f),(0.0,0,0,0.058*f,0.056*f),(0.045,0,0,0.03,0.03)],2),side)
+def bare_arm(side,f)=hold(body([(-0.525,0,0,0.026,0.022),(-0.5,0,0,0.027,0.023),(-0.43,0,0,0.033*f,0.031*f),(-0.34,0.002,0,0.042*f,0.039*f),(-0.29,0,0,0.038*f,0.037*f),(-0.25,0,0,0.038*f,0.037*f),(-0.16,0.003,0,0.046*f,0.042*f),(-0.06,0,0,0.05*f,0.047*f),(0.0,0,0,0.045*f,0.045*f),(0.03,0,0,0.03,0.03)],2),side) | sadd(hand(side),0.012,voxel_size=0.005)
+# Trouser legs from the hip to a hem, and the seat that joins them.
+def leg_to(side,f,hem,w)=body([(hem-0.004,-0.01,side*0.089,0.03,0.03),(hem,-0.01,side*0.089,w,w*0.94)]+[(z,cx,side*0.088,a*f,b*f) for (z,cx,a,b) in [(0.15,-0.012,0.056,0.052),(0.3,-0.016,0.06,0.056),(0.4,-0.006,0.06,0.057),(0.47,0.004,0.063,0.058),(0.6,0.004,0.074,0.069),(0.75,0.0,0.087,0.079)] if z>hem+0.04]+[(0.87,-0.004,side*0.082,0.1*f,0.086*f)],2.1)
+def seat(f,top)=body([(0.79,-0.004,0,0.07*f,0.09*f),(0.83,-0.006,0,0.105*f,0.153*f),(0.88,-0.008,0,0.112*f,0.161*f),(0.95,-0.002,0,0.102*f,0.15*f),(top,0,0,0.092*f,0.14*f)],2.3)
+def slacks(f,hem,w,top)=seat(f,top) | sadd(leg_to(1,f,hem,w),0.03,voxel_size=0.007) | sadd(leg_to(-1,f,hem,w),0.03,voxel_size=0.007)
+# A bare or stockinged leg from over the knee, and a foot with toes.
+def shin(side,f)=body([(0.05,-0.01,side*0.088,0.03,0.027),(0.085,-0.008,side*0.088,0.034*f,0.03*f),(0.15,-0.01,side*0.088,0.037*f,0.034*f),(0.24,-0.018,side*0.088,0.048*f,0.045*f),(0.33,-0.02,side*0.088,0.056*f,0.051*f),(0.42,-0.004,side*0.088,0.05*f,0.047*f),(0.47,0.004,side*0.088,0.053*f,0.049*f),(0.53,0.004,side*0.088,0.056*f,0.053*f),(0.62,0.002,side*0.088,0.067*f,0.063*f),(0.74,0,side*0.087,0.08*f,0.074*f)],2)
+def bare_foot(side)=body([(0.03,0.0,side*0.088,0.045,0.03),(0.06,-0.012,side*0.088,0.05,0.032),(0.1,-0.016,side*0.088,0.036,0.03)],2) | sadd(ell(0.085,0.034,0.024,0.07,side*0.09,0.048),0.03,voxel_size=0.005) | sadd(ell(0.045,0.042,0.018,0.125,side*0.093,0.042),0.02,voxel_size=0.005) | sadd(union([ell(0.02-0.002*k,0.0105-0.0008*k,0.011,0.172-0.007*k*k*0.55,side*(0.063+0.0185*k),0.04) for k in range(5)]),0.007,voxel_size=0.004)
+def sandal(side)=union([sole(side), sweep(rect2d(0.03,0.008,r=0.003), bezier([(0.1,side*0.088-0.05,0.025),(0.1,side*0.088-0.045,0.085),(0.1,side*0.088+0.05,0.085),(0.1,side*0.088+0.055,0.025)],segs=20)), sweep(rect2d(0.022,0.008,r=0.003), bezier([(-0.03,side*0.088-0.04,0.025),(0.02,side*0.088-0.04,0.13),(0.02,side*0.088+0.04,0.13),(-0.03,side*0.088+0.04,0.025)],segs=20))])
+def ring_at(z,cx,a,b,r)=torus(1,r/a, segs=48, rings=12) | scale(a,b,a) | move(cx,0,z)

@@ -1308,25 +1308,29 @@ Along it goes 48 px whose ends join, in 4 columns of 24 texels: each 12 px of tr
 
 ## People
 
-Pedestrians: glossy vinyl toys with big heads and fat limbs, each told from
-above by one bold thing. Modelled in Sculta (`art/people/<name>.sculta`, evaluated after
-`common.sculta` in an empty scene, exported to `<name>.obj`), posed and rendered
-by `art/render_people.py` with the vehicles' sky and a softer sun. They are
-larger than life, about 12 px across for 1.7 m of person; a true one would not
-read.
+Pedestrians: believable people seen from above, not toys. Real proportions,
+folded cloth, matt fabrics and hair in strands; only plastic, rubber, leather
+and eyes shine. Age, build and gait tell them apart as much as clothes, and each
+has one bold thing that reads from far. Modelled in Sculta
+(`art/people/<name>.sculta`, evaluated after `common.sculta` in an empty scene,
+exported to `<name>.obj`, of which only positions and faces are kept).
+`art/render_people.py` gives them bones, folds, hair and weave, poses them and
+renders them with the vehicles' sky and a softer sun. They are drawn at 17.5 px
+a metre, twice the world's scale: about 10 px across standing and 15 in full
+stride. A true one would not read. All the frames of a person have one scale.
 
     blender -b --factory-startup -P art/render_people.py -- [NAME ...]
 
 | `sprites/person_<name>.png` | Who | Where |
 |---|---|---|
-| `student` | teenager, hair in two puffs, yellow hoodie, red backpack | Old Quarter, North Town, Downtown, Cumin Hill |
-| `sunhat` | woman, coral sun hat, turquoise dress | the Crescent and its beach, the keys, Olive Links |
-| `swimmer` | man, red and white swim ring, orange shirt, goggles | beaches, boardwalk and piers only |
-| `grower` | farmer, dotted orange headscarf, crate of tomatoes | Farms, Hills, the market, Caraway |
-| `parasol` | old lady, pink and cream parasol, lavender dress | the Crescent, Old Quarter, parks, the keys |
-| `kid` | child, blue cap with a red propeller, striped shirt | parks, Cumin Hill, Dough Point, the beach |
+| `student` | slim teenager, hair in two puffs, yellow hoodie, red backpack | Old Quarter, North Town, Downtown, Cumin Hill |
+| `sunhat` | woman strolling, coral straw hat, turquoise dress | the Crescent and its beach, the keys, Olive Links |
+| `swimmer` | tall man, red and white swim ring, orange shirt, long blue shorts, goggles | beaches, boardwalk and piers only |
+| `grower` | sturdy farmer, dotted orange headscarf, crate of tomatoes on her hip | Farms, Hills, the market, Caraway |
+| `parasol` | stooped old lady, pink and cream parasol, white shawl, lavender dress | the Crescent, Old Quarter, parks, the keys |
+| `kid` | child running, blue cap with a red propeller, striped shirt | parks, Cumin Hill, Dough Point, the beach |
 | `shopper` | stout old man, bald, white moustache, two full bags | Old Quarter, East Side, Market Street |
-| `scarf` | woman, emerald headscarf, coral coat, mustard bag | Downtown, North Town, East Side |
+| `scarf` | woman in a hurry, emerald headscarf, coral coat, mustard bag | Downtown, North Town, East Side |
 
 **Atlas**, the same for all: 1024 * 1024, 16 * 16 cells of 64 * 64 texels, 24 *
 24 px (2.67 texels per px: do not reduce it at load). Straight alpha, RGBA, no
@@ -1365,7 +1369,7 @@ ground shadow. The pivot, between the feet, is the middle of the cell.
 - **Leap:** 10, 11, 12, then 8. Turn the person to where it leaps first: across
   the car's path, to the nearer side.
 - **Tumble:** 13, 14, 15, 12, then 8. Turn the person to where it was pushed. It
-  is a toy's somersault: nobody is hurt and what they carry stays with them.
+  is a comic fall: nobody is hurt and what they carry stays with them.
 
 **Shadow:** `sprites/person_shadow.png`, shared, 32 * 32 texels for 16 * 16 px: a
 soft round spot, black, alpha up to 46%, the same from every side. Centred (2.5, 2.5) px south east of the feet *in the world*, turned

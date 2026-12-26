@@ -3,31 +3,36 @@ art/people/<name>.sculta and exported from Sculta to <name>.obj beside it.
 
     blender -b --factory-startup --python-exit-code 1 \\
         -P art/render_people.py -- [NAME ...] [--out DIR] [--samples N]
-        [--zoomed DIR]
+        [--zoomed DIR] [--frames 0,4]
 
 NAME is any of PEOPLE (default all) and DIR assets/sprites/. Writes
 person_<name>.png, and person_shadow.png when no NAME is given. With --zoomed
 only heading 45 degrees is written, to DIR, at four times the size.
 
+The model is a real person in metres, with the arms held out. Here it gets its
+bones, folds in the cloth, hair and materials, and is bent into POSES.
+
 An atlas is 16 x 16 square cells: a row per heading, i * 22.5 degrees clockwise
-on screen from east, and a column per frame (POSES). The figure itself turns;
-the sun stays at the top left of every cell. All the figures of an atlas are
-posed on a grid and taken in one picture, far enough apart not to shade each
-other. Uses the vehicles' sky, sun and paint, from render_vehicle.py. Needs
-Blender 4.3; no numpy, no downloads.
+on screen from east, and a column per frame. The figure itself turns; the sun
+stays at the top left of every cell. All the figures of an atlas are taken in
+one picture, far enough apart not to shade each other. Uses the vehicles' sky
+and sun, from render_vehicle.py. Needs Blender 4.3; no numpy, no downloads.
 """
 
 import math
 import os
+import random
 import struct
 import sys
 import tempfile
 import zlib
 
+import bmesh
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Vector, noise
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+MODELS = os.path.join(HERE, "people")
 
 
 def functions_of(script):
@@ -41,270 +46,1274 @@ def functions_of(script):
 
 vehicle = functions_of("render_vehicle.py")
 
-METRE = vehicle["METRE"]
 HEADINGS = 16
 CELL = 24                           # px, square, the feet in the middle
 TEXELS = 64                         # of a cell
-BIG = 1.15                          # times the model
+METRE = 17.5                        # px: people are larger than the world's 9
 COLOURS = 255                       # of an atlas
 APART = 2                           # cells between figures in the picture
-STRIDE = 0.4831                      # m a planted foot goes back from the hip
+STEP = 5.0 / METRE                  # m from the hips to where a foot lands
 
-# Colours in linear light. What nobody changes is in COMMON.
-COMMON = {"black": (0.012, 0.010, 0.012), "shine": (0.95, 0.95, 0.95),
-          "white": (0.80, 0.80, 0.78), "mouth": (0.20, 0.02, 0.02)}
-PEOPLE = {
-    "student": {"skin": (0.20, 0.075, 0.032), "blush": (0.33, 0.07, 0.04),
-                "hair": (0.040, 0.019, 0.013), "yellow": (0.95, 0.52, 0.02),
-                "red": (0.72, 0.018, 0.015), "straps": (0.30, 0.008, 0.01),
-                "teal": (0.01, 0.30, 0.33)},
-    "sunhat": {"skin": (0.42, 0.18, 0.085), "blush": (0.62, 0.15, 0.09),
-               "hair": (0.045, 0.016, 0.009), "coral": (0.90, 0.12, 0.075),
-               "cream": (0.90, 0.76, 0.50), "yellow": (0.95, 0.60, 0.04),
-               "turquoise": (0.01, 0.46, 0.45)},
-    "swimmer": {"skin": (0.12, 0.045, 0.022), "blush": (0.22, 0.05, 0.03),
-                "hair": (0.020, 0.013, 0.011), "orange": (0.95, 0.24, 0.01),
-                "blue": (0.015, 0.11, 0.55), "red": (0.78, 0.015, 0.015),
-                "yellow": (0.95, 0.60, 0.03), "glass": (0.01, 0.10, 0.20)},
-    "grower": {"skin": (0.52, 0.25, 0.13), "blush": (0.70, 0.18, 0.12),
-               "hair": (0.14, 0.045, 0.014), "orange": (0.95, 0.25, 0.01),
-               "green": (0.17, 0.48, 0.05), "blue": (0.03, 0.13, 0.42),
-               "wood": (0.62, 0.36, 0.13), "red": (0.80, 0.02, 0.01),
-               "leaf": (0.04, 0.26, 0.03), "boot": (0.70, 0.42, 0.05),
-               "sole": (0.10, 0.045, 0.02)},
-    "parasol": {"skin": (0.76, 0.44, 0.30), "blush": (0.85, 0.27, 0.21),
-                "hair": (0.78, 0.78, 0.80), "pink": (0.90, 0.10, 0.24),
-                "cream": (0.93, 0.82, 0.60), "yellow": (0.90, 0.50, 0.05),
-                "lavender": (0.32, 0.20, 0.68), "plum": (0.42, 0.03, 0.26)},
-    "kid": {"skin": (0.70, 0.40, 0.22), "blush": (0.85, 0.27, 0.17),
-            "hair": (0.022, 0.014, 0.012), "blue": (0.015, 0.16, 0.70),
-            "red": (0.80, 0.02, 0.015), "yellow": (0.95, 0.60, 0.03),
-            "green": (0.05, 0.36, 0.08)},
-    "shopper": {"skin": (0.66, 0.35, 0.21), "blush": (0.80, 0.22, 0.15),
-                "hair": (0.80, 0.80, 0.80), "magenta": (0.70, 0.025, 0.25),
-                "navy": (0.025, 0.05, 0.17), "yellow": (0.95, 0.65, 0.08),
-                "orange": (0.95, 0.28, 0.01), "teal": (0.01, 0.38, 0.38),
-                "bread": (0.72, 0.36, 0.09), "red": (0.80, 0.02, 0.01),
-                "leaf": (0.12, 0.45, 0.03), "boot": (0.15, 0.06, 0.025)},
-    "scarf": {"skin": (0.50, 0.24, 0.12), "blush": (0.68, 0.18, 0.11),
-              "emerald": (0.005, 0.32, 0.15), "coral": (0.90, 0.15, 0.09),
-              "mustard": (0.80, 0.42, 0.02), "cream": (0.88, 0.76, 0.54)},
-}
+# The skeleton of common.sculta: joints on the left side, in m.
+ARM = math.radians(38.0)            # how far the model holds its arms out
+DOWN = Vector((0.0, math.sin(ARM), -math.cos(ARM)))
+HIP = Vector((0.0, 0.088, 0.87))
+KNEE = Vector((0.0, 0.088, 0.47))
+ANKLE = Vector((0.0, 0.088, 0.085))
+WAIST = Vector((0.0, 0.0, 1.0))
+CHEST = Vector((0.0, 0.0, 1.2))
+SHOULDER = Vector((-0.005, 0.165, 1.365))
+ELBOW = SHOULDER + DOWN * 0.27
+WRIST = SHOULDER + DOWN * 0.51
+NECK = Vector((-0.012, 0.0, 1.43))
+HEAD = Vector((-0.012, 0.0, 1.5))
 
 
-def with_bags(pose, frame):
-    """Heavy bags hardly swing."""
-    left, right = pose["arms"]
-    return ((0.3 * left[0], 26.0), (0.3 * right[0], 26.0))
+def other(point):
+    return Vector((point.x, -point.y, point.z))
 
 
-def with_ring(pose, frame):
-    left, right = pose["arms"]
-    return ((left[0], max(left[1], 50.0)), (right[0], max(right[1], 50.0)))
+# name: from, to, and the depth and width of the body round it.
+BONES = {"pelvis": (HIP * 1.0, WAIST, (0.115, 0.165)),
+         "spine": (WAIST, CHEST, (0.115, 0.165)),
+         "chest": (CHEST, Vector((0.0, 0.0, 1.4)), (0.115, 0.172)),
+         "neck": (NECK, HEAD, (0.05, 0.05)),
+         "head": (HEAD, Vector((0.0, 0.0, 1.66)), (0.1, 0.1)),
+         "upperl": (SHOULDER, ELBOW, (0.055, 0.055)),
+         "forel": (ELBOW, WRIST, (0.05, 0.05)),
+         "handl": (WRIST, SHOULDER + DOWN * 0.68, (0.04, 0.04)),
+         "thighl": (HIP, KNEE, (0.08, 0.08)),
+         "calfl": (KNEE, ANKLE, (0.058, 0.058)),
+         "footl": (ANKLE, ANKLE + Vector((0.15, 0.0, -0.05)), (0.05, 0.05))}
+BONES["pelvis"] = (Vector((0.0, 0.0, 0.84)), WAIST, (0.115, 0.165))
+for _name in [n for n in BONES if n.endswith("l") and n not in ("pelvis",)]:
+    _from, _to, _size = BONES[_name]
+    BONES[_name[:-1] + "r"] = (other(_from), other(_to), _size)
 
 
-def with_crate(pose, frame):
-    return ((-62.0, 2.0), (-62.0, 2.0))
+def foot(x, lift=0.0, toe=0.0, wide=0.0):
+    """An ankle's place (x, out, z) and the foot's degrees toe down, for a foot
+    whose flat print would be at x. A tilted one turns on its heel or ball."""
+    angle = math.radians(toe)
+    px = -0.07 if toe < 0.0 else 0.12
+    ax, az = -px, 0.085
+    return (x + px + ax * math.cos(angle) + az * math.sin(angle), wide,
+            lift + az * math.cos(angle) - ax * math.sin(angle), toe)
 
 
-def with_parasol(pose, frame):
-    left, right = pose["arms"]
-    return (left, (-78.0, 4.0) if frame < 13 else right)
+# How somebody moves, unless MANNERS says otherwise. step: m from the hips to
+# where a foot lands. swing: of the arms, and out and elbow: degrees they are
+# held. twist, turn, sway: of the shoulders, the hips and from side to side.
+# lift, pitch: of the feet, times the usual; wide: m farther apart.
+GAIT = dict(step=STEP, swing=1.0, out=(13.0, 13.0), elbow=(25.0, 25.0),
+            twist=11.0, turn=7.0, sway=2.0, roll=0.0, lean=3.0,
+            bend=(2.0, 3.0), nod=-6.0, bounce=0.036, lift=1.0, pitch=1.0,
+            wide=0.0)
 
 
-# How somebody differs from everybody. "scale": of the whole person. "arms":
-# the arms in a pose. "prop": where the prop goes in a frame, as m east, north
-# and up from its place and degrees about y and x; unlisted, it is upright.
-MANNERS = {
-    "kid": {"scale": 0.82},
-    "shopper": {"arms": with_bags},
-    "swimmer": {"arms": with_ring},
-    "grower": {"arms": with_crate},
-    "parasol": {"arms": with_parasol, "prop": {
-        10: (0.10, 0.0, -0.05, 14.0, 0.0), 11: (0.02, 0.0, 0.40, -12.0, 0.0),
-        12: (0.02, 0.0, -0.18, 8.0, 0.0),
-        13: (0.12, -0.36, -0.75, 20.0, 34.0),
-        14: (-0.06, -0.38, -1.25, 0.0, 62.0),
-        15: (-0.12, -0.40, -1.35, 0.0, 70.0)}},
-}
-
-SHOULDER, SHOULDER_Z = 0.31, 0.88
-HIP, HIP_Z = 0.15, 0.46
-ANKLE = 0.12
-PALM_Z = 0.47
-NECK = Vector((0.0, 0.0, 1.0))
-PROP = Vector((0.0, 0.0, 1.85))      # what the parasol turns about
-X, Y, Z = "X", "Y", "Z"
-
-
-def walk(i):
+def walk(i, how):
     """Frame i of the 8 of a walk. Each foot is planted for half of them, and
     then goes back by the same distance every frame, so that it stands still on
-    the ground when the figure advances by STRIDE / 2 m a frame."""
-    feet = []
-    for start in (0.0, 0.5):
-        phase = (i / 8.0 + start) % 1.0
-        if phase < 0.5:
-            feet.append((STRIDE * (1.0 - 4.0 * phase), 0.0, 0.0))
-        else:
-            s = (phase - 0.5) * 2.0
-            eased = s * s * (3.0 - 2.0 * s)
-            feet.append((STRIDE * (2.0 * eased - 1.0),
-                         0.17 * math.sin(math.pi * s),
-                         34.0 * math.cos(math.pi * s)))
+    the ground when the person advances by STEP / 2 a frame. It lands by the
+    heel and leaves by the toes."""
+    g = {**GAIT, **how}
+    step, up, tip, wide = g["step"], g["lift"], g["pitch"], g["wide"]
+    stages = [foot(step, 0.0, -22.0 * tip, wide), foot(step * 0.5, 0.0, 0.0,
+                                                       wide),
+              foot(0.0, 0.0, 0.0, wide),
+              foot(-step * 0.5, 0.0, 12.0 * tip, wide),
+              foot(-step, 0.0, 38.0 * tip, wide),
+              foot(-0.19 * step / STEP, 0.06 * up, 46.0 * tip, wide),
+              foot(0.05, 0.05 * up, 8.0, wide),
+              foot(0.24 * step / STEP, 0.035 * up, -16.0 * tip, wide)]
     swing = math.cos(2.0 * math.pi * i / 8.0)
-    # The body is lowest with the feet apart, and turns with the arms.
-    return dict(z=0.045 * (1.0 - abs(swing)) - 0.03, lean=4.0,
-                twist=-9.0 * swing, feet=feet, wide=0.0,
-                arms=((66.0 * swing, 26.0), (-66.0 * swing, 26.0)),
-                head=(-16.0, 7.0 * swing))
+    late = math.cos(2.0 * math.pi * (i - 0.4) / 8.0)
+
+    def arm(forward, k):
+        # Forward it bends more, and comes a little inwards.
+        return (5.0 - 25.0 * forward * g["swing"], g["out"][k],
+                g["elbow"][k] + 9.0 * forward * g["swing"], 14.0)
+
+    return dict(x=0.0, z=-0.012 - g["bounce"] * swing * swing, lean=g["lean"],
+                bend=g["bend"], turn=-g["turn"] * swing,
+                twist=g["twist"] * swing,
+                roll=g["roll"] + g["sway"] * math.sin(2.0 * math.pi * i / 8),
+                feet=(stages[i], stages[(i + 4) % 8]),
+                arms=(arm(-late, 0), arm(late, 1)),
+                head=(g["nod"], -3.0 * swing))
 
 
-# z: how high the hips are above standing. lean: degrees forward, about the
-# hips. feet: left and right (x, height, degrees toe down), from the middle.
-# wide: m each foot is further out. arms: left and right degrees (back, out).
-# head: degrees (forward, left) from the body.
-POSES = [walk(i) for i in range(8)] + [
-    # Standing, and looking to one side with a hand up.
-    dict(z=0.0, lean=0.0, twist=0.0, wide=0.03,
-         feet=((0.06, 0.0, 0.0), (0.0, 0.0, 0.0)),
-         arms=((-12.0, 24.0), (-6.0, 24.0)), head=(-8.0, 0.0)),
-    dict(z=-0.01, lean=0.0, twist=-6.0, wide=0.03,
-         feet=((0.06, 0.0, 0.0), (0.0, 0.0, 0.0)),
-         arms=((-10.0, 26.0), (-80.0, 62.0)), head=(-12.0, 38.0)),
+# x, z: m the hips are off standing. lean: degrees the hips tip forward. bend:
+# degrees more at the waist and at the chest. turn, roll: of the hips, to the
+# left. twist: of the chest against the hips. feet: left and right, foot().
+# arms: left and right degrees (back, out, elbow, forearm inwards). head:
+# degrees (forward, left) from the chest.
+REST = (3.0, 13.0, 18.0, 12.0)
+OTHERS = [
+    # Standing, and looking to the left with a hand out.
+    dict(x=0.0, z=-0.012, lean=0.0, bend=(1.0, 3.0), turn=5.0, twist=-3.0,
+         roll=2.0, feet=(foot(0.06, wide=0.03), foot(-0.03, wide=0.01)),
+         arms=(REST, (-2.0, 14.0, 24.0, 14.0)), head=(-2.0, 4.0)),
+    dict(x=0.0, z=-0.014, lean=0.0, bend=(1.0, 2.0), turn=4.0, twist=9.0,
+         roll=-2.0, feet=(foot(0.06, wide=0.03), foot(-0.03, wide=0.01)),
+         arms=(REST, (-42.0, 30.0, 88.0, -10.0)), head=(-4.0, 48.0)),
     # Leaping aside: pushing off, in the air, landed in a crouch.
-    dict(z=-0.02, lean=30.0, twist=0.0, wide=0.02,
-         feet=((0.36, 0.22, -10.0), (-0.50, 0.03, 40.0)),
-         arms=((-105.0, 34.0), (-105.0, 34.0)), head=(-32.0, 0.0)),
-    dict(z=0.36, lean=38.0, twist=0.0, wide=0.1,
-         feet=((0.44, 0.52, -20.0), (-0.52, 0.55, 55.0)),
-         arms=((-80.0, 82.0), (-80.0, 82.0)), head=(-38.0, 0.0)),
-    dict(z=-0.18, lean=34.0, twist=0.0, wide=0.14,
-         feet=((0.10, 0.0, 0.0), (-0.10, 0.0, 0.0)),
-         arms=((-40.0, 62.0), (-40.0, 62.0)), head=(-30.0, 0.0)),
+    dict(x=-0.14, z=-0.07, lean=20.0, bend=(8.0, 6.0), turn=-8.0, twist=12.0,
+         roll=0.0, feet=(foot(0.16, 0.24, 12.0), foot(-0.46, 0.0, 48.0)),
+         arms=((36.0, 24.0, 70.0, 10.0), (-44.0, 24.0, 84.0, 16.0)),
+         head=(-22.0, 0.0)),
+    dict(x=-0.15, z=0.36, lean=26.0, bend=(6.0, 6.0), turn=-6.0, twist=6.0,
+         roll=0.0, feet=(foot(0.15, 0.52, 8.0, 0.03),
+                         foot(-0.49, 0.58, 72.0, 0.03)),
+         arms=((-30.0, 50.0, 88.0, 10.0), (-4.0, 58.0, 78.0, 10.0)),
+         head=(-26.0, 0.0)),
+    dict(x=-0.12, z=-0.36, lean=34.0, bend=(14.0, 12.0), turn=6.0, twist=-6.0,
+         roll=0.0, feet=(foot(0.10, 0.0, 0.0, 0.06),
+                         foot(-0.16, 0.0, 34.0, 0.03)),
+         arms=((-22.0, 44.0, 62.0, 10.0), (-40.0, 34.0, 62.0, 10.0)),
+         head=(-34.0, 0.0)),
     # Tumbling head over heels: tripped, on the back with the legs up, sitting
     # up dizzy. The crouch above comes next.
-    dict(z=-0.02, lean=68.0, twist=0.0, wide=0.06,
-         feet=((-0.30, 0.42, 70.0), (-0.42, 0.30, 70.0)),
-         arms=((-150.0, 30.0), (-150.0, 30.0)), head=(-40.0, 0.0)),
-    dict(z=-0.18, x=0.18, lean=-86.0, twist=0.0, wide=0.13,
-         feet=((0.34, 0.74, -75.0), (0.22, 0.86, -95.0)),
-         arms=((-20.0, 96.0), (-20.0, 96.0)), head=(14.0, 0.0)),
-    dict(z=-0.20, x=-0.12, lean=-14.0, twist=0.0, wide=0.13,
-         feet=((0.50, 0.03, -65.0), (0.46, 0.03, -65.0)),
-         arms=((38.0, 40.0), (-118.0, 48.0)), head=(-16.0, 20.0)),
+    dict(x=-0.37, z=-0.18, lean=50.0, bend=(10.0, 8.0), turn=8.0, twist=-10.0,
+         roll=0.0, feet=(foot(-0.53, 0.10, 62.0, 0.02),
+                         foot(-0.39, 0.36, 84.0, 0.04)),
+         arms=((-70.0, 36.0, 76.0, 8.0), (-84.0, 30.0, 88.0, 8.0)),
+         head=(-34.0, 6.0)),
+    dict(x=0.24, z=-0.62, lean=-82.0, bend=(14.0, 8.0), turn=6.0, twist=-8.0,
+         roll=0.0, feet=(foot(0.24, 0.72, -52.0, 0.08),
+                         foot(0.40, 0.52, -34.0, 0.10)),
+         arms=((-14.0, 58.0, 84.0, -40.0), (-20.0, 38.0, 94.0, -34.0)),
+         head=(-6.0, 10.0)),
+    dict(x=-0.14, z=-0.74, lean=-16.0, bend=(16.0, 14.0), turn=0.0, twist=8.0,
+         roll=0.0, feet=(foot(0.40, 0.0, -30.0, 0.05),
+                         foot(0.26, 0.0, -6.0, 0.03)),
+         arms=((24.0, 16.0, 40.0, 0.0), (-104.0, 42.0, 118.0, 10.0)),
+         head=(6.0, 14.0)),
 ]
+
+
+def poses_of(name):
+    """The 16 frames of somebody."""
+    how = {**GAIT, **MANNERS.get(name, {})}
+    poses = [walk(i, how) for i in range(8)]
+    for frame, usual in enumerate(OTHERS, 8):
+        pose = dict(usual)
+        # What is bent, or held out, when walking is so in the rest too.
+        pose["bend"] = tuple(b + g - u for b, g, u in zip(
+            usual["bend"], how["bend"], GAIT["bend"]))
+        pose["head"] = (usual["head"][0] + how["nod"] - GAIT["nod"],
+                        usual["head"][1])
+        pose["roll"] += how["roll"] if frame < 10 else 0.0
+        if frame < 10:
+            pose["feet"] = tuple((x, out + how["wide"], z, toe)
+                                 for x, out, z, toe in usual["feet"])
+        pose["arms"] = tuple(
+            (back, max(out, how["out"][k]) if frame < 13 else out, elbow, inw)
+            for k, (back, out, elbow, inw) in enumerate(usual["arms"]))
+        pose.update(how.get("frames", {}).get(frame, {}))
+        poses.append(pose)
+    return poses
 
 
 def turned(degrees, axis):
     return Matrix.Rotation(math.radians(degrees), 4, axis)
 
 
-def about(point, rotation):
-    return Matrix.Translation(point) @ rotation @ Matrix.Translation(-point)
+def moved(place, rotation, rest):
+    """Takes what is at rest to a place, turned."""
+    return Matrix.Translation(place) @ rotation @ Matrix.Translation(-rest)
 
 
-def joints(frame, manner):
-    """The matrix that takes each group of parts to its place in a frame."""
-    pose = POSES[frame]
-    hips = Vector((0.0, 0.0, HIP_Z))
-    body = (Matrix.Translation((pose.get("x", 0.0), 0.0, pose["z"])) @
-            about(hips, turned(pose["lean"], Y) @ turned(pose["twist"], Z)))
+def limb(way, forward):
+    """The turn of a leg's bone that points along way, with its front towards
+    forward."""
+    up = -way.normalized()
+    front = (forward - up * forward.dot(up)).normalized()
+    side = up.cross(front)
+    return Matrix((front, side, up)).transposed().to_4x4()
+
+
+def level(point, degrees):
+    """A place for a thing that stays upright, turned as the person."""
+    return Matrix.Translation(point) @ turned(degrees, "Z")
+
+
+def hold_crate(made, pose, frame):
+    """On the left hip, the arm round it; on the belly when lying down."""
+    offset = {14: (-0.17, 0.0, 0.12), 13: (0.26, 0.30, 0.03),
+              15: (0.02, 0.37, -0.12)}.get(
+        frame, (0.02, 0.345, 0.035))
+    prop = level(made["pelvis"] @ Vector((0.0, 0.0, HIP.z)), pose["turn"]
+                 ) @ Matrix.Translation(offset)
+    if frame == 14:
+        return prop, {"l": (prop @ Vector((0.0, 0.17, 0.08)), (-0.3, 1, -0.5)),
+                      "r": (prop @ Vector((0.0, -0.17, 0.08)),
+                            (-0.3, -1, -0.5))}
+    return prop, {"l": (prop @ Vector((-0.10, 0.125, 0.12)), (-1, 0.2, 0.2))}
+
+
+def hold_ring(made, pose, frame):
+    """Round the waist, a hand on it."""
+    tilt = {14: 48.0, 13: -26.0, 15: 14.0}.get(frame, 5.0)
+    prop = made["spine"] @ Matrix.Translation(
+        (-0.04, 0.0, 1.0 + (0.05 if frame == 15 else 0.0))) @ turned(
+            tilt, "Y") @ Matrix.Diagonal((0.84, 0.87, 0.9, 1.0))
+    if frame >= 10:
+        return prop, {}
+    return prop, {"l": (prop @ Vector((0.13, 0.265, 0.095)), (-1, 1, 0.1))}
+
+
+def hold_parasol(made, pose, frame):
+    """Leaning on the right shoulder; held up as a shade when lying down."""
+    turn = turned(pose["turn"] + 0.4 * pose["twist"], "Z").to_3x3()
+    chest = made["chest"] @ CHEST
+    hand, way = {14: ((0.12, -0.10, 0.34), (0.22, -0.10, 0.9)),
+                 13: ((0.22, -0.18, 0.0), (-0.24, -0.10, 0.56)),
+                 15: ((0.18, -0.15, 0.03), (-0.29, -0.11, 0.54))}.get(
+                     frame, ((0.15, -0.15, 0.0), (-0.29, -0.11, 0.54)))
+    hand, way = chest + turn @ Vector(hand), turn @ Vector(way).normalized()
+    prop = (Matrix.Translation(hand + way * 0.62) @
+            limb(-way, turn @ Vector((1.0, 0.0, 0.0))) @
+            Matrix.Diagonal((0.86, 0.86, 1.0, 1.0)))
+    return prop, {"r": (hand, (-0.4, -1, -0.6))}
+
+
+def hold_hat(made, pose, frame):
+    """A hand on the brim when leaping."""
+    if frame not in (10, 11):
+        return None, {}
+    return None, {"r": (made["head"] @ Vector((0.03, -0.235, 1.6)),
+                        (0.3, -1, 0.2))}
+
+
+def bent(shoulder, hand, hint):
+    """The turns of an arm's two bones that take the hand to a place, with the
+    elbow towards hint, and where the elbow is."""
+    upper, fore = (ELBOW - SHOULDER).length, (WRIST - ELBOW).length + 0.08
+    way = hand - shoulder
+    far = min(max(way.length, abs(upper - fore) + 0.03), upper + fore - 0.004)
+    way = way.normalized()
+    along = (upper ** 2 - fore ** 2 + far ** 2) / (2.0 * far)
+    side = Vector(hint)
+    side = (side - way * side.dot(way)).normalized()
+    elbow = (shoulder + way * along +
+             side * math.sqrt(max(upper ** 2 - along ** 2, 0.0)))
+    first, second = elbow - shoulder, shoulder + way * far - elbow
+    return limb(first, second), limb(second, -first), elbow
+
+
+def joints(pose, name, frame):
+    """Each bone's matrix, from the model to a pose, and that of what the
+    person carries."""
+    how = MANNERS.get(name, {})
+    made = {}
+    hips = Vector((0.0, 0.0, HIP.z))
+    turn = (turned(pose["turn"], "Z") @ turned(pose["lean"], "Y") @
+            turned(pose["roll"], "X"))
+    made["pelvis"] = moved(hips + Vector((pose["x"], 0.0, pose["z"])), turn,
+                           hips)
+    turn = turn @ turned(pose["bend"][0], "Y") @ turned(
+        pose["twist"] * 0.4, "Z") @ turned(-0.6 * pose["roll"], "X")
+    made["spine"] = moved(made["pelvis"] @ WAIST, turn, WAIST)
+    turn = turn @ turned(pose["bend"][1], "Y") @ turned(
+        pose["twist"] * 0.6, "Z") @ turned(-0.6 * pose["roll"], "X")
+    made["chest"] = moved(made["spine"] @ CHEST, turn, CHEST)
     nod, look = pose["head"]
-    made = {"body": body,
-            "head": body @ about(NECK, turned(look, Z) @ turned(nod, Y))}
-    arms = pose["arms"]
-    if "arms" in manner:
-        arms = manner["arms"](pose, frame)
-    for side, key, arm, foot in ((1.0, "l", arms[0], pose["feet"][0]),
-                                 (-1.0, "r", arms[1], pose["feet"][1])):
-        shoulder = Vector((0.0, side * SHOULDER, SHOULDER_Z))
-        made["arm" + key] = body @ about(shoulder, turned(arm[0], Y) @
-                                         turned(side * arm[1], X))
-        # What is held hangs straight down from the hand.
-        palm = Vector((0.0, side * SHOULDER, PALM_Z))
-        made["hold" + key] = Matrix.Translation(made["arm" + key] @ palm -
-                                                palm)
-        x, height, toe = foot
-        rest = Vector((0.0, side * HIP, ANKLE))
-        ankle = Vector((x, side * (HIP + pose["wide"]), ANKLE + height))
-        made["shoe" + key] = (Matrix.Translation(ankle) @ turned(toe, Y) @
-                              Matrix.Translation(-rest))
-        # A toy's leg: it points to the ankle and reaches it by stretching.
-        top = Vector((0.0, side * HIP, HIP_Z))
-        way = ankle - body @ top
-        made["leg" + key] = (
-            Matrix.Translation(body @ top) @
-            Vector((0.0, 0.0, -1.0)).rotation_difference(way).to_matrix()
-            .to_4x4() @ Matrix.Diagonal((1.0, 1.0, way.length /
-                                         (HIP_Z - ANKLE), 1.0)) @
-            Matrix.Translation(-top))
-    x, y, up, over, aside = manner.get("prop", {}).get(
-        frame, (0.0, 0.0, pose["z"], -9.0, 0.0))
-    made["prop"] = Matrix.Translation((x, y, up)) @ about(
-        PROP, turned(over, Y) @ turned(aside, X))
-    return made
+    half = turn @ turned(look * 0.4, "Z") @ turned(nod * 0.4, "Y")
+    made["neck"] = moved(made["chest"] @ NECK, half, NECK)
+    made["head"] = moved(made["neck"] @ HEAD, turn @ turned(look, "Z") @
+                         turned(nod, "Y") @ Matrix.Scale(
+                             how.get("head", 1.0), 4), HEAD)
+    prop, grasp = (how["hold"](made, pose, frame) if "hold" in how else
+                   (None, {}))
+    for side, key, arm, step in ((1.0, "l", pose["arms"][0], pose["feet"][0]),
+                                 (-1.0, "r", pose["arms"][1],
+                                  pose["feet"][1])):
+        def on(point):
+            return point if side > 0.0 else other(point)
+
+        back, out, elbow, inwards = arm
+        hung = turned(-side * math.degrees(ARM), "X")
+        upper = (turn @ turned(back, "Y") @ turned(side * out, "X") @
+                 turned(-side * inwards, "Z"))
+        fore = upper @ turned(-elbow, "Y")
+        if key in grasp:
+            yaw = turned(pose["turn"], "Z").to_3x3()
+            upper, fore, _ = bent(made["chest"] @ on(SHOULDER), grasp[key][0],
+                                  yaw @ Vector(grasp[key][1]))
+        made["upper" + key] = moved(made["chest"] @ on(SHOULDER),
+                                    upper @ hung, on(SHOULDER))
+        made["fore" + key] = moved(made["upper" + key] @ on(ELBOW),
+                                   fore @ hung, on(ELBOW))
+        made["hand" + key] = moved(made["fore" + key] @ on(WRIST), fore @
+                                   turned(side * 8.0, "X") @ hung, on(WRIST))
+        hip = made["pelvis"] @ on(HIP)
+        x, wide, z, toe = step
+        ankle = Vector((x, side * (0.078 + wide), z))
+        way = ankle - hip
+        thigh, calf = (HIP - KNEE).length, (KNEE - ANKLE).length
+        reach = min(way.length, thigh + calf - 0.002)
+        if way.length > reach + 0.02:
+            print("a leg is short by", round(way.length - reach, 3))
+        along = (thigh ** 2 - calf ** 2 + reach ** 2) / (2.0 * reach)
+        forward = made["pelvis"].to_3x3() @ Vector((1.0, side * 0.12, 0.0))
+        forward -= way * forward.dot(way) / way.length_squared
+        knee = (hip + way.normalized() * along + forward.normalized() *
+                math.sqrt(max(thigh ** 2 - along ** 2, 0.0)))
+        made["thigh" + key] = moved(hip, limb(knee - hip, forward), on(HIP))
+        made["calf" + key] = moved(knee, limb(ankle - knee, forward), on(KNEE))
+        made["foot" + key] = moved(ankle, turned(side * 6.0, "Z") @
+                                   turned(toe, "Y"), on(ANKLE))
+    things = {"prop": prop, "spin": made["head"] @ Matrix.Translation(
+        (-0.018, 0.0, 1.727)) @ turned(35.0 + 45.0 * frame, "Z")}
+    # A hat slips back when its owner lies down, a wide one behind the head.
+    back = Vector((-0.02, 0.0, 1.58))
+    things["hat"] = made["head"] @ (
+        moved(back - Vector((0.0, 0.0, 0.001 * how.get("slips", 0.0))),
+              turned(-how.get("slips", 0.0), "Y"), back)
+        if frame == 14 else Matrix())
+    if how.get("slips"):
+        things["spin"] = things["hat"] @ made["head"].inverted() @ (
+            things["spin"])
+    for side, key in ((1.0, "l"), (-1.0, "r")):
+        # What hangs from a hand stays upright, over the ground and in the cell.
+        grip = SHOULDER + DOWN * 0.60
+        at = made["hand" + key] @ (grip if side > 0.0 else other(grip))
+        deep = how.get("hangs", 0.3)
+        at.z = max(at.z, deep)
+        flat = Vector((at.x, at.y, 0.0))
+        most = 0.62 / how.get("scale", 1.0) - how.get("bulk", 0.12)
+        if flat.length > most:
+            flat *= most / flat.length
+        things["hold" + key] = level((flat.x, flat.y, at.z),
+                                     pose["turn"] + 0.4 * pose["twist"])
+    return made, things
 
 
-def vinyl(name, colour):
-    """The vehicles' paint without the metal: glossy, and darker where it
-    faces sideways, which is what gives volume from above."""
-    made = vehicle["paint"](name, False)
+# --- cloth, skin and hair ---------------------------------------------------
+
+TORSO = ("pelvis", "spine", "chest")
+# Which bones a part may follow, by the start of its name.
+FOLLOWS = (("body_yellow_hood", ("chest", "neck")),
+           ("body_yellow", TORSO + ("upperl", "forel", "upperr", "forer")),
+           ("body_teal", ("pelvis", "spine", "thighl", "calfl", "thighr",
+                          "calfr")),
+           ("body_straps_grab", ("chest",)), ("body_straps", TORSO[1:]),
+           ("body_cord", TORSO[1:]),
+           ("body_", ("chest",)), ("arml_", ("forel", "handl")),
+           ("legl_", ("thighl", "calfl", "footl")),
+           ("legr_", ("thighr", "calfr", "footr")),
+           ("armr_", ("forer", "handr")), ("head_skin", ("neck", "head")),
+           ("head_", ("head",)), ("shoel_", ("footl",)),
+           ("shoer_", ("footr",)))
+
+
+def along_bone(name, point):
+    """How far along a bone, from 0 to 1, and how far out of it in its own
+    widths, a point is."""
+    start, end, (deep, wide) = BONES[name]
+    way = end - start
+    t = (point - start).dot(way) / way.length_squared
+    off = point - (start + way * min(max(t, 0.0), 1.0))
+    return t, math.sqrt((off.x / deep) ** 2 + (off.y / wide) ** 2 +
+                        (off.z / max(deep, wide)) ** 2)
+
+
+def bind(ob, bones):
+    """Gives every vertex its share of each bone."""
+    groups = {b: ob.vertex_groups.new(name=b) for b in bones}
+    for v in ob.data.vertices:
+        shares = {}
+        for b in bones:
+            if b[-1] in "lr" and b not in ("pelvis",) and len(bones) > 2:
+                if (v.co.y > 0.0) != (b[-1] == "l") and abs(v.co.y) > 0.02:
+                    continue
+            _, out = along_bone(b, v.co)
+            shares[b] = 1.0 / (out ** 6 + 1e-3)
+        total = sum(shares.values())
+        for b, share in shares.items():
+            if share > 0.004 * total:
+                groups[b].add([v.index], share / total, "REPLACE")
+
+
+def soft(at, start, end):
+    """0 before start, 1 after end, and smooth between."""
+    t = min(max((at - start) / (end - start), 0.0), 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+def bind_skirt(ob):
+    """A skirt hangs from the hips and swings with both legs."""
+    bones = ("pelvis", "thighl", "calfl", "thighr", "calfr")
+    groups = {b: ob.vertex_groups.new(name=b) for b in bones}
+    for v in ob.data.vertices:
+        hips = soft(v.co.z, 0.82, 0.98)
+        left = soft(v.co.y, -0.09, 0.09)
+        low = 0.65 * soft(-v.co.z, -0.47, -0.33)
+        for side, share in (("l", left), ("r", 1.0 - left)):
+            share *= 1.0 - hips
+            groups["thigh" + side].add([v.index], share * (1.0 - low),
+                                       "REPLACE")
+            groups["calf" + side].add([v.index], share * low, "REPLACE")
+        groups["pelvis"].add([v.index], hips, "REPLACE")
+
+
+def bump(at, spread):
+    return math.exp(-(at / spread) ** 2)
+
+
+def fold(name, point, normal):
+    """How far a garment's surface stands out here, and how light it is."""
+    grain = noise.noise(point * 9.0)
+    rough = noise.noise(point * 23.0 + Vector((4.0, 1.0, 7.0)))
+    out, light = 0.0, 1.0 + 0.10 * grain
+    # Folds start and end anywhere.
+    broken = min(max(0.75 + 1.9 * noise.noise(
+        point * 14.0 + Vector((9.0, 3.0, 5.0))), 0.0), 1.6)
+    side = "l" if point.y > 0.0 else "r"
+    if name == "body_yellow":
+        t, off = along_bone("upper" + side, point)
+        s, far = along_bone("fore" + side, point)
+        round_ = math.atan2(point.x, normal.z + 0.3 * grain)
+        if abs(point.y) > 0.19:
+            # Sleeves: folds that wind round the elbow and pile on the cuff.
+            length = 0.27 * t if t < 1.0 else 0.27 + 0.24 * s
+            deep = (0.15 + 0.9 * bump(length - 0.26, 0.05) +
+                    0.9 * bump(length - 0.435, 0.035)) * broken
+            ridge = math.sin(length * 118.0 + 2.6 * round_ + 9.0 * grain)
+            if length < 0.452:
+                out += 0.0052 * deep * ridge
+                light += 0.07 * deep * ridge
+            else:
+                light -= 0.10 + 0.12 * math.sin(60.0 * point.x)
+        else:
+            low = bump(point.z - 0.95, 0.07)
+            ridge = broken * math.sin(point.z * 88.0 + 12.0 * grain +
+                             3.0 * abs(point.y) / 0.17)
+            pit = bump(abs(point.y) - 0.15, 0.05) * bump(point.z - 1.25, 0.09)
+            out += 0.006 * (0.25 + low + pit) * ridge
+            light += 0.06 * (0.3 + low + pit) * ridge
+            if point.z < 0.888:         # the ribbed hem
+                light -= 0.12 + 0.10 * math.sin(
+                    math.atan2(point.y, point.x) * 40.0)
+            if point.x > 0.0:           # the pouch
+                edge = max(abs(point.y) - 0.115 + 0.35 *
+                           max(point.z - 1.0, 0.0),
+                           abs(point.z - 1.0) - 0.085)
+                light -= 0.35 * bump(edge, 0.006)
+                out += 0.004 if edge < 0.0 else 0.0
+        # The seam that joins the sleeve.
+        light -= 0.25 * bump(abs(point.y) - 0.185, 0.006)
+    elif name == "body_yellow_hood":
+        ridge = math.sin(math.atan2(point.y, point.x) * 9.0 + 6.0 * grain)
+        out, light = 0.004 * ridge, light + 0.08 * ridge
+    elif name == "body_teal":
+        at = point.z
+        deep = (0.25 + bump(at - 0.47, 0.07) + 1.2 * bump(at - 0.12, 0.06) +
+                0.8 * bump(at - 0.83, 0.05))
+        round_ = math.atan2(point.x, abs(point.y) - 0.088)
+        ridge = broken * math.sin(at * 112.0 + 2.4 * round_ + 9.0 * grain)
+        out += 0.0055 * deep * ridge
+        light += 0.08 * deep * ridge
+        # Worn pale on the thighs and knees, dark along the seams.
+        if normal.x > 0.0:
+            light += 0.40 * normal.x * (bump(at - 0.70, 0.13) +
+                                        0.7 * bump(at - 0.47, 0.06))
+        light -= 0.30 * bump(normal.x + 0.05, 0.12) * (
+            1.0 if abs(point.y) > 0.1 else 0.4)
+    elif name.startswith("body_red"):
+        out += 0.0035 * rough
+        light += 0.12 * rough - 0.25 * bump(abs(point.y) - 0.128, 0.008)
+    elif name == "head_skin":
+        light = 1.0 + 0.04 * grain - 0.12 * bump(point.z - 1.43, 0.03)
+    elif name.startswith("arm"):
+        light = 1.0 + 0.05 * rough
+    elif name.startswith("shoe") and name.endswith("white"):
+        x = point.x
+        # Tongue and laces, and a coloured heel.
+        if point.z > 0.05 and 0.03 < x < 0.115 and abs(
+                abs(point.y) - 0.09) < 0.02:
+            light -= 0.28 * (0.5 + 0.5 * math.sin(x * 330.0))
+        light -= 0.30 * bump(x - 0.125, 0.005) + 0.45 * bump(x + 0.08, 0.02)
+    return out, max(light, 0.15)
+
+
+# The bones that a kind of garment follows. Others go by FOLLOWS.
+WORN = {"top": TORSO + ("upperl", "forel", "upperr", "forer"),
+        "knit": ("chest", "spine", "upperl", "upperr"),
+        "trousers": ("pelvis", "spine", "thighl", "calfl", "thighr", "calfr"),
+        "belt": ("pelvis", "spine"), "neckwear": ("chest", "neck"),
+        "bare": None, "hair": ("head", "neck", "chest"),
+        "straps": TORSO[1:]}
+
+
+def drape(style, part, how, point, normal):
+    """fold(), for the garments of everybody but the student."""
+    grain = noise.noise(point * 9.0)
+    rough = noise.noise(point * 23.0 + Vector((4.0, 1.0, 7.0)))
+    broken = min(max(0.75 + 1.9 * noise.noise(
+        point * 14.0 + Vector((9.0, 3.0, 5.0))), 0.0), 1.6)
+    out, light = 0.0, 1.0 + 0.10 * grain
+    side = "l" if point.y > 0.0 else "r"
+    around = math.atan2(point.y, point.x)
+    if style == "top":
+        t, _ = along_bone("upper" + side, point)
+        s, _ = along_bone("fore" + side, point)
+        end, hem = how.get("cuff", 0.45), how.get("hem", 0.0)
+        if abs(point.y) > 0.19 + how.get("stout", 0.0):
+            length = 0.27 * t if t < 1.0 else 0.27 + 0.24 * s
+            round_ = math.atan2(point.x, normal.z + 0.3 * grain)
+            deep = broken * (0.2 + 0.9 * bump(length - 0.26, 0.05) +
+                             0.8 * bump(length - end + 0.03, 0.035))
+            ridge = math.sin(length * 112.0 + 2.6 * round_ + 9.0 * grain)
+            if length < end:
+                out += 0.0055 * deep * ridge
+                light += 0.09 * deep * ridge
+            else:
+                light -= 0.12
+            light -= 0.35 * bump(length - end + 0.006, 0.005)
+        else:
+            low = bump(point.z - 0.98, 0.08)
+            pit = bump(abs(point.y) - 0.15, 0.05) * bump(point.z - 1.25, 0.09)
+            ridge = broken * math.sin(point.z * 82.0 + 12.0 * grain +
+                                      3.0 * abs(point.y) / 0.17)
+            out += 0.006 * (0.3 + low + pit) * ridge
+            light += 0.07 * (0.4 + low + pit) * ridge
+            if point.z < how.get("under", 0.0) and (
+                    point.z < 1.09 or point.x > 0.0 and abs(point.y) < 0.12):
+                out -= 0.012            # under the bib
+            if hem:
+                light -= 0.3 * bump(point.z - hem, 0.006)
+            if point.x > 0.0 and how.get("placket"):
+                light -= 0.35 * bump(abs(point.y) - 0.017, 0.004)
+        light -= 0.25 * bump(abs(point.y) - 0.185, 0.006)
+    elif style == "trousers":
+        at, hem = point.z, how.get("leg", 0.055)
+        round_ = math.atan2(point.x, abs(point.y) - 0.088)
+        deep = (0.3 + bump(at - 0.47, 0.07) + bump(at - hem - 0.05, 0.05) +
+                0.8 * bump(at - 0.83, 0.05))
+        ridge = broken * math.sin(at * 106.0 + 2.4 * round_ + 9.0 * grain)
+        out += 0.006 * deep * ridge
+        light += 0.09 * deep * ridge - 0.3 * bump(at - hem - 0.018, 0.005)
+        light -= 0.25 * bump(normal.x + 0.05, 0.12) * (
+            1.0 if abs(point.y) > 0.1 else 0.4)
+        light += 0.22 * max(normal.x, 0.0) * bump(at - 0.62, 0.17)
+    elif style == "skirt":
+        fall = soft(-point.z, -0.99, -0.6)
+        wave = around * how.get("pleats", 11.0) + 5.0 * grain + 2.0 * point.z
+        ridge = math.sin(wave) + 0.4 * math.sin(2.3 * wave + 1.0)
+        out += how.get("full", 0.014) * fall * ridge
+        light += 0.16 * (0.3 + fall) * ridge
+        hem = how.get("leg", 0.5)
+        light -= 0.3 * bump(point.z - hem - 0.025, 0.006)
+        if how.get("open") and point.x > 0.0:
+            light -= 0.6 * bump(point.y + 0.03, 0.006)
+    elif style == "neckwear":
+        ridge = math.sin(36.0 * math.hypot(point.x, point.y) + 9.0 * grain +
+                         60.0 * point.z + 1.2 * around)
+        out, light = 0.004 * ridge, light + 0.13 * ridge
+    elif style == "wrap":
+        # Folds from the forehead back to the knot, or down to the neck.
+        way = Vector((point.x + 0.13, point.y, point.z - 1.53))
+        fan = math.atan2(way.z, abs(way.y) + 0.01)
+        ridge = broken * math.sin(fan * 15.0 + 5.0 * grain)
+        out, light = 0.0032 * ridge, light + 0.12 * ridge
+    elif style == "straw":
+        away = Vector((point.x + 0.015, point.y))
+        far, turn = away.length, math.atan2(away.y, away.x)
+        brim = soft(far, 0.12, 0.25)
+        out += (0.011 * math.sin(3.0 * turn + 0.6) + 0.006 *
+                math.sin(5.0 * turn)) * brim * (1.0 if normal.z > 0.0 else -1.0)
+        plait = math.sin(far * 433.0)
+        light += 0.13 * plait * (0.6 + 0.4 * math.sin(
+            turn * 70.0 + 3.1 * math.floor(far * 69.0)))
+        light += 0.10 * math.sin(far * 108.0) + 0.10 * rough
+        light -= 0.35 * bump(far - 0.244, 0.006)
+    elif style == "knit":
+        # Lace: rows of holes, more of them to the scalloped edge.
+        rows = math.sin(point.z * 190.0) * math.sin(around * 26.0)
+        low = soft(-point.z, -1.36, -1.2)
+        light += -0.30 * max(rows, 0.0) * (0.35 + 0.65 * low)
+        out += 0.004 * rows + 0.008 * low * math.sin(around * 13.0)
+    elif style == "wood":
+        along = point.x if abs(normal.y) + abs(normal.z) > 0.5 else point.y
+        light += 0.22 * noise.noise(Vector((along * 6.0, point.y * 90.0,
+                                            point.z * 90.0)))
+        light += 0.15 * noise.noise(Vector((round(point.z * 18.0), point.y * 7,
+                                            along * 1.5)))
+    elif style == "fruit":
+        light += 0.25 * noise.noise(Vector((point.x * 9, point.y * 9, 3.0)))
+    elif style == "leafy":
+        light += 0.55 * noise.noise(point * 26.0) + 3.0 * (point.z + 0.12)
+    elif style == "crust":
+        cuts = math.sin(point.x * 82.0 + 30.0 * point.y)
+        light += 0.45 * soft(cuts, 0.3, 0.9) + 0.3 * grain
+    elif style == "canvas":
+        ridge = broken * math.sin(point.x * 34.0 + point.z * 30.0 +
+                                  14.0 * grain)
+        out, light = 0.005 * ridge, light + 0.10 * ridge
+        light -= 0.25 * bump(point.z + 0.205, 0.004)
+    elif style == "leather":
+        out, light = 0.002 * rough, light + 0.12 * rough
+        edge = how.get("flap")
+        if edge:
+            light -= 0.4 * bump(point.z - edge, 0.006)
+    elif style == "cap":
+        turn = math.atan2(point.y, point.x + 0.018)
+        light -= 0.35 * bump(math.sin(3.0 * turn), 0.09) * (
+            1.0 if point.z < 1.688 else 0.0)
+    elif style == "ring":
+        far = math.hypot(point.x, point.y / 1.06)
+        light -= 0.35 * bump(far - 0.262, 0.003)
+        out += 0.0025 * math.sin(around * 60.0) * bump(far - 0.2, 0.02)
+        light += 0.12 * math.sin(around * 60.0) * bump(far - 0.2, 0.02)
+    elif style == "cloth":              # a parasol's
+        far = math.hypot(point.x, point.y)
+        light -= 0.20 * bump(far - 0.355, 0.004) + 0.10 * (1.0 - far / 0.4)
+    elif part == "head_skin":
+        light = 1.0 + 0.04 * grain - 0.12 * bump(point.z - 1.43, 0.03)
+        if how.get("lines"):            # an old face
+            light -= 0.10 * how["lines"] * (0.5 + 0.5 * math.sin(
+                point.z * 520.0)) * soft(point.z, 1.585, 1.6) * soft(
+                    -point.z, -1.63, -1.615)
+    elif part.endswith("skin"):
+        light = 1.0 + 0.05 * rough
+    return out, max(light, 0.15)
+
+
+DOTS = [Vector((math.sqrt(1.0 - (0.03 + 0.97 * (k + 0.5) / 22) ** 2) *
+                math.cos(k * 2.39996), math.sqrt(1.0 - (
+                    0.03 + 0.97 * (k + 0.5) / 22) ** 2) *
+                math.sin(k * 2.39996), 0.03 + 0.97 * (k + 0.5) / 22))
+        for k in range(22)]
+
+
+def printed(name, part, point):
+    """How much of a garment's second colour there is here: stripes and
+    dots."""
+    if (name, part) == ("kid", "body_red"):
+        t, _ = along_bone("upper" + ("l" if point.y > 0.0 else "r"), point)
+        at = (0.045 + 0.27 * t if abs(point.y) > 0.185 else
+              1.405 - point.z)
+        return soft(math.sin(at * 2.0 * math.pi / 0.092 - 1.9), -0.12, 0.12)
+    if (name, part) == ("swimmer", "prop_ring"):
+        return soft(math.sin(4.0 * math.atan2(point.y, point.x) + 0.8),
+                    -0.06, 0.06)
+    if (name, part) == ("swimmer", "body_blue"):
+        away = abs(point.x + 0.004)
+        return (soft(-away, -0.022, -0.017) if abs(point.y) > 0.11 else 0.0)
+    if (name, part) == ("grower", "head_orange"):
+        way = Vector(((point.x + 0.02) / 0.115, point.y / 0.095,
+                      (point.z - 1.58) / 0.107)).normalized()
+        return max(soft(way.dot(dot), 0.984, 0.988) for dot in DOTS)
+    return 0.0
+
+
+def hair_of(name):
+    """The strands of somebody's hair, in the head's place: lists of points,
+    their thickness and how light each is."""
+    pick = random.Random(name)
+    middle, size = Vector((-0.016, 0.0, 1.574)), Vector((0.104, 0.083, 0.097))
+    strands = []
+
+    def on_scalp(way, lift):
+        way = way.normalized()
+        far = 1.0 / math.sqrt(sum((way[k] / size[k]) ** 2 for k in range(3)))
+        return middle + way * (far + lift)
+
+    if name == "student":
+        for side in (1.0, -1.0):
+            root = Vector((-0.045, side * 0.062, 0.058))
+            tie = on_scalp(root, 0.004)
+            for k in range(210):
+                # From the parting or the hairline, back to the tie.
+                if k % 2:
+                    a = math.radians(-20.0 + 185.0 * pick.random())
+                    start = Vector((math.cos(a) * 0.1, side * 0.0035,
+                                    math.sin(a) * 0.095))
+                    if start.z < -0.02 and start.x > 0.0:
+                        continue
+                else:
+                    a = math.radians(12.0 + 168.0 * pick.random())
+                    start = Vector((math.cos(a) * 0.09, side * math.sin(a) *
+                                    0.075, 0.034 - 0.075 * max(
+                                        0.0, -math.cos(a))))
+                line = []
+                for j in range(9):
+                    t = j / 8.0
+                    lift = 0.003 + 0.009 * math.sin(math.pi * t) * (
+                        0.6 + 0.6 * pick.random())
+                    line.append(on_scalp(start.lerp(root, t), lift))
+                strands.append((line, 0.0026, 0.55 + 0.9 * pick.random()))
+            # The puff: loose curls that spring from the tie.
+            heart = tie + Vector((-0.014, side * 0.030, 0.026))
+            for k in range(330):
+                way = Vector((pick.gauss(0, 1), pick.gauss(0, 1),
+                              pick.gauss(0, 1))).normalized()
+                long = 0.040 + 0.030 * pick.random()
+                one = way.orthogonal().normalized()
+                two = way.cross(one)
+                spin, start = 5.0 + 5.0 * pick.random(), 6.3 * pick.random()
+                line = []
+                for j in range(13):
+                    t = j / 12.0
+                    wide = 0.0075 * min(1.0, 2.0 * t)
+                    line.append(heart + way * (0.012 + long * t) + wide * (
+                        one * math.cos(start + spin * 2.0 * t) +
+                        two * math.sin(start + spin * 2.0 * t)))
+                strands.append((line, 0.0026, 0.5 + 1.1 * pick.random()))
+    elif name == "sunhat":
+        # Long: from the parting over the ears and down the back.
+        for k in range(420):
+            side = 1.0 if k % 2 else -1.0
+            a = math.radians(-8.0 + 150.0 * pick.random())
+            start = Vector((math.cos(a) * 0.09, side * 0.003,
+                            math.sin(a) * 0.09))
+            wide = 0.012 + 0.088 * pick.random()
+            ear = Vector((-0.02 - 0.075 * (1.0 - wide / 0.1), side * 0.075,
+                          -0.01))
+            line = [on_scalp(start.lerp(ear, t / 5.0), 0.005 +
+                             0.006 * math.sin(math.pi * t / 5.0))
+                    for t in range(6)]
+            tip = Vector((-0.135 - 0.02 * pick.random(), side * wide,
+                          1.20 + 0.05 * pick.random()))
+            first = line[-1]
+            for j in range(1, 9):
+                t = j / 8.0
+                point = first.lerp(tip, t)
+                point.x -= 0.022 * math.sin(math.pi * t)
+                point.y += 0.008 * math.sin(9.0 * t + side + 4.0 * wide / 0.1)
+                line.append(point)
+            strands.append((line, 0.0034, 0.55 + 0.9 * pick.random()))
+    elif name == "swimmer":
+        # Short curls.
+        for k in range(900):
+            way = Vector((pick.gauss(0, 1), pick.gauss(0, 1),
+                          abs(pick.gauss(0, 1)) + 0.05)).normalized()
+            if way.x > 0.45 and way.z < 0.55 or way.z < 0.25 and way.x > -0.2:
+                continue
+            root = on_scalp(Vector((way.x * 0.1, way.y * 0.08,
+                                    way.z * 0.095)), 0.001)
+            one = way.orthogonal().normalized()
+            two = way.cross(one)
+            start = 6.3 * pick.random()
+            line = [root + way * 0.011 * (j / 6.0) + 0.0055 * (
+                one * math.cos(start + 1.3 * j) +
+                two * math.sin(start + 1.3 * j)) for j in range(7)]
+            strands.append((line, 0.0022, 0.6 + 0.9 * pick.random()))
+    elif name == "grower":
+        # What the headscarf leaves out: a fringe, and locks by the ears.
+        for k in range(130):
+            side = 1.0 if k % 2 else -1.0
+            a = math.radians(4.0 + 66.0 * pick.random())
+            start = Vector((math.cos(a) * 0.088, side * math.sin(a) * 0.08,
+                            0.062 - 0.02 * a))
+            end = Vector((math.cos(a + 0.5) * 0.095,
+                          side * math.sin(a + 0.5) * 0.085,
+                          0.028 - 0.055 * a * pick.random()))
+            strands.append(([on_scalp(start.lerp(end, j / 6.0), 0.004 +
+                                      0.008 * math.sin(math.pi * j / 6.0))
+                             for j in range(7)], 0.003,
+                            0.6 + 0.9 * pick.random()))
+    elif name == "parasol":
+        # Swept back from the forehead into a bun.
+        root = Vector((-0.085, 0.0, 0.045))
+        for k in range(460):
+            a = math.pi * (2.0 * pick.random() - 1.0)
+            high = 0.044 - 0.06 * soft(abs(a), 0.7, 1.6)
+            start = Vector((math.cos(a) * 0.092, math.sin(a) * 0.078, high))
+            top = Vector((0.0, start.y * 0.8, 0.09))
+            line = []
+            for j in range(9):
+                t = j / 8.0
+                line.append(on_scalp(start.lerp(top, 2.0 * t * (1.0 - t) *
+                                                max(math.cos(a), 0.0)
+                                                ).lerp(root, t * t),
+                                     0.004 + 0.007 * math.sin(math.pi * t)))
+            strands.append((line, 0.0028, 0.72 + 0.4 * pick.random()))
+        heart, axis = on_scalp(root, 0.022), Vector((-0.8, 0.0, 0.6))
+        one = Vector((0.0, 1.0, 0.0))
+        two = axis.cross(one)
+        for k in range(230):
+            lean = (pick.random() - 0.5) * 2.0
+            wide = 0.042 * math.sqrt(max(1.0 - (0.8 * lean) ** 2, 0.05))
+            start = 6.3 * pick.random()
+            strands.append(([heart + axis * (0.030 * lean + 0.004 * math.sin(
+                2.0 * start + 0.9 * j)) + wide * (
+                    one * math.cos(start + 0.4 * j) +
+                    two * math.sin(start + 0.4 * j)) for j in range(9)],
+                            0.0036, 0.68 + 0.45 * pick.random()))
+        for k in range(60):
+            start = 6.3 * pick.random()
+            strands.append(([heart + axis * (0.036 - 0.006 * j / 6.0) +
+                             0.034 * j / 6.0 * (
+                                 one * math.cos(start + 0.35 * j) +
+                                 two * math.sin(start + 0.35 * j))
+                             for j in range(7)], 0.004,
+                            0.68 + 0.45 * pick.random()))
+    elif name == "kid":
+        # What the cap leaves out: a fringe and a ragged nape.
+        for k in range(420):
+            a = math.pi * (2.0 * pick.random() - 1.0)
+            front = 1.0 - soft(abs(a), 0.7, 1.2)
+            long = 0.026 + 0.050 * (1.0 - front) + 0.018 * pick.random()
+            if 1.35 < abs(a) < 1.75:
+                long *= 0.6
+            drift = 0.25 * (pick.random() - 0.3)
+            line = []
+            for j in range(6):
+                t = j / 5.0
+                line.append(on_scalp(Vector((
+                    math.cos(a + drift * t) * 0.1,
+                    math.sin(a + drift * t) * 0.082, 0.024 - long * t)),
+                                     0.004 + 0.006 * t))
+            strands.append((line, 0.003, 0.55 + 0.9 * pick.random()))
+    elif name == "shopper":
+        # A fringe from ear to ear round a bald head, and a moustache.
+        for k in range(620):
+            a = math.radians(72.0 + 216.0 * pick.random())
+            high = -0.045 + 0.062 * pick.random()
+            drift = 0.30 * (1.0 if a < math.pi else -1.0)
+            line = []
+            for j in range(6):
+                t = j / 5.0
+                line.append(on_scalp(Vector((
+                    math.cos(a + drift * t) * 0.1,
+                    math.sin(a + drift * t) * 0.082, high - 0.022 * t)),
+                                     0.002 + 0.013 * math.sin(2.2 * t)))
+            strands.append((line, 0.0030, 0.75 + 0.35 * pick.random()))
+        for k in range(120):
+            side = 1.0 if k % 2 else -1.0
+            low = 0.010 * pick.random()
+            strands.append(([Vector((
+                0.113 - 0.020 * t * t + 0.004 * math.sin(math.pi * t),
+                side * (0.002 + 0.046 * t),
+                1.5005 - low - 0.014 * t * t - 0.006 * t))
+                             for t in (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)], 0.0036,
+                            0.75 + 0.35 * pick.random()))
+    return strands
+
+
+def strands_mesh(strands):
+    """Thin tubes, with each one's lightness."""
+    points, faces, shades = [], [], []
+    for line, thick, shade in strands:
+        for i, p in enumerate(line):
+            way = (line[min(i + 1, len(line) - 1)] - line[max(i - 1, 0)])
+            one = way.orthogonal().normalized()
+            two = way.normalized().cross(one)
+            r = thick * (1.0 if i < len(line) - 1 else 0.4)
+            points += [p + one * r, p + two * r, p - one * r, p - two * r]
+            shades += [shade] * 4
+            if i:
+                b = len(points) - 8
+                faces += [(b + k, b + (k + 1) % 4, b + 4 + (k + 1) % 4,
+                           b + 4 + k) for k in range(4)]
+    mesh = bpy.data.meshes.new("hair")
+    mesh.from_pydata(points, [], faces)
+    return mesh, shades
+
+
+# roughness, sheen, coat, and the weave: threads a metre and how deep.
+SURFACES = {"yellow": (0.9, 0.12, 0.0, 330.0, 0.25),
+            "teal": (0.85, 0.15, 0.0, 420.0, 0.35),
+            "red": (0.62, 0.1, 0.0, 260.0, 0.3),
+            "straps": (0.7, 0.1, 0.0, 260.0, 0.4),
+            "skin": (0.47, 0.0, 0.0, 0.0, 0.0),
+            "hair": (0.42, 0.0, 0.0, 0.0, 0.0),
+            "scalp": (0.7, 0.0, 0.0, 0.0, 0.0),
+            "black": (0.1, 0.0, 0.5, 0.0, 0.0),
+            "eyewhite": (0.25, 0.0, 0.3, 0.0, 0.0),
+            "white": (0.45, 0.0, 0.15, 0.0, 0.0)}
+
+
+# The same, by the kind of garment, for everybody but the student.
+STUFF = {"top": (0.88, 0.12, 0.0, 380.0, 0.25),
+         "trousers": (0.86, 0.12, 0.0, 420.0, 0.35),
+         "skirt": (0.85, 0.14, 0.0, 420.0, 0.2),
+         "neckwear": (0.75, 0.2, 0.0, 420.0, 0.2),
+         "wrap": (0.75, 0.2, 0.0, 420.0, 0.2),
+         "straw": (0.8, 0.0, 0.0, 200.0, 0.6),
+         "knit": (0.95, 0.2, 0.0, 200.0, 0.8),
+         "straps": (0.7, 0.05, 0.0, 260.0, 0.3),
+         "belt": (0.5, 0.0, 0.1, 0.0, 0.0),
+         "wood": (0.75, 0.0, 0.0, 0.0, 0.0),
+         "fruit": (0.22, 0.0, 0.4, 0.0, 0.0),
+         "leafy": (0.55, 0.0, 0.0, 0.0, 0.0),
+         "crust": (0.7, 0.0, 0.0, 150.0, 0.4),
+         "canvas": (0.9, 0.1, 0.0, 260.0, 0.4),
+         "leather": (0.45, 0.0, 0.15, 200.0, 0.2),
+         "cap": (0.85, 0.12, 0.0, 420.0, 0.3),
+         "ring": (0.18, 0.0, 0.7, 0.0, 0.0),
+         "cloth": (0.6, 0.15, 0.0, 420.0, 0.1),
+         "rubber": (0.33, 0.0, 0.25, 0.0, 0.0),
+         "plastic": (0.25, 0.0, 0.5, 0.0, 0.0),
+         "glass": (0.05, 0.0, 1.0, 0.0, 0.0)}
+
+
+def surface(name, colour, stuff=None, second=None):
+    """A matt or shining stuff whose colour follows the "light" of the mesh,
+    darker in the hollows."""
+    rough, sheen, coat, threads, deep = (
+        stuff or SURFACES.get(name, (0.6, 0, 0, 0, 0)))
+    made = vehicle["material"](name, colour, 0.0, rough, coat, 0.0)
     tree = made.node_tree
-    tree.nodes["colour"].outputs["Color"].default_value = (*colour, 1.0)
     shader = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED")
-    shader.inputs["Metallic"].default_value = 0.0
-    shader.inputs["Roughness"].default_value = (0.6 if name == "hair" else
-                                                0.38)
-    shader.inputs["Coat Weight"].default_value = (0.15 if name == "hair" else
-                                                  0.6)
-    shader.inputs["Coat Roughness"].default_value = 0.12
-    # A little light of its own, for the feet under the head's shadow.
-    shader.inputs["Emission Color"].default_value = (*colour, 1.0)
-    shader.inputs["Emission Strength"].default_value = 0.16
+    light = tree.nodes.new("ShaderNodeAttribute")
+    light.attribute_name = "light"
+    hollow = tree.nodes.new("ShaderNodeAmbientOcclusion")
+    hollow.inputs["Distance"].default_value = 0.16
+    shade = vehicle["math_node"](
+        tree, "MULTIPLY", light.outputs["Fac"], vehicle["math_node"](
+            tree, "ADD", 0.25, vehicle["math_node"](
+                tree, "MULTIPLY", 0.75, hollow.outputs["AO"])))
+    scaled = tree.nodes.new("ShaderNodeVectorMath")
+    scaled.operation = "SCALE"
+    scaled.inputs[0].default_value = colour
+    if second:
+        mix = tree.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        colours = [i for i in mix.inputs if i.type == "RGBA"]
+        colours[0].default_value = (*colour, 1.0)
+        colours[1].default_value = (*second, 1.0)
+        amount = tree.nodes.new("ShaderNodeAttribute")
+        amount.attribute_name = "printed"
+        tree.links.new(amount.outputs["Fac"],
+                       next(i for i in mix.inputs if i.type == "VALUE"))
+        tree.links.new(next(o for o in mix.outputs if o.type == "RGBA"),
+                       scaled.inputs[0])
+    tree.links.new(shade, scaled.inputs["Scale"])
+    tree.links.new(scaled.outputs["Vector"], shader.inputs["Base Color"])
+    shader.inputs["Sheen Weight"].default_value = sheen
+    shader.inputs["Sheen Roughness"].default_value = 0.4
+    if name == "skin":
+        shader.inputs["Subsurface Weight"].default_value = 0.15
+        shader.inputs["Subsurface Radius"].default_value = (0.02, 0.008, 0.004)
+    if deep:
+        where = tree.nodes.new("ShaderNodeTexCoord")
+        weave = tree.nodes.new("ShaderNodeTexVoronoi")
+        weave.inputs["Scale"].default_value = threads / 3.0
+        tree.links.new(where.outputs["Object"], weave.inputs["Vector"])
+        raised = tree.nodes.new("ShaderNodeBump")
+        raised.inputs["Strength"].default_value = deep
+        raised.inputs["Distance"].default_value = 0.004
+        tree.links.new(weave.outputs["Distance"], raised.inputs["Height"])
+        tree.links.new(raised.outputs["Normal"], shader.inputs["Normal"])
     return made
+
+
+# Colours in linear light. What nobody changes is in COMMON.
+COMMON = {"black": (0.012, 0.010, 0.012), "eyewhite": (0.75, 0.74, 0.72),
+          "white": (0.66, 0.66, 0.64), "cord": (0.85, 0.83, 0.76),
+          "lace": (0.30, 0.30, 0.31)}
+PEOPLE = {
+    "student": {"skin": (0.235, 0.095, 0.045), "mouth": (0.22, 0.05, 0.04),
+                "hair": (0.085, 0.040, 0.023), "scalp": (0.026, 0.013, 0.009),
+                "brow": (0.012, 0.007, 0.005), "yellow": (0.93, 0.50, 0.025),
+                "red": (0.66, 0.018, 0.016), "straps": (0.30, 0.008, 0.010),
+                "teal": (0.010, 0.25, 0.29)},
+    "sunhat": {"skin": (0.56, 0.27, 0.145), "mouth": (0.42, 0.07, 0.06),
+               "hair": (0.075, 0.030, 0.016), "scalp": (0.03, 0.013, 0.008),
+               "brow": (0.03, 0.014, 0.008), "coral": (0.88, 0.135, 0.075),
+               "cream": (0.84, 0.70, 0.46), "yellow": (0.93, 0.56, 0.03),
+               "flower": (0.42, 0.13, 0.02), "turquoise": (0.01, 0.42, 0.42)},
+    "swimmer": {"skin": (0.135, 0.055, 0.028), "mouth": (0.14, 0.035, 0.03),
+                "hair": (0.030, 0.019, 0.015), "scalp": (0.020, 0.012, 0.009),
+                "brow": (0.010, 0.007, 0.006), "orange": (0.93, 0.25, 0.012),
+                "blue": (0.018, 0.12, 0.52), "ring": (0.74, 0.016, 0.016),
+                "valve": (0.80, 0.80, 0.78), "yellow": (0.93, 0.58, 0.03),
+                "glass": (0.02, 0.16, 0.30)},
+    "grower": {"skin": (0.52, 0.27, 0.155), "mouth": (0.45, 0.10, 0.08),
+               "hair": (0.20, 0.062, 0.018), "scalp": (0.09, 0.03, 0.01),
+               "brow": (0.10, 0.035, 0.012), "orange": (0.93, 0.25, 0.012),
+               "green": (0.20, 0.46, 0.06), "blue": (0.030, 0.12, 0.38),
+               "buckle": (0.75, 0.55, 0.20), "wood": (0.60, 0.37, 0.16),
+               "red": (0.74, 0.022, 0.012), "leaf": (0.05, 0.24, 0.03),
+               "boot": (0.72, 0.41, 0.04), "sole": (0.12, 0.05, 0.02)},
+    "parasol": {"skin": (0.70, 0.43, 0.31), "mouth": (0.55, 0.16, 0.14),
+                "hair": (0.80, 0.80, 0.82), "scalp": (0.55, 0.54, 0.54),
+                "brow": (0.60, 0.59, 0.58), "pink": (0.86, 0.10, 0.23),
+                "cream": (0.90, 0.80, 0.60), "rib": (0.80, 0.66, 0.42),
+                "stick": (0.42, 0.20, 0.07), "knob": (0.88, 0.50, 0.05),
+                "lavender": (0.33, 0.21, 0.62), "white": (0.84, 0.82, 0.78),
+                "plum": (0.36, 0.03, 0.22), "sole": (0.09, 0.03, 0.05),
+                "stocking": (0.74, 0.66, 0.60)},
+    "kid": {"skin": (0.64, 0.37, 0.22), "mouth": (0.50, 0.12, 0.10),
+            "hair": (0.045, 0.027, 0.020), "scalp": (0.025, 0.015, 0.012),
+            "brow": (0.02, 0.012, 0.01), "blue": (0.018, 0.16, 0.66),
+            "red": (0.76, 0.022, 0.016), "yellow": (0.93, 0.58, 0.03),
+            "green": (0.05, 0.33, 0.08), "white": (0.80, 0.80, 0.78),
+            "sole": (0.80, 0.80, 0.78)},
+    "shopper": {"skin": (0.64, 0.36, 0.235), "mouth": (0.45, 0.12, 0.10),
+                "hair": (0.80, 0.80, 0.80), "brow": (0.78, 0.78, 0.77),
+                "magenta": (0.66, 0.028, 0.23), "navy": (0.028, 0.052, 0.15),
+                "yellow": (0.90, 0.62, 0.10), "orange": (0.93, 0.29, 0.015),
+                "teal": (0.012, 0.36, 0.36), "bread": (0.56, 0.27, 0.07),
+                "red": (0.74, 0.022, 0.012), "leaf": (0.13, 0.42, 0.035),
+                "boot": (0.16, 0.065, 0.028), "sole": (0.05, 0.025, 0.012)},
+    "scarf": {"skin": (0.50, 0.255, 0.14), "mouth": (0.42, 0.08, 0.07),
+              "brow": (0.02, 0.012, 0.01), "emerald": (0.006, 0.30, 0.14),
+              "coral": (0.86, 0.16, 0.10), "belt": (0.50, 0.055, 0.04),
+              "buckle": (0.85, 0.62, 0.22), "mustard": (0.78, 0.42, 0.025),
+              "cream": (0.84, 0.73, 0.52), "sole": (0.70, 0.60, 0.42)},
+}
+# The second colour of what is striped or dotted.
+PRINTS = {("kid", "body_red"): (0.82, 0.82, 0.80),
+          ("swimmer", "prop_ring"): (0.84, 0.84, 0.82),
+          ("swimmer", "body_blue"): (0.82, 0.82, 0.80),
+          ("grower", "head_orange"): (0.88, 0.86, 0.80)}
+
+# How each differs from the student. wears: the kind of each garment, and what
+# drape() asks of it. scale: of the whole person, and head: of the head too.
+# hold: what is in the hands. The rest is in GAIT.
+MANNERS = {
+    # A stroll: narrow steps, hips that swing.
+    "sunhat": dict(
+        turn=10.0, twist=13.0, sway=3.0, swing=0.8, lean=0.0, nod=-3.0,
+        wide=-0.022, out=(17.0, 17.0), elbow=(16.0, 16.0), hold=hold_hat,
+        hat=("head_coral", "head_cream", "head_yellow", "head_flower"),
+        slips=82.0, frames={14: {"x": 0.21}},
+        wears={"body_turquoise": ("top", {}), "skirt_turquoise": (
+                   "skirt", {"leg": 0.48, "full": 0.018}),
+               "body_cream": ("belt", {}), "head_coral": ("straw", {}),
+               "head_cream": ("cloth", {}), "head_yellow": ("cloth", {}),
+               "shoel_cream": ("leather", {}), "shoer_cream": ("leather", {}),
+               "armr_yellow": ("plastic", {})}),
+    # Tall and loose, shoulders rolling.
+    "swimmer": dict(
+        scale=1.02, twist=15.0, sway=3.5, swing=1.15, lean=-1.0,
+        bend=(0.0, 1.0), nod=-1.0, wide=0.018, out=(26.0, 27.0),
+        elbow=(24.0, 24.0), hold=hold_ring,
+        wears={"body_orange": ("top", {"cuff": 0.17, "hem": 0.875}),
+               "body_blue": ("trousers", {"leg": 0.5}),
+               "prop_ring": ("ring", {}), "prop_valve": ("plastic", {}),
+               "head_glass": ("glass", {}), "head_yellow": ("rubber", {}),
+               "shoel_yellow": ("rubber", {}),
+               "shoer_yellow": ("rubber", {})}),
+    # Sturdy, leaning away from the crate, with a long free arm.
+    "grower": dict(
+        twist=8.0, sway=3.0, roll=-5.0, swing=1.25, lean=4.0, wide=0.018,
+        out=(13.0, 20.0), hold=hold_crate,
+        wears={"body_green": ("top", {"cuff": 0.30, "under": 1.28}),
+               "body_blue": ("trousers", {"leg": 0.25}),
+               "body_blue_straps": ("straps", {}),
+               "body_buckle": ("plastic", {}), "head_orange": ("wrap", {}),
+               "prop_wood": ("wood", {}), "prop_red": ("fruit", {}),
+               "prop_leaf": ("leafy", {}), "legl_boot": ("rubber", {}),
+               "legr_boot": ("rubber", {}), "shoel_boot": ("rubber", {}),
+               "shoer_boot": ("rubber", {})}, press="body_green"),
+    # Small and stooped, feet that hardly leave the ground.
+    "parasol": dict(
+        scale=0.92, twist=5.0, turn=4.0, sway=1.5, swing=0.45, lean=8.0,
+        bend=(11.0, 15.0), nod=-24.0, bounce=0.03, lift=0.4, pitch=0.6,
+        wide=0.012, out=(18.0, 14.0), elbow=(30.0, 40.0), hangs=0.28,
+        hold=hold_parasol,
+        wears={"body_lavender": ("top", {}), "skirt_lavender": (
+                   "skirt", {"leg": 0.34, "pleats": 13.0, "full": 0.012}),
+               "body_white": ("knit", {}), "prop_pink": ("cloth", {}),
+               "prop_cream": ("cloth", {}), "prop_knob": ("plastic", {}),
+               "holdl_pink": ("leather", {}), "holdl_plum": ("leather", {}),
+               "shoel_plum": ("leather", {}), "shoer_plum": ("leather", {}),
+               "head_skin": ("skin", {"lines": 1.0})}),
+    # A child's head on a child's body; a bouncing run of a walk.
+    "kid": dict(
+        scale=0.8, head=1.22, step=4.1 / METRE / 0.8, twist=15.0, turn=9.0,
+        swing=1.7, bounce=0.055, lift=1.7, lean=6.0, nod=-12.0, wide=0.01,
+        out=(24.0, 24.0), elbow=(44.0, 44.0),
+        hat=("head_blue", "head_yellow"), slips=38.0,
+        wears={"body_red": ("top", {"cuff": 0.21, "hem": 0.875}),
+               "body_green": ("trousers", {"leg": 0.47}),
+               "head_blue": ("cap", {}), "head_yellow": ("cap", {}),
+               "spin_red": ("plastic", {}), "shoel_yellow": ("leather", {}),
+               "shoer_yellow": ("leather", {})}),
+    # Heavy: leaning back against the belly, rocking on feet set wide.
+    "shopper": dict(
+        twist=5.0, turn=5.0, sway=5.5, swing=0.35, lean=-3.0,
+        bend=(2.0, 6.0), nod=-7.0, wide=0.045, lift=0.7, pitch=0.8,
+        out=(17.0, 17.0), elbow=(9.0, 9.0), hangs=0.45, bulk=0.26,
+        wears={"body_magenta": ("top", {"cuff": 0.40, "hem": 0.85,
+                                        "placket": True, "stout": 0.03}),
+               "body_magenta_collar": ("neckwear", {}),
+               "body_navy": ("trousers", {}), "body_yellow": ("plastic", {}),
+               "holdl_orange": ("canvas", {}), "holdr_teal": ("canvas", {}),
+               "holdl_bread": ("crust", {}), "holdl_red": ("fruit", {}),
+               "holdr_leaf": ("leafy", {}), "shoel_boot": ("leather", {}),
+               "shoer_boot": ("leather", {}),
+               "head_skin": ("skin", {"lines": 1.0})}),
+    # In a hurry, leaning into it, a hand on the strap.
+    "scarf": dict(
+        scale=1.02, twist=12.0, turn=8.0, swing=1.3, lean=6.0, wide=-0.015,
+        out=(17.0, 17.0), elbow=(38.0, 38.0),
+        wears={"body_coral": ("top", {"placket": True}), "skirt_coral": (
+                   "skirt", {"leg": 0.53, "pleats": 7.0, "full": 0.010,
+                             "open": True}),
+               "body_belt": ("belt", {}), "body_cream": (
+                   "trousers", {"leg": 0.09}),
+               "body_emerald": ("neckwear", {}), "head_emerald": ("wrap", {}),
+               "body_mustard": ("leather", {"flap": 1.085}),
+               "body_mustard_straps": ("straps", {}),
+               "body_buckle": ("plastic", {}), "shoel_emerald": (
+                   "leather", {}), "shoer_emerald": ("leather", {})},
+        press="body_coral"),
+}
+
+
+def shorten(mesh, end, way=(0.0, 0.0, 1.0)):
+    """Takes away what is past a point."""
+    cut = bmesh.new()
+    cut.from_mesh(mesh)
+    bmesh.ops.bisect_plane(cut, geom=cut.verts[:] + cut.edges[:] +
+                           cut.faces[:], plane_co=end,
+                           plane_no=way, clear_outer=True)
+    cut.to_mesh(mesh)
+    cut.free()
 
 
 def load(name):
-    """The model's parts, as (group, mesh)."""
-    bpy.ops.wm.obj_import(
-        filepath=os.path.join(HERE, "people", name + ".obj"),
-        forward_axis="Y", up_axis="Z")
+    """The model as objects that follow an armature, and those that do not:
+    what is carried."""
     colours = {**COMMON, **PEOPLE[name]}
-    parts = []
-    for ob in list(bpy.context.selected_objects):
-        group, part = ob.name.split(".")[0].split("_", 1)
-        mesh = ob.data
-        mesh.transform(ob.matrix_world)
-        key = part if part in colours else part.split("_")[0]
-        mesh.materials.clear()
-        mesh.materials.append(bpy.data.materials.get(key) or
-                              vinyl(key, colours[key]))
-        mesh.shade_smooth()
-        bpy.data.objects.remove(ob)
-        parts.append((group, mesh))
-    return parts
+    how = MANNERS.get(name, {})
+    wears = how.get("wears", {})
+    rig = bpy.data.objects.new("rig", bpy.data.armatures.new("rig"))
+    bpy.context.scene.collection.objects.link(rig)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode="EDIT")
+    for bone, (start, end, _) in BONES.items():
+        made = rig.data.edit_bones.new(bone)
+        made.head, made.tail = start, end
+    bpy.ops.object.mode_set(mode="OBJECT")
+    bpy.ops.wm.obj_import(filepath=os.path.join(MODELS, name + ".obj"),
+                          forward_axis="Y", up_axis="Z")
+    parts = list(bpy.context.selected_objects)
+    mesh, shades = strands_mesh(hair_of(name))
+    hair = bpy.data.objects.new("head_hair", mesh)
+    bpy.context.scene.collection.objects.link(hair)
+    if not hair.data.vertices:
+        bpy.data.objects.remove(hair)
+        hair = None
+    things = {}
+    for ob in [o for o in [hair] + parts if o]:
+        part = ob.name.split(".")[0]
+        group, kind = part.split("_")[:2]
+        style, wants = wears.get(part, ("", {}))
+        if ob is not hair:
+            ob.data.transform(ob.matrix_world)
+            ob.matrix_world = Matrix()
+            many = len(ob.data.polygons)
+            hem = next((w["leg"] for p, (k, w) in wears.items()
+                        if k in ("skirt", "trousers") and "leg" in w), None)
+            if group in ("legl", "legr") and kind in ("skin", "stocking"):
+                # What nobody sees of a leg would come through the cloth.
+                shorten(ob.data, (0.0, 0.0, hem + 0.05))
+            cuff = next((w["cuff"] for k, w in wears.values()
+                         if "cuff" in w), 0.0)
+            if group in ("arml", "armr") and kind == "skin" and cuff:
+                place = SHOULDER + DOWN * (cuff - 0.035)
+                left = group == "arml"
+                shorten(ob.data, place if left else other(place),
+                        -DOWN if left else -other(DOWN))
+            finest = (2 if part.startswith("shoe") and many < 1000 else
+                      1 if many > 3000 and part != "prop_red" else 0)
+            if wears and not part.startswith("shoe"):
+                if style in ("top", "skirt", "knit", "belt") and many < 1000:
+                    finest = 3
+                elif style in ("straw", "ring", "cap", "crust") or (
+                        group in ("legl", "legr", "body") and many < 1000 and
+                        style not in ("plastic", "straps")):
+                    finest = 2
+                elif style == "canvas":
+                    finest = 0
+            if finest:
+                finer = ob.modifiers.new("finer", "SUBSURF")
+                finer.levels = finer.render_levels = finest
+                bpy.context.view_layer.objects.active = ob
+                bpy.ops.object.modifier_apply(modifier=finer.name)
+            shades = []
+            shifted = []
+            for v in ob.data.vertices:
+                out, light = (drape(style, part, wants, v.co, v.normal)
+                              if wears else fold(part, v.co, v.normal))
+                shades.append(light)
+                shifted.append(v.co + v.normal * out)
+            if (name, part) in PRINTS:
+                second = ob.data.attributes.new("printed", "FLOAT", "POINT")
+                second.data.foreach_set("value", [
+                    printed(name, part, v.co) for v in ob.data.vertices])
+            if style == "skirt":
+                bind_skirt(ob)
+            elif group in ("prop", "spin", "holdl", "holdr"):
+                things[ob.name] = group
+            elif part in how.get("hat", ()):
+                things[ob.name] = "hat"
+            else:
+                bones = WORN.get(style) or next(
+                    b for start, b in FOLLOWS if part.startswith(start))
+                if wears and group in ("arml", "armr"):
+                    bones = tuple(b + group[-1] for b in (
+                        "upper", "fore", "hand"))
+                bind(ob, bones)
+            for v, place in zip(ob.data.vertices, shifted):
+                v.co = place
+        else:
+            bind(ob, WORN["hair"] if name == "sunhat" else ("head",))
+        light = ob.data.attributes.new("light", "FLOAT", "POINT")
+        light.data.foreach_set("value", shades)
+        key = f"{name} {kind} {style}"
+        ob.data.materials.clear()
+        ob.data.materials.append(bpy.data.materials.get(key) or surface(
+            kind, colours[kind], STUFF.get(style), PRINTS.get((name, part))))
+        ob.data.materials[0].name = key
+        ob.data.shade_smooth()
+        if style == "wood":
+            ob.data.shade_flat()
+        if ob.name in things:
+            continue
+        follow = ob.modifiers.new("follow", "ARMATURE")
+        follow.object = rig
+        follow.use_deform_preserve_volume = True
+        if part in ("body_straps", "body_cord") or style == "straps":
+            press = ob.modifiers.new("press", "SHRINKWRAP")
+            press.target = bpy.data.objects[how.get("press", "body_yellow")]
+            press.wrap_mode, press.offset = "OUTSIDE", 0.010
+        if (part in ("body_yellow", "body_teal") if not wears else
+                style in ("top", "trousers", "skirt", "knit") or
+                part[:4] in ("arml", "armr") and kind == "skin"):
+            ease = ob.modifiers.new("ease", "CORRECTIVE_SMOOTH")
+            ease.factor, ease.iterations = 0.5, 6
+            ease.use_only_smooth = False
+    return rig, parts + [hair] * bool(hair), things
 
 
 def crowd(name, rows, columns):
     """Every pose in every heading, on a grid seen as the atlas is."""
-    parts = load(name)
-    manner = MANNERS.get(name, {})
-    size = Matrix.Scale(BIG * manner.get("scale", 1.0), 4)
+    rig, parts, things = load(name)
+    poses = poses_of(name)
+    size = Matrix.Scale(MANNERS.get(name, {}).get("scale", 1.0), 4)
     apart = CELL * APART / METRE
     objects = {}
     for column, frame in enumerate(columns):
-        places = joints(frame, manner)
+        made, carried = joints(poses[frame], name, frame)
+        for bone, matrix in made.items():
+            rig.pose.bones[bone].matrix = (
+                matrix @ rig.data.bones[bone].matrix_local)
+        bpy.context.view_layer.update()
+        ready = bpy.context.evaluated_depsgraph_get()
+        shapes = [bpy.data.meshes.new_from_object(ob.evaluated_get(ready))
+                  for ob in parts]
         for row, heading in enumerate(rows):
             stand = (Matrix.Translation((
                 (column - (len(columns) - 1) / 2.0) * apart,
                 ((len(rows) - 1) / 2.0 - row) * apart, 0.0)) @
-                turned(-heading * 360.0 / HEADINGS, Z) @ size)
-            for group, mesh in parts:
-                ob = bpy.data.objects.new("p", mesh)
+                turned(-heading * 360.0 / HEADINGS, "Z") @ size)
+            for shape, part in zip(shapes, parts):
+                ob = bpy.data.objects.new("p", shape)
                 bpy.context.scene.collection.objects.link(ob)
-                ob.matrix_world = stand @ places[group]
+                ob.matrix_world = (stand @ carried[things[part.name]]
+                                   if part.name in things else stand)
                 objects[ob.name] = ob
+    for ob in parts + [rig]:
+        bpy.data.objects.remove(ob)
     return objects
 
 
@@ -451,16 +1460,15 @@ def check(name, image, rows, columns, texels):
     print("checked", name, "least margin", least, "texels")
 
 
-def render(name, samples, out, zoomed):
+def render(name, samples, out, zoomed, columns):
     rows = [2] if zoomed else list(range(HEADINGS))
-    columns = list(range(len(POSES)))
     texels = TEXELS * (4 if zoomed else 1)
     vehicle["load_car"] = lambda *unused: crowd(name, rows, columns)
     vehicle["dress"] = lambda *unused: None
+    vehicle["METRE"] = METRE
     studio = vehicle["Studio"](name, None, 0)
     studio.turn(0)
-    # Softer than on the vehicles: a head must not hide the feet in shadow.
-    studio.sun.data.angle = math.radians(50.0)
+    studio.sun.data.angle = math.radians(18.0)
     with tempfile.TemporaryDirectory() as temp:
         sheet = studio.frame(
             (len(columns) * CELL * APART, len(rows) * CELL * APART),
@@ -487,7 +1495,7 @@ def shadow(out):
 def main():
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     options = {"--out": os.path.join(HERE, "..", "assets", "sprites"),
-               "--samples": "256", "--zoomed": ""}
+               "--samples": "256", "--zoomed": "", "--frames": ""}
     for option in options:
         if option in args:
             i = args.index(option)
@@ -498,7 +1506,9 @@ def main():
     if not args and not options["--zoomed"]:
         shadow(out)
     for name in args or PEOPLE:
-        render(name, int(options["--samples"]), out, bool(options["--zoomed"]))
+        render(name, int(options["--samples"]), out, bool(options["--zoomed"]),
+               [int(f) for f in options["--frames"].split(",") if f] or
+               list(range(16)))
 
 
 main()
