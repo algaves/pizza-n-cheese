@@ -351,6 +351,10 @@ static void cut_cell(const VIEW *v, const CELL *cell, float x, float y,
 static void draw_mixed(const VIEW *v, const CELL *cell, int column, int row,
                        PASS pass)
 {
+    /* The CPU renderer leaves out a picture that is too large on screen. */
+    const int parts =
+        _pc_count_parts(cell->texture, PC_CHUNK_PIXELS * v->scale);
+    const int most = parts < CELLS ? CELLS / parts : 1;
     int x, y, i;
 
     for (y = 0; y < CELLS; y++) {
@@ -374,9 +378,7 @@ static void draw_mixed(const VIEW *v, const CELL *cell, int column, int row,
                 whole = land == 4;
                 cut = !whole && sea < 4;
             }
-            if (whole && from < 0) {
-                from = x;
-            } else if (!whole && from >= 0) {
+            if (from >= 0 && (!whole || x - from >= most)) {
                 const float start = cell->x + from * PC_HEIGHT_CELL;
                 const PC_COAST up = {1.0f, 1.0f, 0.0f};
                 const POINT run[4] = {{start, top, up},
@@ -388,6 +390,9 @@ static void draw_mixed(const VIEW *v, const CELL *cell, int column, int row,
                     draw_shape(v, cell, run, 4, true);
                 }
                 from = -1;
+            }
+            if (whole && from < 0) {
+                from = x;
             }
             if (cut) {
                 cut_cell(v, cell, left, top, c, pass);
