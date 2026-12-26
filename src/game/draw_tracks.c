@@ -10,15 +10,8 @@
 /* At most on the CPU renderer; half where a px is over 2 screen px. */
 #define CPU_PUFFS 96
 #define CPU_MARKS 48
+#define CPU_WAVES 40
 #define BATCH (PC_MAX_DRAW_VERTICES / 4) /* quads a call */
-
-/* A quad of a strip: from end 0 to end 1. */
-typedef struct PIECE {
-    PC_VEC2 at[2], side[2];
-    float width[2], strength[2], z[2]; /* width in px */
-    int row, column;
-    bool top;
-} PIECE;
 
 typedef struct BUFFER {
     PC_VERTEX vertices[4 * BATCH];
@@ -85,7 +78,7 @@ static void flush(PC_GRAPHICS *g, const PC_TEXTURE *texture, BUFFER *b)
 }
 
 static void add_piece(PC_GRAPHICS *g, const PC_TEXTURE *texture, BUFFER *b,
-                      const PIECE *p, const float eye[2])
+                      const PC_QUAD *p, const float eye[2])
 {
     static const int corners[6] = {0, 1, 2, 0, 2, 3};
     const float u = (float)p->column / PC_TRACK_COLUMNS;
@@ -116,7 +109,7 @@ static void add_piece(PC_GRAPHICS *g, const PC_TEXTURE *texture, BUFFER *b,
 }
 
 /* The mark of that number as drawn at this age; false if there is none. */
-static bool get_mark(const PC_TRACKS *t, uint32_t index, PIECE *out)
+static bool get_mark(const PC_TRACKS *t, uint32_t index, PC_QUAD *out)
 {
     const PC_MARK *m = &t->marks[index];
     const float age = (float)(t->step - m->born) * (float)(PC_STEP_MS / 1000.0);
@@ -144,7 +137,7 @@ static bool get_mark(const PC_TRACKS *t, uint32_t index, PIECE *out)
     return true;
 }
 
-static bool is_piece_in_sight(const PIECE *p, const float eye[2],
+static bool is_piece_in_sight(const PC_QUAD *p, const float eye[2],
                               const _PC_SCOPE *scope)
 {
     PC_VEC2 at = {p->at[1][0], p->at[1][1]};
@@ -161,13 +154,10 @@ static void draw_marks(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     const PC_TRACKS *t = &scene->tracks;
     uint16_t chosen[PC_MAX_MARKS];
     BUFFER buffer;
-    PIECE piece;
+    PC_QUAD piece;
     int count = 0;
     uint32_t i;
 
-    if (scene->tracks_texture == NULL) {
-        return;
-    }
     for (i = 1; i <= PC_MAX_MARKS && i <= t->mark_count && count < limit;
          i++) {
         const uint32_t index = (t->mark_count - i) % PC_MAX_MARKS;
@@ -264,6 +254,99 @@ static void draw_puffs(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     }
 }
 
+/* The bow waves, as the marks. */
+static void draw_waves(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                       _PC_LAYER layer, const float eye[2],
+                       const _PC_SCOPE *scope, int limit)
+{
+    const PC_TRACKS *t = &scene->tracks;
+    uint16_t chosen[PC_MAX_WAVES];
+    BUFFER buffer;
+    PC_QUAD piece;
+    int count = 0;
+    uint32_t i;
+
+    for (i = 1; i <= PC_MAX_WAVES && i <= t->wave_count && count < limit;
+         i++) {
+        const uint32_t index = (t->wave_count - i) % PC_MAX_WAVES;
+
+        if (pc_get_wave(t, (int)index, &piece) &&
+            is_piece_in_sight(&piece, eye, scope)) {
+            chosen[count++] = (uint16_t)index;
+        }
+    }
+    buffer.quads = 0;
+    while (count-- > 0) {
+        pc_get_wave(t, chosen[count], &piece);
+        if (is_low(piece.z[0], piece.top) != (layer == _PC_LAYER_LOW)) {
+            continue;
+        }
+        if ((limit - count) * 4 < limit) {
+            const float keep = (float)(limit - count) * 4.0f / (float)limit;
+
+            piece.strength[0] *= keep;
+            piece.strength[1] *= keep;
+        }
+        add_piece(g, scene->tracks_texture, &buffer, &piece, eye);
+    }
+    flush(g, scene->tracks_texture, &buffer);
+}
+
+bool _pc_get_player_craft(const PC_DRIVE_SCENE *scene, const PC_POSE *pose,
+                          PC_CRAFT *c)
+{
+    const PC_VEHICLE *car = &scene->world.car;
+    const float angle = pose->angle * 3.14159265358979323846f / 180.0f;
+
+    c->at[0] = pose->position[0];
+    c->at[1] = pose->position[1];
+    c->axis[0] = cosf(angle);
+    c->axis[1] = sinf(angle);
+    c->f = (float)car->velocity[0] * car->ppu / 9.0f;
+    c->r = (float)car->velocity[1] * car->ppu / 9.0f;
+    c->yaw = (float)car->angular_velocity;
+    c->length = pc_fleet[PC_PLAYER_KIND].length;
+    c->width = pc_fleet[PC_PLAYER_KIND].width;
+    return scene->world.sails;
+}
+
+/* The sailing van's strips without memory: ripples, or its line of foam. */
+static void draw_hull(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                      _PC_LAYER layer, const float eye[2],
+                      const _PC_SCOPE *scope, bool collar)
+{
+    const float z = scene->world.car_z;
+    PC_QUAD pieces[2 * PC_OUTLINE];
+    int count = 2 * PC_OUTLINE;
+    PC_CRAFT c;
+    BUFFER buffer;
+    int i;
+
+    if (!_pc_get_player_craft(scene, &scope->car, &c) ||
+        is_low(z, false) != (layer == _PC_LAYER_LOW)) {
+        return;
+    }
+    if (collar) {
+        count = PC_OUTLINE;
+        if (pc_get_collar(&scene->world, &c, scene->tracks.step, pieces) <=
+            0.0f) {
+            return;
+        }
+    } else {
+        if (hypotf(c.f, c.r) >= 1.2f ||
+            !scene->tracks.wheels[0].wet) {
+            return;
+        }
+        pc_get_ripples(&c, scene->tracks.step, pieces);
+    }
+    buffer.quads = 0;
+    for (i = 0; i < count; i++) {
+        pieces[i].z[0] = pieces[i].z[1] = z;
+        add_piece(g, scene->tracks_texture, &buffer, &pieces[i], eye);
+    }
+    flush(g, scene->tracks_texture, &buffer);
+}
+
 void _pc_draw_effects(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                       _PC_LAYER layer, const float eye[2],
                       const _PC_SCOPE *scope)
@@ -271,10 +354,16 @@ void _pc_draw_effects(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     const bool software = strcmp(pc_get_graphics_name(g), "software") == 0;
     const bool near = software && scope->zoom > 2.0f;
 
-    if (layer == _PC_LAYER_LOW || layer == _PC_LAYER_GROUND) {
+    if ((layer == _PC_LAYER_LOW || layer == _PC_LAYER_GROUND) &&
+        scene->tracks_texture != NULL) {
+        draw_waves(g, scene, layer, eye, scope,
+                   !software ? PC_MAX_WAVES
+                             : near ? CPU_WAVES / 2 : CPU_WAVES);
+        draw_hull(g, scene, layer, eye, scope, false);
         draw_marks(g, scene, layer, eye, scope,
                    !software ? PC_MAX_MARKS
                              : near ? CPU_MARKS / 2 : CPU_MARKS);
+        draw_hull(g, scene, layer, eye, scope, true);
     }
     if (layer == _PC_LAYER_GROUND) {
         return;

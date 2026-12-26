@@ -38,6 +38,7 @@ of its own.
 - Keyboard and gamepads, with hot-plug.
 - Tyre tracks by ground, wet and dirty tyres, and what wheels throw up: smoke, sand,
   earth, grass, stones and splashes.
+- A van that can sail (the B key, to try): foam, ripples and a wake.
 - Sound placed in space around the listener.
 - Scenes, nodes and events in plain C, with a fixed 120 Hz step.
 
@@ -125,7 +126,7 @@ software. The program prints which one it got. Change the default with
 
 ## Controls
 
-Keyboard: W throttle, S brake/reverse, A/D steer, Space handbrake, Q/E or the mouse wheel zoom, R repair, M mute, F11 or
+Keyboard: W throttle, S brake/reverse, A/D steer, Space handbrake, Q/E or the mouse wheel zoom, R repair, B to try sailing on water, M mute, F11 or
 Alt+Enter fullscreen, Esc quit. The top left shows the frames per second and
 the milliseconds each frame takes to make. WASD and Space are read by position, so they stay in place on any layout.
 

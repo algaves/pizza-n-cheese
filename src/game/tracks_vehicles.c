@@ -20,7 +20,7 @@ static void lift(PC_WHEELS *g)
     }
 }
 
-/* The water that a vehicle enters, or leaves. */
+/* The water that a vehicle enters, or, sailing, leaves too. */
 static void step_shore(PC_TRACKS *t, const PC_WORLD *w, PC_WHEELS *g,
                        const PC_CRAFT *c)
 {
@@ -30,7 +30,8 @@ static void step_shore(PC_TRACKS *t, const PC_WORLD *w, PC_WHEELS *g,
     const bool wet =
         under == PC_TERRAIN_WATER || under == PC_TERRAIN_SEA;
 
-    if (wet && !g->wet && under == PC_TERRAIN_WATER &&
+    if ((w->sails ? wet != g->wet
+                  : wet && !g->wet && under == PC_TERRAIN_WATER) &&
         hypotf(c->f, c->r) > 1.0f) {
         _pc_splash(t, w, c, false, 1.0f);
     }
@@ -55,6 +56,7 @@ static void step_player(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
                     w->car_z > pc_get_height(&w->heights, v.shape->center[0],
                                              v.shape->center[1]) + 2.0f)) {
         lift(g);
+        t->wake.begun[0] = t->wake.begun[1] = false;
         return;
     }
     _pc_make_craft(w, &v, (float)w->car.angular_velocity, &c);
@@ -63,6 +65,11 @@ static void step_player(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
     _pc_step_tyres(t, w, level, network, &c, g,
                    (float)w->car.steering.direction * RADIANS, w->throttle,
                    handbrake, false, &under);
+    if (w->sails && g->wet) { /* a boat: no spray from its wheels */
+        pc_step_wake(t, w, level, network, &c, &pc_van_hull, w->throttle);
+        return;
+    }
+    t->wake.begun[0] = t->wake.begun[1] = false;
     if (t->sinking[0].count < 12) { /* the sea takes over */
         _pc_emit_spray(t, w, &c, g, &under);
     }

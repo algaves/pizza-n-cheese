@@ -100,6 +100,9 @@ void _pc_step_vehicles(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
                        const PC_ROAD_NETWORK *network,
                        const PC_CONTROLS *input);
 
+/* Waves do not climb ashore: an eighth looks in each step. */
+void _pc_keep_waves_wet(PC_TRACKS *t, const PC_WORLD *w);
+
 void _pc_step_sinking(PC_TRACKS *t, const PC_WORLD *w);
 
 #endif

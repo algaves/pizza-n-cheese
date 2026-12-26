@@ -34,6 +34,16 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
 
     pc_apply_damage(&handling, &w->handling, &w->car_damage);
     pc_sample_ground(&ground, &w->car, &handling, &map);
+    /* The sea all but stops a car: what sails goes as in the shallows. */
+    if (w->sails && pc_get_terrain_at(&map, car->center[0],
+                                      car->center[1]) == PC_TERRAIN_SEA) {
+        const PC_TERRAIN *t = pc_get_terrain(PC_TERRAIN_WATER);
+
+        ground = (PC_GROUND){{t->grip, t->grip},
+                             {t->stiffness, t->stiffness},
+                             {t->rolling, t->rolling},
+                             t->drag};
+    }
     {
         const PC_VEHICLE before = w->car;
 

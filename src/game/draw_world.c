@@ -234,6 +234,10 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
     eye[0] = car != NULL ? pose.position[0] : camera.position[0];
     eye[1] = car != NULL ? pose.position[1] : camera.position[1];
 
+    scope.car.position[0] = eye[0];
+    scope.car.position[1] = eye[1];
+    scope.car.angle = car != NULL ? pose.angle : 0.0f;
+
     count = pc_sort_nodes(&s->nodes, order, PC_MAX_NODES);
     for (i = 0; i < count; i++) {
         const PC_NODE *node = &s->nodes.nodes[order[i]];

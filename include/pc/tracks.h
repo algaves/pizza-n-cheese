@@ -21,6 +21,9 @@
 #define PC_TRACK_ROWS 16
 #define PC_WET_FOR 270.0f   /* px of hard ground that a wet tyre marks */
 #define PC_DIRTY_FOR 180.0f /* and a dirty one */
+#define PC_MAX_WAVES 192    /* pieces of bow wave, in a ring */
+#define PC_WAVE_PIECE 14.0f /* px, the length of one */
+#define PC_OUTLINE 16       /* points around a sailing van */
 
 /* The rows of tracks.png. */
 typedef enum PC_TRACK_ROW {
@@ -106,6 +109,52 @@ typedef struct PC_WHEELS {
 /* Those that leave tracks: the player, and two of the traffic. */
 #define PC_MAX_TRACKED 3
 
+/* A strip to draw: from end 0 to end 1, side a unit vector across each. */
+typedef struct PC_QUAD {
+    PC_VEC2 at[2], side[2];
+    float width[2], strength[2]; /* px, and 0 to 1 */
+    float z[2];
+    int row, column; /* of tracks.png */
+    bool top;        /* on a ramp */
+} PC_QUAD;
+
+/* A hull as its wake sees it: px along from the middle, and across. */
+typedef struct PC_HULL {
+    float stem, stern, propeller, beam;
+    float shoulder_x, shoulder_y; /* where it is widest */
+    float nose;                   /* half the width of its front */
+    bool van; /* foam along its sides from walking pace */
+} PC_HULL;
+
+/* The delivery vans', under the water power-up. */
+extern const PC_HULL pc_van_hull;
+
+/* A point of a bow wave: it drifts from where it was born. */
+typedef struct PC_WAVE_POINT {
+    PC_VEC2 at, velocity; /* px, px/s */
+    uint32_t born;
+    float strength;
+} PC_WAVE_POINT;
+
+typedef struct PC_WAVE {
+    PC_WAVE_POINT ends[2]; /* the older first */
+    float from, to, life;  /* px wide, s; life 0: none */
+    float z;
+    int8_t side; /* -1 left, 1 right */
+    uint8_t row, column;
+    bool top, ashore;
+} PC_WAVE;
+
+/* What a boat remembers. */
+typedef struct PC_WAKE {
+    PC_WAVE_POINT last[2];
+    bool begun[2];
+    float moved[2];       /* px since a point, each side */
+    float churned, spray; /* px since a churn; splashes not yet thrown */
+    uint8_t column[2];
+    bool side, flip, lake;
+} PC_WAKE;
+
 /* A vehicle's way down, as the picture counts it. */
 typedef struct PC_SINKING {
     int count;      /* steps: up in the sea, 6 times as fast down out of it */
@@ -132,6 +181,9 @@ typedef struct PC_TRACKS {
     PC_MARK marks[PC_MAX_MARKS];
     uint32_t mark_count; /* laid in all: the ring's next is it, modulo */
     PC_WHEELS wheels[PC_MAX_TRACKED];
+    PC_WAVE waves[PC_MAX_WAVES];
+    uint32_t wave_count;
+    PC_WAKE wake; /* the player's, while it sails */
 } PC_TRACKS;
 
 void pc_init_tracks(PC_TRACKS *t);
@@ -148,6 +200,28 @@ void pc_step_tracks(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
  */
 bool pc_get_spray_puff(const PC_TRACKS *t, int index, float alpha, PC_VEC2 at,
                        float *size, int *column);
+
+/*
+ * One step of a boat's wake: bow waves, the propeller's and its spray. It must
+ * be over water.
+ */
+void pc_step_wake(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
+                  const PC_ROAD_NETWORK *network, const PC_CRAFT *c,
+                  const PC_HULL *hull, float throttle);
+
+/* waves[index] as drawn now; false if it is over. */
+bool pc_get_wave(const PC_TRACKS *t, int index, PC_QUAD *out);
+
+/*
+ * The line of foam where a van's body meets the water, PC_OUTLINE pieces, and
+ * how much of its outline is over water, 0 to 1. No memory.
+ */
+float pc_get_collar(const PC_WORLD *w, const PC_CRAFT *c, uint32_t step,
+                    PC_QUAD out[PC_OUTLINE]);
+
+/* The two outlines that spread from a van that stands, 2 * PC_OUTLINE. */
+void pc_get_ripples(const PC_CRAFT *c, uint32_t step,
+                    PC_QUAD out[2 * PC_OUTLINE]);
 
 /* How far down it is: 0 afloat or ashore, 1 when the game takes it away. */
 float pc_get_sink_progress(const PC_SINKING *s);

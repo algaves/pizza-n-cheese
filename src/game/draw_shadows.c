@@ -61,6 +61,9 @@ void _pc_draw_shadows(PC_GRAPHICS *g, const PC_STAGE *s,
     const PC_DRIVE_SCENE *scene = s->state;
     PC_NODES *nodes = (PC_NODES *)&s->nodes;
     PC_POSE pose;
+    PC_CRAFT craft;
+    PC_QUAD collar[PC_OUTLINE];
+    float wet;
     int i;
 
     _pc_draw_light_shadows(g, scene, scope);
@@ -97,6 +100,17 @@ void _pc_draw_shadows(PC_GRAPHICS *g, const PC_STAGE *s,
                 g, scene, PC_PLAYER_KIND, &pose,
                 get_sink_shade(
                     pc_get_sink_progress(&scene->tracks.sinking[0])));
+            pc_set_graphics_view(g, &scope->view);
+        } else if (_pc_get_player_craft(scene, &scope->car, &craft) &&
+                   (wet = pc_get_collar(&scene->world, &craft,
+                                        scene->tracks.step, collar)) > 0.0f) {
+            /* On water it barely shows, and lies nearer. */
+            pose.position[0] -= 2.0f * wet;
+            pose.position[1] -= 2.0f * wet;
+            _pc_set_height_view(g, &scope->view, pose.position,
+                                scene->world.car_z);
+            _pc_draw_faded_shadow(g, scene, PC_PLAYER_KIND, &pose,
+                                  1.0f - 0.5f * wet);
             pc_set_graphics_view(g, &scope->view);
         } else {
             _pc_draw_vehicle_shadow(g, scene, PC_PLAYER_KIND, &pose);

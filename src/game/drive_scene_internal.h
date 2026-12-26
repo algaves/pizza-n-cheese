@@ -33,6 +33,7 @@ typedef struct _PC_SCOPE {
     float alpha;  /* between the last two steps */
     PC_TRANSFORM view;
     float width, height; /* of the screen, screen pixels */
+    PC_POSE car;         /* the player's, as drawn */
 } _PC_SCOPE;
 
 /* True if something within reach of the point, in any direction, may show. */
@@ -182,6 +183,9 @@ typedef enum _PC_LAYER {
 /* Without its picture a part is not drawn; false if one is broken. */
 bool _pc_load_tracks(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
 void _pc_unload_tracks(PC_DRIVE_SCENE *scene);
+/* The player's van as the water sees it, at pose; false if it does not sail. */
+bool _pc_get_player_craft(const PC_DRIVE_SCENE *scene, const PC_POSE *pose,
+                          PC_CRAFT *c);
 /* One layer, the heights seen from above eye. */
 void _pc_draw_effects(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                       _PC_LAYER layer, const float eye[2],

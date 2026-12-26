@@ -221,6 +221,8 @@ add_library(pc_game STATIC
     src/game/sink.c
     src/game/tracks_tyre.c
     src/game/tracks_vehicles.c
+    src/game/wake.c
+    src/game/wake_hull.c
     src/game/traffic_conflict.c
     src/game/traffic_cross.c
     src/game/traffic_drive.c
@@ -361,7 +363,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
 
     foreach(name physics trace controls terrain bodies contacts ground
                  vehicle_body buildings damage smoke ground_cache shore water
-                 bridges heights sink tracks)
+                 bridges heights sink tracks wake)
         add_project_test(${name} pc_game)
     endforeach()
     foreach(name node event stage)

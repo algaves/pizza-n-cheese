@@ -114,6 +114,7 @@ void pc_step_tracks(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
 {
     t->step++;
     keep_foam_wet(t, w);
+    _pc_keep_waves_wet(t, w);
     _pc_step_sinking(t, w);
     _pc_step_vehicles(t, w, level, network, input);
 }
