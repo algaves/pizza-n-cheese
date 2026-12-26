@@ -1,7 +1,7 @@
 # Sound of the vehicles
 
-What is heard of the engines, the tyres and the bodywork, and how the game plays it (issue #31). The
-37 files in `assets/sounds/` are done, made by `art/audio/make_sounds.sh`; the code is not written.
+What is heard of the engines, the tyres, the bodywork, the horns and the water, and how the game plays it
+(issue #31). The 56 files in `assets/sounds/` are done, made by `art/audio/make_sounds.sh`; the code is not written.
 The user chose their character by ear, from three, in a mixed demo: do not retune it while integrating.
 "Measured" says how; "expected" is a judgement. Code is cited by name, checked on 2026-12-26.
 
@@ -50,9 +50,19 @@ joins without a gap when it is repeated whole. "Made at" is the speed at which i
 | `thud_tree_1..2` | knock on wood, then leaves | 0.8 s | |
 | `knock_prop_1..2` | hollow plastic or wood | 0.3 s | |
 | `glass_1..2` | glass breaking and falling | 0.9 s | |
+| `fall_ground_1..2` | a vehicle comes down on its wheels on hard ground | 0.5 s | |
+| `fall_sand_1..2` | the same on sand | 0.55 s | |
+| `fall_water_light_1..2` | something falls or drives into the water, small splash | 1.1 s | |
+| `fall_water_heavy_1..3` | slap, thump, gulp, the sheet of water and its drops coming down | 1.8 s | |
+| `wake` | loop: water along a hull, slaps and gurgles | 3.0 s | - |
+| `sink_bubbles` | loop: air that leaves what goes down | 2.6 s | - |
+| `horn_van_1`, `_2`, `_3` | loops: friendly pair of trumpets; small and nasal; old, round and deep | 1.2 s | 392 + 494, 554 + 659, 294 + 370 Hz |
+| `horn_car`, `horn_diesel` | loops: ordinary cars; the big ones, deeper | 1.2 s | 420 + 500, 277 + 330 Hz |
+| `horn_boat` | loop: low and short | 1.2 s | 165 + 208 Hz |
+| `sea_open`, `sea_shore` | loops: open sea; small waves on a shore | 8.7, 11.3 s | - |
 
-**Size:** 529 kB in all; the limit is 750 kB, as the web page preloads them (`cmake/web-assets.cmake` packs
-the directory with no change). Decoded, 57 s: at most 7.4 MB.
+**Size:** 869 kB in all; the limit is 900 kB, as the web page preloads them (`cmake/web-assets.cmake` packs
+the directory with no change). Decoded, 100 s: at most 12.8 MB.
 
 ## Virtual engine
 The world has no engine speed nor gear. This is a model for the sound only, one per vehicle that is heard;
@@ -148,7 +158,7 @@ roll voice = -16 dB * smooth(1.5, 25, speed) on HARD, PLANKS and ICE, else 0; pi
   memory). It stays while the wheels are on that ground: slip and rolling do not change
   it, nor does leaving it for under 0.5 s, or an edge would shuffle them. All three have the same
   loudness, so the gains are the same. The traffic's voice picks its own.
-- A van that sails (`w->sails`) over water has WATER under it, so it splashes. Expected to be enough.
+- A van that sails (`w->sails && tracks->wheels[0].wet`) has no tyre sound at all: `wake` plays instead (below).
 - **Traffic:** one voice for the louder of `tracks->wheels[1]` and `[2]`, the two vehicles that leave marks
   (`vehicle - 1` is the traffic's index, 0 nobody), rear wheels only, slip loop only.
 
@@ -194,21 +204,117 @@ nothing that is not done already, and changes no other result.
 - `scrape` plays while `touching` and `t > 1`, and 0.15 s more: gain `-10 dB * smooth(1, 10, t)`, pitch
   `clamp(.7 + t / 16, .7, 1.4)`. Not against a cone, a crate or a tree.
 
+## Horns
+`PC_CONTROLS.horn`, a new bool, last: **the H key and pressing the left stick**; both are free. It is held, not
+toggled: a tap or a long note.
+
+| Kind (`pc/fleet.h`) | Look | File | Pitch |
+|---|---|---|---|
+| DELIVERY_A, La Bola (the player's) | round van, red and cream | `horn_van_1` | 1.00 |
+| DELIVERY_B, La Nonna | 1930s van, green with cream fenders | `horn_van_3`, deep | 1.00 |
+| DELIVERY_C, La Caja | small box truck, turquoise | `horn_van_2`, nasal | 1.00 |
+| HATCHBACK, FAMILIAR, WAGON | ordinary cars | `horn_car` | 1.04, 1.00, 0.96 |
+| SUV, MINIVAN, AMBULANCE | the big ones | `horn_diesel` | 1.03, 1.00, 0.97 |
+| a boat that is driven | - | `horn_boat` | 1.00 |
+
+- **A horn is a steady loop.** On the press: set gain, pitch and sample, `pc_play_voice(voice, sample, true)`, which
+  must fade in 15 ms. On the release `pc_stop_voice`, which fades out 15 ms. The gain does not pass the 50 ms
+  one-pole of the other loops: a horn starts at once. It sounds at least 0.14 s, however short the tap.
+- The player's: -9 dB, not placed. It works standing, in the air and in the water, until `PC_WORLD.sunk` stops it.
+- `pc_combine_controls` joins it with "or", `pc_map_gamepad` copies `PC_GAMEPAD_STATE.horn` (new, last).
+  `keyboard.c` reads `SDL_SCANCODE_H`; `gamepad.c` `SDL_GAMEPAD_BUTTON_LEFT_STICK`, or button 3 of a joystick
+  without a mapping. `pc_step_world` ignores it.
+- With `-Wextra` every `PC_CONTROLS` and `PC_GAMEPAD_STATE` written by position with all its members needs one more
+  value (`{0}` does not): `grep -rnE "PC_(CONTROLS|GAMEPAD_STATE) .*= \{" src tests`. Some 35 lines, all but two in tests.
+
+**The traffic's** is a rule of the sound alone: it reads the world and changes nothing in it, so the same inputs
+still give the same traffic. Every 8 steps, for the vehicles within 500 px of the player, one is kept waiting by
+him when all of this is true:
+```
+state is PC_TRAFFIC_DRIVING and still >= 360                                    (3 s)
+the player's middle, in its axes, is 0 to (both lengths / 2 + 60 px) ahead and under 14 px to a side
+the player goes slower than 1 m/s
+route[0] is a lane (< map.lane_count) with _pc_get_lane_lamp not PC_LAMP_RED, or it is a turn
+```
+- Then one tap of 0.14 s; if he is still there 5 s later, two taps 0.25 s apart; 6 s later one of 0.6 s; then nothing
+  from it for 30 s. Each wait is times 0.8 to 1.3 at random, from the mix's own generator. If he moves, it starts again.
+- One traffic horn at a time and 3 s between two of them, whoever they are. -12 dB, placed as any traffic sound.
+- Vehicles behind it do not join in: the player is not what stops them.
+
+## Falls and landings
+Only the player's car falls. `_pc_step_fall` reports nothing, but `car_vz` tells it, so the world needs no change.
+Kept by the sound: `aloft`, `vz` (the last step's `car_vz`) and `low`, steps since it was last airborne.
+```
+if _pc_is_airborne(w): aloft = true, low = 0
+jump = (w->car_vz - vz) / 9                                                     (m/s)
+if aloft and jump > 1: it lands, at `jump` m/s;  aloft = _pc_is_airborne(w)
+else if aloft and not airborne and ++low > 30: aloft = false                    (came down gently)
+vz = w->car_vz;   after w->sunk: aloft = false, vz = 0
+```
+- `_pc_is_airborne` ends 2 px over the ground, some steps **before** it touches: do not take its end for the landing.
+  Measured with `pc_step_world` on a square island: off a sea wall the count of the sea starts 4 steps before the
+  landing, which comes at 8.8 m/s; off the wall above a beach it is 7 to 8 m/s; a fast climb off a ramp lands at
+  6.6; down a ramp, slow or fast, nothing lands.
+- The terrain under its middle says what it falls on:
+
+| Under it | Sound | Gain |
+|---|---|---|
+| SEA, WATER | `fall_water_heavy` from 5 m/s, else `fall_water_light` | `mix(-8, -2, smooth(1, 9, jump))` dB |
+| SAND | `fall_sand` | `mix(-16, -4, smooth(1, 9, jump))` dB |
+| anything else | `fall_ground` | the same |
+
+- A jump of over 6 m/s on hard ground also plays `crash_light` at -14 dB: the body shakes.
+- **Into the water without a fall**: `fall_water_light`, at `mix(-14, -5, smooth(1, 12, speed))` dB, in the step
+  in which the tracks throw their splash: in `step_shore`, or when `tracks->sinking[0].count` leaves 0. From 14 m/s
+  it is the heavy one, 3 dB lower. Not while `aloft`: the sea counts from 2 px over it, and the landing follows.
+- One sound of water every 0.5 s, the first. For the traffic only the plunge (`sinking[1 + i].count` leaves 0):
+  `fall_water_light`, -8 dB, placed. All of these use the crash voices; the player's come before others' crashes.
+
+## On and in the water
+One voice for `wake` and `sink_bubbles`: what sails does not sink. It changes sample as the tyres do. `v` is
+|forward| in m/s, `p` = `pc_get_sink_progress(&tracks->sinking[0])`.
+
+| When | Sample | Gain | Pitch |
+|---|---|---|---|
+| `w->sails && tracks->wheels[0].wet` | `wake` | `mix(-18, -6, smooth(.8, 12, v)) dB * smooth(.3, 1.5, v)`, and at least -22 dB with the throttle over 0.1 | `mix(.85, 1.2, smooth(1, 15, v))` |
+| `sinking[0].count > 0` | `sink_bubbles` | `-9 dB * smooth(.08, .35, p) * (1 - smooth(.85, 1, p))` | `mix(1.05, .85, p)` |
+
+- In a hard turn `wake` is up to 2 dB louder: `2 smooth(.35, 1, |turn|)`, `turn` as in `wake.c`.
+- The engine keeps its rules: it sails on it, and drowns with `sea_steps`. Driving out in time, the count falls
+  six times as fast as it rose, and the bubbles with it. `sunk` puts both at 0.
+- A boat that is driven has `wake` by the same row, with its own `v`.
+
+**Sea and shore** are heard from where the camera looks, not placed, always playing. Every 8 steps, from
+`w->view.position`, take `s`, the px inland of the waterline: `PC_COAST.shore` of the four corners that
+`pc_get_bare_cell` gives, mixed by the place in the cell (it is cut at +-260). Not `pc_get_level_spot`, which is dear,
+nor `pc_get_height_cell`, for which a pier is land.
+```
+sea_shore = -17 dB * (1 - smooth(60, 250, s))   if s > 0,  -17 dB * (1 - smooth(60, 220, -s)) else
+sea_open  = -20 dB * (1 - smooth(-160, 140, s))
+```
+- With no beach there (`PC_COAST.beach` under 12) the shore is a sea wall: 3 dB less, pitch 0.9.
+- Both through a 0.5 s one-pole, for the camera jumps after sinking. With `heights.drop` 0 there is no sea: both at 0.
+- They are far under the engine: at rest beside the water the idle is at -9 dB. They should be noticed when it stops.
+
 ## Mixing
-20 voices, created once at load:
+25 voices, created once at load:
 
 | Voices | Use | Placed |
 |---|---|---|
 | 7 + 1 | the player's engine and `engine_rattle` | no |
 | 2 + 1 | the player's tyres (roll, slip) and `scrape` | no |
-| 3 | crashes; a layer takes a voice too | at `PC_HIT.point` |
+| 3 | crashes, falls, splashes; a layer takes a voice too | at `PC_HIT.point`; the player's falls no |
+| 1 | `wake` or `sink_bubbles` | no |
+| 2 | `sea_open`, `sea_shore` | no |
+| 1 + 1 | horns: the player's, the traffic's | no, yes |
 | 4 + 1 | engines of the 4 nearest traffic vehicles within 700 px, and the traffic's tyres | yes |
 | 1 | the boulder's hum, as today | yes |
 
 - **Priority:** the player's loops are never taken. Crashes: his before others', then the louder. Traffic
   engines: the nearest, chosen every 8 steps; a vehicle keeps its voice until another is 60 px nearer, and a
   voice changes hands through 0 (40 ms down, 40 ms up).
-- **Ducking:** a heavy crash of the player lowers his engine and tyres by 4 dB, back in 0.4 s.
+- **Ducking:** a heavy crash of the player, or a fall into the water from 5 m/s, lowers his engine
+  and tyres by 4 dB, back in 0.4 s.
 - **Master:** 0 dB. The demo, played at 0 dB without its limit, peaks at 0.25 before the heavy crash and 0.78
   in it (measured). The demo that was chosen is 3 dB louder, with a soft limit above 0.65.
 - **Place:** the mixer pans by the angle around the listener and ignores height, so a car under the camera
@@ -216,7 +322,7 @@ nothing that is not done already, and changes no other result.
   80 px a unit, set the position to `(p.x, 0, -4)` divided by its length, and put the distance in the gain:
   `1 / max(1, length of p) * smooth(700, 500, px)`. Crashes of the player stay in the middle by themselves.
 - **Clicks:** every loop's gain passes a 50 ms one-pole; one-shots start at their gain. Loops start once at
-  load, at gain 0, and are not stopped while the scene runs.
+  load, at gain 0, and are not stopped while the scene runs; only the horns start and stop.
 - **When:** the model and the hits run in `step_scene`; the numbers go to the voices once a frame, at the top
   of `_pc_draw_drive_scene` (`draw_world.c`).
 - **Mute** is still `pc_set_audio_muted`; the model runs on. **No device:** everything is NULL and every call
@@ -229,10 +335,11 @@ void pc_set_voice_pitch(PC_VOICE *voice, float ratio); /* 1 is unchanged; clampe
 bool pc_is_voice_playing(const PC_VOICE *voice);       /* false for NULL */
 ```
 They wrap `MIX_SetTrackFrequencyRatio` and `MIX_TrackPlaying`. `pc_stop_voice` fades 15 ms inside
-(`MIX_StopTrack` takes the fade in frames: `MIX_TrackMSToFrames`).
+(`MIX_StopTrack` takes the fade in frames: `MIX_TrackMSToFrames`), and `pc_play_voice` fades a loop in over 15 ms
+(`MIX_PROP_PLAY_FADE_IN_MILLISECONDS_NUMBER`), never a one-shot: its start is what one hears of it.
 
 `include/pc/vehicle_sound.h` (new, no SDL): `PC_ENGINE_SOUND`, the engine's state; `PC_SOUND_SLOT {int
-sample; float gain, pitch; bool placed; PC_VEC2 at;}`; `PC_SOUND_MIX`, with the 16 loop slots, a queue of 8
+sample; float gain, pitch; bool placed; PC_VEC2 at;}`; `PC_SOUND_MIX`, with the 21 loop slots, a queue of 8
 one-shots, the table of pairs and its random state. It lives in `PC_DRIVE_SCENE` beside `smoke` and `tracks`,
 not in `PC_WORLD`: sound is a picture of the world.
 
@@ -241,6 +348,8 @@ not in `PC_WORLD`: sound is a picture of the world.
 | `src/game/engine_sound.c` | `pc_game` | speed, gears, load, misfires, the loops' gains |
 | `src/game/tyre_sound.c` | `pc_game` | the table of grounds, slip and rolling |
 | `src/game/crash_sound.c` | `pc_game` | classes, layers, pairs, limits, scraping |
+| `src/game/horn_sound.c` | `pc_game` | which horn, the shortest tap, when the traffic uses it |
+| `src/game/water_sound.c` | `pc_game` | landings, splashes, wake, bubbles, sea and shore |
 | `src/game/sound_mix.c` | `pc_game` | who gets a voice, smoothing, ducking, distance |
 | `src/game/drive_scene_sound.c` | `pc_demo` | loads samples and voices, sends the mix to them, unloads |
 
@@ -257,6 +366,12 @@ load must start the loops, as it does the boulder's.
 - on each ground, slip under `from` is silent and over it is not;
 - a pair that hits six steps running is one sound; classes change at 2.5 and 7; 128 hits in a step give one
   sound in 4 steps; at most 4 traffic engines, the nearest;
+- a tap of one step sounds 0.14 s; each kind has its horn; a vehicle behind a standing player waits 3 s, taps, then
+  repeats twice at most; at a red light, or with the player gone, none does; never two at once; the traffic is the
+  same with the sound's step and without it;
+- off a wall into the sea: one heavy splash and no light one, and then bubbles until `sunk`; off a wall onto sand,
+  `fall_sand`; gently down a ramp, nothing; driving into the sea, one light splash;
+- a van that sails has `wake` and no tyres; far inland the sea and the shore are at 0, and always so without `sea`;
 - a van leaning along a wall is `touching` in most steps and scrapes; standing against it, it does not.
 
 `test_scene` already runs the demo without audio. When it is done, correct the lines that say that there are no
@@ -273,7 +388,9 @@ and copies to `assets/sounds/` only if every check passes. It takes a minute or 
 | `engine.c` | a four-stroke engine: burns, pipes, muffler, intake, valves, block. Table of the families |
 | `tyres.c` | stick-slip squeal; stones, clods, bubbles; rolling, scrape and rattle |
 | `noise.h` | what those are made of: contacts, handfuls of them, bubbles, swells, the wheel arch |
-| `crash.c` | blows on sheet metal, torn noise, thud, falling pieces, glass, wood. Table of the blows |
+| `crash.c` | blows on sheet metal, torn noise, thud, falling pieces, glass, wood, landings. Table of the blows |
+| `water.c` | sea, shore, wake, bubbles, and what falls into the water |
+| `horn.c` | two notes at once, each a buzz coloured by its trumpet. Table of the horns |
 | `synth.h` | filters, pipes, ringing modes, slow curves, levels, WAV |
 | `check.c` | the measures and their limits |
 | `demo.c` | a drive of 20.5 s mixed by the rules above, to listen without the game |
@@ -283,12 +400,14 @@ and copies to `assets/sounds/` only if every check passes. It takes a minute or 
   of the ring: the script tries up to eight and keeps the best.
 - **32 kHz** because SDL's resampler does not filter when a sound is played faster (read, not tested): the
   content ends at 14.4 kHz, so nothing folds back up to a pitch of 1.65.
-- **Between paper and under water** (`check grain`, for the ground's loops and `scrape`): the user refused a first set
+- **Between paper and under water** (`check grain`, for the ground's loops, `scrape`, the water, the sea and the shore): the user refused a first set
   as dry paper and a second one as under water, so each measure has two limits. The level over 2.5 kHz in the
   quietest fifth of the 10 ms pieces is 17 to 32 dB under the whole; clicks under 5 ms over 2 kHz are 6 to 21 dB
   under what rings from 150 to 900 Hz; and 1.5 to 18% of the energy is over 2 kHz.
 - `tyres <file> gravel|dirt <s> A|B|C` makes the three steps, `_1` to `_3`. The user approved them all: he heard
   them and the present grass, rolling, scrape and water in one recording, with the engine and alone.
+- The horns: both notes within 1% of the table, a level within 3 dB, 12 to 75% of the energy over 1 kHz. The sea and
+  the shore: no repeat of the level inside the loop. The script fails over 900 kB.
 - **Checks** (all pass, on the decoded OGG): peak, clipping, DC, loudness, the join against the 99.9% worst
   place of the same loop, firing frequency within 2%, repeats in the level, tone of the squeal, onset and decay
   of the crashes, ringing like a bell, energy above 150 Hz for small speakers, difference between variants, and
@@ -301,8 +420,10 @@ and copies to `assets/sounds/` only if every check passes. It takes a minute or 
    one. It has no medium crash, traffic, loose ground, scrape, rattle, tree or prop: hear those first. Expected weakest: `scrape`, and ice, which borrows `tyre_roll`.
 2. **Steps in the gain:** no ramp was seen in SDL_mixer's mixing, so at 30 fps a gain moves every 33 ms. If it
    is heard on the CPU renderer, send the values each step.
-3. **Web:** what 20 resampled tracks cost there was not measured. Too much: 2 traffic engines and 2 crashes, and
+3. **Web:** what 25 resampled tracks cost there was not measured. Too much: 2 traffic engines and 2 crashes, and
    stop the van's loops that are at 0.
-4. **Falls:** `_pc_step_fall` (`world_fall.c`) turns the van back from a coast's wall and lets it land without
-   a contact, so both are silent. If missed, the world must say so, as with `touch`.
+4. **Bouncing off a coast wall from below** (`put_back` in `world_fall.c`) is silent: no contact is reported. If missed,
+   the world must say so, as with `touch`.
 5. Joining was tested with the mixer's decoder and the demo's own mixing, not with SDL_mixer running.
+6. **The horns, the falls and the water** were heard by the user alone and in a mix made by a script, not in the game.
+   Their levels and distances are expected, not tried. 900 kB leaves some 30 kB for more.

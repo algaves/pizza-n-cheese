@@ -1500,10 +1500,11 @@ Buildings are best left out: the streets read better without them.
 ## Sound
 
 Real things, rounder and warmer than life, and a little exaggerated: an even, low
-engine with no metallic edge, a low squeal of rubber, short and heavy crashes. No
-beeps, no cartoon effects. All sounds are made by `art/audio/make_sounds.sh`, with
+engine with no metallic edge, a low squeal of rubber, short and heavy crashes,
+two-note horns, and water that is neither hiss nor bubbles. No beeps, no cartoon
+effects. All sounds are made by `art/audio/make_sounds.sh`, with
 no recordings of others: OGG, mono, 32 kHz, loops at -20 LUFS, one-shots peaking
-near -2 dBFS, 750 kB in all at most. `docs/plans/audio.md` says which plays when.
+near -2 dBFS, 900 kB in all at most. `docs/plans/audio.md` says which plays when.
 
 ## Level file
 

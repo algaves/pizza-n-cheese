@@ -14,6 +14,7 @@ set -u
 here=$(cd "$(dirname "$0")" && pwd) || exit 1
 root=$(cd "$here/../.." && pwd) || exit 1
 work=$root/build-sounds
+quality=1 # of the loops
 bad=0
 
 if [ -z "${STB_VORBIS:-}" ]; then
@@ -32,7 +33,7 @@ export TMPDIR
 
 # Another compiler may ask for the random numbers in another order: the sounds
 # are then as good, but not the same files.
-for program in engine tyres crash; do
+for program in engine tyres crash water horn; do
     ${CC:-gcc} -std=gnu11 -O2 -Wall -Wextra -ffp-contract=off \
         "$here/$program.c" -o "$program" -lm || exit 1
 done
@@ -59,7 +60,7 @@ must() {
 
 # The coding leaves a small step where a loop joins, another for each start of
 # the loop: this tries some, and keeps the one that shows least.
-#   find_start <name> <kind of check> <rpm, or nothing> <generator>
+#   find_start <name> <kind of check> <rpm, notes or nothing> <generator>
 find_start() {
     name=$1 kind=$2 rpm=$3
     shift 3
@@ -68,7 +69,7 @@ find_start() {
         [ "$TURN" = last ] && TURN=$start
         export TURN
         "$@" > made.txt || exit 1
-        encode "$name" 1
+        encode "$name" "$quality"
         now=$(./check "$kind" "$name.ogg" $rpm |
             awk '/^  seam/ { print $7; exit }')
         if awk "BEGIN { exit !($now < $best) }"; then
@@ -92,13 +93,13 @@ loop() {
     find_start "$1" "$4" "" ./tyres "$1.wav" "$2" "$3" "${5:-B}"
 }
 
-# shot <name> <sound> <variants>
+# shot <name> <sound> <variants> [program] [kind of check]
 shot() {
     v=1
     while [ "$v" -le "$3" ]; do
-        ./crash "$1_$v.wav" "$2" "$v" >> report.txt || exit 1
+        "./${4:-crash}" "$1_$v.wav" "$2" "$v" >> report.txt || exit 1
         encode "$1_$v" 2
-        must ./check shot "$1_$v.ogg"
+        must ./check "${5:-shot}" "$1_$v.ogg"
         [ "$v" -gt 1 ] && must ./check pair "$1_$((v - 1)).ogg" "$1_$v.ogg"
         [ "$v" -gt 2 ] && must ./check pair "$1_1.ogg" "$1_$v.ogg"
         v=$((v + 1))
@@ -132,12 +133,27 @@ shot thud_wall wall 2
 shot thud_tree tree 2
 shot knock_prop prop 2
 shot glass glass 2
+shot fall_ground land 2
+shot fall_sand sand 2
+shot fall_water_light light 2 water
+shot fall_water_heavy heavy 3 water fall
+find_start wake grain "" ./water wake.wav wake 3
+find_start sink_bubbles grain "" ./water sink_bubbles.wav bubbles 2.6
+find_start horn_van_1 horn "392 494" ./horn horn_van_1.wav van_a 1.2
+find_start horn_van_2 horn "554 659" ./horn horn_van_2.wav van_b 1.2
+find_start horn_van_3 horn "294 370" ./horn horn_van_3.wav van_c 1.2
+find_start horn_car horn "420 500" ./horn horn_car.wav car 1.2
+find_start horn_diesel horn "277 330" ./horn horn_diesel.wav diesel 1.2
+find_start horn_boat horn "165 208" ./horn horn_boat.wav boat 1.2
+quality=0 # long, dark and played low
+find_start sea_open water "" ./water sea_open.wav sea 8.7
+find_start sea_shore water "" ./water sea_shore.wav shore 11.3
 
 ./demo . demo.wav || exit 1
 echo "$(ls ./*.ogg | wc -l) files, $(cat ./*.ogg | wc -c) bytes," \
     "$(grep -c MISS report.txt) checks failed"
-[ "$(cat ./*.ogg | wc -c)" -le 750000 ] || {
-    echo "Over 750 kB: the web page loads them all at its start" >&2
+[ "$(cat ./*.ogg | wc -c)" -le 900000 ] || {
+    echo "Over 900 kB: the web page loads them all at its start" >&2
     bad=1
 }
 [ "$bad" = 0 ] || exit 1
