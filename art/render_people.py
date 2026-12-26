@@ -576,6 +576,7 @@ WORN = {"top": TORSO + ("upperl", "forel", "upperr", "forer"),
         "bare": None, "hair": ("head", "neck", "chest"),
         "straps": TORSO[1:], "vest": TORSO[1:], "bib": TORSO[1:],
         "label": TORSO[1:], "kit": TORSO[1:], "gear": ("pelvis",),
+        "patch": ("upperl", "upperr"),
         "bag": ("pelvis",), "mail": ("pelvis",)}
 
 
@@ -784,17 +785,17 @@ def printed(name, part, point):
         at = [soft(math.sin(k * 2.0 * math.pi / 0.044), -0.2, 0.2)
               for k in (point.z, round_)]
         return 0.5 * (at[0] + at[1])
-    if (name, part) == ("medic_man", "body_charcoal"):
-        # A stripe down the side of the trousers.
-        away = abs(point.x + 0.004)
-        return soft(-away, -0.016, -0.012) if abs(point.y) > 0.11 else 0.0
-    if name.startswith("medic") and part in ("body_cream", "body_orange") and (
-            abs(point.y) > 0.21):
-        # A band round his sleeves, and the cuffs of hers.
+    if (name, part) == ("medic_man", "body_orange"):
+        # A navy yoke over the shoulders, waistband and cuffs.
         t, _ = along_bone("fore" + ("l" if point.y > 0.0 else "r"), point)
-        if name == "medic_man":
-            return soft(-abs(t - 0.52), -0.13, -0.11)
-        return soft(t, 0.60, 0.62) if part == "body_orange" else 0.0
+        if abs(point.y) > 0.3:
+            return soft(t, 0.72, 0.74)
+        yoke = soft(point.z + 0.12 * abs(point.y), 1.306, 1.312)
+        return max(yoke, soft(-point.z, -0.975, -0.968))
+    if (name, part) == ("medic_woman", "body_orange"):
+        # The cuffs.
+        t, _ = along_bone("fore" + ("l" if point.y > 0.0 else "r"), point)
+        return soft(t, 0.60, 0.62) if abs(point.y) > 0.21 else 0.0
     if part == "body_vest":
         return max(soft(-abs(point.z - at), -0.021, -0.017)
                    for at in (1.005, 1.155))
@@ -1039,30 +1040,38 @@ def hair_of(name):
                              for t in (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)], 0.0036,
                             0.75 + 0.35 * pick.random()))
     elif name == "medic_man":
-        # Cropped under the cap, with long sideburns and a moustache.
-        for k in range(760):
-            a = math.radians(66.0 + 228.0 * pick.random())
-            high = 0.024 - 0.068 * pick.random()
-            line = [on_scalp(Vector((math.cos(a) * 0.1, math.sin(a) * 0.082,
-                                     high - 0.014 * t)), 0.001 + 0.007 * t)
-                    for t in (0.0, 0.5, 1.0)]
-            strands.append((line, 0.0026, 0.55 + 0.9 * pick.random()))
-        for k in range(300):
+        # Full short curls down to the collar, sideburns and a moustache.
+        for k in range(2100):
+            way = Vector((pick.gauss(0, 1), pick.gauss(0, 1),
+                          pick.gauss(0, 1) + 0.5)).normalized()
+            if way.x > 0.34 + 0.30 * max(way.z, 0.0) or way.z < (
+                    -0.60 if way.x < -0.35 else -0.10 - 0.3 * way.x):
+                continue
+            root = on_scalp(Vector((way.x * 0.1, way.y * 0.082,
+                                    way.z * 0.095)), 0.006)
+            one = way.orthogonal().normalized()
+            two = way.cross(one)
+            start = 6.3 * pick.random()
+            line = [root + way * 0.017 * (j / 6.0) + 0.006 * (
+                one * math.cos(start + 1.2 * j) +
+                two * math.sin(start + 1.2 * j)) for j in range(7)]
+            strands.append((line, 0.0026, 0.5 + 1.0 * pick.random()))
+        for k in range(240):
             side = 1.0 if k % 2 else -1.0
-            low = 0.092 * pick.random()
-            at = 0.024 + (0.022 + 0.16 * low) * (pick.random() - 0.35)
+            low = 0.066 * pick.random()
+            at = 0.022 + 0.026 * (pick.random() - 0.35)
             line = [on_scalp(Vector((at + 0.004 * t, side * 0.08,
                                      0.012 - low - 0.012 * t)),
-                             0.002 + 0.005 * t) for t in (0.0, 0.5, 1.0)]
+                             0.002 + 0.006 * t) for t in (0.0, 0.5, 1.0)]
             strands.append((line, 0.0026, 0.55 + 0.9 * pick.random()))
-        for k in range(150):
+        for k in range(170):
             side = 1.0 if k % 2 else -1.0
-            low = 0.010 * pick.random()
+            low = 0.012 * pick.random()
             strands.append(([Vector((
-                0.113 - 0.020 * t * t + 0.004 * math.sin(math.pi * t),
+                0.114 - 0.020 * t * t + 0.004 * math.sin(math.pi * t),
                 side * (0.002 + 0.044 * t),
-                1.5005 - low - 0.018 * t * t - 0.004 * t))
-                             for t in (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)], 0.0034,
+                1.5010 - low - 0.020 * t * t - 0.004 * t))
+                             for t in (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)], 0.0036,
                             0.55 + 0.7 * pick.random()))
     elif name == "medic_woman":
         # Full on top, swept aside in front, and ends that flip up and out.
@@ -1233,6 +1242,7 @@ STUFF = {"top": (0.88, 0.12, 0.0, 380.0, 0.25),
          "bib": (0.85, 0.12, 0.0, 300.0, 0.3),
          "vest": (0.72, 0.08, 0.0, 260.0, 0.35),
          "toque": (0.88, 0.12, 0.0, 420.0, 0.15),
+         "patch": (0.7, 0.1, 0.0, 0.0, 0.0),
          "label": (0.5, 0.0, 0.0, 0.0, 0.0),
          "kit": (0.4, 0.0, 0.2, 0.0, 0.0),
          "gear": (0.4, 0.0, 0.2, 0.0, 0.0),
@@ -1395,18 +1405,20 @@ PEOPLE["police_woman"] = {
     **FORCE, "skin": (0.68, 0.41, 0.29), "mouth": (0.50, 0.12, 0.11),
     "hair": (0.52, 0.31, 0.115), "scalp": (0.26, 0.15, 0.06),
     "brow": (0.22, 0.13, 0.06)}
-# An ambulance crew of the sixties and seventies, in the cream and orange of
-# their van, and a post office of our own.
+# An ambulance crew of the seventies and eighties, in the orange of their van
+# with cream or navy, and a post office of our own.
 RESCUE = {"cream": (0.82, 0.74, 0.56), "orange": (0.78, 0.165, 0.016),
-          "charcoal": (0.045, 0.048, 0.060), "cap": (0.045, 0.048, 0.060),
           "brass": (0.80, 0.55, 0.17), "buckle": (0.80, 0.55, 0.17),
-          "visor": (0.012, 0.012, 0.014), "sole": (0.045, 0.032, 0.025)}
+          "sole": (0.045, 0.032, 0.025)}
 PEOPLE["medic_man"] = {
     **RESCUE, "skin": (0.090, 0.037, 0.021), "mouth": (0.13, 0.035, 0.032),
-    "hair": (0.018, 0.012, 0.010), "scalp": (0.020, 0.012, 0.009),
-    "brow": (0.008, 0.005, 0.004), "boards": (0.78, 0.165, 0.016),
-    "belt": (0.022, 0.020, 0.021), "case": (0.27, 0.105, 0.032),
-    "strap": (0.095, 0.036, 0.014), "boot": (0.022, 0.020, 0.021)}
+    "hair": (0.018, 0.012, 0.010), "scalp": (0.014, 0.009, 0.007),
+    "brow": (0.008, 0.005, 0.004), "orange": (0.90, 0.20, 0.014),
+    "navy": (0.016, 0.034, 0.115), "charcoal": (0.022, 0.030, 0.062),
+    "white": (0.84, 0.84, 0.80), "tube": (0.62, 0.64, 0.64),
+    "chrome": (0.70, 0.71, 0.72), "belt": (0.022, 0.020, 0.021),
+    "gear": (0.026, 0.026, 0.030), "case": (0.90, 0.20, 0.014),
+    "rib": (0.030, 0.033, 0.042), "boot": (0.022, 0.020, 0.021)}
 PEOPLE["medic_woman"] = {
     **RESCUE, "skin": (0.66, 0.42, 0.27), "mouth": (0.52, 0.10, 0.08),
     "hair": (0.022, 0.017, 0.018), "scalp": (0.014, 0.011, 0.011),
@@ -1442,8 +1454,7 @@ PRINTS = {("kid", "body_red"): (0.82, 0.82, 0.80),
           ("chef_woman", "body_check"): (0.055, 0.057, 0.065),
           ("police_man", "body_vest"): (0.62, 0.65, 0.68),
           ("police_woman", "body_vest"): (0.62, 0.65, 0.68),
-          ("medic_man", "body_charcoal"): RESCUE["orange"],
-          ("medic_man", "body_cream"): RESCUE["orange"],
+          ("medic_man", "body_orange"): (0.016, 0.034, 0.115),
           ("medic_woman", "body_orange"): RESCUE["cream"]}
 
 # How each differs from the student. wears: the kind of each garment, and what
@@ -1636,29 +1647,25 @@ MANNERS["police_woman"] = dict(
     press="body_vest")
 
 MEDIC = {"body_cream_collar": ("neckwear", {}), "body_brass": ("kit", {}),
-         "body_belt": ("belt", {"over": True}),
-         "body_buckle": ("kit", {}),
-         "body_boards": ("kit", {}),
-         "body_charcoal": ("trousers", {"tuck": 0.80}),
-         "head_cap": ("cloth", {}), "head_orange": ("cloth", {}),
-         "head_orange_piping": ("cloth", {}), "head_cream": ("cloth", {}),
-         "head_visor": ("plastic", {}), "head_brass": ("metal", {}),
-         "holdr_case": ("leather", {"flap": -0.105}),
-         "holdr_strap": ("leather", {}), "holdr_brass": ("metal", {}),
-         "holdr_black": ("leather", {}), "holdl_case": ("plastic", {}),
+         "body_navy_collar": ("neckwear", {}), "body_chrome": ("kit", {}),
+         "body_belt": ("belt", {"over": True}), "body_buckle": ("kit", {}),
+         "body_gear": ("gear", {}), "body_white": ("patch", {}),
+         "body_tube": ("straps", {}), "body_charcoal": ("trousers", {}),
+         "head_orange": ("cloth", {}),
+         "head_cream": ("cloth", {}), "head_brass": ("metal", {}),
+         "holdr_case": ("plastic", {}), "holdr_rib": ("plastic", {}),
+         "holdr_white": ("card", {}), "holdr_chrome": ("metal", {}),
+         "holdr_black": ("rubber", {}), "holdl_case": ("plastic", {}),
          "holdl_orange": ("plastic", {}), "holdl_brass": ("metal", {}),
          "holdl_black": ("rubber", {}), "shoel_boot": ("leather", {}),
          "shoer_boot": ("leather", {})}
-# Long steps, upright under the cap, the case heavy on the right.
+# Long steps, the case heavy on the right.
 MANNERS["medic_man"] = dict(
     scale=1.04, twist=9.0, turn=7.0, sway=2.0, roll=3.0, swing=0.9, lean=3.0,
     nod=-4.0, wide=0.005, out=(17.0, 16.0), elbow=(30.0, 12.0), hangs=0.32,
-    bulk=0.20, slips=30.0, colours=192,
-    hat=("head_cap", "head_orange", "head_orange_piping", "head_visor",
-         "head_brass"),
-    wears={**MEDIC, "body_cream": ("top", {"cuff": 0.47, "hem": 0.80,
-                                         "skirts": True})},
-    press="body_cream")
+    bulk=0.20, colours=160,
+    wears={**MEDIC, "body_orange": ("top", {"cuff": 0.47})},
+    press="body_orange")
 # Small and fast, leaning a little away from the case on her left.
 MANNERS["medic_woman"] = dict(
     scale=0.95, twist=11.0, turn=9.0, sway=1.5, roll=-3.0, swing=1.35,
