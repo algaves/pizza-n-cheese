@@ -19,6 +19,19 @@ void _pc_draw_ground_cell(PC_GRAPHICS *g, const CELL *cell, float scale);
 void _pc_draw_deep(PC_GRAPHICS *g, const PC_GROUND_PICTURE *ground,
                    int column, int row, const CELL *cell, float scale);
 
+/* draw_decks.c: a chunk's bridges and piers, or their shadow on the water. */
+void _pc_draw_deck(PC_GRAPHICS *g, const PC_GROUND_PICTURE *ground,
+                   int column, int row, const CELL *cell, float scale,
+                   bool shadow);
+/*
+ * Those of a chunk's PC_SEA_SQUARES x PC_SEA_SQUARES squares whose bits are
+ * set, from a chunk's texture, moved by (off, off) in the world. Each run of
+ * them goes lap past its sides.
+ */
+void _pc_draw_squares(PC_GRAPHICS *g, const PC_TEXTURE *texture,
+                      const CELL *cell, uint64_t squares, float scale,
+                      float off, float lap, PC_COLOR color);
+
 /* relief_light.c: what the shadows leave of the light on the coast's walls. */
 void _pc_fill_wall_light(PC_DRIVE_SCENE *scene);
 float _pc_get_wall_light(const uint8_t *light, float x, float y);

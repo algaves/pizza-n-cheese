@@ -4,6 +4,8 @@
 
 #include "pc/bake.h"
 
+#include "level_internal.h"
+
 #define FAR 260.0f /* past the deepest beach */
 #define BLOCK 8    /* cells each way looked at together: a chunk */
 #define LEAST_BEACH 12.0f
@@ -57,9 +59,6 @@ static void fill_block(PC_HEIGHTS *h, const PC_NEARBY *near, int column,
             pc_get_level_spot(&spot, &near->level, &near->roads,
                               PC_HEIGHT_ORIGIN + x * PC_HEIGHT_CELL,
                               PC_HEIGHT_ORIGIN + y * PC_HEIGHT_CELL);
-            node->shore = limit(spot.shore);
-            node->beach = spot.beach;
-            node->inland = limit(spot.shore - spot.beach);
             if (spot.bridge || spot.surface == PC_SURFACE_PLANKS) {
                 int i;
 
@@ -71,7 +70,13 @@ static void fill_block(PC_HEIGHTS *h, const PC_NEARBY *near, int column,
                         h->flat[cy * PC_HEIGHT_SIDE + cx] = 1;
                     }
                 }
+                _pc_get_under(&spot, &near->level, &near->roads,
+                              PC_HEIGHT_ORIGIN + x * PC_HEIGHT_CELL,
+                              PC_HEIGHT_ORIGIN + y * PC_HEIGHT_CELL);
             }
+            node->shore = limit(spot.shore);
+            node->beach = spot.beach;
+            node->inland = limit(spot.shore - spot.beach);
         }
     }
     for (y = row; y < row + BLOCK && y < PC_HEIGHT_SIDE; y++) {
@@ -125,11 +130,16 @@ void pc_fill_heights(PC_HEIGHTS *h, const PC_LEVEL *level,
     }
 }
 
-void pc_get_height_cell(const PC_HEIGHTS *h, int column, int row,
-                        PC_COAST corners[4])
+static bool is_inside(int column, int row)
 {
-    const bool inside = column >= 0 && row >= 0 && column < PC_HEIGHT_SIDE &&
-                        row < PC_HEIGHT_SIDE;
+    return column >= 0 && row >= 0 && column < PC_HEIGHT_SIDE &&
+           row < PC_HEIGHT_SIDE;
+}
+
+void pc_get_bare_cell(const PC_HEIGHTS *h, int column, int row,
+                      PC_COAST corners[4])
+{
+    const bool inside = is_inside(column, row);
     int i;
 
     for (i = 0; i < 4; i++) {
@@ -137,10 +147,21 @@ void pc_get_height_cell(const PC_HEIGHTS *h, int column, int row,
 
         if (!inside) {
             corners[i] = (PC_COAST){-FAR, -FAR, 0.0f}; /* the open sea */
-        } else if (h->flat[row * PC_HEIGHT_SIDE + column]) {
-            corners[i] = (PC_COAST){FAR, FAR, 0.0f};
         } else {
             corners[i] = h->nodes[y * (PC_HEIGHT_SIDE + 1) + x];
+        }
+    }
+}
+
+void pc_get_height_cell(const PC_HEIGHTS *h, int column, int row,
+                        PC_COAST corners[4])
+{
+    int i;
+
+    pc_get_bare_cell(h, column, row, corners);
+    if (is_inside(column, row) && h->flat[row * PC_HEIGHT_SIDE + column]) {
+        for (i = 0; i < 4; i++) {
+            corners[i] = (PC_COAST){FAR, FAR, 0.0f};
         }
     }
 }

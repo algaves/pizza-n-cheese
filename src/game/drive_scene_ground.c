@@ -205,7 +205,9 @@ bool _pc_load_ground(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
 
     pc_init_ground_cache(&ground->cache, PC_GROUND_CHUNKS);
     ground->chunk = pc_create_image(PC_CHUNK_IMAGE, PC_CHUNK_IMAGE);
-    if (!read_level(scene) || ground->chunk == NULL || !load_art(ground) ||
+    ground->deck = pc_create_image(PC_CHUNK_IMAGE, PC_CHUNK_IMAGE);
+    if (!read_level(scene) || ground->chunk == NULL ||
+        ground->deck == NULL || !load_art(ground) ||
         !bake_backdrop(scene, g)) {
         return false;
     }
@@ -239,6 +241,8 @@ void _pc_unload_ground(PC_DRIVE_SCENE *scene)
     ground->plain = NULL;
     ground->frame = 0;
     pc_destroy_image(ground->chunk);
+    pc_destroy_image(ground->deck);
+    ground->deck = NULL;
     ground->source_count = 0;
     ground->overview = ground->outer = NULL;
     ground->chunk = NULL;

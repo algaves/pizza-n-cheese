@@ -132,6 +132,19 @@ typedef enum _PC_BLOCK {
 /* reach: pixels from a corner that the block's texels may be. */
 _PC_BLOCK _pc_classify_block(const PC_SPOT corners[4], float reach);
 
+/* What of a block is a deck over the water or the sand, or near them. */
+typedef enum _PC_DECK { _PC_DECK_NONE, _PC_DECK_SOME, _PC_DECK_ALL } _PC_DECK;
+
+/* places: the corners', in the world. */
+_PC_DECK _pc_find_deck(const PC_LEVEL *level, const PC_ROAD_NETWORK *network,
+                       const PC_SPOT corners[4], float places[4][2]);
+/*
+ * How much of the texel at (x, y) a deck covers, 0 to 255; its spot is then one
+ * of the deck, as it is if the deck is only near.
+ */
+uint8_t _pc_cover_deck(PC_SPOT *spot, const PC_LEVEL *level,
+                       const PC_ROAD_NETWORK *network, float x, float y);
+
 /*
  * The road hit at (tx, ty), 0 to 1 across the block, from the corners': top
  * left, top right, bottom left, bottom right.

@@ -89,52 +89,14 @@ void _pc_draw_ground_cell(PC_GRAPHICS *g, const CELL *cell, float scale)
 void _pc_draw_deep(PC_GRAPHICS *g, const PC_GROUND_PICTURE *ground,
                    int column, int row, const CELL *cell, float scale)
 {
+    static const PC_COLOR white = {255, 255, 255, 255};
     const int slot = pc_get_ground_slot(&ground->cache, column, row);
     const PC_TEXTURE *sea = ground->sea[ground->frame];
-    const float border = (float)PC_CHUNK_BORDER / PC_CHUNK_IMAGE;
-    CELL over = *cell;
-    int x, y, parts, most;
-    uint64_t deep;
 
-    if (ground->frame == 0 || sea == NULL || slot < 0 ||
-        ground->chunks[slot] == NULL || cell->texture != ground->chunks[slot]) {
-        return;
-    }
-    deep = ground->deep[slot];
-    over.texture = sea;
-    over.u = over.v = border;
-    over.size = 1.0f - 2.0f * border;
-    /* The CPU renderer leaves out a picture that is too large on screen. */
-    parts = _pc_count_parts(sea, PC_CHUNK_PIXELS * scale);
-    most = parts < PC_SEA_SQUARES ? PC_SEA_SQUARES / parts : 1;
-    for (y = 0; deep != 0 && y < PC_SEA_SQUARES; y++) {
-        for (x = 0; x < PC_SEA_SQUARES; x++) {
-            static const int indices[6] = {0, 1, 2, 0, 2, 3};
-            static const PC_COLOR white = {255, 255, 255, 255};
-            PC_VERTEX vertices[4];
-            int to = x, i;
-
-            while (to < PC_SEA_SQUARES && to - x < most &&
-                   (deep >> (y * PC_SEA_SQUARES + to) & 1) != 0) {
-                to++;
-            }
-            if (to == x) {
-                continue;
-            }
-            for (i = 0; i < 4; i++) {
-                const float across =
-                    (float)(i == 1 || i == 2 ? to : x) / PC_SEA_SQUARES;
-                const float down = (float)(y + (i >= 2)) / PC_SEA_SQUARES;
-
-                vertices[i].x = over.x + across * PC_CHUNK_PIXELS;
-                vertices[i].y = over.y + down * PC_CHUNK_PIXELS;
-                vertices[i].u = over.u + across * over.size;
-                vertices[i].v = over.v + down * over.size;
-                vertices[i].color = white;
-            }
-            pc_draw_geometry(g, sea, vertices, 4, indices, 6);
-            x = to - 1;
-        }
+    if (ground->frame > 0 && sea != NULL && slot >= 0 &&
+        ground->chunks[slot] != NULL && cell->texture == ground->chunks[slot]) {
+        _pc_draw_squares(g, sea, cell, ground->deep[slot], scale, 0.0f,
+                         0.0f, white);
     }
 }
 

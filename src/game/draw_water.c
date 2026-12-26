@@ -62,7 +62,7 @@ void _pc_draw_water(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
             column == 0) {
             continue;
         }
-        z = pc_get_height(&scene->world.heights, at[0], at[1]);
+        z = -scene->world.heights.drop; /* also under a bridge */
         if (_pc_is_low(z, false) != (layer == _PC_LAYER_LOW)) {
             continue;
         }

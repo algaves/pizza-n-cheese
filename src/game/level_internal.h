@@ -84,11 +84,21 @@ void _pc_find_shore(PC_SPOT *spot, const PC_ROAD_NETWORK *network, float x,
 /*
  * The last area or path over the point that came after `order` in the file, or
  * NULL. Ragged ones are tested at (rx, ry). It sets the spot's border or strip;
- * the shore has to be found.
+ * the shore has to be found. Piers are passed over without planks.
  */
 const PC_SHAPE_CURVE *_pc_find_cover(PC_SPOT *spot,
                                      const PC_ROAD_NETWORK *network, float x,
-                                     float y, float rx, float ry, int order);
+                                     float y, float rx, float ry, int order,
+                                     bool planks);
+/* True on a bridge or a pier, also where a road crosses the bridge. */
+static inline bool _pc_is_deck(const PC_SPOT *spot)
+{
+    return spot->bridge || spot->surface == PC_SURFACE_PLANKS ||
+           (spot->road.bridge != NULL && spot->road.roads > 0);
+}
+/* What there is under the bridges and piers. */
+void _pc_get_under(PC_SPOT *spot, const PC_LEVEL *level,
+                   const PC_ROAD_NETWORK *network, float x, float y);
 /* The spot's wall, and on water a pier's shadow. */
 void _pc_find_wall(PC_SPOT *spot, const PC_ROAD_NETWORK *network, float x,
                    float y);

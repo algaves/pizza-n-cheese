@@ -55,9 +55,9 @@ static float get_edge(const PC_STRIP *strip)
                : -hypotf(fminf(side, 0.0f), fminf(end, 0.0f));
 }
 
-/* The last path over the point, or NULL. */
+/* The last path over the point, or NULL; planks: also of piers. */
 static const PC_SHAPE_CURVE *find_path(const PC_ROAD_NETWORK *network, float x,
-                                       float y)
+                                       float y, bool planks)
 {
     PC_STRIP strip;
     int i;
@@ -65,7 +65,8 @@ static const PC_SHAPE_CURVE *find_path(const PC_ROAD_NETWORK *network, float x,
     for (i = network->cover_count - 1; i >= 0; i--) {
         const PC_SHAPE_CURVE *c = &network->covers[i];
 
-        if (c->half > 0.0f && find_strip(&strip, network, c, x, y) &&
+        if (c->half > 0.0f && (planks || c->surface != PC_SURFACE_PLANKS) &&
+            find_strip(&strip, network, c, x, y) &&
             get_edge(&strip) > 0.0f) {
             return c;
         }
@@ -89,7 +90,8 @@ static void set_border(PC_SPOT *spot, const PC_ROAD_NETWORK *network,
 
 const PC_SHAPE_CURVE *_pc_find_cover(PC_SPOT *spot,
                                      const PC_ROAD_NETWORK *network, float x,
-                                     float y, float rx, float ry, int order)
+                                     float y, float rx, float ry, int order,
+                                     bool planks)
 {
     int i;
 
@@ -100,6 +102,9 @@ const PC_SHAPE_CURVE *_pc_find_cover(PC_SPOT *spot,
 
         if (c->order < order) {
             break;
+        }
+        if (!planks && c->surface == PC_SURFACE_PLANKS) {
+            continue;
         }
         if (c->half > 0.0f) {
             if (find_strip(&strip, network, c, px, py) &&
@@ -139,7 +144,7 @@ static bool is_over_water(const PC_STRIP *strip,
     x += way[0] * sign * out;
     y += way[1] * sign * out;
     _pc_find_shore(&past, network, x, y);
-    if (past.shore > 0.0f || find_path(network, x, y) != NULL) {
+    if (past.shore > 0.0f || find_path(network, x, y, true) != NULL) {
         return false;
     }
     pc_find_road(&road, network, x, y);
@@ -182,5 +187,6 @@ void _pc_find_wall(PC_SPOT *spot, const PC_ROAD_NETWORK *network, float x,
         }
     }
     spot->shadow = spot->shadow ||
-                   find_path(network, x - PC_SHADOW, y - PC_SHADOW) != NULL;
+                   find_path(network, x - PC_SHADOW, y - PC_SHADOW,
+                             !network->bare) != NULL;
 }

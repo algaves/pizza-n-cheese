@@ -137,7 +137,7 @@ bool pc_build_road_network(PC_ROAD_NETWORK *network, const PC_LEVEL *level)
     int r, i;
 
     network->count = 0;
-    network->bridges_full = false;
+    network->bridges_full = network->bare = false;
     network->island_count = network->cover_count = network->sample_count = 0;
     for (r = 0; r < level->road_count; r++) {
         const PC_ROAD *road = &level->roads[r];

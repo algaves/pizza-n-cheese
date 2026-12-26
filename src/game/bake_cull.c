@@ -119,6 +119,7 @@ void pc_find_nearby(PC_NEARBY *nearby, const PC_LEVEL *level,
         }
     }
     near->sea = level->sea;
+    roads->bare = network->bare;
     roads->sample_count = 0;
     roads->island_count =
         copy_shapes(roads->islands, roads, network->islands,

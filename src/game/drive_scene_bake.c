@@ -24,6 +24,9 @@ void _pc_drop_chunk(PC_GROUND_PICTURE *ground, int slot)
         pc_destroy_texture(ground->chunks[slot]);
     }
     ground->chunks[slot] = NULL;
+    pc_destroy_texture(ground->decks[slot]);
+    ground->decks[slot] = NULL;
+    ground->deck_squares[slot] = 0;
     ground->deep[slot] = 0;
     ground->water[slot].count = 0;
 }
@@ -74,6 +77,7 @@ static int bake_rows(PC_DRIVE_SCENE *scene, int rows)
     const float left = origin + cache->baking % cache->side * PC_CHUNK_PIXELS;
     const float top = origin + cache->baking / cache->side * PC_CHUNK_PIXELS;
     int pitch, slot, slow;
+    bool decks;
     uint8_t *pixels = pc_get_image_pixels(ground->chunk, &pitch);
 
     if (cache->row == 0) {
@@ -86,9 +90,22 @@ static int bake_rows(PC_DRIVE_SCENE *scene, int rows)
             return ROW_COST;
         }
     }
+    decks = pc_has_decks(&ground->nearby.roads);
+    if (cache->row == 0) {
+        ground->baked_deck = 0;
+    }
+    ground->nearby.roads.bare = true;
     slow = pc_bake_chunk_rows(&ground->nearby.level, &ground->nearby.roads,
                               &ground->art, left, top, pixels, pitch,
                               cache->row, rows);
+    ground->nearby.roads.bare = false;
+    if (decks) {
+        pixels = pc_get_image_pixels(ground->deck, &pitch);
+        slow += pc_bake_deck_rows(&ground->nearby.level,
+                                  &ground->nearby.roads, &ground->art, left,
+                                  top, pixels, pitch, cache->row, rows,
+                                  &ground->baked_deck);
+    }
     cache->row += rows;
     if (cache->row >= PC_CHUNK_ROWS) {
         slot = pc_finish_ground(cache);
@@ -96,10 +113,15 @@ static int bake_rows(PC_DRIVE_SCENE *scene, int rows)
         ground->chunks[slot] =
             pc_create_opaque_texture(ground->graphics, ground->chunk);
         ground->deep[slot] = find_deep(ground);
+        if (decks && ground->baked_deck != 0) {
+            ground->decks[slot] =
+                pc_create_texture(ground->graphics, ground->deck);
+            ground->deck_squares[slot] = ground->baked_deck;
+        }
         pc_pick_water(&ground->water[slot], &ground->nearby.level,
                       &ground->nearby.roads, left, top, PC_CHUNK_PIXELS);
     }
-    return rows * ROW_COST + slow;
+    return rows * ROW_COST * (decks ? 2 : 1) + slow;
 }
 
 /* False if nothing can be seen. */

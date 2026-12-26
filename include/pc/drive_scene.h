@@ -51,6 +51,14 @@ typedef struct PC_GROUND_PICTURE {
     int budget;       /* left from the last step, or less than 0 */
     /* NULL if not baked, or failed; outer for all of the open sea */
     PC_TEXTURE *chunks[PC_GROUND_SLOTS];
+    /*
+     * The bridges and piers of a slot's chunk, whose picture has only what is
+     * under them, and its squares with any, as in deep; or NULL.
+     */
+    PC_TEXTURE *decks[PC_GROUND_SLOTS];
+    uint64_t deck_squares[PC_GROUND_SLOTS];
+    PC_IMAGE *deck;     /* the ones being baked */
+    uint64_t baked_deck;
     PC_TEXTURE *overview; /* all of it, small, where chunks is NULL */
     PC_TEXTURE *outer;    /* a chunk, for everything past the map: see above */
     /*

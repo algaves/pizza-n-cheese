@@ -179,6 +179,7 @@ set_project_warnings(pc_hardware)
 add_library(pc_game STATIC
     src/game/bake_blocks.c
     src/game/bake_bridge.c
+    src/game/bake_decks.c
     src/game/bake_cull.c
     src/game/bake_ground.c
     src/game/bake_paint.c
@@ -263,7 +264,7 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
         src/game/bake_ground.c src/game/bake_paint.c src/game/bake_tiling.c
         src/game/bake_weather.c src/game/road_find.c src/game/ground_at.c
         src/game/noise.c src/game/bake_lanes.c src/game/bake_roof.c
-        src/game/bake_blocks.c src/game/road_lane.c
+        src/game/bake_blocks.c src/game/bake_decks.c src/game/road_lane.c
         src/game/bake_bridge.c src/game/level_bridges.c
         src/game/bake_cull.c src/game/bake_overview.c
         src/game/bake_marks.c src/game/bake_wear.c
@@ -296,6 +297,7 @@ add_library(pc_demo STATIC
     src/game/instrument_art.c
     src/game/draw_solid.c
     src/game/draw_terrain.c
+    src/game/draw_decks.c
     src/game/draw_relief.c
     src/game/relief_light.c
     src/game/draw_ramps.c
@@ -413,6 +415,9 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_project_test(map pc_game)
     target_compile_definitions(test_map PRIVATE
         PC_MAP_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
+    add_project_test(decks pc_demo)
+    target_include_directories(test_decks PRIVATE src/game)
+    add_dependencies(test_decks assets)
     add_project_test(limits pc_game)
     target_include_directories(test_limits PRIVATE src/game)
     target_include_directories(test_bridges PRIVATE src/game)
