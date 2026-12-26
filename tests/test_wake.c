@@ -90,6 +90,8 @@ static void test_shore(void)
     load();
     CHECK(pc_get_collar(&world, &c, 0, quads) == 0.0f);
     c.at[0] = 1600.0f;
+    CHECK(pc_get_collar(&world, &c, 0, quads) == 0.0f); /* in the air */
+    world.car_z = -world.heights.drop;
     CLOSE(pc_get_collar(&world, &c, 0, quads), 1.0, 1e-5);
     /* half in, across the coast */
     for (c.at[0] = 1100.0f; c.at[0] < 1500.0f &&
@@ -101,6 +103,8 @@ static void test_shore(void)
         dry += quads[i].strength[0] == 0.0f;
     }
     CHECK(dry > 0 && dry < PC_OUTLINE);
+    world.car_z = 0.0f; /* up on a wall or a pier, past its edge */
+    CHECK(pc_get_collar(&world, &c, 0, quads) == 0.0f);
 }
 
 /* Sailing it neither sinks nor loses its controls; ending it at sea does. */

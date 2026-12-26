@@ -3,6 +3,8 @@
 
 #include "tracks_internal.h"
 
+#define TOUCH 4.0f /* px between the water and what floats on it */
+
 /* The three vans', clockwise from the rear left corner. */
 static const PC_VEC2 outline[PC_OUTLINE] = {
     {-20.8f, -5.0f}, {-18.8f, -7.7f}, {-10.0f, -8.1f}, {0.0f, -8.0f},
@@ -59,6 +61,13 @@ static void join(const PC_QUAD *points, int row, PC_QUAD *out)
     }
 }
 
+/* On the water, not over it in the air nor past the edge of a pier above. */
+static bool is_afloat(const PC_WORLD *w, float x, float y)
+{
+    return _pc_is_wet(w, x, y) &&
+           fabsf(pc_get_height(&w->heights, x, y) - w->car_z) < TOUCH;
+}
+
 float pc_get_collar(const PC_WORLD *w, const PC_CRAFT *c, uint32_t step,
                     PC_QUAD out[PC_OUTLINE])
 {
@@ -76,7 +85,7 @@ float pc_get_collar(const PC_WORLD *w, const PC_CRAFT *c, uint32_t step,
 
         get_normal(i, n);
         _pc_place(c, outline[i][0], outline[i][1], on);
-        in = _pc_is_wet(w, on[0], on[1]);
+        in = is_afloat(w, on[0], on[1]);
         wet += in ? 1.0f / PC_OUTLINE : 0.0f;
         width = (4.5f + pace * (1.5f + 2.5f * fmaxf(n[0] * way, 0.0f))) *
                 (1.0f + 0.18f * beat); /* it swells in front with speed */

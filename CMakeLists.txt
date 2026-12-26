@@ -288,6 +288,7 @@ add_library(pc_demo STATIC
     src/game/draw_shadows.c
     src/game/draw_smoke.c
     src/game/draw_tracks.c
+    src/game/draw_hull.c
     src/game/draw_strips.c
     src/game/draw_water.c
     src/game/draw_instrument.c

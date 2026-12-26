@@ -1,4 +1,4 @@
-/* The effects' strips: marks, bow waves, and what lies around a hull. */
+/* The effects' strips: marks and bow waves. */
 #include <math.h>
 
 #include "pc/timestep.h"
@@ -8,15 +8,8 @@
 /* At most on the CPU renderer; half where a px is over 2 screen px. */
 #define CPU_MARKS 48
 #define CPU_WAVES 40
-#define BATCH (PC_MAX_DRAW_VERTICES / 4) /* quads a call */
 
-typedef struct BUFFER {
-    PC_VERTEX vertices[4 * BATCH];
-    int indices[6 * BATCH];
-    int quads;
-} BUFFER;
-
-static void flush(PC_GRAPHICS *g, const PC_TEXTURE *texture, BUFFER *b)
+void _pc_flush(PC_GRAPHICS *g, const PC_TEXTURE *texture, _PC_BUFFER *b)
 {
     if (b->quads > 0) {
         pc_draw_geometry(g, texture, b->vertices, 4 * b->quads, b->indices,
@@ -25,7 +18,7 @@ static void flush(PC_GRAPHICS *g, const PC_TEXTURE *texture, BUFFER *b)
     }
 }
 
-static void add_piece(PC_GRAPHICS *g, const PC_TEXTURE *texture, BUFFER *b,
+void _pc_add_piece(PC_GRAPHICS *g, const PC_TEXTURE *texture, _PC_BUFFER *b,
                       const PC_QUAD *p, const float eye[2])
 {
     static const int corners[6] = {0, 1, 2, 0, 2, 3};
@@ -51,8 +44,8 @@ static void add_piece(PC_GRAPHICS *g, const PC_TEXTURE *texture, BUFFER *b,
     for (i = 0; i < 6; i++) {
         b->indices[6 * b->quads + i] = 4 * b->quads + corners[i];
     }
-    if (++b->quads == BATCH) {
-        flush(g, texture, b);
+    if (++b->quads == _PC_BATCH) {
+        _pc_flush(g, texture, b);
     }
 }
 
@@ -101,7 +94,7 @@ static void draw_marks(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 {
     const PC_TRACKS *t = &scene->tracks;
     uint16_t chosen[PC_MAX_MARKS];
-    BUFFER buffer;
+    _PC_BUFFER buffer;
     PC_QUAD piece;
     int count = 0;
     uint32_t i;
@@ -128,9 +121,9 @@ static void draw_marks(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
             piece.strength[0] *= keep;
             piece.strength[1] *= keep;
         }
-        add_piece(g, scene->tracks_texture, &buffer, &piece, eye);
+        _pc_add_piece(g, scene->tracks_texture, &buffer, &piece, eye);
     }
-    flush(g, scene->tracks_texture, &buffer);
+    _pc_flush(g, scene->tracks_texture, &buffer);
 }
 
 /* The bow waves, as the marks. */
@@ -140,7 +133,7 @@ static void draw_waves(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 {
     const PC_TRACKS *t = &scene->tracks;
     uint16_t chosen[PC_MAX_WAVES];
-    BUFFER buffer;
+    _PC_BUFFER buffer;
     PC_QUAD piece;
     int count = 0;
     uint32_t i;
@@ -166,64 +159,9 @@ static void draw_waves(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
             piece.strength[0] *= keep;
             piece.strength[1] *= keep;
         }
-        add_piece(g, scene->tracks_texture, &buffer, &piece, eye);
+        _pc_add_piece(g, scene->tracks_texture, &buffer, &piece, eye);
     }
-    flush(g, scene->tracks_texture, &buffer);
-}
-
-bool _pc_get_player_craft(const PC_DRIVE_SCENE *scene, const PC_POSE *pose,
-                          PC_CRAFT *c)
-{
-    const PC_VEHICLE *car = &scene->world.car;
-    const float angle = pose->angle * 3.14159265358979323846f / 180.0f;
-
-    c->at[0] = pose->position[0];
-    c->at[1] = pose->position[1];
-    c->axis[0] = cosf(angle);
-    c->axis[1] = sinf(angle);
-    c->f = (float)car->velocity[0] * car->ppu / 9.0f;
-    c->r = (float)car->velocity[1] * car->ppu / 9.0f;
-    c->yaw = (float)car->angular_velocity;
-    c->length = pc_fleet[PC_PLAYER_KIND].length;
-    c->width = pc_fleet[PC_PLAYER_KIND].width;
-    return scene->world.sails;
-}
-
-/* The sailing van's strips without memory: ripples, or its line of foam. */
-static void draw_hull(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
-                      _PC_LAYER layer, const float eye[2],
-                      const _PC_SCOPE *scope, bool collar)
-{
-    const float z = scene->world.car_z;
-    PC_QUAD pieces[2 * PC_OUTLINE];
-    int count = 2 * PC_OUTLINE;
-    PC_CRAFT c;
-    BUFFER buffer;
-    int i;
-
-    if (!_pc_get_player_craft(scene, &scope->car, &c) ||
-        _pc_is_low(z, false) != (layer == _PC_LAYER_LOW)) {
-        return;
-    }
-    if (collar) {
-        count = PC_OUTLINE;
-        if (pc_get_collar(&scene->world, &c, scene->tracks.step, pieces) <=
-            0.0f) {
-            return;
-        }
-    } else {
-        if (hypotf(c.f, c.r) >= 1.2f ||
-            !scene->tracks.wheels[0].wet) {
-            return;
-        }
-        pc_get_ripples(&c, scene->tracks.step, pieces);
-    }
-    buffer.quads = 0;
-    for (i = 0; i < count; i++) {
-        pieces[i].z[0] = pieces[i].z[1] = z;
-        add_piece(g, scene->tracks_texture, &buffer, &pieces[i], eye);
-    }
-    flush(g, scene->tracks_texture, &buffer);
+    _pc_flush(g, scene->tracks_texture, &buffer);
 }
 
 void _pc_draw_strips(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
@@ -235,8 +173,8 @@ void _pc_draw_strips(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     }
     draw_waves(g, scene, layer, eye, scope,
                !software ? PC_MAX_WAVES : near ? CPU_WAVES / 2 : CPU_WAVES);
-    draw_hull(g, scene, layer, eye, scope, false);
+    _pc_draw_hull(g, scene, layer, eye, scope, false);
     draw_marks(g, scene, layer, eye, scope,
                !software ? PC_MAX_MARKS : near ? CPU_MARKS / 2 : CPU_MARKS);
-    draw_hull(g, scene, layer, eye, scope, true);
+    _pc_draw_hull(g, scene, layer, eye, scope, true);
 }
