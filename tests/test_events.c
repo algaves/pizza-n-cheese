@@ -194,6 +194,19 @@ static void test_run(PC_EMERGENCY_KIND kind)
     }
 }
 
+/* However heavy, a kind brakes as hard as those on duty count on. */
+static void test_brakes(void)
+{
+    int kind;
+
+    for (kind = 0; kind < PC_FLEET_KINDS; kind++) {
+        PC_HANDLING h;
+
+        _pc_get_traffic_handling(&h, (PC_FLEET_KIND)kind);
+        CHECK(h.brake_force / h.mass * h.pixels_per_meter >= _PC_DUTY_BRAKING);
+    }
+}
+
 static void test_right_of_way(void)
 {
     const PC_TRAFFIC_MAP *map = &traffic->map;
@@ -440,6 +453,7 @@ int main(void)
 {
     load();
     test_start();
+    test_brakes();
     test_meeting();
     test_run(PC_EMERGENCY_AMBULANCE);
     test_run(PC_EMERGENCY_FIRE);

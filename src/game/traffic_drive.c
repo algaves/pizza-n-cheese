@@ -16,8 +16,20 @@
 
 void _pc_get_traffic_handling(PC_HANDLING *h, PC_FLEET_KIND kind)
 {
+    float k;
+
     pc_init_handling(h); /* not the player's, which is an arcade one */
+    /* A heavier one drives the same, and only hits harder. */
+    k = pc_fleet[kind].mass / h->mass;
     h->mass = pc_fleet[kind].mass;
+    h->inertia *= k;
+    h->front_stiffness *= k;
+    h->rear_stiffness *= k;
+    h->engine_force *= k;
+    h->engine_power *= k;
+    h->brake_force *= k;
+    h->drag *= k;
+    h->rolling *= k;
     h->max_wheel_angle = 45.0f; /* the tightest turns need it */
 }
 

@@ -207,7 +207,7 @@ typedef struct PC_DRIVE_SCENE {
     PC_VEHICLE_ART fleet[PC_FLEET_KINDS];
     /* Each kind's other colours, without the shadow. */
     PC_VEHICLE_ART paints[PC_FLEET_KINDS][PC_PAINTS - 1];
-    /* sprites/<name>_lights_a.png and _b, of those on duty; or NULL. */
+    /* One cell of sprites/<name>_lights_a.png and _b, on duty; or NULL. */
     PC_TEXTURE *beacons[PC_FLEET_KINDS][2];
     PC_BOAT_ART boats[PC_BOAT_KINDS], crane;
     /* The cast's walk and run pictures, by PC_PERSON_KIND; or NULL. */
