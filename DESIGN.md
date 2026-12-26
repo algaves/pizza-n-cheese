@@ -1212,8 +1212,9 @@ back to the front:
   its top speed. It turns with the camera about the van's place, (0, 14), not
   about the middle: a point `d` world px from the van is drawn at
   `(0, 14) + turn(d, camera.angle) / 20`. Outside the level all is sea.
-- **Markers:** one that would fall more than 43 px from the centre stays at that
-  distance, on the line from the van to its place.
+- **Markers:** all that fall within 43 px of the centre show. Past it, only the
+  nearest garage and the nearest filling station, each at 43 px on the line from
+  the van to its place, moved apart along the rim where they would overlap.
 - **Speed:** `-110 + 1.1 * min(pc_get_player_speed, 200)`; the slider rides on
   the bezel and its tip points at the figures. The van reaches 174 km/h. The
   counter shows the same number, with the blank cell (the 11th, 60 px from the

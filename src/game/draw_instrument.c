@@ -85,24 +85,69 @@ static void draw_map(const DIAL *d, const float at[2], float angle)
     pc_draw_geometry(d->g, d->in->map, v, SIDES + 1, indices, SIDES * 3);
 }
 
-/* On the line from the van to its place, but never past the rim. */
-static void draw_marker(const DIAL *d, int i, const float at[2], float angle)
+#define APART 20.3f /* degrees of the rim that a marker takes */
+
+/* Where a place falls on the dial; false if past the rim. */
+static bool place(const float world[2], const float at[2], float angle,
+                  float out[2])
 {
     const float c = cosf(angle * DEG_TO_RAD), s = sinf(angle * DEG_TO_RAD);
-    const float wx = d->in->markers[i].at[0] - at[0];
-    const float wy = d->in->markers[i].at[1] - at[1];
-    float x = (c * wx - s * wy) / SEEN, y = (s * wx + c * wy) / SEEN;
+    const float wx = world[0] - at[0], wy = world[1] - at[1];
 
-    if (hypotf(x, VAN_Y + y) > RIM) {
-        /* |(0, VAN_Y) + t (x, y)| = RIM */
-        const float a = x * x + y * y, b = VAN_Y * y;
-        const float t =
-            (sqrtf(b * b + a * (RIM * RIM - VAN_Y * VAN_Y)) - b) / a;
+    out[0] = (c * wx - s * wy) / SEEN;
+    out[1] = VAN_Y + (s * wx + c * wy) / SEEN;
 
-        x *= t;
-        y *= t;
+    return hypotf(out[0], out[1]) <= RIM;
+}
+
+/* The angle of the rim point on the line from the van to a place past it. */
+static float find_bearing(const float p[2])
+{
+    /* |(0, VAN_Y) + t (x, y)| = RIM */
+    const float x = p[0], y = p[1] - VAN_Y;
+    const float a = x * x + y * y, b = VAN_Y * y;
+    const float t = (sqrtf(b * b + a * (RIM * RIM - VAN_Y * VAN_Y)) - b) / a;
+
+    return atan2f(VAN_Y + t * y, t * x) / DEG_TO_RAD;
+}
+
+/*
+ * Every place on the map is marked, and past its rim only the nearest of each
+ * kind, side by side where they would cover each other.
+ */
+static void draw_markers(const DIAL *d, const float at[2], float angle)
+{
+    static const PC_HUD kinds[2] = {PC_HUD_WRENCH, PC_HUD_FUEL};
+    float bearing[2], nearest[2] = {INFINITY, INFINITY};
+    float p[2];
+    int i, k;
+
+    for (i = 0; i < d->in->marker_count; i++) {
+        k = d->in->markers[i].picture == kinds[1];
+        if (place(d->in->markers[i].at, at, angle, p)) {
+            put_exact(d, kinds[k], p[0], p[1]);
+        } else if (hypotf(p[0], p[1] - VAN_Y) < nearest[k]) {
+            nearest[k] = hypotf(p[0], p[1] - VAN_Y);
+            bearing[k] = find_bearing(p);
+        }
     }
-    put_exact(d, d->in->markers[i].picture, x, VAN_Y + y);
+    if (nearest[0] < INFINITY && nearest[1] < INFINITY) {
+        const float between = remainderf(bearing[1] - bearing[0], 360.0f);
+
+        if (fabsf(between) < APART) {
+            const float push =
+                copysignf((APART - fabsf(between)) / 2.0f, between);
+
+            bearing[0] -= push;
+            bearing[1] += push;
+        }
+    }
+    for (k = 0; k < 2; k++) {
+        if (nearest[k] < INFINITY) {
+            put_exact(d, kinds[k], RIM * cosf(bearing[k] * DEG_TO_RAD),
+                      RIM * sinf(bearing[k] * DEG_TO_RAD));
+        }
+    }
 }
 
 /* The van's four sides, as sound, dented or wrecked. */
@@ -153,7 +198,7 @@ void _pc_draw_instrument(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     const float north = angle * DEG_TO_RAD;
     DIAL d = {g, &scene->instrument, 0.0f, 0.0f, scene->instrument.scale};
     float pointer;
-    int width, height, i;
+    int width, height;
 
     if (d.scale <= 0.0f) {
         return;
@@ -163,9 +208,7 @@ void _pc_draw_instrument(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     d.y = height - 90.0f * d.scale;
 
     draw_map(&d, at, angle);
-    for (i = 0; i < d.in->marker_count; i++) {
-        draw_marker(&d, i, at, angle);
-    }
+    draw_markers(&d, at, angle);
     turn(&d, PC_HUD_PLAYER, 0.0f, VAN_Y, 14.0f, 18.0f, heading + angle + 90.0f);
     put_exact(&d, PC_HUD_NORTH, 44.5f * sinf(north), -44.5f * cosf(north));
     put_exact(&d, PC_HUD_FRAME, 0.0f, 1.0f);
