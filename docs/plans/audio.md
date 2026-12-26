@@ -177,7 +177,8 @@ light 0.5 <= s < 2.5     medium 2.5 <= s < 7     heavy s >= 7
 gain = class level + mix(-6, 0, place of s in its class) dB;  pitch 0.92 to 1.08 at random
 never the variant that played last
 ```
-Class levels: light -7, medium -6, heavy 0 dB. 2.5 m/s is what `damage.c` calls harmless: a light hit
+Class levels: light -12, medium -6, heavy 0 dB; the player's hits get up to 5 dB more, fading to none
+from 0.5 to 7 m/s. 2.5 m/s is what `damage.c` calls harmless: a light hit
 leaves no dent. The other side (`PC_HIT_CLASS`) adds a second one-shot at the same moment, 6 dB under the class:
 
 | Other side | Base | Layer |

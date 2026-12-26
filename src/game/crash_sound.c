@@ -9,13 +9,14 @@
 #define HEAVY 7.0f
 #define HEAVIEST 14.0f  /* from here a heavy one is at its loudest */
 #define LIGHTEST 0.5f
+#define PLAYERS_BOOST 5.0f /* dB at LIGHTEST, none from HEAVY: over the engine */
 #define CRASH_STEPS 4   /* between two new ones */
 
 /* 0 light, 1 medium, 2 heavy, and the gain in dB of a severity. */
 static int get_class(float s, float *db)
 {
     static const float least[4] = {LIGHTEST, MEDIUM, HEAVY, HEAVIEST};
-    static const float level[3] = {-7.0f, -6.0f, 0.0f};
+    static const float level[3] = {-12.0f, -6.0f, 0.0f};
     const int c = s >= HEAVY ? 2 : s >= MEDIUM ? 1 : 0;
 
     *db = level[c] + _pc_mix(-6.0f, 0.0f,
@@ -80,6 +81,10 @@ static void sound_hit(PC_SOUND_MIX *m, const PC_WORLD *w, const PC_HIT *h)
     PC_SOUND layer = PC_SOUND_THUD_WALL;
     bool glass = false, layered = true;
 
+    if (is_players(h)) {
+        db += PLAYERS_BOOST *
+              _pc_clamp((HEAVY - s) / (HEAVY - LIGHTEST), 0.0f, 1.0f);
+    }
     if (s < LIGHTEST || (loose && s < MEDIUM)) { /* only the thing flew */
         play(m, _pc_pick_variant(m, PC_SOUND_KNOCK_PROP, 2),
              _pc_gain(s < LIGHTEST ? -18.0f : db), h, w);
