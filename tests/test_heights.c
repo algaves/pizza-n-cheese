@@ -161,6 +161,53 @@ static void test_climb(void)
 }
 
 /* A mound of sand is climbed as a ramp is. */
+static float get_clearance(void)
+{
+    return world.car_z - pc_get_height(&world.heights,
+                                       world.car.collider.center[0],
+                                       world.car.collider.center[1]);
+}
+
+static void test_jump(void)
+{
+    static const PC_CONTROLS go = {1.0f, 0.0f, false, 0.0f};
+    static const PC_CONTROLS none = {0.0f, 0.0f, false, 0.0f};
+    float highest = 0.0f, angle;
+    int i, steps;
+
+    /* Fast up a ramp: it leaves the top, flies and lands. */
+    load(ISLAND "ramp 1395 0 0 150 100\n");
+    put(1540.0f, 0.0f, pc_get_height(&world.heights, 1540.0f, 0.0f), 180.0f,
+        250.0f);
+    for (i = 0; i < 240; i++) {
+        pc_step_world(&world, &go);
+        highest = fmaxf(highest, world.car_z);
+    }
+    CHECK(highest > 4.0f);
+    CHECK(fabsf(get_clearance()) < 0.5f);
+
+    /* Off a wall it falls as a thing does, turning on as it was. */
+    load(ISLAND);
+    put(1600.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+    world.car.angular_velocity = 2.0;
+    angle = (float)world.car.chassis.angle;
+    for (steps = 0; steps < 400 && get_clearance() > 0.0f; steps++) {
+        pc_step_world(&world, &none);
+    }
+    CHECK(steps > 100 && steps < 118); /* 4 m take 0.9 s */
+    CHECK(fabsf((float)world.car.chassis.angle - angle) > 60.0f);
+
+    /* Gently down a ramp the tyres stay on it. */
+    load(ISLAND "ramp 1395 0 0 150 100\n");
+    put(1390.0f, 0.0f, 0.0f, 0.0f, 30.0f);
+    highest = 0.0f;
+    for (i = 0; i < 480; i++) {
+        pc_step_world(&world, &none);
+        highest = fmaxf(highest, get_clearance());
+    }
+    CHECK(highest < 2.0f); /* the tyres hold up to 2 px off the ground */
+}
+
 static void test_mound(void)
 {
     static const PC_CONTROLS go = {1.0f, 0.0f, false, 0.0f};
@@ -187,6 +234,7 @@ static void test_mound(void)
 int main(void)
 {
     test_mound();
+    test_jump();
     test_slow_drop();
     test_pier();
     test_climb();

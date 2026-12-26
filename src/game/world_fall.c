@@ -1,6 +1,7 @@
 /*
- * The player's car on the heights: it falls off a wall, slides down sand and
- * ramps, and cannot climb a wall from below.
+ * The player's car on the heights: gravity pulls it off a wall and down sand
+ * and ramps, a climb it leaves fast throws it into the air, and it cannot drive
+ * up a wall from below.
  */
 #include <math.h>
 
@@ -12,6 +13,7 @@
 
 #define GRAVITY 88.0f /* pixels/s2: 9 pixels are a metre */
 #define STEP_UP 2.0f  /* more than this above the car is a wall */
+#define DEGREES 57.2957795f /* in a radian */
 
 /* True while the car is off the ground: nothing then pushes its tyres. */
 bool _pc_is_airborne(const PC_WORLD *w)
@@ -89,12 +91,36 @@ static void put_back(PC_WORLD *w, const PC_VEHICLE *before)
     car->angular_velocity = 0.0;
 }
 
+/*
+ * Up and down, after the move. On the ground the car rises and falls as fast
+ * as the ground under it does, so that where a climb ends it flies on.
+ */
+static void step_height(PC_WORLD *w, const PC_HANDLING *handling, float dt)
+{
+    const float *at = w->car.collider.center;
+    float ground;
+
+    w->car_vz -= GRAVITY * dt;
+    w->car_z += w->car_vz * dt;
+    ground = pc_get_height(&w->heights, at[0], at[1]);
+    if (w->car_z <= ground) {
+        PC_BODY body;
+        PC_VEC2 downhill;
+
+        pc_load_vehicle_body(&body, &w->car, handling);
+        pc_get_slope(&w->heights, at[0], at[1], downhill);
+        w->car_z = ground;
+        /* From the slope, not the last step: a wall's edge would throw it. */
+        w->car_vz = -(downhill[0] * body.velocity[0] +
+                      downhill[1] * body.velocity[1]);
+    }
+}
+
 void _pc_step_fall(PC_WORLD *w, const PC_HANDLING *handling, float dt,
                    const PC_VEHICLE *before)
 {
     const float *at = w->car.collider.center;
-    const float ground = pc_get_height(&w->heights, at[0], at[1]);
-    const bool airborne = w->car_z > ground + STEP_UP;
+    const bool airborne = _pc_is_airborne(w);
     PC_BODY loaded, body;
 
     if (w->heights.drop <= 0.0f) {
@@ -102,10 +128,13 @@ void _pc_step_fall(PC_WORLD *w, const PC_HANDLING *handling, float dt,
     }
     pc_load_vehicle_body(&loaded, &w->car, handling);
     body = loaded;
-    if (airborne) { /* carried on by its own speed alone */
+    if (airborne) { /* carried on by its own speed and spin alone */
         pc_translate_polygon(&body.shape,
                              (PC_VEC2){body.velocity[0] * dt,
                                        body.velocity[1] * dt});
+        pc_set_polygon_angle(&body.shape,
+                             body.shape.angle +
+                                 body.angular_velocity * DEGREES * dt);
     } else {
         PC_VEC2 downhill;
 
@@ -119,16 +148,5 @@ void _pc_step_fall(PC_WORLD *w, const PC_HANDLING *handling, float dt,
     if (w->car_z < -STEP_UP && !is_at_ramp(w) && hits_wall(w, before)) {
         put_back(w, before);
     }
-
-    if (airborne) {
-        w->car_vz -= GRAVITY * dt;
-        w->car_z += w->car_vz * dt;
-    }
-    if (!airborne || w->car_z <= ground) {
-        w->car_z = fmaxf(pc_get_height(&w->heights, at[0], at[1]), ground);
-        if (!airborne) {
-            w->car_z = pc_get_height(&w->heights, at[0], at[1]);
-        }
-        w->car_vz = 0.0f;
-    }
+    step_height(w, handling, dt);
 }

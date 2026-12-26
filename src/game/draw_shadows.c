@@ -112,8 +112,13 @@ void _pc_draw_shadows(PC_GRAPHICS *g, const PC_STAGE *s,
             _pc_draw_faded_shadow(g, scene, PC_PLAYER_KIND, &pose,
                                   1.0f - 0.5f * wet);
             pc_set_graphics_view(g, &scope->view);
-        } else {
+        } else { /* on what is below, which may be the sea */
+            _pc_set_height_view(g, &scope->view, pose.position,
+                                pc_get_height(&scene->world.heights,
+                                              pose.position[0],
+                                              pose.position[1]));
             _pc_draw_vehicle_shadow(g, scene, PC_PLAYER_KIND, &pose);
+            pc_set_graphics_view(g, &scope->view);
         }
     }
     _pc_draw_tree_bases(g, scene, scope);
