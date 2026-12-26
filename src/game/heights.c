@@ -1,135 +1,10 @@
+/* The height of a point, and which way it slopes. */
 #include "pc/heights.h"
 
 #include <math.h>
 
-#include "pc/bake.h"
-
-#include "level_internal.h"
-
-#include "level_internal.h"
-
 #define FAR 260.0f /* past the deepest beach */
-#define BLOCK 8    /* cells each way looked at together: a chunk */
 #define LEAST_BEACH 12.0f
-
-static float limit(float value)
-{
-    return fminf(fmaxf(value, -FAR), FAR);
-}
-
-#define SAMPLES 5 /* each way in a cell: narrower than any pier */
-
-/*
- * A pier may pass between a cell's corners, so the cells by the shore are
- * looked into too.
- */
-static void find_piers(PC_HEIGHTS *h, const PC_NEARBY *near, int column,
-                       int row)
-{
-    const PC_COAST *node = &h->nodes[row * (PC_HEIGHT_SIDE + 1) + column];
-    const float step = PC_HEIGHT_CELL / SAMPLES;
-    int i;
-
-    if (node->shore > PC_HEIGHT_CELL * 2.0f) {
-        return; /* well inland */
-    }
-    for (i = 0; i < SAMPLES * SAMPLES; i++) {
-        PC_SPOT spot;
-
-        pc_get_level_spot(&spot, &near->level, &near->roads,
-                          PC_HEIGHT_ORIGIN + column * PC_HEIGHT_CELL +
-                              (i % SAMPLES + 0.5f) * step,
-                          PC_HEIGHT_ORIGIN + row * PC_HEIGHT_CELL +
-                              (i / SAMPLES + 0.5f) * step);
-        if (spot.bridge || spot.surface == PC_SURFACE_PLANKS) {
-            h->flat[row * PC_HEIGHT_SIDE + column] = 1;
-            return;
-        }
-    }
-}
-
-static void fill_block(PC_HEIGHTS *h, const PC_NEARBY *near, int column,
-                       int row)
-{
-    int x, y;
-
-    for (y = row; y <= row + BLOCK; y++) {
-        for (x = column; x <= column + BLOCK; x++) {
-            PC_COAST *node = &h->nodes[y * (PC_HEIGHT_SIDE + 1) + x];
-            const float px = PC_HEIGHT_ORIGIN + x * PC_HEIGHT_CELL;
-            const float py = PC_HEIGHT_ORIGIN + y * PC_HEIGHT_CELL;
-            PC_SPOT spot, coast;
-
-            pc_get_level_spot(&spot, &near->level, &near->roads, px, py);
-            if (spot.bridge || spot.surface == PC_SURFACE_PLANKS) {
-                int i;
-
-                for (i = 0; i < 4; i++) {
-                    const int cx = x - i % 2, cy = y - i / 2;
-
-                    if (cx >= 0 && cy >= 0 && cx < PC_HEIGHT_SIDE &&
-                        cy < PC_HEIGHT_SIDE) {
-                        h->flat[cy * PC_HEIGHT_SIDE + cx] = 1;
-                    }
-                }
-            }
-            /* The coast alone: a road or a zone says nothing of the sea. */
-            _pc_get_coast(&coast, &near->roads, px, py);
-            node->shore = limit(coast.shore);
-            node->beach = coast.beach;
-            node->inland = limit(coast.shore - coast.beach);
-        }
-    }
-    for (y = row; y < row + BLOCK && y < PC_HEIGHT_SIDE; y++) {
-        for (x = column; x < column + BLOCK && x < PC_HEIGHT_SIDE; x++) {
-            find_piers(h, near, x, y);
-        }
-    }
-}
-
-void pc_fill_heights(PC_HEIGHTS *h, const PC_LEVEL *level,
-                     const PC_ROAD_NETWORK *network)
-{
-    static PC_NEARBY nearby;
-    int column, row, i;
-
-    for (i = 0; i < PC_HEIGHT_SIDE * PC_HEIGHT_SIDE; i++) {
-        h->flat[i] = 0;
-    }
-    for (row = 0; row < PC_HEIGHT_SIDE; row += BLOCK) {
-        for (column = 0; column < PC_HEIGHT_SIDE; column += BLOCK) {
-            pc_find_nearby(&nearby, level, network,
-                           PC_HEIGHT_ORIGIN + column * PC_HEIGHT_CELL,
-                           PC_HEIGHT_ORIGIN + row * PC_HEIGHT_CELL);
-            fill_block(h, &nearby, column, row);
-        }
-    }
-    h->ramp_count = level->ramp_count;
-    for (i = 0; i < level->ramp_count; i++) {
-        const PC_RAMP_LINE *line = &level->ramps[i];
-        const float turn = line->angle * 3.14159265358979323846f / 180.0f;
-        PC_RAMP *r = &h->ramps[i];
-
-        r->top[0] = line->x;
-        r->top[1] = line->y;
-        r->axis[0] = cosf(turn);
-        r->axis[1] = sinf(turn);
-        r->length = line->length;
-        r->half_width = line->width / 2.0f;
-        r->sand = line->sand;
-        /* Down to what is there, found before the ramp is. */
-        r->fall = 0.0f;
-    }
-    for (i = 0; i < h->ramp_count; i++) {
-        PC_RAMP *r = &h->ramps[i];
-        const int count = h->ramp_count;
-
-        h->ramp_count = 0;
-        r->fall = -pc_get_height(h, r->top[0] + r->axis[0] * r->length,
-                                 r->top[1] + r->axis[1] * r->length);
-        h->ramp_count = count;
-    }
-}
 
 static bool is_inside(int column, int row)
 {
@@ -190,7 +65,33 @@ float pc_get_coast_height(const PC_HEIGHTS *h, const PC_COAST *coast)
     return -h->drop + get_sand_fall(coast->beach) * up;
 }
 
-/* The coast at a point, between its cell's corners. */
+const PC_FINE_CELL *pc_find_fine_cell(const PC_HEIGHTS *h, int column,
+                                      int row)
+{
+    const int i = is_inside(column, row)
+                      ? h->fine_at[row * PC_HEIGHT_SIDE + column]
+                      : 0;
+
+    return i > 0 ? &h->fine[i - 1] : NULL;
+}
+
+/* How far inland a point of a cut cell is; u and v are 0 to 1 across it. */
+static float get_fine_inland(const PC_FINE_CELL *f, float u, float v)
+{
+    const float x = u * PC_FINE, y = v * PC_FINE;
+    const int i = (int)fminf(x, PC_FINE - 1.0f);
+    const int j = (int)fminf(y, PC_FINE - 1.0f);
+    const float fx = x - (float)i, fy = y - (float)j;
+    const float *north = f->inland[j], *south = f->inland[j + 1];
+
+    return (north[i] * (1.0f - fx) + north[i + 1] * fx) * (1.0f - fy) +
+           (south[i] * (1.0f - fx) + south[i + 1] * fx) * fy;
+}
+
+/*
+ * The coast at a point, between its cell's corners; but where the land ends in
+ * the cell comes from the fine grid, as the picture has it.
+ */
 static PC_COAST get_coast(const PC_HEIGHTS *h, float x, float y,
                           PC_COAST corners[4])
 {
@@ -200,6 +101,7 @@ static PC_COAST get_coast(const PC_HEIGHTS *h, float x, float y,
     const float fx = u - (float)column, fy = v - (float)row;
     const float w[4] = {(1.0f - fx) * (1.0f - fy), fx * (1.0f - fy), fx * fy,
                         (1.0f - fx) * fy};
+    const PC_FINE_CELL *fine = pc_find_fine_cell(h, column, row);
     PC_COAST c = {0.0f, 0.0f, 0.0f};
     int i;
 
@@ -208,6 +110,9 @@ static PC_COAST get_coast(const PC_HEIGHTS *h, float x, float y,
         c.shore += w[i] * corners[i].shore;
         c.inland += w[i] * corners[i].inland;
         c.beach += w[i] * corners[i].beach;
+    }
+    if (fine != NULL && !h->flat[row * PC_HEIGHT_SIDE + column]) {
+        c.inland = get_fine_inland(fine, fx, fy);
     }
     return c;
 }

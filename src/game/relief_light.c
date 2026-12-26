@@ -13,19 +13,6 @@
 #define BLOCK 8 /* cells of the heights, each way in a chunk */
 #define STEP (PC_HEIGHT_CELL / PC_WALL_LIGHT_STEPS)
 
-/* Whether a wall runs through a cell. */
-static bool has_wall(const PC_HEIGHTS *h, int column, int row)
-{
-    PC_COAST c[4];
-    int i, land = 0;
-
-    pc_get_bare_cell(h, column, row, c);
-    for (i = 0; i < 4; i++) {
-        land += c[i].inland > 0.0f;
-    }
-    return land > 0 && land < 4;
-}
-
 /* A ramp runs out from its wall, over cells that have none. */
 static bool is_near_ramp(const PC_HEIGHTS *h, int column, int row)
 {
@@ -54,7 +41,7 @@ static bool is_near_wall(const PC_HEIGHTS *h, int column, int row)
 
     for (y = row - 1; y <= row + 1; y++) {
         for (x = column - 1; x <= column + 1; x++) {
-            if (has_wall(h, x, y)) {
+            if (pc_find_fine_cell(h, x, y) != NULL) {
                 return true;
             }
         }

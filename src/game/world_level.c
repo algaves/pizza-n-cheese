@@ -155,7 +155,9 @@ const char *pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
     set_tiles(w, level, network);
     w->heights.drop = level->sea ? PC_SEA_DROP : 0.0f;
     if (level->sea) {
-        pc_fill_heights(&w->heights, level, network);
+        if (!pc_fill_heights(&w->heights, level, network) && problem == NULL) {
+            problem = "the coast is too long";
+        }
         pave_ramps(w);
     }
     w->car_z = w->car_vz = 0.0f;
