@@ -22,7 +22,7 @@ const PC_PERSON_LOOK pc_people[PC_PERSON_KINDS] = {
     {"chef_woman", 4.0f, 16.0f, 2.5f, 42.0f, 4.0f, WALK | RUN},
     {"police_man", 4.0f, 16.0f, 2.5f, 52.0f, 4.6f, WALK | RUN},
     {"police_woman", 4.0f, 16.0f, 2.5f, 48.0f, 4.5f, WALK | RUN},
-    NO_RUN("medic_man", 16.0f),
+    {"medic_man", 4.0f, 16.0f, 2.5f, 47.0f, 4.3f, WALK | RUN},
     {"medic_woman", 4.0f, 20.0f, 2.5f, 52.0f, 4.6f, WALK | RUN},
     {"postal_man", 4.0f, 13.0f, 2.5f, 28.0f, 3.2f, WALK | RUN},
     {"postal_woman", 4.0f, 16.0f, 2.5f, 45.0f, 4.3f, WALK | RUN},
