@@ -31,6 +31,8 @@
 #define FIRST 360      /* of a red that who waits to turn may go before them */
 #define STOOD 60       /* and how long it has stood then */
 #define AT_LINE 40.0f  /* pixels from its nose to its turn */
+#define LONG 1200      /* standing at its line: nobody starts before it, */
+#define LONG_LIT 2400  /* or, with a light, once a cycle has gone by */
 #define LAMP_STEPS 240 /* shorter than a green, not to miss one */
 
 #define LEFT 16.0f     /* pixels off a crossing: not on it any more */
@@ -134,6 +136,35 @@ static bool is_let_first(const PC_WORLD *w, const PC_CROSSING *c,
     return false;
 }
 
+/*
+ * True if one has stood long at its line and may turn over the crossing: its
+ * way has two or three, of which one always has somebody on it. Whatever turn
+ * of its lane it wants now, for it changes its mind.
+ */
+static bool is_kept_long(const PC_WORLD *w, const PC_CROSSING *c)
+{
+    const PC_TRAFFIC *t = &w->traffic;
+    const int least = c->controller >= 0 ? LONG_LIT : LONG;
+    int i, k;
+
+    for (i = 0; i < t->count; i++) {
+        const PC_TRAFFIC_CAR *car = &t->cars[i];
+        const PC_TRACK *lane = &t->map.tracks[car->route[0]];
+
+        if (car->still < least || car->arrived == 0 ||
+            car->state != PC_TRAFFIC_DRIVING ||
+            car->route[0] >= t->map.lane_count) {
+            continue;
+        }
+        for (k = lane->next; k < lane->next + lane->next_count; k++) {
+            if (is_over(&t->map, c, k)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 bool _pc_may_walk(const PC_WORLD *w, int crossing, float seconds)
 {
     const PC_TRAFFIC *t = &w->traffic;
@@ -144,6 +175,9 @@ bool _pc_may_walk(const PC_WORLD *w, int crossing, float seconds)
 
     if (use->closed > t->step || use->on == UINT8_MAX ||
         _pc_is_siren_coming(w, crossing)) {
+        return false;
+    }
+    if (is_kept_long(w, c)) {
         return false;
     }
     if (c->controller >= 0) {

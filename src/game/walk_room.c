@@ -5,12 +5,14 @@
 
 #define STEP 3.0f   /* px between the places tried, */
 #define TRIES 5     /* and how many on each side */
-#define EDGE 5.0f   /* px left to what is not pavement */
+#define EDGE 5.0f   /* px left to what is not pavement, */
+#define SWEPT 9.0f  /* or near a corner: who turns there passes close, */
+#define NEAR 60.0f  /* px from it, */
 #define ZEBRA 5     /* px to each side that a crossing is painted */
 
 /* The clear px on one side of a point; way is the walk's there. */
 static uint8_t measure(const _PC_WALKER *b, const float *at, const PC_VEC2 way,
-                       float side)
+                       float side, float edge)
 {
     int i;
 
@@ -22,7 +24,7 @@ static uint8_t measure(const _PC_WALKER *b, const float *at, const PC_VEC2 way,
             break;
         }
     }
-    return (uint8_t)fmaxf((float)(i - 1) * STEP - EDGE, 0.0f);
+    return (uint8_t)fmaxf((float)(i - 1) * STEP - edge, 0.0f);
 }
 
 void _pc_measure_walks(_PC_WALKER *b)
@@ -32,6 +34,7 @@ void _pc_measure_walks(_PC_WALKER *b)
 
     for (i = 0; i < map->walk_count; i++) {
         const PC_WALK *walk = &map->walks[i];
+        float along = 0.0f;
 
         for (k = 0; k < walk->count; k++) {
             const int point = walk->first + k;
@@ -44,11 +47,16 @@ void _pc_measure_walks(_PC_WALKER *b)
             const bool on_road =
                 walk->crossing >= 0 && !_pc_is_walk_clear(b, at[0], at[1]);
 
+            const float edge =
+                fminf(along, walk->length - along) < NEAR ? SWEPT : EDGE;
+
             for (side = 0; side < 2; side++) {
                 map->room[point][side] =
                     on_road ? ZEBRA
-                            : measure(b, at, way, side == 0 ? -1.0f : 1.0f);
+                            : measure(b, at, way, side == 0 ? -1.0f : 1.0f,
+                                      edge);
             }
+            along += length;
         }
     }
 }

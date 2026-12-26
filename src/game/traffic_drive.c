@@ -20,6 +20,7 @@
 #define HOLD 6.0f         /* pixels/s: slower, the handbrake holds it */
 #define AIM 14.0f         /* pixels ahead of its middle where it steers to, */
 #define PULL_OVER 7.0f    /* pixels to the curb, for a siren */
+#define CURB_CLEAR 26.0f /* pixels beside its way: with people there it does not */
 #define AIM_TIME 0.2f     /* and s of travel more: shorter follows closer */
 
 void _pc_get_traffic_handling(PC_HANDLING *h, PC_FLEET_KIND kind)
@@ -136,6 +137,27 @@ static void press_pedals(const PC_TRAFFIC_CAR *car, PC_CONTROLS *controls)
     }
 }
 
+/* The curb's side of its lane, but not at who stands on that curb. */
+static float get_curb_line(const PC_WORLD *w, const PC_TRAFFIC_CAR *car)
+{
+    const PC_POLYGON *shape = &car->vehicle.collider;
+    const float angle = shape->angle / _PC_DEGREES;
+    const float speed = fmaxf(car->vehicle.velocity[0] * car->vehicle.ppu, 0.0f);
+    const float stop = pc_fleet[car->kind].length / 2.0f +
+                       speed * speed / (2.0f * _PC_DUTY_BRAKING);
+    float ahead;
+
+    for (ahead = 0.0f; ahead < stop + CURB_CLEAR; ahead += CURB_CLEAR) {
+        const PC_VEC2 at = {shape->center[0] + cosf(angle) * ahead,
+                            shape->center[1] + sinf(angle) * ahead};
+
+        if (_pc_has_person_near(w, at, CURB_CLEAR)) {
+            return 0.0f;
+        }
+    }
+    return PULL_OVER;
+}
+
 /* Looks around: how fast to go, and on which line. */
 static void think(PC_WORLD *w, int index)
 {
@@ -152,7 +174,7 @@ static void think(PC_WORLD *w, int index)
         car->target_speed = fminf(yielding, _pc_choose_duty_speed(w, index));
     } else if (_pc_must_make_way(w, index)) {
         car->target_speed = 0.0f;
-        car->aim = PULL_OVER;
+        car->aim = get_curb_line(w, car);
         car->arrived = 0; /* it asks for its turn again later */
     } else {
         car->target_speed =

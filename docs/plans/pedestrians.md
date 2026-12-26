@@ -155,7 +155,9 @@ leaps", DESIGN.md), unless a wall is within 20 px there; keep the side until blo
    `_pc_is_place_open` also refuses a place within 30 px of a person. Verify as CLAUDE.md asks:
    48 vehicles and 192 people for three minutes, every vehicle passes junctions, no contacts.
    **As built** (#51): with a light the crossing closes after 300 steps of keeping a vehicle, and
-   people let one that stands at its line, to turn over it, go first for 3 s of their red.
+   people let one that stands at its line, to turn over it, go first for 3 s of their red. Before one
+   that has stood 10 s at its line (20 s with a light) nobody starts, on any crossing that its lane
+   turns over: its way has two or three, and they were hardly ever empty at once.
 5. **Manners:** a per-car temper from its own `random` (speed 0.9-1.1, courtesy delay); a short horn
    (`horn_sound.c` already serves the traffic kept waiting) for a person who delays it over 3 s.
 
