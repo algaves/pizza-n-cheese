@@ -10,6 +10,7 @@
 
 #include "pc/app.h"
 #include "pc/audio.h"
+#include "pc/font.h"
 #include "pc/timestep.h"
 #include "pc/window.h"
 
@@ -45,6 +46,7 @@ bool _pc_parse_arguments(PC_APP *app, int argc, char **argv);
 
 /* app_counter.c: draw the numbers, then count the frame from start to end. */
 void _pc_draw_counter(PC_GRAPHICS *g);
+void _pc_unload_counter(void); /* before the graphics go, or are reset */
 void _pc_count_frame(double start, double end);
 
 #endif

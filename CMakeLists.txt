@@ -149,6 +149,7 @@ set_project_warnings(pc_entity)
 # Hardware and drawable layers: everything that talks to SDL. One library, as
 # the two share each other's opaque types (src/hardware/sdl_internal.h).
 add_library(pc_hardware STATIC
+    src/drawable/font.c
     src/drawable/image.c
     src/drawable/image_reduce.c
     src/drawable/shape.c

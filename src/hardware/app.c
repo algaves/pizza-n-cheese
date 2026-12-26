@@ -115,6 +115,7 @@ void SDL_AppQuit(void *appstate, SDL_AppResult result)
     if (_pc_program.input_installed) {
         pc_uninstall_input();
     }
+    _pc_unload_counter();
     if (_pc_program.graphics != NULL) {
         pc_destroy_graphics(_pc_program.graphics);
     }
