@@ -181,32 +181,53 @@ static int count_pieces(const VIEW *v, float ax, float ay, float bx, float by,
     return 1;
 }
 
+/* How far inland of the waterline a point is, from the cells' corners. */
+static float get_shore(const PC_HEIGHTS *h, float x, float y)
+{
+    const float u = (x - PC_HEIGHT_ORIGIN) / PC_HEIGHT_CELL;
+    const float v = (y - PC_HEIGHT_ORIGIN) / PC_HEIGHT_CELL;
+    const int column = (int)floorf(u), row = (int)floorf(v);
+    const float fx = u - (float)column, fy = v - (float)row;
+    PC_COAST c[4];
+
+    pc_get_height_cell(h, column, row, c);
+    return (c[0].shore * (1.0f - fx) + c[1].shore * fx) * (1.0f - fy) +
+           (c[3].shore * (1.0f - fx) + c[2].shore * fx) * fy;
+}
+
+/*
+ * Seaward of a point of a wall. It comes from the point alone, so that the two
+ * pieces that meet there agree, and their shades neither overlap nor part.
+ */
+static void find_seaward(const VIEW *v, const POINT *p, float out[2])
+{
+    const float step = PC_HEIGHT_CELL / 2.0f;
+    const float gx = get_shore(v->h, p->x + step, p->y) -
+                     get_shore(v->h, p->x - step, p->y);
+    const float gy = get_shore(v->h, p->x, p->y + step) -
+                     get_shore(v->h, p->x, p->y - step);
+    const float length = hypotf(gx, gy);
+
+    out[0] = length > 0.0f ? -gx / length : 0.0f;
+    out[1] = length > 0.0f ? -gy / length : 0.0f;
+}
+
 /* Soft shade on the sand along the foot of a beach's wall. */
 static void draw_foot_shade(const VIEW *v, const POINT *a, const POINT *b,
                             float deep_a, float deep_b)
 {
     static const int indices[6] = {0, 1, 2, 0, 2, 3};
     static const PC_COLOR dark = {30, 20, 10, 95}, none = {30, 20, 10, 0};
-    const float dx = b->x - a->x, dy = b->y - a->y;
-    const float length = hypotf(dx, dy);
-    /* Seaward: where the shore's distance falls. Toward the sun's far side. */
-    float nx, ny;
+    float na[2], nb[2];
     PC_VERTEX p[4];
     int i;
 
-    if (length <= 0.0f) {
-        return;
-    }
-    nx = -dy / length;
-    ny = dx / length;
-    if (nx + ny < 0.0f) {
-        nx = -nx;
-        ny = -ny;
-    }
+    find_seaward(v, a, na);
+    find_seaward(v, b, nb);
     project(v, a->x, a->y, -deep_a, &p[0]);
     project(v, b->x, b->y, -deep_b, &p[1]);
-    project(v, b->x + nx * 13.0f, b->y + ny * 13.0f, -deep_b, &p[2]);
-    project(v, a->x + nx * 13.0f, a->y + ny * 13.0f, -deep_a, &p[3]);
+    project(v, b->x + nb[0] * 13.0f, b->y + nb[1] * 13.0f, -deep_b, &p[2]);
+    project(v, a->x + na[0] * 13.0f, a->y + na[1] * 13.0f, -deep_a, &p[3]);
     for (i = 0; i < 4; i++) {
         p[i].u = p[i].v = 0.0f;
         p[i].color = i < 2 ? dark : none;
@@ -445,7 +466,7 @@ void _pc_draw_terrain(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
             const PC_RAMP *r = &v.h->ramps[i];
 
             if (hypotf(r->top[0] - cx, r->top[1] - cy) < radius + r->length) {
-                _pc_draw_ramp(g, r, v.h->drop, v.eye);
+                _pc_draw_ramp(g, r, v.h->drop, v.eye, v.light);
             }
         }
     }

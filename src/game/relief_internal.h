@@ -22,6 +22,6 @@ float _pc_get_wall_light(const uint8_t *light, float x, float y);
 
 /* draw_ramps.c: a slipway, over the sea drop below the land, seen from eye. */
 void _pc_draw_ramp(PC_GRAPHICS *g, const PC_RAMP *r, float drop,
-                   const float eye[2]);
+                   const float eye[2], const uint8_t *light);
 
 #endif

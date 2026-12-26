@@ -26,6 +26,27 @@ static bool has_wall(const PC_HEIGHTS *h, int column, int row)
     return land > 0 && land < 4;
 }
 
+/* A ramp runs out from its wall, over cells that have none. */
+static bool is_near_ramp(const PC_HEIGHTS *h, int column, int row)
+{
+    const float x = PC_HEIGHT_ORIGIN + (column + 0.5f) * PC_HEIGHT_CELL;
+    const float y = PC_HEIGHT_ORIGIN + (row + 0.5f) * PC_HEIGHT_CELL;
+    int i;
+
+    for (i = 0; i < h->ramp_count; i++) {
+        const PC_RAMP *r = &h->ramps[i];
+        const float dx = x - r->top[0], dy = y - r->top[1];
+        const float down = dx * r->axis[0] + dy * r->axis[1];
+        const float across = dy * r->axis[0] - dx * r->axis[1];
+
+        if (down > -PC_HEIGHT_CELL && down < r->length + PC_HEIGHT_CELL &&
+            fabsf(across) < r->half_width + PC_HEIGHT_CELL) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* Also the cells beside one: a wall's top reaches into them. */
 static bool is_near_wall(const PC_HEIGHTS *h, int column, int row)
 {
@@ -79,7 +100,7 @@ void _pc_fill_wall_light(PC_DRIVE_SCENE *scene)
 
             for (y = row; y < row + BLOCK; y++) {
                 for (x = column; x < column + BLOCK; x++) {
-                    if (!is_near_wall(h, x, y)) {
+                    if (!is_near_wall(h, x, y) && !is_near_ramp(h, x, y)) {
                         continue;
                     }
                     if (!found) {

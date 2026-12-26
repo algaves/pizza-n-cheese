@@ -9,7 +9,9 @@
 
 #include "relief_internal.h"
 
-#define STRIPS 8
+/* Short enough for a shadow's edge across the longest of them. */
+#define STRIPS 24
+#define ACROSS 8 /* bands of the slab */
 #define CURB 9.0f
 #define GROOVE_EVERY 13.0f
 
@@ -18,6 +20,7 @@ typedef struct SLOPE {
     const PC_RAMP *r;
     float drop; /* to the sea */
     const float *eye;
+    const uint8_t *light; /* what the buildings' shadows leave of it */
 } SLOPE;
 
 /* A corner: t down the ramp, across from its middle, at a height. */
@@ -28,8 +31,12 @@ static PC_VERTEX corner(const SLOPE *s, float t, float across, float height,
     const float x = r->top[0] + r->axis[0] * r->length * t - r->axis[1] * across;
     const float y = r->top[1] + r->axis[1] * r->length * t + r->axis[0] * across;
     const float k = pc_get_height_scale(height);
+    const float lit = _pc_get_wall_light(s->light, x, y);
     PC_VERTEX v;
 
+    color.r = (uint8_t)(color.r * lit);
+    color.g = (uint8_t)(color.g * lit);
+    color.b = (uint8_t)(color.b * lit);
     v.x = s->eye[0] + (x - s->eye[0]) * k;
     v.y = s->eye[1] + (y - s->eye[1]) * k;
     v.u = v.v = 0.0f;
@@ -45,6 +52,21 @@ static void quad(const SLOPE *s, PC_VERTEX a, PC_VERTEX b, PC_VERTEX c,
     const PC_VERTEX v[4] = {a, b, c, d};
 
     pc_draw_geometry(s->g, NULL, v, 4, indices, 6);
+}
+
+/* A strip across the ramp, from t0 down to t1, in pieces for its light. */
+static void stripe(const SLOPE *s, float t0, float t1, float w, float h0,
+                   float h1, PC_COLOR c0, PC_COLOR c1)
+{
+    const int n = (int)(w / 12.0f) + 1;
+    int i;
+
+    for (i = 0; i < n; i++) {
+        const float a = -w + 2.0f * w * i / n, b = -w + 2.0f * w * (i + 1) / n;
+
+        quad(s, corner(s, t0, a, h0, c0), corner(s, t1, a, h1, c1),
+             corner(s, t1, b, h1, c1), corner(s, t0, b, h0, c0));
+    }
 }
 
 /* Dry at the top, darker and greener where the water wets it. */
@@ -143,18 +165,15 @@ static void draw_grooves(const SLOPE *s)
             const float t1 = (at + 2.5f * k + 2.5f) / s->r->length;
             const PC_COLOR c = k == 0 ? cut : lip;
 
-            quad(s, corner(s, t0, -w, -s->r->fall * t0, c),
-                 corner(s, t1, -w, -s->r->fall * t1, c),
-                 corner(s, t1, w, -s->r->fall * t1, c),
-                 corner(s, t0, w, -s->r->fall * t0, c));
+            stripe(s, t0, t1, w, -s->r->fall * t0, -s->r->fall * t1, c, c);
         }
     }
 }
 
 void _pc_draw_ramp(PC_GRAPHICS *g, const PC_RAMP *r, float drop,
-                   const float eye[2])
+                   const float eye[2], const uint8_t *light)
 {
-    const SLOPE s = {g, r, drop, eye};
+    const SLOPE s = {g, r, drop, eye, light};
     const float w = r->half_width;
     const PC_COLOR shadow = {20, 18, 16, 110}, none = {20, 18, 16, 0};
     const PC_COLOR foam = {245, 252, 255, 190}, gone = {245, 252, 255, 0};
@@ -163,7 +182,10 @@ void _pc_draw_ramp(PC_GRAPHICS *g, const PC_RAMP *r, float drop,
 
     draw_shadow(&s);
     draw_sides(&s);
-    band(&s, -w, w, 0);
+    for (side = 0; side < ACROSS; side++) {
+        band(&s, -w + 2.0f * w * side / ACROSS,
+             -w + 2.0f * w * (side + 1) / ACROSS, 0);
+    }
     draw_grooves(&s);
     for (side = -1; side <= 1; side += 2) {
         const float outer = w * side, inner = (w - CURB) * side;
@@ -181,14 +203,9 @@ void _pc_draw_ramp(PC_GRAPHICS *g, const PC_RAMP *r, float drop,
         }
     }
     /* The sill where it leaves the land. */
-    quad(&s, corner(&s, -6.0f / r->length, -w - 3.0f, 0.0f, sill),
-         corner(&s, 3.0f / r->length, -w - 3.0f, 0.0f, sill),
-         corner(&s, 3.0f / r->length, w + 3.0f, 0.0f, sill),
-         corner(&s, -6.0f / r->length, w + 3.0f, 0.0f, sill));
-    quad(&s, corner(&s, 3.0f / r->length, -w, 0.0f, joint),
-         corner(&s, 5.0f / r->length, -w, 0.0f, joint),
-         corner(&s, 5.0f / r->length, w, 0.0f, joint),
-         corner(&s, 3.0f / r->length, w, 0.0f, joint));
+    stripe(&s, -6.0f / r->length, 3.0f / r->length, w + 3.0f, 0.0f, 0.0f,
+           sill, sill);
+    stripe(&s, 3.0f / r->length, 5.0f / r->length, w, 0.0f, 0.0f, joint, joint);
     /* Foam about its lower end. */
     if (r->fall >= drop - 1.0f) {
         const float end = 1.0f + 12.0f / r->length;

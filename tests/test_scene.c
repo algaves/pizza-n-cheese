@@ -7,6 +7,7 @@
 #include "pc/image.h"
 
 #include "drive_scene_internal.h"
+#include "relief_internal.h"
 
 #define WIDTH 320
 #define HEIGHT 240
@@ -942,6 +943,44 @@ static void test_events(void)
     CHECK(!state.muted);
 }
 
+/*
+ * The shadows are found along the coast's walls, and darken the ramps. The
+ * test's city has no sea, so an island is put in its place; run it last.
+ */
+static void test_wall_light(PC_GRAPHICS *g, PC_IMAGE *target)
+{
+    static const char island[] =
+        "sea\nisland grass\n-1200 -1200 0\n1200 -1200 0\n1200 1200 0\n"
+        "-1200 1200 0\nclose\nbuilding bakery_cafe 0 1440\n";
+    const PC_TRANSFORM to_middle = {1.0f, 0.0f, 0.0f, 1.0f,
+                                    WIDTH / 2.0f, HEIGHT / 2.0f};
+    const PC_RAMP ramp = {{-100.0f, 0.0f}, {1.0f, 0.0f}, 200.0f, 45.0f, 36.0f};
+    static float eye[2];
+    char error[128] = "";
+    int i, dim = 0, lit, dark;
+
+    CHECK(pc_parse_level(&state.level, island, error, sizeof(error)));
+    CHECK(pc_build_road_network(&state.roads, &state.level));
+    pc_init_world(&state.world);
+    CHECK(pc_apply_level(&state.world, &state.level, &state.roads) == NULL);
+    _pc_fill_wall_light(&state);
+    for (i = 0; i < PC_WALL_LIGHT_SIDE * PC_WALL_LIGHT_SIDE; i++) {
+        dim += state.wall_light[i] < 255;
+    }
+    CHECK(dim > 0);
+    CLOSE(_pc_get_wall_light(state.wall_light, 0.0f, 0.0f), 1.0, 1e-6);
+
+    pc_set_graphics_view(g, &to_middle);
+    memset(state.wall_light, 255, sizeof state.wall_light);
+    _pc_draw_ramp(g, &ramp, 36.0f, eye, state.wall_light);
+    lit = pc_get_image_pixel(target, WIDTH / 2, HEIGHT / 2).r;
+    memset(state.wall_light, 128, sizeof state.wall_light);
+    _pc_draw_ramp(g, &ramp, 36.0f, eye, state.wall_light);
+    dark = pc_get_image_pixel(target, WIDTH / 2, HEIGHT / 2).r;
+    pc_set_graphics_view(g, NULL);
+    CHECK(dark < lit * 0.6f);
+}
+
 int main(void)
 {
     PC_SCENE scene = pc_drive_scene;
@@ -977,6 +1016,7 @@ int main(void)
         test_large(1920, 1080);
         test_large(3840, 2160);
         test_reload(g);
+        test_wall_light(g, target);
     }
     pc_stop_stage(&stage);
     pc_unload_drive_scene(&state);

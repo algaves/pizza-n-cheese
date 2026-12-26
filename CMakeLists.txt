@@ -355,7 +355,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
 
     foreach(name physics trace controls terrain bodies contacts ground
                  vehicle_body buildings damage smoke ground_cache shore water
-                 bridges)
+                 bridges heights)
         add_project_test(${name} pc_game)
     endforeach()
     foreach(name node event stage)
