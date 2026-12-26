@@ -67,8 +67,6 @@ static void paint_seawall(float color[3], const PC_SPOT *spot)
 {
     static const float stone[3] = {216.0f, 205.0f, 182.0f};
     static const float lit[3] = {240.0f, 233.0f, 214.0f};
-    static const float face[3] = {128.0f, 117.0f, 104.0f};
-    static const float foot[3] = {66.0f, 68.0f, 74.0f};
     static const float joint[3] = {84.0f, 82.0f, 84.0f};
     static const float shade[3] = {10.0f, 34.0f, 58.0f};
     const float d = spot->shore;
@@ -80,17 +78,10 @@ static void paint_seawall(float color[3], const PC_SPOT *spot)
     if (d < 0.0f) {
         _pc_mix_color(color, shade, 0.55f * ramp(-16.0f, 0.0f, d));
     }
-    _pc_mix_color(color, face, _pc_cover(d, 0.0f, _PC_SEAWALL_FACE));
-    _pc_mix_color(color, foot, ramp(4.0f, 1.0f, d) * _pc_cover(d, 0.0f, 4.0f));
+    _pc_mix_color(color, stone, _pc_cover(d, 0.0f, _PC_SEAWALL_IN - 1.0f));
+    _pc_mix_color(color, lit, _pc_cover(d, 0.0f, 3.0f));
     _pc_mix_color(color, joint,
-                  0.5f * gap * _pc_cover(d, 0.0f, _PC_SEAWALL_FACE));
-    _pc_mix_color(color, stone,
-                  _pc_cover(d, _PC_SEAWALL_FACE, _PC_SEAWALL_IN - 1.0f));
-    _pc_mix_color(color, lit,
-                  _pc_cover(d, _PC_SEAWALL_FACE, _PC_SEAWALL_FACE + 2.0f));
-    _pc_mix_color(color, joint,
-                  0.45f * gap *
-                      _pc_cover(d, _PC_SEAWALL_FACE, _PC_SEAWALL_IN - 1.0f));
+                  0.45f * gap * _pc_cover(d, 0.0f, _PC_SEAWALL_IN - 1.0f));
     _pc_mix_color(color, joint,
                   0.7f * _pc_cover(d, _PC_SEAWALL_IN - 1.0f, _PC_SEAWALL_IN));
 }

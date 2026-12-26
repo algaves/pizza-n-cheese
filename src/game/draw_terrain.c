@@ -4,19 +4,10 @@
 
 #include "pc/building_view.h"
 
-#include "drive_scene_internal.h"
-
-/* A cell of the ground: its place in a texture that may hold others too. */
-typedef struct CELL {
-    const PC_TEXTURE *texture;
-    float x, y;  /* its corner in the world */
-    float u, v;  /* and in the texture */
-    float size;  /* its side, of the texture's */
-    float texel; /* world pixels */
-} CELL;
+#include "relief_internal.h"
 
 /* Cells past the map show the outer chunk, so there is no edge. */
-static CELL find_cell(const PC_GROUND_PICTURE *ground, int column, int row)
+CELL _pc_find_cell(const PC_GROUND_PICTURE *ground, int column, int row)
 {
     const float border = (float)PC_CHUNK_BORDER / PC_CHUNK_IMAGE;
     const float origin = pc_get_ground_origin(&ground->cache);
@@ -80,7 +71,7 @@ static void draw_part(PC_GRAPHICS *g, const CELL *cell, int column, int row,
     pc_draw_geometry(g, cell->texture, vertices, 4, indices, 6);
 }
 
-static void draw_cell(PC_GRAPHICS *g, const CELL *cell, float scale)
+void _pc_draw_ground_cell(PC_GRAPHICS *g, const CELL *cell, float scale)
 {
     const int parts = _pc_count_parts(cell->texture, PC_CHUNK_PIXELS * scale);
     int column, row;
@@ -88,36 +79,6 @@ static void draw_cell(PC_GRAPHICS *g, const CELL *cell, float scale)
     for (row = 0; row < parts; row++) {
         for (column = 0; column < parts; column++) {
             draw_part(g, cell, column, row, parts);
-        }
-    }
-}
-
-void _pc_draw_terrain(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
-                      const PC_TRANSFORM *view, float cx, float cy,
-                      float radius)
-{
-    const float side = PC_CHUNK_PIXELS;
-    const float origin = pc_get_ground_origin(&scene->ground.cache);
-    const int left = (int)floorf((cx - radius - origin) / side);
-    const int top = (int)floorf((cy - radius - origin) / side);
-    const int right = (int)floorf((cx + radius - origin) / side);
-    const int bottom = (int)floorf((cy + radius - origin) / side);
-    /* A chunk's half diagonal on screen: the view only turns and scales. */
-    const float scale = hypotf(view->a, view->b);
-    const float margin = side * 0.75f * scale;
-    int width, height, column, row;
-
-    pc_get_graphics_size(g, &width, &height);
-    for (row = top; row <= bottom; row++) {
-        for (column = left; column <= right; column++) {
-            const CELL cell = find_cell(&scene->ground, column, row);
-            float sx = cell.x + side / 2.0f, sy = cell.y + side / 2.0f;
-
-            pc_transform_coordinates(view, &sx, &sy);
-            if (sx > -margin && sy > -margin && sx < width + margin &&
-                sy < height + margin) {
-                draw_cell(g, &cell, scale);
-            }
         }
     }
 }
@@ -183,7 +144,7 @@ void _pc_draw_raised_ground(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 
     for (row = top; row <= bottom; row++) {
         for (column = left; column <= right; column++) {
-            const CELL cell = find_cell(&scene->ground, column, row);
+            const CELL cell = _pc_find_cell(&scene->ground, column, row);
             const float area[4] = {fmaxf(b->left, cell.x),
                                    fmaxf(b->top, cell.y),
                                    fminf(b->left + b->width, cell.x + side),

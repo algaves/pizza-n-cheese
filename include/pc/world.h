@@ -4,6 +4,7 @@
 
 #include <stdint.h>
 
+#include "pc/heights.h"
 #include "pc/body.h"
 #include "pc/camera.h"
 #include "pc/cells.h"
@@ -70,6 +71,9 @@ typedef struct PC_WORLD {
     float throttle; /* the player's, in the last step */
     float fuel; /* 0 empty to 1 full; an empty tank does nothing yet */
     PC_DAMAGE car_damage;
+    /* Prototype: see pc/heights.h. The player's car alone falls. */
+    PC_HEIGHTS heights;
+    float car_z, car_vz;
     PC_DAMAGE parked_damage[PC_MAX_PARKED];
     PC_DAMAGE traffic_damage[PC_MAX_TRAFFIC];
     /*
@@ -129,6 +133,9 @@ float pc_get_player_health(const PC_WORLD *w);
 
 /* Leaves every vehicle undamaged. */
 void pc_repair_world(PC_WORLD *w);
+
+/* Prototype: the slipway, and its grip. Set heights.drop first. */
+void _pc_place_ramp(PC_WORLD *w);
 
 /* The terrain of the world. It points into w, so do not keep it past w. */
 PC_TERRAIN_MAP pc_get_world_map(const PC_WORLD *w);

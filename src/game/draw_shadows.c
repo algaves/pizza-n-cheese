@@ -1,3 +1,4 @@
+#include <math.h>
 /* The layer of shadows on the ground, under everything that casts one. */
 #include <string.h>
 
@@ -64,6 +65,15 @@ void _pc_draw_shadows(PC_GRAPHICS *g, const PC_STAGE *s,
     draw_traffic(g, s, scope);
     if (_pc_get_visible_pose(pc_get_node(nodes, scene->sprite), scope,
                              &pose)) {
+        /* In the air the shadow stays on what is below. */
+        const float high = fmaxf(
+            scene->world.car_z - pc_get_height(&scene->world.heights,
+                                               pose.position[0],
+                                               pose.position[1]),
+            0.0f);
+
+        pose.position[0] += 0.7f * high;
+        pose.position[1] += 0.7f * high;
         _pc_draw_vehicle_shadow(g, scene, PC_PLAYER_KIND, &pose);
     }
     _pc_draw_tree_bases(g, scene, scope);

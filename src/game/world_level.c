@@ -120,6 +120,11 @@ const char *pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
     full = _pc_add_rails(w, network);
     problem = problem == NULL ? full : problem;
     set_tiles(w, level, network);
+    w->heights.drop = 0.0f; /* the scene gives it one */
+    if (level->sea) {
+        pc_fill_heights(&w->heights, level, network);
+    }
+    w->car_z = w->car_vz = 0.0f;
     w->outside = level->sea ? PC_TERRAIN_SEA : PC_TERRAIN_ASPHALT;
     w->props.count = 0;
     pc_index_world(w); /* the next two look for buildings and rails */

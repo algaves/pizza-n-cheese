@@ -5,6 +5,8 @@
 #include "pc/drive_scene.h"
 #include "pc/shape.h"
 
+#include "pc/building_view.h"
+
 #include "drive_scene_internal.h"
 
 #define DEG_TO_RAD (3.14159265358979323846f / 180.0f)
@@ -188,7 +190,8 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
 
         if (node->kind == _PC_DRIVE_TERRAIN) {
             _pc_draw_terrain(g, scene, &view, camera.position[0],
-                             camera.position[1], radius);
+                             camera.position[1], radius,
+                             car != NULL ? pose.position : camera.position);
         } else if (node->kind == _PC_DRIVE_SHADOWS) {
             _pc_draw_shadows(g, s, &scope);
         } else if (node->kind == _PC_DRIVE_EXHAUST ||
@@ -205,6 +208,23 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
             if (car != NULL) {
                 _pc_draw_buildings(g, scene, pose.position, &scope);
             }
+        } else if (node->kind == _PC_DRIVE_SPRITE && car != NULL &&
+                   scene->world.car_z != 0.0f) {
+            /* Below the land it looks smaller: the eye is over it. */
+            const float k = pc_get_height_scale(scene->world.car_z);
+            PC_TRANSFORM low = view;
+            float x = pose.position[0], y = pose.position[1];
+
+            pc_transform_coordinates(&view, &x, &y);
+            low.a *= k;
+            low.b *= k;
+            low.c *= k;
+            low.d *= k;
+            low.tx = x - (low.a * pose.position[0] + low.c * pose.position[1]);
+            low.ty = y - (low.b * pose.position[0] + low.d * pose.position[1]);
+            pc_set_graphics_view(g, &low);
+            draw_node(g, scene, node, &scope);
+            pc_set_graphics_view(g, &view);
         } else {
             draw_node(g, scene, node, &scope);
         }
