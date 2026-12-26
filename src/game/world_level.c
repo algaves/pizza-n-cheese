@@ -107,20 +107,32 @@ static void set_tiles(PC_WORLD *w, const PC_LEVEL *level,
     }
 }
 
-/* A ramp grips as a road, not as the sand or water under it. */
+#define PAST_FOOT 60.0f /* pixels: the rear axle of a car there */
+
+/*
+ * A ramp grips as a road, not as the sand or water under it, and so does what
+ * is just past its foot, or a car there could not pull away uphill.
+ */
 static void pave_ramps(PC_WORLD *w)
 {
     const PC_TERRAIN_MAP map = pc_get_world_map(w);
-    int column, row;
-    float along;
+    int column, row, i;
 
     for (row = 0; row < map.rows; row++) {
         for (column = 0; column < map.columns; column++) {
-            if (pc_find_ramp(&w->heights,
-                             map.origin_x + (column + 0.5f) * map.tile_size,
-                             map.origin_y + (row + 0.5f) * map.tile_size,
-                             &along) != NULL) {
-                w->tiles[row * map.columns + column] = PC_TERRAIN_ASPHALT;
+            const float x = map.origin_x + (column + 0.5f) * map.tile_size;
+            const float y = map.origin_y + (row + 0.5f) * map.tile_size;
+
+            for (i = 0; i < w->heights.ramp_count; i++) {
+                const PC_RAMP *r = &w->heights.ramps[i];
+                const float dx = x - r->top[0], dy = y - r->top[1];
+                const float down = dx * r->axis[0] + dy * r->axis[1];
+                const float across = dy * r->axis[0] - dx * r->axis[1];
+
+                if (down >= 0.0f && down <= r->length + PAST_FOOT &&
+                    fabsf(across) <= r->half_width) {
+                    w->tiles[row * map.columns + column] = PC_TERRAIN_ASPHALT;
+                }
             }
         }
     }

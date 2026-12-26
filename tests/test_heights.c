@@ -115,8 +115,56 @@ static void test_wall_from_below(void)
     CHECK(world.car_z < -PC_SEA_DROP / 2.0f);
 }
 
+/* A slow roll off a wall lands half over it, and can drive on. */
+static void test_slow_drop(void)
+{
+    static const PC_CONTROLS go = {1.0f, 0.0f, false, 0.0f};
+    float x;
+    int i;
+
+    load(ISLAND);
+    put(-1500.0f, 0.0f, 0.0f, 180.0f, 30.0f);
+    for (i = 0; i < 600 && world.car_z > -PC_SEA_DROP + 1.0f; i++) {
+        step(1);
+    }
+    x = world.car.collider.center[0];
+    for (i = 0; i < 100; i++) {
+        pc_step_world(&world, &go);
+    }
+    CHECK(world.car.collider.center[0] < x - 5.0f);
+}
+
+/* A pier narrower than a cell is at the land's height all along. */
+static void test_pier(void)
+{
+    float t;
+
+    load(ISLAND "path 26 planks\n1400 7\n1900 263\nend\n");
+    for (t = 0.0f; t <= 1.0f; t += 0.005f) {
+        CLOSE(height(1400.0f + 500.0f * t, 7.0f + 256.0f * t), 0.0, 1e-6);
+    }
+}
+
+/* From just past its foot, up a ramp again. */
+static void test_climb(void)
+{
+    static const PC_CONTROLS go = {1.0f, 0.0f, false, 0.0f};
+    int i;
+
+    load(ISLAND "ramp 1395 0 0 200 90\n");
+    put(1610.0f, 0.0f, -PC_SEA_DROP, 180.0f, 0.0f);
+    for (i = 0; i < 600 && world.car.collider.center[0] > 1420.0f; i++) {
+        pc_step_world(&world, &go);
+    }
+    CHECK(world.car.collider.center[0] <= 1420.0f);
+    CHECK(world.car_z > -10.0f);
+}
+
 int main(void)
 {
+    test_slow_drop();
+    test_pier();
+    test_climb();
     test_ground();
     test_no_sea();
     test_ramp();

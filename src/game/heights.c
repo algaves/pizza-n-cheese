@@ -13,6 +13,37 @@ static float limit(float value)
     return fminf(fmaxf(value, -FAR), FAR);
 }
 
+#define SAMPLES 5 /* each way in a cell: narrower than any pier */
+
+/*
+ * A pier may pass between a cell's corners, so the cells by the shore are
+ * looked into too.
+ */
+static void find_piers(PC_HEIGHTS *h, const PC_NEARBY *near, int column,
+                       int row)
+{
+    const PC_COAST *node = &h->nodes[row * (PC_HEIGHT_SIDE + 1) + column];
+    const float step = PC_HEIGHT_CELL / SAMPLES;
+    int i;
+
+    if (node->shore > PC_HEIGHT_CELL * 2.0f) {
+        return; /* well inland */
+    }
+    for (i = 0; i < SAMPLES * SAMPLES; i++) {
+        PC_SPOT spot;
+
+        pc_get_level_spot(&spot, &near->level, &near->roads,
+                          PC_HEIGHT_ORIGIN + column * PC_HEIGHT_CELL +
+                              (i % SAMPLES + 0.5f) * step,
+                          PC_HEIGHT_ORIGIN + row * PC_HEIGHT_CELL +
+                              (i / SAMPLES + 0.5f) * step);
+        if (spot.bridge || spot.surface == PC_SURFACE_PLANKS) {
+            h->flat[row * PC_HEIGHT_SIDE + column] = 1;
+            return;
+        }
+    }
+}
+
 static void fill_block(PC_HEIGHTS *h, const PC_NEARBY *near, int column,
                        int row)
 {
@@ -41,6 +72,11 @@ static void fill_block(PC_HEIGHTS *h, const PC_NEARBY *near, int column,
                     }
                 }
             }
+        }
+    }
+    for (y = row; y < row + BLOCK && y < PC_HEIGHT_SIDE; y++) {
+        for (x = column; x < column + BLOCK && x < PC_HEIGHT_SIDE; x++) {
+            find_piers(h, near, x, y);
         }
     }
 }

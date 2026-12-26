@@ -21,15 +21,56 @@ bool _pc_is_airborne(const PC_WORLD *w)
                                     w->car.collider.center[1]) + STEP_UP;
 }
 
-/* A part of the car over ground it cannot climb onto. */
-static bool hits_wall(const PC_WORLD *w)
+static bool is_higher(const PC_WORLD *w, float x, float y)
+{
+    return pc_get_height(&w->heights, x, y) > w->car_z + STEP_UP + 2.0f;
+}
+
+/*
+ * Whether the move from before drives into a wall. A car that fell may land
+ * with a part still over the land: only what goes higher than it was counts,
+ * so that it can always drive away.
+ */
+static bool hits_wall(const PC_WORLD *w, const PC_VEHICLE *before)
+{
+    const PC_POLYGON *p = &w->car.collider, *old = &before->collider;
+    int i;
+
+    if (is_higher(w, p->center[0], p->center[1])) {
+        return true;
+    }
+    for (i = 0; i < p->count; i++) {
+        if (is_higher(w, p->x[i], p->y[i]) &&
+            !is_higher(w, old->x[i], old->y[i])) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/*
+ * On a ramp, or just past its foot, where the front is already up it: the
+ * car's middle may be half a car's length out.
+ */
+static bool is_at_ramp(const PC_WORLD *w)
 {
     const PC_POLYGON *p = &w->car.collider;
+    float reach = 0.0f;
     int i;
 
     for (i = 0; i < p->count; i++) {
-        if (pc_get_height(&w->heights, p->x[i], p->y[i]) >
-            w->car_z + STEP_UP + 2.0f) {
+        reach = fmaxf(reach, hypotf(p->x[i] - p->center[0],
+                                    p->y[i] - p->center[1]));
+    }
+    for (i = 0; i < w->heights.ramp_count; i++) {
+        const PC_RAMP *r = &w->heights.ramps[i];
+        const float dx = p->center[0] - r->top[0];
+        const float dy = p->center[1] - r->top[1];
+        const float down = dx * r->axis[0] + dy * r->axis[1];
+        const float across = dy * r->axis[0] - dx * r->axis[1];
+
+        if (down >= 0.0f && down <= r->length + reach &&
+            fabsf(across) <= r->half_width) {
             return true;
         }
     }
@@ -55,7 +96,6 @@ void _pc_step_fall(PC_WORLD *w, const PC_HANDLING *handling, float dt,
     const float ground = pc_get_height(&w->heights, at[0], at[1]);
     const bool airborne = w->car_z > ground + STEP_UP;
     PC_BODY loaded, body;
-    float along;
 
     if (w->heights.drop <= 0.0f) {
         return;
@@ -76,8 +116,7 @@ void _pc_step_fall(PC_WORLD *w, const PC_HANDLING *handling, float dt,
     pc_store_vehicle_body(&body, &loaded, &w->car, handling);
 
     /* Below the land it may not drive into a wall. */
-    if (w->car_z < -STEP_UP && hits_wall(w) &&
-        pc_find_ramp(&w->heights, at[0], at[1], &along) == NULL) {
+    if (w->car_z < -STEP_UP && !is_at_ramp(w) && hits_wall(w, before)) {
         put_back(w, before);
     }
 
