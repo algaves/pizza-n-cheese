@@ -91,7 +91,7 @@ int _pc_choose_asides(const PC_WORLD *w, int index, float *asides)
         const float line =
             i == 0 ? own : (RIGHT + LANE * lanes[i]) * (float)p->way;
         const float aside =
-            _pc_fit_aside(&w->people.map, p->walk, p->along, line);
+            _pc_fit_lane(&w->people.map, p->walk, p->along, line);
         const float cost = get_crowd(near, near_count, aside) +
                            SWERVE * fabsf(aside - own) +
                            CHANGE * (fabsf(aside - p->aside) > 0.1f);

@@ -103,6 +103,8 @@ bool _pc_add_crossings(_PC_WALKER *b, const _PC_QUARTERS *q, int junction);
 void _pc_measure_walks(_PC_WALKER *b);
 /* The nearest to aside, pixels right of a walk there, that is still on it. */
 float _pc_fit_aside(const PC_WALK_MAP *map, int walk, float along, float aside);
+/* The same for who walks: near a corner, farther from who turns there. */
+float _pc_fit_lane(const PC_WALK_MAP *map, int walk, float along, float aside);
 
 /* --- People (P2) --- */
 
