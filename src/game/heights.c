@@ -6,6 +6,8 @@
 
 #include "level_internal.h"
 
+#include "level_internal.h"
+
 #define FAR 260.0f /* past the deepest beach */
 #define BLOCK 8    /* cells each way looked at together: a chunk */
 #define LEAST_BEACH 12.0f
@@ -54,11 +56,11 @@ static void fill_block(PC_HEIGHTS *h, const PC_NEARBY *near, int column,
     for (y = row; y <= row + BLOCK; y++) {
         for (x = column; x <= column + BLOCK; x++) {
             PC_COAST *node = &h->nodes[y * (PC_HEIGHT_SIDE + 1) + x];
-            PC_SPOT spot;
+            const float px = PC_HEIGHT_ORIGIN + x * PC_HEIGHT_CELL;
+            const float py = PC_HEIGHT_ORIGIN + y * PC_HEIGHT_CELL;
+            PC_SPOT spot, coast;
 
-            pc_get_level_spot(&spot, &near->level, &near->roads,
-                              PC_HEIGHT_ORIGIN + x * PC_HEIGHT_CELL,
-                              PC_HEIGHT_ORIGIN + y * PC_HEIGHT_CELL);
+            pc_get_level_spot(&spot, &near->level, &near->roads, px, py);
             if (spot.bridge || spot.surface == PC_SURFACE_PLANKS) {
                 int i;
 
@@ -70,13 +72,12 @@ static void fill_block(PC_HEIGHTS *h, const PC_NEARBY *near, int column,
                         h->flat[cy * PC_HEIGHT_SIDE + cx] = 1;
                     }
                 }
-                _pc_get_under(&spot, &near->level, &near->roads,
-                              PC_HEIGHT_ORIGIN + x * PC_HEIGHT_CELL,
-                              PC_HEIGHT_ORIGIN + y * PC_HEIGHT_CELL);
             }
-            node->shore = limit(spot.shore);
-            node->beach = spot.beach;
-            node->inland = limit(spot.shore - spot.beach);
+            /* The coast alone: a road or a zone says nothing of the sea. */
+            _pc_get_coast(&coast, &near->roads, px, py);
+            node->shore = limit(coast.shore);
+            node->beach = coast.beach;
+            node->inland = limit(coast.shore - coast.beach);
         }
     }
     for (y = row; y < row + BLOCK && y < PC_HEIGHT_SIDE; y++) {

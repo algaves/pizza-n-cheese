@@ -97,6 +97,13 @@ static inline bool _pc_is_deck(const PC_SPOT *spot)
            (spot->road.bridge != NULL && spot->road.roads > 0);
 }
 /* What there is under the bridges and piers. */
+/*
+ * The coast alone, as if nothing lay on it: what a road, a zone or a path
+ * covers still says how far the sea is.
+ */
+void _pc_get_coast(PC_SPOT *spot, const PC_ROAD_NETWORK *network, float x,
+                   float y);
+
 void _pc_get_under(PC_SPOT *spot, const PC_LEVEL *level,
                    const PC_ROAD_NETWORK *network, float x, float y);
 /* The spot's wall, and on water a pier's shadow. */

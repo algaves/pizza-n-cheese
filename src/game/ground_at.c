@@ -201,6 +201,13 @@ void _pc_get_under(PC_SPOT *spot, const PC_LEVEL *level,
     finish_ground(spot, level, network, x, y);
 }
 
+void _pc_get_coast(PC_SPOT *spot, const PC_ROAD_NETWORK *network, float x,
+                   float y)
+{
+    clear_spot(spot);
+    _pc_find_shore(spot, network, x, y);
+}
+
 /* What is at the point, bridges and piers too. */
 static void find_spot(PC_SPOT *spot, const PC_LEVEL *level,
                       const PC_ROAD_NETWORK *network, float x, float y)
