@@ -13,7 +13,8 @@ static bool is_alike(const PC_SPOT *a, const PC_SPOT *b)
     return a->surface == b->surface && a->strip.path == b->strip.path &&
            a->median == b->median && a->shadow == b->shadow &&
            a->building == b->building && a->bridge == b->bridge &&
-           a->seawall == b->seawall && a->district == b->district;
+           a->seawall == b->seawall && a->district == b->district &&
+           a->sidewalk == b->sidewalk;
 }
 
 /* True if the corner is inside the same single road, on the same side. */
@@ -67,7 +68,10 @@ _PC_BLOCK _pc_classify_block(const PC_SPOT corners[4], float reach)
                    s->road.edge < -PC_EDGE_MARGIN - reach;
         /* Nothing is painted off the roads, away from any edge. */
         open = open && s->road.edge >= OUTSIDE + reach &&
-               s->border >= _PC_CURB_REACH + reach && s->building == NULL;
+               s->border >= _PC_CURB_REACH + reach && s->building == NULL &&
+               /* The edging of a sidewalk is thinner than a block. */
+               !(s->sidewalk &&
+                 s->road.edge > PC_SIDEWALK - _PC_TRIM - reach);
         plain = plain && is_dry(s, reach);
         /* Not across the seam of a wall's stones, where their count ends. */
         smooth = smooth && !is_walled(s, reach) &&

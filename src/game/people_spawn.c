@@ -13,6 +13,7 @@
 #define APART 14.0f      /* pixels to anybody else */
 #define ROOM 40.0f       /* pixels to any vehicle */
 #define TRAVELLING 60.0f /* pixels/s of the player: they come ahead of him */
+#define RECOUNT 60       /* steps between two counts of what is wanted */
 
 static void remove_far(PC_WORLD *w, float limit)
 {
@@ -48,6 +49,47 @@ static int find_walk(const PC_WALK_MAP *map, int point)
     return low;
 }
 
+/*
+ * The walkers that the walks in reach call for: all that are wanted in the
+ * city, and as many fewer as the places there weigh.
+ */
+static int count_target(const PC_WORLD *w, float reach)
+{
+    const PC_WALK_MAP *map = &w->people.map;
+    uint32_t sum = 0, found = 0;
+    int i, k;
+
+    for (i = 0; i < map->walk_count; i++) {
+        const PC_WALK *walk = &map->walks[i];
+
+        if (walk->crossing >= 0) {
+            continue; /* nobody appears on a road */
+        }
+        for (k = walk->first; k < walk->first + walk->count; k++) {
+            const float dx = map->points[k][0] - w->view.position[0];
+            const float dy = map->points[k][1] - w->view.position[1];
+
+            if (dx * dx + dy * dy <= reach * reach) {
+                sum += map->weight[k];
+                found++;
+            }
+        }
+    }
+    return found == 0
+               ? 0
+               : (int)((uint64_t)w->people.wanted * sum / (100u * found));
+}
+
+static int count_walkers(const PC_PEOPLE *people)
+{
+    int i, count = 0;
+
+    for (i = 0; i < PC_MAX_PEOPLE; i++) {
+        count += people->all[i].alive && !pc_is_bather(&people->all[i]);
+    }
+    return count;
+}
+
 /* True if p may appear at a point of the map; then it is there. */
 static bool place_person(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p,
                          int point, float nearest, float farthest)
@@ -59,17 +101,19 @@ static bool place_person(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p,
     const float dx = at[0] - w->view.position[0];
     const float dy = at[1] - w->view.position[1];
     const float away = hypotf(dx, dy);
-    uint32_t random = p->random;
+    uint32_t random;
     PC_VEC2 push, place, way;
     float depth, along = 0.0f;
     int walk, kind, i;
 
     pc_get_boat_velocity(&w->car, travel);
     if (away < nearest || away > farthest ||
+        _pc_get_random(&p->random) % 100u >= map->weight[point] ||
         (nearest > 0.0f && hypotf(travel[0], travel[1]) > TRAVELLING &&
          dx * travel[0] + dy * travel[1] < 0.0f)) {
         return false;
     }
+    random = p->random;
     walk = find_walk(map, point);
     if (map->walks[walk].crossing >= 0 ||
         _pc_find_overlap(movers, at, ROOM, INFINITY, push, &depth) != NULL ||
@@ -113,7 +157,7 @@ void _pc_spawn_people(PC_WORLD *w, const _PC_MOVERS *movers,
     /* What nobody has seen yet may be full of people. */
     const bool cut = first || w->sunk;
     int tries = cut ? FIRST_TRIES : TRIES, left = cut ? PC_MAX_PEOPLE : A_STEP;
-    int i;
+    int walkers, i;
 
     for (i = 0; first && i < PC_MAX_PEOPLE; i++) {
         uint32_t seed = (uint32_t)i * 2654435761u + 1u;
@@ -125,13 +169,18 @@ void _pc_spawn_people(PC_WORLD *w, const _PC_MOVERS *movers,
     if (people->beach.count > 0) {
         _pc_spawn_bathers(w, beach, cut);
     }
+    if (cut || --people->recount <= 0) {
+        people->target = count_target(w, sight + FARTHEST);
+        people->recount = RECOUNT;
+    }
+    walkers = count_walkers(people);
     for (i = 0; i < PC_MAX_PEOPLE && people->count < people->wanted &&
-                left > 0 && people->map.point_count > 0 &&
+                walkers < people->target && left > 0 && people->map.point_count > 0 &&
                 people->walker_count > 0;
          i++) {
         PC_PERSON *p = &people->all[i];
 
-        while (!p->alive && tries-- > 0) {
+        while (!p->alive && walkers < people->target && tries-- > 0) {
             /* 16 bits are enough for PC_MAX_WALK_POINTS */
             const int point = (int)(_pc_get_random(&p->random) %
                                     (uint32_t)people->map.point_count);
@@ -139,6 +188,7 @@ void _pc_spawn_people(PC_WORLD *w, const _PC_MOVERS *movers,
             if (place_person(w, movers, p, point, cut ? 0.0f : sight + NEAREST,
                              sight + FARTHEST)) {
                 left--;
+                walkers++;
             }
         }
     }

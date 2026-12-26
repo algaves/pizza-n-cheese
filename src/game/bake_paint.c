@@ -77,6 +77,9 @@ void _pc_paint_road(float color[3], const PC_SPOT *spot, float wear)
         shade(color, road->edge - 4.4f, 0.6f, 0.25f);
         _pc_mix_color(color, joint, 0.8f * _pc_cover(road->edge, -1.0f, 1.0f));
         paint_stone(color, road->edge, 0.2f, 4.5f, road->away);
+    } else if (spot->sidewalk && road->edge > PC_SIDEWALK - _PC_TRIM) {
+        /* The edging against the grass. */
+        shade(color, PC_SIDEWALK - road->edge, _PC_TRIM, 0.35f);
     } else if (road->roads > 0 && !spot->paved) {
         const float paint = 1.0f - 0.22f * wear;
 

@@ -8,6 +8,7 @@
 #define EDGE 3.0f   /* px left to the road or the water */
 #define SWEPT 5.0f  /* and more near a corner: who turns there */
 #define NEAR 60.0f  /* px from it, passes close and would scare them */
+#define GRASS 10   /* the weight of a walk without pavement */
 #define ZEBRA 5     /* px to each side that a crossing is painted */
 
 /*
@@ -17,6 +18,8 @@
 static uint8_t measure(const _PC_WALKER *b, const float *at, const PC_VEC2 way,
                        float side, float edge)
 {
+    /* One who walks on a pavement stays on it, off the grass beside. */
+    const bool paved = _pc_weigh_walk(b, at[0], at[1]) > GRASS;
     int i;
 
     for (i = 1; i <= TRIES; i++) {
@@ -26,7 +29,9 @@ static uint8_t measure(const _PC_WALKER *b, const float *at, const PC_VEC2 way,
         if (!_pc_is_walk_clear(b, at[0] - way[1] * away,
                                at[1] + way[0] * away) ||
             !_pc_is_walk_ground(b, at[0] - way[1] * past,
-                                at[1] + way[0] * past)) {
+                                at[1] + way[0] * past) ||
+            (paved && _pc_weigh_walk(b, at[0] - way[1] * away,
+                                     at[1] + way[0] * away) <= GRASS)) {
             break;
         }
     }
@@ -56,6 +61,7 @@ void _pc_measure_walks(_PC_WALKER *b)
                 walk->crossing < 0 && fminf(along, walk->length - along) < NEAR;
 
             along += k < walk->count - 1 ? length : 0.0f;
+            map->weight[point] = _pc_weigh_walk(b, at[0], at[1]);
             for (side = 0; side < 2; side++) {
                 map->room[point][side] =
                     on_road ? ZEBRA
