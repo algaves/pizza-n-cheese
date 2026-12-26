@@ -10,6 +10,9 @@ static PC_LEVEL level;
 static PC_ROAD_NETWORK network;
 static PC_WORLD world;
 
+static const PC_CONTROLS idle, go = {1.0f, 0.0f, false, 0.0f, false},
+                          back = {-1.0f, 0.0f, false, 0.0f, false};
+
 static void load(const char *text)
 {
     char error[128] = "";
@@ -30,6 +33,15 @@ static void put_player(float x, float y, float degrees)
     const PC_VEC2 way = {cosf(degrees / 57.29578f), sinf(degrees / 57.29578f)};
 
     _pc_stand_vehicle(&world.car, PC_PLAYER_KIND, at, way);
+}
+
+static void step(const PC_CONTROLS *input, int steps)
+{
+    int i;
+
+    for (i = 0; i < steps; i++) {
+        pc_step_world(&world, input);
+    }
 }
 
 static void test_places(void)
@@ -77,7 +89,6 @@ static void test_places(void)
 static void test_pumps(void)
 {
     static const float sides[2] = {-25.0f, 25.0f};
-    const PC_CONTROLS go = {1.0f, 0.0f, false, 0.0f, false};
     int i, k;
     bool hit = false;
 
@@ -103,10 +114,61 @@ static void test_pumps(void)
     }
 }
 
+/* Empty, it crawls both ways and still brakes. */
+static void test_empty(void)
+{
+    float speed;
+
+    load("building gas_station 0 900");
+    put_player(-900.0f, 700.0f, 0.0f);
+    world.fuel = 0.0f;
+    step(&go, 600);
+    speed = pc_get_player_speed(&world);
+    CHECK(speed > 3.0f && speed < 7.5f);
+    CHECK(world.car.collider.center[0] > -900.0f + 20.0f);
+    step(&back, 600);
+    speed = pc_get_player_speed(&world);
+    CHECK(speed > 3.0f && speed < 7.5f && world.car.velocity[0] < 0.0f);
+
+    put_player(-900.0f, 700.0f, 0.0f);
+    world.car.velocity[0] =
+        10.0f * world.handling.pixels_per_meter / world.car.ppu;
+    step(&go, 60); /* it rolls on, and is not driven */
+    CHECK(pc_get_player_speed(&world) < 36.0f);
+    speed = pc_get_player_speed(&world);
+    step(&back, 60);
+    CHECK(pc_get_player_speed(&world) < speed - 8.0f);
+    CHECK(world.fuel == 0.0f);
+}
+
+static void test_filling(void)
+{
+    load("building gas_station 0 900");
+    put_player(0.0f, 970.0f, 0.0f);
+    world.fuel = 0.0f;
+    step(&idle, 240);
+    CLOSE(world.fuel, 0.5, 0.02);
+    step(&idle, 360);
+    CHECK(world.fuel == 1.0f);
+
+    /* Not from the street, nor in passing. */
+    put_player(0.0f, 1060.0f, 0.0f);
+    world.fuel = 0.5f;
+    step(&idle, 120);
+    CHECK(world.fuel == 0.5f);
+    put_player(-70.0f, 970.0f, 0.0f);
+    world.car.velocity[0] =
+        8.0f * world.handling.pixels_per_meter / world.car.ppu;
+    step(&idle, 30);
+    CHECK(world.fuel == 0.5f);
+}
+
 int main(void)
 {
     test_places();
     test_pumps();
+    test_empty();
+    test_filling();
 
     return report();
 }

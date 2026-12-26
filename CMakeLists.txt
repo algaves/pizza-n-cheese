@@ -258,6 +258,7 @@ add_library(pc_game STATIC
     src/game/world_level.c
     src/game/world_bodies.c
     src/game/world_buildings.c src/game/service.c
+    src/game/world_services.c
     src/game/world_cells.c
     src/game/world_obstacles.c
     src/game/world_parked.c

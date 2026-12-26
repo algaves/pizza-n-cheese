@@ -264,7 +264,8 @@ kinds of vehicle that have pictures for them
 An instrument in the bottom right corner has a map that turns with the view, the
 speed, the fuel, the engine, the van's damaged sides and the way to garages and
 filling stations. Fuel goes down with the
-throttle and <kbd>R</kbd> refills it; an empty tank does nothing yet.
+throttle; with an empty tank the van only crawls, at walking pace. Stand before a
+filling station to refill it, in four seconds. <kbd>R</kbd> refills it anywhere.
 
 ## Camera
 

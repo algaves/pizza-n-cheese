@@ -128,6 +128,10 @@ bool _pc_is_airborne(const PC_WORLD *w);
 void _pc_step_fall(PC_WORLD *w, const PC_HANDLING *handling, float dt,
                    const PC_VEHICLE *before);
 void _pc_step_water(PC_WORLD *w, const PC_TERRAIN_MAP *map);
+/* world_services.c. With an empty tank the engine only drives at a crawl. */
+void _pc_limit_empty(const PC_WORLD *w, PC_CONTROLS *controls);
+/* Fills the tank of the player who stands before a filling station. */
+void _pc_step_services(PC_WORLD *w, float dt);
 /* Thinks for each vehicle and moves it, before the bodies' step. */
 void _pc_drive_traffic(PC_WORLD *w, const PC_TERRAIN_MAP *ground, float dt);
 

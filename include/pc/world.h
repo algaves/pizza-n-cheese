@@ -79,7 +79,7 @@ typedef struct PC_WORLD {
     bool sensor_hit;
     PC_CAMERA view;
     float throttle; /* the player's, in the last step */
-    float fuel; /* 0 empty to 1 full; an empty tank does nothing yet */
+    float fuel; /* 0 empty, and then the car only crawls, to 1 full */
     PC_DAMAGE car_damage;
     /* Prototype: see pc/heights.h. The player's car alone falls. */
     PC_HEIGHTS heights;

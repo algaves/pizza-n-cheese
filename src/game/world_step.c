@@ -30,6 +30,7 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
         controls.throttle = controls.steering = 0.0f;
         controls.handbrake = false;
     }
+    _pc_limit_empty(w, &controls);
     moved[0] = -car->center[0];
     moved[1] = -car->center[1];
 
@@ -58,6 +59,7 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
     _pc_drive_traffic(w, &map, dt);
     _pc_step_bodies(w, &map, dt);
     _pc_step_water(w, &map); /* before the sensor follows the car */
+    _pc_step_services(w, dt);
 
     moved[0] += car->center[0];
     moved[1] += car->center[1];
