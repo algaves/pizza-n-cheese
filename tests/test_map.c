@@ -1,4 +1,5 @@
 /* The shipped level: it loads whole and its traffic flows. */
+#include <math.h>
 #include <string.h>
 
 #include "check.h"
@@ -37,6 +38,39 @@ static int count_reached(const PC_TRAFFIC_MAP *map, bool forward)
 }
 
 /* Where the player starts and waits, for three minutes. */
+/* Lamps' and lights' posts are solid: clear of traffic and of what stands. */
+static void check_post(const float *foot)
+{
+    const PC_TRAFFIC_MAP *map = &world.traffic.map;
+    int i;
+
+    for (i = 0; i < map->point_count; i++) {
+        CHECK(hypotf(foot[0] - map->points[i].x,
+                     foot[1] - map->points[i].y) >= 18.0f);
+    }
+    for (i = 0; i < world.parked_count; i++) {
+        CHECK(hypotf(foot[0] - world.parked[i].shape.center[0],
+                     foot[1] - world.parked[i].shape.center[1]) >= 35.0f);
+    }
+    CHECK(hypotf(foot[0] - world.car.collider.center[0],
+                 foot[1] - world.car.collider.center[1]) >= 100.0f);
+}
+
+static void check_posts(void)
+{
+    int i;
+
+    for (i = 0; i < world.traffic.map.light_count; i++) {
+        check_post(world.traffic.map.lights[i].foot);
+    }
+    for (i = 0; i < world.props.count; i++) {
+        if (world.props.items[i].kind == PC_PROP_LAMP ||
+            world.props.items[i].kind == PC_PROP_LAMP_DOUBLE) {
+            check_post(world.props.items[i].foot);
+        }
+    }
+}
+
 static void test_flow(void)
 {
     int i, k, hits = 0, longest = 0;
@@ -69,6 +103,7 @@ int main(void)
     CHECK(pc_build_road_network(&network, &level));
     pc_init_world(&world);
     wrong = pc_apply_level(&world, &level, &network);
+    check_posts();
     if (wrong != NULL || error[0] != '\0') {
         printf("%s%s\n", error, wrong != NULL ? wrong : "");
     }

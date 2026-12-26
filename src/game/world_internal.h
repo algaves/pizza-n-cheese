@@ -33,7 +33,7 @@ float _pc_get_rail_way(const PC_RAIL *rail, PC_VEC2 way);
 void _pc_get_rail_place(const PC_RAIL *rail, const PC_VEC2 point,
                         PC_VEC2 place);
 
-/* --- Static obstacles: the buildings, the trees and the rails --- */
+/* --- Static obstacles: the buildings, trees, rails and posts --- */
 
 /* A rail is thicker than it looks, over the water: nothing gets through. */
 #define _PC_RAIL_BACK 16.0f
