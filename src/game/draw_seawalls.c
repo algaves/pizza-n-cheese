@@ -6,6 +6,7 @@
 
 #include "pc/building_view.h"
 
+#include "bake_internal.h"
 #include "relief_internal.h"
 
 #define PIECE 8.0f /* pixels, where a shadow crosses a wall */
@@ -172,6 +173,10 @@ static void draw_wall(const _PC_COAST_VIEW *v, const PC_LAND_EDGE *e)
 }
 
 #define COPING 7.0f
+#define JOINT 1.0f /* the dark line at a sea wall's top, as baked */
+/* As wide as a sea wall's beside one, until the sand is this deep, */
+#define WIDE 16.0f
+#define TAPER 64.0f /* and COPING where it is so much deeper */
 #define CURB 9.0f /* as draw_ramps.c's: the coping stops at them */
 #define BURIED 0.62f /* of a mound: past it its sand is too thin to hide it */
 #define SPILL 8.0f /* and inland of this from its top */
@@ -197,6 +202,14 @@ static bool is_way_down(const PC_HEIGHTS *h, float x, float y)
     return false;
 }
 
+/* 1 where a beach's wall leaves a sea wall, and 0 away from there. */
+static float get_joint(const PC_HEIGHTS *h, const PC_VEC2 p)
+{
+    const float deep = get_coast(h, p[0], p[1]).beach - WIDE;
+
+    return 1.0f - fminf(fmaxf(deep / TAPER, 0.0f), 1.0f);
+}
+
 /*
  * The stone top of a beach's wall; a sea wall's is in the ground's picture.
  * Each end is turned by its own point, so that the pieces join on bends.
@@ -207,18 +220,21 @@ static void draw_coping(const _PC_COAST_VIEW *v, const PC_LAND_EDGE *e)
     static const float level[4] = {0.0f, 0.0f, 0.0f, 0.0f};
     const float *a = e->from, *b = e->to;
     const float length = hypotf(b[0] - a[0], b[1] - a[1]);
-    float na[2], nb[2];
+    const float wider = _PC_SEAWALL_IN - COPING;
+    float na[2], nb[2], ja, jb;
     int i, n;
 
     if (!e->sand || length <= 0.0f) {
         return;
     }
+    ja = get_joint(v->h, a);
+    jb = get_joint(v->h, b);
     find_seaward(v, a, na);
     find_seaward(v, b, nb);
-    na[0] *= -COPING;
-    na[1] *= -COPING;
-    nb[0] *= -COPING;
-    nb[1] *= -COPING;
+    for (i = 0; i < 2; i++) {
+        na[i] *= -(COPING + wider * ja);
+        nb[i] *= -(COPING + wider * jb);
+    }
     /* Short pieces, so that a ramp takes out no more than its width. */
     n = v->h->ramp_count > 0 &&
                 (is_way_down(v->h, a[0], a[1]) ||
@@ -229,11 +245,13 @@ static void draw_coping(const _PC_COAST_VIEW *v, const PC_LAND_EDGE *e)
         const float t = (float)i / n, u = (float)(i + 1) / n;
         const float x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t;
         const float z = a[0] + (b[0] - a[0]) * u, w = a[1] + (b[1] - a[1]) * u;
+        const float xi = na[0] + (nb[0] - na[0]) * t,
+                    yi = na[1] + (nb[1] - na[1]) * t;
+        const float zi = na[0] + (nb[0] - na[0]) * u,
+                    wi = na[1] + (nb[1] - na[1]) * u;
+        const float joint = ja + (jb - ja) * (t + u) / 2.0f;
         const float points[4][2] = {
-            {x, y},
-            {z, w},
-            {z + na[0] + (nb[0] - na[0]) * u, w + na[1] + (nb[1] - na[1]) * u},
-            {x + na[0] + (nb[0] - na[0]) * t, y + na[1] + (nb[1] - na[1]) * t}};
+            {x, y}, {z, w}, {z + zi, w + wi}, {x + xi, y + yi}};
         float light[4];
         int k;
 
@@ -245,9 +263,18 @@ static void draw_coping(const _PC_COAST_VIEW *v, const PC_LAND_EDGE *e)
                                           points[k][1]);
         }
         draw_quad(v, points, level, stone, light);
+        if (joint > 0.0f) { /* the sea wall's dark line fades out */
+            const float in = 1.0f - JOINT / fmaxf(hypotf(xi, yi), JOINT);
+            const float line[4][2] = {{x + xi * in, y + yi * in},
+                                      {z + zi * in, w + wi * in},
+                                      {z + zi, w + wi},
+                                      {x + xi, y + yi}};
+
+            draw_quad(v, line, level,
+                      (PC_COLOR){84, 82, 84, (uint8_t)(178.0f * joint)}, light);
+        }
     }
 }
-
 
 void _pc_draw_coast_edges(const _PC_COAST_VIEW *v, const PC_LAND_CUT *cut,
                           bool tops)

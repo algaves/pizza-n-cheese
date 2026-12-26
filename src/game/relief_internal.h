@@ -47,8 +47,10 @@ void _pc_draw_coast_edges(const _PC_COAST_VIEW *v, const PC_LAND_CUT *cut,
 /* relief_light.c: what the shadows leave of the light on the coast's walls. */
 void _pc_fill_wall_light(PC_DRIVE_SCENE *scene);
 
-/* The posts of the wooden piers: found once, drawn under and over them. */
+/* The posts of the piers and bridges: found once (place_posts.c), */
+#define _PC_POST_HALF 6.0f /* half its width */
 void _pc_place_posts(PC_DRIVE_SCENE *scene);
+/* and drawn under them, and the wooden ones' heads over them. */
 void _pc_draw_posts(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, float cx,
                     float cy, float radius, const float eye[2], bool heads);
 float _pc_get_wall_light(const uint8_t *light, float x, float y);

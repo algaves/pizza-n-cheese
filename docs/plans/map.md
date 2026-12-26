@@ -423,7 +423,7 @@ Drive flat out across today's city, at 640 x 480.
 | Points in one outline (`PC_MAX_SHAPE_POINTS`) | none | 64, Old Crust | 64 |
 | Ramps and mounds | none | 46 | 48 |
 | `PC_MAX_BUILDINGS` | 64 | 682 | 768 |
-| `PC_MAX_PROPS` | 1024 | 1390 | 2048 |
+| `PC_MAX_PROPS` | 1024 | 1407 | 2048 |
 | `PC_MAX_JUNCTIONS` | 64 | 221 | 320 |
 | `PC_MAX_TRACKS` | 512 | 2867 | 4096 |
 | `PC_MAX_TRACK_POINTS` | 8192 | 37,600 | 65,535, so `uint16_t` stays |

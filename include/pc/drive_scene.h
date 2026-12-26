@@ -133,7 +133,17 @@ typedef enum PC_HUD {
     PC_HUDS
 } PC_HUD;
 
-#define PC_MAX_POSTS 768
+#define PC_MAX_POSTS 1024
+
+/* Under the side of a pier or a bridge. */
+typedef struct PC_POST {
+    float at[2];   /* the deck's side */
+    float foot[2]; /* of the post: a bridge's stand under it */
+    int before;    /* the post that a beam joins it to, or -1 */
+    bool concrete; /* a bridge's; else a wooden pier's */
+    bool stands;   /* else only the beam is there: too near the land */
+} PC_POST;
+
 #define PC_MAX_MARKERS 16
 
 /* The instrument in the corner, sized for the window. */
@@ -196,8 +206,8 @@ typedef struct PC_DRIVE_SCENE {
     PC_ROAD_NETWORK roads;
     PC_GROUND_PICTURE ground;
     PC_TEXTURE *sand_texture; /* for the mounds, or NULL */
-    int post_count;           /* under the wooden piers */
-    float posts[PC_MAX_POSTS][2];
+    int post_count; /* under the piers and bridges */
+    PC_POST posts[PC_MAX_POSTS];
     PC_INSTRUMENT instrument;
     /* 255 in full light; what the buildings' shadows leave of it */
     uint8_t wall_light[PC_WALL_LIGHT_SIDE * PC_WALL_LIGHT_SIDE];

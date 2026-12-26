@@ -2,8 +2,9 @@
  * The ground in sight, with its heights. With the eye straight
  * down, a level plane below the land is its picture shrunk about the point
  * under the eye. Drawn from the bottom up: the sea, the sand, the walls, the
- * ramps, the land, its stone edge, the bridges and piers. The land and the
- * walls are cut where the coast is (land_cut.c), not at the cells' corners.
+ * ramps, the decks' posts, the land, its stone edge, the bridges and piers. The
+ * land and the walls are cut where the coast is (land_cut.c), not at the cells'
+ * corners.
  */
 #include <math.h>
 
@@ -347,6 +348,7 @@ void _pc_draw_terrain(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                 }
             }
         }
+        _pc_draw_posts(g, scene, cx, cy, radius, eye, false);
     }
     draw_pass(&v, scene, PASS_LAND, view, cx, cy, radius);
     if (v.h->drop > 0.0f) {
@@ -365,8 +367,8 @@ void _pc_draw_terrain(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 
     if (v.h->drop <= 0.0f) {
         draw_pass(&v, scene, PASS_SHADOWS, view, cx, cy, radius);
+        _pc_draw_posts(g, scene, cx, cy, radius, eye, false);
     }
-    _pc_draw_posts(g, scene, cx, cy, radius, eye, false);
     draw_pass(&v, scene, PASS_DECKS, view, cx, cy, radius);
     _pc_draw_posts(g, scene, cx, cy, radius, eye, true);
 }

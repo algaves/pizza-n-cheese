@@ -4012,6 +4012,7 @@ prop basil 1000 -2543
 prop basil -737 -2463
 prop basil 657 -2466
 prop basil 1167 -2454
+prop basil -1599 -2382
 prop basil -1361 -2365
 prop basil -973 -2347
 prop basil 1288 -2254
@@ -4174,10 +4175,17 @@ prop basil 239 -53
 prop parasol -1838 -2121
 prop parasol -1895 -2226
 prop parasol -1915 -2256
+prop parasol -1875 -2271
+prop parasol -1875 -2348
 prop parasol -1845 -2399
+prop parasol -1810 -2432
+prop parasol -1663 -2563
+prop parasol -1630 -2615
+prop parasol -1609 -2579
 prop parasol -1574 -2579
 prop parasol -1564 -2623
 prop parasol -1559 -2547
+prop parasol -1586 -2557
 prop parasol -1496 -2566
 prop parasol -1461 -2504
 prop parasol 3849 -236
@@ -4261,7 +4269,10 @@ prop parasol 250 1593
 prop parasol 229 1563
 prop parasol 218 1628
 prop parasol -2111 720
-prop parasol -2127 399
+prop parasol -2144 686
+prop parasol -2113 669
+prop parasol -2175 689
+prop parasol -2177 661
 prop parasol -2094 172
 prop parasol -2082 -7
 prop parasol -2055 6
@@ -4287,9 +4298,10 @@ prop parasol -171 2833
 prop parasol -131 2758
 prop parasol -136 2795
 prop parasol -3985 1777
-prop parasol -4132 1661
+prop parasol -4037 1770
+prop parasol -4065 1767
+prop parasol -4044 1738
 prop parasol -4139 1623
-prop parasol -4106 1629
 prop parasol -4162 1425
 prop parasol -4151 1366
 prop parasol -4121 1361
@@ -4322,7 +4334,9 @@ prop parasol -4258 354
 prop parasol -4172 364
 prop parasol -4245 322
 prop parasol -4212 326
-prop parasol -4236 271
+prop parasol -4191 144
+prop parasol -4146 141
+prop parasol -4152 98
 prop parasol -4047 94
 prop parasol -1288 -3093
 prop parasol -1336 -3073
@@ -4395,7 +4409,10 @@ prop parasol 3372 -3001
 prop parasol 3399 -3031
 prop parasol 3356 -3026
 prop parasol 3345 -3065
-prop parasol -141 2227
+prop parasol -198 2306
+prop parasol -153 2279
+prop parasol -156 2235
+prop parasol -53 2273
 prop parasol 9 2283
 prop parasol 50 2562
 prop parasol 20 2614
@@ -4405,11 +4422,11 @@ prop parasol -29 2614
 prop parasol -58 2579
 prop parasol -35 2558
 prop parasol -102 2567
-prop parasol -165 2383
-prop parasol 1352 2373
-prop parasol 1352 2305
-prop parasol 1299 2387
-prop parasol 1298 2354
+prop parasol 1496 2296
+prop parasol 1470 2292
+prop parasol 1479 2368
+prop parasol 1444 2384
+prop parasol 1436 2337
 prop parasol 1297 2311
 prop parasol 1117 2402
 prop parasol 1071 2377
@@ -4546,7 +4563,7 @@ prop boat 2062 1852 218
 prop boat 484 1760 277
 
 # Ramps and mounds of sand down to the beaches
-ramp -1561 -2443 231 160 90
+ramp -1580 -2460 201 160 90
 ramp 3750 -58 16 160 90
 ramp 2147 1401 112 160 90
 ramp 1438 1197 98 160 90
@@ -4560,28 +4577,28 @@ ramp -2297 -3147 84 160 90
 ramp -1600 -3222 80 160 90
 ramp 2582 2679 259 160 90
 ramp 3846 -3235 89 160 90
-ramp -25 2420 146 160 90
-ramp 1403 2229 70 160 90
+ramp -20 2429 152 160 90
+ramp 1375 2241 97 160 90
 ramp 689 1253 92 130 110 sand
 ramp 872 1220 86 150 138 sand
 ramp 1026 1198 92 136 122 sand
-ramp -1750 -2267 220 125 135 sand
-ramp -1649 -2362 229 162 110 sand
+ramp -1750 -2267 220 121 96 sand
+ramp -1671 -2342 220 125 96 sand
 ramp 3712 67 15 121 115 sand
 ramp 3681 225 26 145 140 sand
 ramp 3599 529 44 137 109 sand
 ramp 2307 1483 94 138 117 sand
-ramp -2052 650 191 137 109 sand
-ramp -2045 522 197 138 120 sand
+ramp -2051 590 185 121 96 sand
+ramp -2038 473 188 138 120 sand
 ramp -2007 264 172 142 123 sand
 ramp -2679 315 357 136 111 sand
 ramp -2692 524 1 130 112 sand
 ramp -2644 705 355 127 115 sand
 ramp -452 2882 264 129 130 sand
-ramp -3982 1656 140 131 120 sand
+ramp -3999 1674 197 121 96 sand
 ramp -4015 1539 194 137 121 sand
 ramp -4011 852 187 138 138 sand
-ramp -4080 206 199 136 122 sand
+ramp -4094 249 190 136 122 sand
 ramp -1437 -3196 84 133 119 sand
 ramp -1719 -3164 77 129 116 sand
 ramp -2413 -3099 88 128 116 sand
@@ -4591,4 +4608,4 @@ ramp 3675 -3193 65 122 117 sand
 ramp 3513 -3118 86 126 131 sand
 ramp 1185 2256 94 123 115 sand
 ramp 327 1362 73 168 117 sand
-ramp -57 2337 200 121 96 sand
+ramp -95 2349 152 121 96 sand

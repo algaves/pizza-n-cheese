@@ -72,6 +72,23 @@ def check_crossings(crossings, ground):
                 a.name, b.name, room, x, y)
 
 
+def check_sides(roads, ground):
+    """Streets with a side over the water where the game finds no bridge: it
+    looks for one along the middle, and for its rails a width past its ends."""
+    for road in roads.values():
+        decks = [p for _, _, run in find_bridges(road, ground) for p in run]
+        for (x, y), (u, v) in zip(road.curve, road.curve[1:]):
+            length = math.dist((x, y), (u, v))
+            if length == 0:
+                continue
+            for side in (-road.width / 2, road.width / 2):
+                at = (x - (v - y) / length * side, y + (u - x) / length * side)
+                if ground.get_land(*at) is None and not any(
+                        math.dist((x, y), p) < road.width for p in decks):
+                    yield "%s has a side over the water at %.0f %.0f" % (
+                        road.name, *at)
+
+
 def check_buildings(buildings, roads):
     boxes = [(b, b.get_corners(), math.hypot(*TYPES[b.kind][:2]) / 2)
              for b in buildings]

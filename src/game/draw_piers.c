@@ -1,77 +1,18 @@
 /*
- * What holds the wooden piers up: round posts down to the water along their
- * sides, the beam under each side of the deck, and the posts' heads over it.
- * All of it is seen from the eye, as the walls are.
+ * What holds the decks up: round posts down to the water along their sides, the
+ * beam under each side, and over a wooden pier the posts' heads. All of it is
+ * seen from the eye, as the walls are. place_posts.c says where they are.
  */
 #include <math.h>
 
-#include "pc/bake.h"
 #include "pc/building_view.h"
 
-#include "level_internal.h"
 #include "relief_internal.h"
 
-#define SPACING 44.0f
-#define POST 6.0f   /* half its width */
+#define POST _PC_POST_HALF
 #define BEAM 16.0f  /* how deep the side of the deck is */
 #define HEAD 7.0f   /* how high a post stands over it */
 #define SIDES 12
-
-/* A place for a post if it stands in the sea. */
-static bool is_in_sea(const PC_DRIVE_SCENE *scene, float x, float y)
-{
-    PC_SPOT spot;
-
-    _pc_get_under(&spot, &scene->level, &scene->roads, x, y);
-    return spot.shore < -POST;
-}
-
-static void add_post(PC_DRIVE_SCENE *scene, float x, float y)
-{
-    if (scene->post_count < PC_MAX_POSTS) {
-        scene->posts[scene->post_count][0] = x;
-        scene->posts[scene->post_count][1] = y;
-        scene->post_count++;
-    }
-}
-
-void _pc_place_posts(PC_DRIVE_SCENE *scene)
-{
-    const PC_ROAD_NETWORK *n = &scene->roads;
-    int i, k;
-
-    scene->post_count = 0;
-    for (i = 0; i < n->cover_count; i++) {
-        const PC_SHAPE_CURVE *c = &n->covers[i];
-        float next = SPACING / 4.0f; /* along it, to the next pair */
-
-        if (c->surface != PC_SURFACE_PLANKS || c->half <= 0.0f) {
-            continue;
-        }
-        for (k = c->first; k + 1 < c->first + c->count; k++) {
-            const PC_ROAD_SAMPLE *a = &n->samples[k], *b = a + 1;
-            const float length = hypotf(b->x - a->x, b->y - a->y);
-
-            while (length > 0.0f && next <= b->distance) {
-                const float t = fmaxf(next - a->distance, 0.0f) / length;
-                const float x = a->x + (b->x - a->x) * t;
-                const float y = a->y + (b->y - a->y) * t;
-                const float across = (c->half - 1.0f) / length;
-
-                const float ox = (b->y - a->y) * across;
-                const float oy = (b->x - a->x) * across;
-
-                /* Both or neither, so that the pairs stay in step. */
-                if (is_in_sea(scene, x - ox, y + oy) &&
-                    is_in_sea(scene, x + ox, y - oy)) {
-                    add_post(scene, x - ox, y + oy);
-                    add_post(scene, x + ox, y - oy);
-                }
-                next += SPACING;
-            }
-        }
-    }
-}
 
 static void draw_disc(PC_GRAPHICS *g, float x, float y, float radius,
                       PC_COLOR color)
@@ -143,9 +84,11 @@ static void project(float out[2], const float at[2], const float eye[2],
  * drawn after, hides the one that faces away.
  */
 static void draw_beam(PC_GRAPHICS *g, const float a[2], const float b[2],
-                      const float eye[2])
+                      const float eye[2], bool concrete)
 {
-    static const PC_COLOR top = {134, 94, 60, 255}, foot = {70, 49, 34, 255};
+    static const PC_COLOR tops[2] = {{134, 94, 60, 255}, {140, 134, 124, 255}},
+                          feet[2] = {{70, 49, 34, 255}, {66, 66, 70, 255}};
+    const PC_COLOR top = tops[concrete], foot = feet[concrete];
     float p[4][2];
 
     p[0][0] = a[0], p[0][1] = a[1];
@@ -153,6 +96,32 @@ static void draw_beam(PC_GRAPHICS *g, const float a[2], const float b[2],
     project(p[2], b, eye, -BEAM);
     project(p[3], a, eye, -BEAM);
     draw_quad(g, p, top, foot);
+}
+
+static bool is_near(const PC_POST *post, float cx, float cy, float reach)
+{
+    return hypotf(post->at[0] - cx, post->at[1] - cy) <= reach;
+}
+
+static void draw_heads(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, float cx,
+                       float cy, float reach, const float eye[2])
+{
+    static const PC_COLOR rim = {74, 50, 32, 255}, side = {112, 78, 50, 255},
+                          top = {170, 126, 82, 255};
+    int i;
+
+    for (i = 0; i < scene->post_count; i++) {
+        const PC_POST *post = &scene->posts[i];
+        float head[2];
+
+        if (post->concrete || !is_near(post, cx, cy, reach)) {
+            continue;
+        }
+        project(head, post->at, eye, HEAD);
+        draw_strip(g, post->at, head, POST, rim, side);
+        draw_disc(g, head[0], head[1], POST, rim);
+        draw_disc(g, head[0] - 0.8f, head[1] - 0.8f, POST - 2.0f, top);
+    }
 }
 
 /*
@@ -163,62 +132,51 @@ void _pc_draw_posts(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, float cx,
                     float cy, float radius, const float eye[2], bool heads)
 {
     static const PC_COLOR shade = {0, 0, 0, 90}, gone = {0, 0, 0, 0},
-                          foam = {220, 245, 245, 130},
-                          wet = {56, 40, 30, 255}, dry = {112, 78, 50, 255},
-                          rim = {74, 50, 32, 255}, top = {170, 126, 82, 255};
+                          foam = {220, 245, 245, 130};
+    static const PC_COLOR wet[2] = {{56, 40, 30, 255}, {74, 80, 82, 255}},
+                          dry[2] = {{112, 78, 50, 255}, {158, 152, 140, 255}};
     const float drop = scene->world.heights.drop;
     const float sunk = pc_get_height_scale(-drop);
     const float reach = radius + 4.0f * drop;
     int i;
 
     if (heads) {
-        for (i = 0; i < scene->post_count; i++) {
-            const float *post = scene->posts[i];
-            float head[2];
-
-            if (hypotf(post[0] - cx, post[1] - cy) > reach) {
-                continue;
-            }
-            project(head, post, eye, HEAD);
-            draw_strip(g, post, head, POST, rim, dry);
-            draw_disc(g, head[0], head[1], POST, rim);
-            draw_disc(g, head[0] - 0.8f, head[1] - 0.8f, POST - 2.0f, top);
-        }
+        draw_heads(g, scene, cx, cy, reach, eye);
         return;
     }
     /* On the water */
     for (i = 0; i < scene->post_count; i++) {
-        const float *post = scene->posts[i];
+        const PC_POST *post = &scene->posts[i];
         float foot[2], end[2];
 
-        if (hypotf(post[0] - cx, post[1] - cy) > reach) {
+        if (!post->stands || !is_near(post, cx, cy, reach)) {
             continue;
         }
-        project(foot, post, eye, -drop);
+        project(foot, post->foot, eye, -drop);
         end[0] = foot[0] + 14.0f;
         end[1] = foot[1] + 14.0f;
         draw_disc(g, foot[0], foot[1], (POST + 3.5f) * sunk, foam);
         draw_strip(g, foot, end, POST * sunk, shade, gone);
     }
-    /* Posts come in pairs, one a side: the next of a side is two on. */
-    for (i = 0; i + 2 < scene->post_count; i++) {
-        const float *a = scene->posts[i], *b = scene->posts[i + 2];
+    for (i = 0; i < scene->post_count; i++) {
+        const PC_POST *post = &scene->posts[i];
 
-        if (hypotf(a[0] - cx, a[1] - cy) <= reach &&
-            hypotf(b[0] - a[0], b[1] - a[1]) < 1.25f * SPACING) {
-            draw_beam(g, a, b, eye);
+        if (post->before >= 0 && is_near(post, cx, cy, reach)) {
+            draw_beam(g, scene->posts[post->before].at, post->at, eye,
+                      post->concrete);
         }
     }
     /* In front of the beams */
     for (i = 0; i < scene->post_count; i++) {
-        const float *post = scene->posts[i];
+        const PC_POST *post = &scene->posts[i];
         float foot[2];
 
-        if (hypotf(post[0] - cx, post[1] - cy) > reach) {
+        if (!post->stands || !is_near(post, cx, cy, reach)) {
             continue;
         }
-        project(foot, post, eye, -drop);
-        draw_strip(g, post, foot, POST * sunk, dry, wet);
-        draw_disc(g, foot[0], foot[1], POST * sunk, wet);
+        project(foot, post->foot, eye, -drop);
+        draw_strip(g, post->foot, foot, POST * sunk, dry[post->concrete],
+                   wet[post->concrete]);
+        draw_disc(g, foot[0], foot[1], POST * sunk, wet[post->concrete]);
     }
 }
