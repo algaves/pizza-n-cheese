@@ -145,6 +145,8 @@ typedef struct PC_PERSON {
     /* A bather's, in the place of a walk: */
     uint8_t errand;
     uint8_t laps;  /* that it still swims */
+    int8_t round;  /* the side on which it goes round something, or 0 */
+    uint8_t blocked; /* steps that there has been no way on */
     uint16_t spot; /* of its towel, in PC_BEACH.spots */
     uint16_t left; /* steps that it goes on with what it does */
     PC_VEC2 goal;

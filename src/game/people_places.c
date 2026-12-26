@@ -9,6 +9,7 @@
 #define MOST 72         /* bathers at once */
 #define TAKEN 65        /* of a hundred places for a towel, always the same */
 #define ROOM 40.0f      /* pixels to any vehicle or boat */
+#define ELBOW_ROOM 24.0f /* and to any other in the water */
 #define KITCHEN 170.0f  /* pixels from its middle */
 
 bool _pc_is_kind_at_home(const PC_WORLD *w, int kind, const PC_VEC2 at)
@@ -72,11 +73,11 @@ static bool place_bather(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p,
     p->heading = s->heading;
     p->way = 1;
     p->wary = UINT16_MAX;
-    p->alive = true;
     p->place[0] = s->at[0] + s->way[0] * s->out;
     p->place[1] = s->at[1] + s->way[1] * s->out;
     if (_pc_get_random(&p->random) % 3 == 0 &&
         get_distance(w, p->place) >= nearest &&
+        !_pc_has_person_near(w, p->place, ELBOW_ROOM) &&
         _pc_is_free(w, movers, p, p->place)) {
         _pc_start_swim(w, p);
     } else {
@@ -86,6 +87,7 @@ static bool place_bather(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p,
     }
     p->before[0] = p->place[0];
     p->before[1] = p->place[1];
+    p->alive = true;
     people->count++;
 
     return true;

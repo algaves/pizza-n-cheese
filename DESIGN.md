@@ -1397,8 +1397,8 @@ ground shadow. The pivot, between the feet, is the middle of the cell.
 | 11 | leap: in the air | 0.24 s | 13 px |
 | 12 | crouch: landed, or getting up | 0.15 s | 2 px, 0 when getting up |
 | 13 | tumble: tripped | 0.12 s | 6 px |
-| 14 | tumble: on the back, legs up | 0.5 s | 8 px, slowing down |
-| 15 | tumble: sitting, dizzy | 0.7 s | 0 |
+| 14 | tumble: on the back, legs up | 1.1 s | 8 px, slowing down |
+| 15 | tumble: sitting, dizzy | 0.6 s | 0 |
 
 - **Walk:** choose the column from the distance walked, `floor(distance /
   advance) mod 8`, with an advance of 2.5 px, or 2.05 for `kid`: the planted foot

@@ -5,7 +5,7 @@
 
 #define THINK 8          /* steps between two looks around, by index */
 #define LEAD 3.0f        /* pixels that the place they walk to is ahead */
-#define OFF_WALK 16.0f   /* pixels from it: something moved them */
+#define OFF_WALK 24.0f   /* pixels from it: something moved them */
 #define SET_OFF 45.0f    /* the same from where they stood, to the corner */
 #define TURN 540.0f      /* degrees/s */
 #define LOOK_AHEAD 10.0f /* pixels, for what stands on the pavement */
@@ -22,6 +22,7 @@
 #define STAND 240        /* steps standing for no reason: at least, */
 #define STAND_MORE 360   /* and how many more at most */
 #define PAUSES 6         /* one in so many corners */
+#define QUEUE 4          /* waiting at a corner: others go another way */
 
 void _pc_start_walk(PC_PERSON *p, int walk, int way, float along)
 {
@@ -53,14 +54,35 @@ static void get_way_out(const PC_WALK_MAP *map, int walk, int corner,
     way[1] *= forward ? 1.0f : -1.0f;
 }
 
+static int get_corner(const PC_WALK_MAP *map, const PC_PERSON *p)
+{
+    return map->walks[p->walk].ends[p->way > 0 ? 1 : 0];
+}
+
+/* True if so many wait at a corner that they would stand on each other. */
+static bool is_crowded(const PC_PEOPLE *people, int corner)
+{
+    int i, count = 0;
+
+    for (i = 0; i < PC_MAX_PEOPLE; i++) {
+        const PC_PERSON *p = &people->all[i];
+
+        count += p->alive && p->state == PC_PERSON_WAITING &&
+                 get_corner(&people->map, p) == corner;
+    }
+    return count >= QUEUE;
+}
+
 /*
- * The walk after p's, not avoided: half the times the straightest. Its own if
- * there is no other.
+ * The walk after p's, not avoided and, if it can be helped, no crossing where
+ * many wait: half the times the straightest. Its own if there is no other.
  */
-static int choose_next(const PC_WALK_MAP *map, PC_PERSON *p, int corner,
+static int choose_next(const PC_PEOPLE *people, PC_PERSON *p, int corner,
                        int avoided)
 {
+    const PC_WALK_MAP *map = &people->map;
     const PC_CORNER *c = &map->corners[corner];
+    const bool crowded = is_crowded(people, corner);
     const uint32_t chance = _pc_get_random(&p->random);
     int others[4], count = 0, best = p->walk, i;
     float straightest = -INFINITY;
@@ -72,6 +94,9 @@ static int choose_next(const PC_WALK_MAP *map, PC_PERSON *p, int corner,
         float straight;
 
         if (walk == p->walk || walk == avoided) {
+            continue;
+        }
+        if (crowded && map->walks[walk].crossing >= 0) {
             continue;
         }
         get_way_out(map, walk, corner, out);
@@ -86,11 +111,6 @@ static int choose_next(const PC_WALK_MAP *map, PC_PERSON *p, int corner,
                                          : others[chance / 2 % (uint32_t)count];
 }
 
-static int get_corner(const PC_WALK_MAP *map, const PC_PERSON *p)
-{
-    return map->walks[p->walk].ends[p->way > 0 ? 1 : 0];
-}
-
 /* At the end of its walk, and off the road: what now? */
 static void go_on(PC_WORLD *w, PC_PERSON *p, int avoided)
 {
@@ -102,7 +122,7 @@ static void go_on(PC_WORLD *w, PC_PERSON *p, int avoided)
         _pc_start_walk(p, p->walk, -p->way, p->along);
         return;
     }
-    next = choose_next(map, p, corner, avoided);
+    next = choose_next(&w->people, p, corner, avoided);
     if (map->walks[next].crossing >= 0) { /* p stays on its walk until then */
         _pc_set_person_state(w, p, PC_PERSON_WAITING);
         p->next = (uint16_t)next;

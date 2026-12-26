@@ -28,7 +28,9 @@ typedef struct _PC_WALKER {
 
 /* Sets map->full and returns false. */
 bool _pc_fill_walk_map(_PC_WALKER *b, const char *what);
-/* True if the point is pavement, free of what stands. */
+/* True if the point is pavement, or a yard. */
+bool _pc_is_walk_ground(const _PC_WALKER *b, float x, float y);
+/* The same, and a person fits there beside what stands. */
 bool _pc_is_walk_clear(const _PC_WALKER *b, float x, float y);
 
 #define _PC_WALK_OUTS 6
@@ -103,8 +105,6 @@ bool _pc_add_crossings(_PC_WALKER *b, const _PC_QUARTERS *q, int junction);
 void _pc_measure_walks(_PC_WALKER *b);
 /* The nearest to aside, pixels right of a walk there, that is still on it. */
 float _pc_fit_aside(const PC_WALK_MAP *map, int walk, float along, float aside);
-/* The same for who walks: near a corner, farther from who turns there. */
-float _pc_fit_lane(const PC_WALK_MAP *map, int walk, float along, float aside);
 
 /* --- People (P2) --- */
 
@@ -184,6 +184,9 @@ uint8_t _pc_get_pace(const PC_WORLD *w, int index);
  */
 void _pc_choose_stand(const PC_WORLD *w, const _PC_MOVERS *movers, int index,
                       PC_PERSON *p);
+/* Whoever goes somewhere keeps a little off the others. beach has the boats. */
+void _pc_part_people(PC_WORLD *w, const _PC_MOVERS *land,
+                     const _PC_MOVERS *beach, float dt);
 /*
  * Removes who is far behind, and adds others out of sight. beach is land and
  * the boats.

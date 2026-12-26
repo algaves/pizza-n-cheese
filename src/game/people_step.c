@@ -159,5 +159,6 @@ void _pc_step_people(PC_WORLD *w, float dt)
             step_person(w, pc_is_bather(p) ? &all : &movers, i, dt);
         }
     }
+    _pc_part_people(w, &movers, &all, dt);
     _pc_push_people(w, &movers, &all);
 }

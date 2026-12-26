@@ -14,6 +14,7 @@
 #define MORE_LAP 100    /* and how many more at most */
 #define LAP_STEPS (14 * STEPS_PER_S)
 #define ARRIVED 10.0f   /* px */
+#define GIVE_UP 60      /* steps without a way on */
 
 float _pc_get_swim_speed(const PC_PERSON *p, bool flees)
 {
@@ -49,6 +50,8 @@ static void start_lap(const PC_WORLD *w, PC_PERSON *p)
     p->errand = PC_ERRAND_SWIM;
     p->steps = 0;
     p->left = LAP_STEPS;
+    p->round = 0;
+    p->blocked = 0;
     _pc_set_goal(w, p, 1.0f, along);
 }
 
@@ -76,7 +79,7 @@ void _pc_swim(PC_WORLD *w, const _PC_MOVERS *movers, int index, float dt)
         _pc_set_person_state(w, p, PC_PERSON_ROAMING); /* it can stand */
         return;
     }
-    if (!home && (p->steps >= p->left ||
+    if (!home && (p->steps >= p->left || p->blocked >= GIVE_UP ||
                   hypotf(p->goal[0] - p->place[0],
                          p->goal[1] - p->place[1]) < ARRIVED)) {
         tread(p);

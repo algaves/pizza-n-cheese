@@ -316,15 +316,15 @@ int main(void)
     test_point();
     load(PC_LEVEL_FILE);
     print_counts("city");
-    /* 4 corners a junction and the medians'; every zebra and light. */
-    CHECK(world.people.map.corner_count == 118);
-    CHECK(world.people.map.crossing_count == 93);
+    /* 4 corners a junction and the medians'; every zebra. */
+    CHECK(world.people.map.corner_count == 114);
+    CHECK(world.people.map.crossing_count == 51);
     test_pavements();
     test_links();
     load(PC_MAP_FILE);
     print_counts("map");
-    CHECK(world.people.map.corner_count == 902);
-    CHECK(world.people.map.crossing_count == 593);
+    CHECK(world.people.map.corner_count == 900);
+    CHECK(world.people.map.crossing_count == 463);
     test_pavements();
     test_links();
     test_none();
