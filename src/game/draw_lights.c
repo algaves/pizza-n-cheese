@@ -23,7 +23,7 @@ typedef struct POST {
 static const POST signal_post = {39.0f, 39.0f, 14.5f, 14.5f};
 static const POST lamp_posts[2] = {{27.0f, 30.0f, 8.25f, 9.0f},
                                    {27.0f, 48.0f, 8.25f, 0.0f}};
-static const POST lens = {24.0f, 24.0f, 15.81f, 24.3f};
+static const POST lens = {39.0f, 39.0f, 14.5f, 14.5f};
 
 /* One cell of a grid, turned to the way. Nothing without its picture. */
 static void draw_cell(PC_GRAPHICS *g, const PC_TEXTURE *atlas,
@@ -134,7 +134,7 @@ static void draw_posts(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                   light->angle, scope);
         if (!shadow && scene->signal.post != NULL &&
             _pc_is_in_sight(scope, light->foot, 46.0f)) {
-            /* It makes its own light, but its mark turns with the signal. */
+            /* It makes its own light; the lit lamp is where the post has it. */
             draw_cell(g, scene->lens_texture, &lens, light->foot, light->angle,
                       pc_get_lamp(light->controller, light->phase, t->step),
                       LENSES, 0, 1);

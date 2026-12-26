@@ -1197,26 +1197,32 @@ size, about 41.5 px wide. Pictures are reduced at load; there are no mipmaps.
 
 ### Traffic signal
 
-A striped post with an arm over the lane and three lamps hanging in depth: the
-big top one is the only one that lights and changes colour, and the two below
-show about half, always dark. `art/render_traffic_signal.py` renders it with
+A striped post with an arm over the lane, and a yellow head of three equal
+square sections: red at the top, amber, and green at the bottom, nearest the
+driver. Each lamp has LEDs, a dark ring and a deep round hood, and lights in
+its own place. The head is slanted 27 degrees from facing the sky, so that
+none hides another from above. `art/render_traffic_signal.py` renders it with
 the vehicles' sky and sun. Straight alpha; "along" is the travel of the traffic
 it controls, "left" is that driver's left, both from the middle of the foot, in
 px.
 
 | Picture `sprites/` | Size, grid | Cell | Middle of the cell (along, left) |
 |---|---|---|---|
-| `traffic_signal.png`, lamps off | 832 * 832, 4 * 4 headings | 39 * 39 px, 208 * 208 texels | 14.5, 14.5 |
+| `traffic_signal.png`, lamps off, each a dim tint of its colour | 832 * 832, 4 * 4 headings | 39 * 39 px, 208 * 208 texels | 14.5, 14.5 |
 | `traffic_signal_shadow.png` | 960 * 960, 4 * 4 headings | 120 * 120 px, 240 * 240 texels | 14.5, 14.5 |
-| `traffic_signal_lens.png` | 384 * 128: red, amber, green | 24 * 24 px, 128 * 128 texels | the lit lens |
+| `traffic_signal_lens.png` | 624 * 208, 3 * 1: red, amber, green | 39 * 39 px, 208 * 208 texels | 14.5, 14.5 |
 
 - **Headings:** row by row, frame `i` is lit as when the traffic heads
   `i * 22.5` degrees clockwise of east. In every cell that traffic faces right.
   Signals do not turn, so the frame is chosen once; turn the picture by the
   exact heading.
-- **Lit lens:** drawn over the signal. One place for the three colours, (15.8, 24.3), turned with the
-  signal and with its glow; it makes its own light, so it has no headings. Marks tell them apart without colour: a white bar on
-  red, a white arrow along the travel on green, none on amber.
+- **Lit lens:** drawn over the signal, at the same place, size and angle: each
+  cell has its lamp where the post's cell has it, with the light on its hood
+  and a small glow, and the rest is clear. It makes its own light, so it has no
+  headings. The lamps' middles are at (24.1, 24.3), (15.2, 24.3) and
+  (6.4, 24.3). Their places tell them apart without colour. The LEDs are few
+  and large, as smaller ones would flicker without mipmaps.
+- **Head:** 27.7 px along, from 2.3 to 30, and 9.9 px wide.
 - **Foot:** 5.8 px wide, on the driver's right, 5 px outside the road's edge and 16 px before the
   crossing road's, so that the head clears a car waiting at the line.
 - **Order:** the shadow under the vehicles; the signal, then its lit lens, over
