@@ -151,6 +151,10 @@ void _pc_draw_vehicle(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 void _pc_draw_vehicle_shadow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                              PC_FLEET_KIND kind, const PC_POSE *pose);
 
+/* The cell of the pose's heading, width by height world pixels, turned to it. */
+void _pc_draw_heading_cell(PC_GRAPHICS *g, const PC_TEXTURE *atlas,
+                           float width, float height, const PC_POSE *pose);
+
 /* A vehicle's cell from one atlas per PC_DAMAGE_ZONE, without gaps. */
 void _pc_draw_mixed_cell(PC_GRAPHICS *g, const PC_TEXTURE *const *atlases,
                          const PC_FLEET_VEHICLE *size, const PC_POSE *pose);
@@ -196,8 +200,13 @@ typedef struct _PC_PERSON_QUADS {
 void _pc_add_person_quad(_PC_PERSON_QUADS *q, float x, float y, float side,
                          float u0, float v0, float u1, float v1);
 void _pc_flush_person_quads(_PC_PERSON_QUADS *q);
-void _pc_draw_beacons(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
-                      const _PC_SCOPE *scope);
+
+/* The lights of those that go on duty; false if a picture is broken. */
+bool _pc_load_beacons(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
+void _pc_unload_beacons(PC_DRIVE_SCENE *scene);
+/* Lit, over vehicle index of the traffic at pose; nothing if not on duty. */
+void _pc_draw_beacons(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, int index,
+                      const PC_POSE *pose);
 
 /* The layers of the effects. */
 typedef enum _PC_LAYER {

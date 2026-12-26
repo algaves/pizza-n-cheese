@@ -36,6 +36,8 @@ static int get_first_sample(int slot)
         return PC_SOUND_SEA_OPEN;
     case PC_LOOP_HORN:
     case PC_LOOP_TRAFFIC_HORN:
+    case PC_LOOP_SIREN:
+    case PC_LOOP_SIREN + 1:
         return -1; /* they start and stop */
     default:
         return PC_SOUND_ENGINE_CAR;
@@ -145,7 +147,8 @@ void _pc_send_sound(PC_DRIVE_SCENE *scene)
         const PC_SOUND_SLOT *slot = &m->loops[i];
         PC_VOICE *voice = d->loops[i];
         const bool horn =
-            i == PC_LOOP_HORN || i == PC_LOOP_TRAFFIC_HORN;
+            i == PC_LOOP_HORN || i == PC_LOOP_TRAFFIC_HORN ||
+            (i >= PC_LOOP_SIREN && slot->sample == PC_SOUND_HORN_FIRE);
         bool start;
 
         if (slot->sample < 0) {
@@ -169,6 +172,7 @@ void _pc_send_sound(PC_DRIVE_SCENE *scene)
         if (horn && !slot->on && d->sounding[i]) {
             pc_stop_voice(voice);
             d->sounding[i] = false;
+            d->playing[i] = -1; /* a siren on the same voice starts again */
         }
     }
     for (i = 0; i < m->shot_count; i++) {

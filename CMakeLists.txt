@@ -215,7 +215,7 @@ add_library(pc_game STATIC
     src/game/people_push.c
     src/game/traffic_people.c src/game/traffic_crossing.c
     src/game/events.c src/game/event_route.c src/game/event_way.c
-    src/game/event_chase.c src/game/siren_sound.c
+    src/game/event_chase.c src/game/event_drive.c src/game/siren_sound.c
     src/game/place_props.c
     src/game/place_rules.c
     src/game/road_bounds.c

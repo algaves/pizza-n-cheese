@@ -6,6 +6,7 @@
 #define WIDER 6.0f      /* pixels beside it, for who is on the road */
 #define BESIDE 10.0f    /* pixels: so near its path it only slows down, */
 #define CAREFUL 40.0f   /* pixels/s: to this */
+#define RUSHED 100.0f   /* pixels/s: the same with a siren */
 #define KEPT 14.0f      /* pixels to a person, when stopped */
 #define KEPT_TIME 0.3f  /* s of travel more, when moving */
 #define SOON 0.5f       /* s: it also counts where they will be then, */
@@ -18,6 +19,7 @@ typedef struct LOOK {
     int count;
     float front, half_width, speed;
     float allowed; /* the slowest so far */
+    float braking, careful;
 } LOOK;
 
 /*
@@ -70,12 +72,14 @@ static void look_at(LOOK *look, const PC_PERSON *p)
     }
     if (at < _PC_NO_HIT) {
         look->allowed =
-            fminf(look->allowed, _pc_get_braking_speed(0.0f, at - kept));
+            fminf(look->allowed,
+                  _pc_get_firm_speed(look->braking, 0.0f, at - kept));
     } else if (on_road) {
         at = find_on_path(look, p->place,
                           look->half_width + radius + BESIDE);
         look->allowed = fminf(
-            look->allowed, _pc_get_braking_speed(CAREFUL, at - look->front));
+            look->allowed, _pc_get_firm_speed(look->braking, look->careful,
+                                              at - look->front));
     }
 }
 
@@ -125,7 +129,9 @@ float _pc_see_people(const PC_WORLD *w, int index, const _PC_PIECE *pieces,
                  size->length / 2.0f,
                  size->width / 2.0f,
                  fabsf(car->vehicle.velocity[0]) * car->vehicle.ppu,
-                 _PC_NO_HIT};
+                 _PC_NO_HIT,
+                 _pc_get_braking(car),
+                 car->duty != PC_DUTY_NONE ? RUSHED : CAREFUL};
     int i;
 
     for (i = 0; i < PC_MAX_PEOPLE && w->people.wanted > 0; i++) {
@@ -137,7 +143,8 @@ float _pc_see_people(const PC_WORLD *w, int index, const _PC_PIECE *pieces,
         }
     }
     /* Off its lane, its path is not its route. */
-    if (w->people.wanted > 0 && car->state == PC_TRAFFIC_DRIVING) {
+    if (w->people.wanted > 0 && car->state == PC_TRAFFIC_DRIVING &&
+        car->duty == PC_DUTY_NONE) {
         look_at_waiting(&look, w, car);
     }
     return look.allowed;

@@ -129,4 +129,5 @@ void pc_step_sound_mix(PC_SOUND_MIX *m, const PC_WORLD *w,
     _pc_step_traffic_engines(m, w);
     _pc_step_horn(m, w, input);
     _pc_step_traffic_horn(m, w);
+    _pc_step_sirens(m, w);
 }

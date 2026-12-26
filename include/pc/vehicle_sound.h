@@ -54,6 +54,10 @@ typedef enum PC_SOUND {
     PC_SOUND_HORN_BOAT, /* for the boats, which cannot be driven yet */
     PC_SOUND_SEA_OPEN,
     PC_SOUND_SEA_SHORE,
+    PC_SOUND_SIREN_AMBULANCE,
+    PC_SOUND_SIREN_FIRE,
+    PC_SOUND_SIREN_POLICE,
+    PC_SOUND_HORN_FIRE,
     PC_SOUNDS
 } PC_SOUND;
 
@@ -128,10 +132,12 @@ enum {
     PC_LOOP_TRAFFIC_HORN,
     PC_LOOP_TRAFFIC_ENGINE, /* PC_TRAFFIC_ENGINES of them */
     PC_LOOP_TRAFFIC_TYRES = PC_LOOP_TRAFFIC_ENGINE + 4,
-    PC_SOUND_LOOPS
+    PC_LOOP_SIREN, /* PC_SIRENS; the second also plays the air horn */
+    PC_SOUND_LOOPS = PC_LOOP_SIREN + 2
 };
 
 #define PC_TRAFFIC_ENGINES 4
+#define PC_SIRENS 2
 #define PC_CRASH_VOICES 3
 #define PC_SOUND_QUEUE 8
 #define PC_SOUND_PAIRS 16
@@ -183,6 +189,13 @@ typedef struct PC_HORN_WAIT {
     int steps; /* to the next */
 } PC_HORN_WAIT;
 
+/* A siren, which outlives for a moment its vehicle's duty. */
+typedef struct PC_SIREN {
+    int vehicle; /* of the traffic, + 1; 0: nobody */
+    PC_SOUND sample;
+    float gain, trim, fade;
+} PC_SIREN;
+
 typedef struct PC_SOUND_MIX {
     PC_SOUND_SLOT loops[PC_SOUND_LOOPS];
     int shot_count; /* who plays them sets it to 0 */
@@ -208,6 +221,11 @@ typedef struct PC_SOUND_MIX {
     int honker, taps, tap_on, tap_off, tap_length, horn_gap;
     /* Traffic engines */
     PC_TRAFFIC_ENGINE traffic[PC_TRAFFIC_ENGINES];
+    /* Sirens */
+    PC_SIREN sirens[PC_SIRENS];
+    int blast, blast_length; /* steps into the air horn's pattern; 0: silent */
+    int blast_rest;          /* steps until it may start again */
+    bool blast_again;        /* the last one did not help */
     /* Falls and water */
     bool aloft, soaked, wet;
     float car_vz;

@@ -88,7 +88,8 @@ def write_level(stage, lands, roads, buildings, props, ground, ramps):
               if b.kind in FORECOURTS]
     out = ["# %s. Written by tools/map/build_level.py: do not edit." % stage,
            "# The format is in docs/plans/map.md. y down, 9 px = 1 m.",
-           "", "traffic %d" % TRAFFIC, "people %d" % PEOPLE, "sea", "", "# Land: x, y, beach"]
+           "", "traffic %d" % TRAFFIC, "people %d" % PEOPLE, "events on",
+           "sea", "", "# Land: x, y, beach"]
     for coast in coasts:
         out += ["# " + coast.name, "island " + coast.surface]
         _write_points(out, coast.points)

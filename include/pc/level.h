@@ -50,7 +50,8 @@
  *       DESIGN.md's kinds; without names, the default cast. Without the line,
  *       none. They walk beside the roads and over crossings.
  *   events on
- *       Ambulance, fire and police runs cross the city. To come.
+ *       From time to time an ambulance or a fire engine cuts across the
+ *       player's way, or police chase a car (pc/events.h). Needs traffic.
  *   building <left> <top> <width> <height> [floors <1-4>]
  *            [home|shop|office|warehouse|clock|market]
  *       A solid block, 1 floor unless said, with a flat roof, walls seen as

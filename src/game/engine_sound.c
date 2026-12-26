@@ -130,7 +130,8 @@ void _pc_step_player_engine(PC_SOUND_MIX *m, const PC_WORLD *w, float quiet)
         [PC_FLEET_DELIVERY_C] = 1.06f, [PC_FLEET_HATCHBACK] = 1.10f,
         [PC_FLEET_FAMILIAR] = 1.00f,   [PC_FLEET_WAGON] = 0.95f,
         [PC_FLEET_SUV] = 1.05f,        [PC_FLEET_MINIVAN] = 1.00f,
-        [PC_FLEET_AMBULANCE] = 0.88f};
+        [PC_FLEET_AMBULANCE] = 0.88f,  [PC_FLEET_POLICE] = 1.05f,
+        [PC_FLEET_FIRE_ENGINE] = 0.80f};
     const PC_HIT_REF car = {PC_HIT_CAR, 0};
     const float damage = w->car_damage.engine;
     PC_ENGINE_SOUND *e = &m->engine;

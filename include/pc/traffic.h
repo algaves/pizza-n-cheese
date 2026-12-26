@@ -110,6 +110,11 @@ typedef struct PC_TRAFFIC_CAR {
     PC_CONTROLS controls; /* the last step's */
     PC_FLEET_KIND kind;
     uint8_t duty; /* PC_DUTY */
+    /*
+     * Pixels right of its track that it drives now, and wants to: to pass
+     * others on duty, or to make way.
+     */
+    float aside, aim;
     int paint;                    /* its kind's colour: 0, or pc_fleet paints[paint - 1] */
     uint16_t route[PC_MAX_ROUTE]; /* the track it is on, then the next ones */
     float along;                  /* its middle's place on route[0] */

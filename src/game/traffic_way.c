@@ -89,6 +89,25 @@ static float get_exit_room(const PC_TRAFFIC *t, int index, int exit)
     return room - (float)coming * TAKEN;
 }
 
+/* True if people are on a crossing of the turn, whoever waits. */
+static bool is_walked(const PC_WORLD *w, const PC_TRACK *turn)
+{
+    const PC_WALK_MAP *map = &w->people.map;
+    int i;
+
+    if (w->people.wanted == 0) {
+        return false;
+    }
+    for (i = map->junction_first[turn->junction];
+         i < map->junction_first[turn->junction + 1]; i++) {
+        if ((map->crossings[i].turns >> turn->turn & 1) &&
+            w->people.use[i].on > 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool _pc_is_way_obstructed(const PC_WORLD *w, int index, const _PC_REQUEST *r)
 {
     const PC_TRAFFIC *t = &w->traffic;
@@ -101,7 +120,10 @@ bool _pc_is_way_obstructed(const PC_WORLD *w, int index, const _PC_REQUEST *r)
     const int count = _pc_get_path(&t->map, car, r->reach + PAST, pieces);
     int i;
 
-    _pc_sweep_path(pieces, count, from, half, &w->car.collider, &hit);
+    /* One on duty does not wait at its line for the player: it dodges him. */
+    if (car->duty == PC_DUTY_NONE) {
+        _pc_sweep_path(pieces, count, from, half, &w->car.collider, &hit);
+    }
     for (i = 0; i < PC_WORLD_BODY_COUNT && hit == NULL; i++) {
         _pc_sweep_path(pieces, count, from, half, &w->bodies[i].shape, &hit);
     }
@@ -129,9 +151,16 @@ bool _pc_is_way_obstructed(const PC_WORLD *w, int index, const _PC_REQUEST *r)
 bool _pc_is_way_open(const PC_WORLD *w, int index, const _PC_REQUEST *r)
 {
     const PC_TRAFFIC *t = &w->traffic;
+    const bool rushing = _pc_is_rushing(w, index);
 
-    if (r->lane >= 0 && _pc_get_lane_lamp(t, r->lane) != PC_LAMP_GREEN) {
+    if (r->lane >= 0 && !_pc_has_leave(w, index, r->lane, r->turn)) {
         return false;
+    }
+    if (rushing) { /* it may pass who stands in the exit */
+        return !is_walked(w, &t->map.tracks[r->turn]) &&
+               (_pc_get_pass(&t->map, r->exit, -1) != 0.0f ||
+                get_exit_room(t, index, r->exit) >= PC_LEAST_LANE - 1.0f) &&
+               !_pc_is_way_obstructed(w, index, r);
     }
     /*
      * It waits for people before its line, those on the exit's crossing too:

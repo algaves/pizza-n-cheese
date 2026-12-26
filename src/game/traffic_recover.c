@@ -31,6 +31,7 @@
  * would stay so. The odd ones wait twice as long, so that one gives way.
  */
 #define FACED 480
+#define PASSING 10.0f /* pixels aside: more than one that pulled over */
 
 static void change_state(PC_TRAFFIC_CAR *car, PC_TRAFFIC_STATE state)
 {
@@ -114,6 +115,10 @@ void _pc_update_state(PC_WORLD *w, int index, float offset, float turned)
                    car->still > FACED + index % 2 * FACED) {
             change_state(car, PC_TRAFFIC_REJOINING);
             car->reversing = REVERSE;
+        } else if (fabsf(car->aside) > PASSING && car->still > FACED) {
+            /* It was passing others, and one came against it. */
+            change_state(car, PC_TRAFFIC_REJOINING);
+            car->reversing = REVERSE;
         }
     } else if (speed > 2.0f * REJOIN_SPEED) { /* hit again */
         change_state(car, PC_TRAFFIC_KNOCKED);
@@ -125,6 +130,7 @@ void _pc_update_state(PC_WORLD *w, int index, float offset, float turned)
     if (car->state != PC_TRAFFIC_DRIVING) {
         /* The others now see it as an obstacle: it locks no junction. */
         _pc_release_all(car);
+        car->aside = car->aim = 0.0f;
     }
 }
 

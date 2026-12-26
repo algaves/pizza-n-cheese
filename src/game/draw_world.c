@@ -126,6 +126,7 @@ static void draw_node(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                          scene->world.traffic.cars[node->link].paint,
                          &scene->world.traffic_damage[node->link], &pose,
                          zoom);
+        _pc_draw_beacons(g, scene, node->link, &pose);
         break;
     case _PC_DRIVE_SPRITE:
         if (scene->tracks.sinking[0].count > 0) {

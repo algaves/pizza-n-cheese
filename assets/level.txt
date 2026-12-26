@@ -3,6 +3,7 @@
 
 traffic 48
 people 192
+events on
 sea
 
 # Land: x, y, beach

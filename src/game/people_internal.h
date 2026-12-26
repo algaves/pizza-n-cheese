@@ -109,6 +109,7 @@ typedef struct _PC_MOVER {
     float speed, spin;       /* pixels/s; radians/s, as a body's */
     float reach;             /* of the farthest corner from its center */
     bool steady;             /* traffic that follows its lane */
+    bool siren;              /* on duty: it is heard from twice as far */
 } _PC_MOVER;
 
 #define _PC_MAX_MOVERS \
@@ -207,13 +208,54 @@ bool _pc_has_person_near(const PC_WORLD *w, const PC_VEC2 place, float reach);
 
 /* --- Emergency events (P4) --- */
 
+#define _PC_EVENT_APART 85.0f /* pixels between its vehicles at the start */
+
+/* None until a while after this. */
+void _pc_init_events(PC_WORLD *w, bool on);
+/* Starts, watches and ends them; without them it changes nothing. */
 void _pc_step_events(PC_WORLD *w);
-/* The lanes of a way through junction meet; how many, or 0. */
-int _pc_find_event_route(const PC_WORLD *w, int meet, uint16_t *lanes,
-                         int max);
-/* True if a vehicle on duty takes the junction from this turn. */
-bool _pc_is_turn_preempted(const PC_WORLD *w, int index, int junction,
-                           int turn);
-void _pc_drive_chase(PC_WORLD *w);
+
+typedef struct _PC_EVENT_WAY {
+    int count;
+    uint16_t tracks[PC_EVENT_WAY];
+    float along; /* where the first vehicle starts on the first of them */
+    float due;   /* as PC_EMERGENCY.due */
+    uint16_t meet;
+} _PC_EVENT_WAY;
+
+/*
+ * A way that starts out of sight, with room for so many vehicles, and crosses
+ * the player's at a junction within slack seconds of him. False if none does.
+ */
+bool _pc_find_event_way(const PC_WORLD *w, int cars, float slack,
+                        _PC_EVENT_WAY *out);
+
+/* Notes when a chase is over. */
+void _pc_step_chase(PC_WORLD *w);
+/* True for those of a chase that is over: they stay where they are. */
+bool _pc_is_halted(const PC_WORLD *w, int index);
+
+/* True if it drives on duty, and has not been standing for long. */
+bool _pc_is_rushing(const PC_WORLD *w, int index);
+/*
+ * How far right of a lane's middle there is room to pass who stands in it:
+ * half way to the lane on that side, -1 the left and 1 the right; or 0.
+ */
+float _pc_get_pass(const PC_TRAFFIC_MAP *map, int lane, int side);
+/* True if the junction is kept for one on duty that comes from another lane. */
+bool _pc_is_turn_preempted(const PC_WORLD *w, int turn);
+/* The lamp's leave for a turn from the lane, or the siren's instead. */
+bool _pc_has_leave(const PC_WORLD *w, int index, int lane, int turn);
+/* True if a citizen has to pull over and stop. */
+bool _pc_must_make_way(const PC_WORLD *w, int index);
+/* True if nobody should start over the crossing now. */
+bool _pc_is_siren_coming(const PC_WORLD *w, int crossing);
+
+/* Its route again, as the event planned it. */
+void _pc_keep_way(PC_WORLD *w, int index);
+/* As fast as it may go now; also sets the line that it takes. */
+float _pc_choose_duty_speed(PC_WORLD *w, int index);
+/* A step toward PC_TRAFFIC_CAR.aim. */
+void _pc_move_aside(PC_TRAFFIC_CAR *car);
 
 #endif

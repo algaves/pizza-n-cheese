@@ -102,6 +102,8 @@ int main(void)
 
     snprintf(text, sizeof(text), "%s", read_level_text(PC_MAP_FILE));
     CHECK(pc_parse_level(&level, text, error, sizeof(error)));
+    CHECK(level.events);
+    level.events = false; /* the plain traffic: test_events has the rest */
     CHECK(pc_build_road_network(&network, &level));
     pc_init_world(&world);
     wrong = pc_apply_level(&world, &level, &network);
@@ -121,6 +123,8 @@ int main(void)
     /* The same with as many people as there can be. */
     strncat(text, "\npeople 192\n", sizeof(text) - strlen(text) - 1);
     CHECK(pc_parse_level(&level, text, error, sizeof(error)));
+    CHECK(level.events);
+    level.events = false; /* the plain traffic: test_events has the rest */
     CHECK(level.people_count == PC_MAX_PEOPLE);
     pc_init_world(&world);
     CHECK(pc_apply_level(&world, &level, &network) == NULL);

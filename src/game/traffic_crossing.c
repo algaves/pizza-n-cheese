@@ -109,7 +109,8 @@ bool _pc_may_walk(const PC_WORLD *w, int crossing, float seconds)
     float watched = seconds + SPARE;
     int i, k;
 
-    if (use->closed > t->step || use->on == UINT8_MAX) {
+    if (use->closed > t->step || use->on == UINT8_MAX ||
+        _pc_is_siren_coming(w, crossing)) {
         return false;
     }
     if (c->controller >= 0) {

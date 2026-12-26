@@ -1,11 +1,17 @@
 /*
- * Emergency events (#46): ambulance, fire and chases, driven by traffic slots.
- * No SDL. Design: docs/plans/pedestrians.md, section 7. To do (P4).
+ * Emergency events (#46): an ambulance or a fire engine that cuts across the
+ * player's way, or police that chase a car. They are driven by vehicles of the
+ * traffic, borrowed and given back out of sight. No SDL. Design:
+ * docs/plans/pedestrians.md, section 7.
  */
 #ifndef PC_EVENTS_H
 #define PC_EVENTS_H
 
+#include <stdbool.h>
 #include <stdint.h>
+
+#define PC_EVENT_CARS 3  /* at most in one event */
+#define PC_EVENT_WAY 128 /* tracks of its way at most, lanes and turns */
 
 /* PC_EVENT is the engine's input event (pc/event.h). */
 typedef enum PC_EMERGENCY_KIND {
@@ -17,13 +23,24 @@ typedef enum PC_EMERGENCY_KIND {
 
 typedef struct PC_EMERGENCY {
     uint8_t kind; /* PC_EMERGENCY_KIND */
-    int cars[3];  /* traffic slots on duty */
-    uint32_t began;
+    bool caught;  /* a chase's fugitive stands for good */
+    int car_count;
+    int cars[PC_EVENT_CARS]; /* traffic slots; in a chase the fugitive first */
+    /* What each was before, a PC_FLEET_KIND and its paint. */
+    int kinds[PC_EVENT_CARS], paints[PC_EVENT_CARS];
+    int at[PC_EVENT_CARS]; /* the track of the way that each is on */
+    uint32_t began, caught_at; /* steps of the traffic */
     uint16_t meet; /* the junction it cuts across the player at */
+    float due;     /* seconds from its start until the player is there; or -1 */
+    int way_count;
+    uint16_t way[PC_EVENT_WAY]; /* a lane, a turn, a lane... none twice */
 } PC_EMERGENCY;
 
 typedef struct PC_EVENTS {
-    uint32_t next_step, random;
+    bool on;            /* the level has them */
+    uint32_t next_step; /* when the next one is tried */
+    uint32_t random;
+    int tries; /* since the last one */
     PC_EMERGENCY now;
 } PC_EVENTS;
 

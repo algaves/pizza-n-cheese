@@ -53,6 +53,8 @@ bool _pc_add_lights(PC_TRAFFIC_MAP *map, const PC_ROAD_NETWORK *network);
 /* 0 to 65535. */
 uint32_t _pc_get_random(uint32_t *state);
 
+/* A lane's or a turn's next track, at random. */
+uint16_t _pc_choose_next(PC_TRAFFIC_CAR *car, const PC_TRACK *track);
 /* Puts the vehicle's route on a track, going on at random. */
 void _pc_start_route(const PC_TRAFFIC_MAP *map, PC_TRAFFIC_CAR *car,
                      int track, float along);

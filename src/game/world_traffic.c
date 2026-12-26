@@ -178,6 +178,7 @@ static void place_car(PC_WORLD *w, int index, int lane, float along)
     car->state = PC_TRAFFIC_DRIVING;
     car->state_steps = car->reversing = car->still = 0;
     car->sea_steps = 0;
+    car->aside = car->aim = 0.0f;
     pc_get_track_point(map, lane, along, at, way);
     _pc_stand_vehicle(v, car->kind, at, way);
     _pc_start_route(map, car, lane, along);
@@ -252,8 +253,32 @@ const char *_pc_add_traffic(PC_WORLD *w, const PC_LEVEL *level,
     return NULL;
 }
 
-/* True if a vehicle has the right to a turn into the lane. */
-static bool is_awaited(const PC_TRAFFIC *t, int lane)
+void _pc_place_traffic(PC_WORLD *w, int index, PC_FLEET_KIND kind, int paint,
+                       int lane, float along)
+{
+    w->traffic.cars[index].kind = kind;
+    w->traffic.cars[index].paint = paint;
+    place_car(w, index, lane, along);
+    pc_init_damage(&w->traffic_damage[index], kind);
+}
+
+void _pc_change_vehicle(PC_WORLD *w, int index, PC_FLEET_KIND kind, int paint)
+{
+    PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
+    PC_POLYGON *shape = &car->vehicle.collider;
+    PC_VEC2 at = {shape->center[0], shape->center[1]};
+    const float angle = shape->angle;
+
+    pc_init_rectangle_polygon(shape, pc_fleet[kind].length,
+                              pc_fleet[kind].width);
+    pc_set_polygon_position(shape, at);
+    pc_set_polygon_angle(shape, angle);
+    car->kind = kind;
+    car->paint = paint;
+    pc_init_damage(&w->traffic_damage[index], kind);
+}
+
+bool _pc_is_lane_awaited(const PC_TRAFFIC *t, int lane)
 {
     int i, k;
 
@@ -294,6 +319,9 @@ void _pc_relocate_traffic(PC_WORLD *w)
         float along;
         int lane;
 
+        if (car->duty != PC_DUTY_NONE) { /* its event takes care of it */
+            continue;
+        }
         if (!is_far(place, w->view.position, LEFT_BEHIND) &&
             ((car->state != PC_TRAFFIC_STUCK && car->still < WAITED) ||
              (car->sea_steps < PC_SINK_STEPS &&
@@ -302,7 +330,7 @@ void _pc_relocate_traffic(PC_WORLD *w)
         }
         lane = choose_place(w, i, NEAREST, FARTHEST, ROOM_TO_COME, &car->random,
                             &along);
-        if (lane < 0 || is_awaited(t, lane)) {
+        if (lane < 0 || _pc_is_lane_awaited(t, lane)) {
             continue;
         }
         pc_get_track_point(&t->map, lane, along, at, way);

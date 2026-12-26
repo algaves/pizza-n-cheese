@@ -32,9 +32,8 @@ static const PC_TEXTURE *choose_level(PC_TEXTURE *const *levels,
     return levels[i];
 }
 
-/* The cell of the pose's heading, turned to it. */
-static void draw_cell(PC_GRAPHICS *g, const PC_TEXTURE *atlas, float width,
-                      float height, const PC_POSE *pose)
+void _pc_draw_heading_cell(PC_GRAPHICS *g, const PC_TEXTURE *atlas,
+                           float width, float height, const PC_POSE *pose)
 {
     const int frame = pc_get_heading_frame(pose->angle);
     const float u = 0.5f / (float)pc_get_texture_width(atlas);
@@ -107,7 +106,8 @@ void _pc_draw_vehicle_shadow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     const PC_VEHICLE_ART *art = &scene->fleet[get_drawn_kind(scene, kind)];
 
     if (art->shadow != NULL) {
-        draw_cell(g, art->shadow, art->shadow_width, art->shadow_height, pose);
+        _pc_draw_heading_cell(g, art->shadow, art->shadow_width,
+                              art->shadow_height, pose);
     }
 }
 
@@ -196,12 +196,12 @@ void _pc_draw_vehicle(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         return;
     }
     levels = art->levels[worst];
-    draw_cell(g,
-              choose_level(levels, on_screen,
-                           on_screen > MAX_SHARP
-                               ? pc_get_texture_width(levels[1])
-                               : INT_MAX),
-              size->cell_width, size->cell_height, pose);
+    _pc_draw_heading_cell(g,
+                          choose_level(levels, on_screen,
+                                       on_screen > MAX_SHARP
+                                           ? pc_get_texture_width(levels[1])
+                                           : INT_MAX),
+                          size->cell_width, size->cell_height, pose);
 }
 
 void _pc_draw_sinking_vehicle(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,

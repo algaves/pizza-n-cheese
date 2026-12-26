@@ -15,6 +15,7 @@
 #define MARGIN 6.0f         /* pixels beside the path that are in it */
 #define STEADY_MARGIN 1.0f  /* the same, of who follows a lane */
 #define KEEP_ON 6.0f        /* and more for who is running already */
+#define HEARD 2.0f          /* times all those seconds, with a siren */
 #define MOST_TURN 1.0f      /* radians that a path is bent at most */
 
 static void add_mover(_PC_MOVERS *out, PC_HIT_CLASS type, int index,
@@ -60,7 +61,9 @@ void _pc_find_movers(const PC_WORLD *w, _PC_MOVERS *out)
         const PC_TRAFFIC_CAR *car = &w->traffic.cars[i];
 
         add_vehicle(out, PC_HIT_TRAFFIC, i, &car->vehicle);
-        out->all[out->count - 1].steady = car->state == PC_TRAFFIC_DRIVING;
+        out->all[out->count - 1].steady = car->state == PC_TRAFFIC_DRIVING &&
+                                          car->duty == PC_DUTY_NONE;
+        out->all[out->count - 1].siren = car->duty != PC_DUTY_NONE;
     }
     for (i = 0; i < w->parked_count; i++) {
         add_mover(out, PC_HIT_PARKED, i, &w->parked[i].shape,
@@ -81,6 +84,7 @@ static _PC_ALARM judge(const _PC_MOVER *m, const PC_PERSON *p, float turn,
                              p->state == PC_PERSON_WAITING ||
                              p->state == PC_PERSON_WARY;
     const float radius = pc_people[p->kind].radius;
+    const float heard = m->siren ? HEARD : 1.0f;
     const float angle = atan2f(m->velocity[1], m->velocity[0]) + turn;
     const float c = cosf(angle), s = sinf(angle);
     const float dx = p->place[0] - m->shape->center[0];
@@ -114,10 +118,11 @@ static _PC_ALARM judge(const _PC_MOVER *m, const PC_PERSON *p, float turn,
         return out->seconds < AT_ONCE ? _PC_RUN : _PC_CALM;
     }
     if (out->seconds < SOON ||
-        (out->seconds < AHEAD && braking > HARD_BRAKING)) {
+        (out->seconds < AHEAD * heard && braking > HARD_BRAKING)) {
         return _PC_RUN;
     }
-    return !m->steady && out->seconds < FAR_AHEAD && braking > SOFT_BRAKING
+    return !m->steady && out->seconds < FAR_AHEAD * heard &&
+                   braking > SOFT_BRAKING
                ? _PC_BEWARE
                : _PC_CALM;
 }
@@ -132,7 +137,8 @@ _PC_ALARM _pc_find_threat(const _PC_MOVERS *movers, const PC_PERSON *p,
         const _PC_MOVER *m = &movers->all[i];
         const float dx = fabsf(p->place[0] - m->shape->center[0]);
         const float dy = fabsf(p->place[1] - m->shape->center[1]);
-        const float far = m->speed * FAR_AHEAD + m->reach + 20.0f;
+        const float far = m->speed * FAR_AHEAD * (m->siren ? HEARD : 1.0f) +
+                          m->reach + 20.0f;
         float turn;
 
         if (m->speed < MOVING || dx > far || dy > far) {

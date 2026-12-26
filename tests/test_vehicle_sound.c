@@ -117,7 +117,7 @@ static void test_files(void)
             fclose(file);
         }
     }
-    CHECK(PC_SOUNDS == 56);
+    CHECK(PC_SOUNDS == 60);
 }
 
 static void test_engine_rest(void)
@@ -387,7 +387,8 @@ static void test_horn(void)
     static const PC_SOUND horns[PC_FLEET_KINDS] = {
         PC_SOUND_HORN_VAN_1, PC_SOUND_HORN_VAN_3,  PC_SOUND_HORN_VAN_2,
         PC_SOUND_HORN_CAR,   PC_SOUND_HORN_CAR,    PC_SOUND_HORN_CAR,
-        PC_SOUND_HORN_DIESEL, PC_SOUND_HORN_DIESEL, PC_SOUND_HORN_DIESEL};
+        PC_SOUND_HORN_DIESEL, PC_SOUND_HORN_DIESEL, PC_SOUND_HORN_DIESEL,
+        PC_SOUND_HORN_CAR,   PC_SOUND_HORN_FIRE};
     int i, on = 0;
 
     for (i = 0; i < PC_FLEET_KINDS; i++) {

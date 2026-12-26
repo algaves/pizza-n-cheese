@@ -3,6 +3,7 @@
 
 #include "pc/ground.h"
 
+#include "people_internal.h"
 #include "world_internal.h"
 
 #define PEDAL 0.08f       /* throttle per pixel/s of difference */
@@ -10,6 +11,7 @@
 #define CREEP 3.0f        /* pixels/s: asked for less, it stops */
 #define HOLD 6.0f         /* pixels/s: slower, the handbrake holds it */
 #define AIM 14.0f         /* pixels ahead of its middle where it steers to, */
+#define PULL_OVER 7.0f    /* pixels to the curb, for a siren */
 #define AIM_TIME 0.2f     /* and s of travel more: shorter follows closer */
 
 void _pc_get_traffic_handling(PC_HANDLING *h, PC_FLEET_KIND kind)
@@ -73,6 +75,10 @@ static void follow_track(const PC_TRAFFIC_MAP *map, const PC_TRAFFIC_CAR *car,
                last->way[1] * offset * BACK;
     point[1] = last->at[1] + last->way[1] * (aim - last->start) -
                last->way[0] * offset * BACK;
+    if (car->aside != 0.0f) { /* its line is beside the track */
+        point[0] -= last->way[1] * car->aside;
+        point[1] += last->way[0] * car->aside;
+    }
     controls->steering = steer_to(car, h, point);
 }
 
@@ -96,6 +102,26 @@ static void press_pedals(const PC_TRAFFIC_CAR *car, PC_CONTROLS *controls)
     }
 }
 
+/* Looks around: how fast to go, and on which line. */
+static void think(PC_WORLD *w, int index)
+{
+    PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
+
+    if (car->duty != PC_DUTY_NONE) {
+        const float yielding = _pc_yield(w, index);
+
+        car->target_speed = fminf(yielding, _pc_choose_duty_speed(w, index));
+    } else if (_pc_must_make_way(w, index)) {
+        car->target_speed = 0.0f;
+        car->aim = PULL_OVER;
+        car->arrived = 0; /* it asks for its turn again later */
+    } else {
+        car->target_speed =
+            fminf(_pc_yield(w, index), choose_speed(w, index));
+        car->aim = 0.0f;
+    }
+}
+
 /* What its state asks of the driver. */
 static void drive_car(PC_WORLD *w, int index, const PC_HANDLING *h,
                       float offset)
@@ -105,13 +131,16 @@ static void drive_car(PC_WORLD *w, int index, const PC_HANDLING *h,
 
     if (car->state == PC_TRAFFIC_DRIVING) {
         if ((w->traffic.step + (uint32_t)index) % _PC_THINK_STEPS == 0) {
-            car->target_speed =
-                fminf(_pc_yield(w, index), choose_speed(w, index));
+            think(w, index);
         }
-        follow_track(&w->traffic.map, car, h, offset, controls);
+        _pc_move_aside(car);
+        follow_track(&w->traffic.map, car, h, offset - car->aside, controls);
     } else if (car->state == PC_TRAFFIC_REJOINING) {
         _pc_rejoin(w, index, offset, controls);
     } else {
+        car->target_speed = 0.0f;
+    }
+    if (car->duty != PC_DUTY_NONE && _pc_is_halted(w, index)) {
         car->target_speed = 0.0f;
     }
     press_pedals(car, controls);
@@ -123,6 +152,7 @@ void _pc_drive_traffic(PC_WORLD *w, const PC_TERRAIN_MAP *ground, float dt)
     int i;
 
     t->step++;
+    _pc_step_events(w);
     _pc_relocate_traffic(w);
     for (i = 0; i < t->count; i++) {
         PC_TRAFFIC_CAR *car = &t->cars[i];
@@ -132,8 +162,11 @@ void _pc_drive_traffic(PC_WORLD *w, const PC_TERRAIN_MAP *ground, float dt)
         float offset, turned;
 
         _pc_follow_route(&t->map, car, &offset, &turned);
+        if (car->duty != PC_DUTY_NONE) {
+            _pc_keep_way(w, i);
+        }
         _pc_release_passed(&t->map, car);
-        _pc_update_state(w, i, offset, turned);
+        _pc_update_state(w, i, offset - car->aside, turned);
         car->still = fabsf(car->vehicle.velocity[0]) * car->vehicle.ppu < CREEP
                          ? car->still + 1
                          : 0;
