@@ -418,7 +418,8 @@ static PC_COLOR light_pixel_at(PC_GRAPHICS *g, const PC_IMAGE *target,
 /* The lamp that the light shows, on its signal, whatever its heading. */
 static void test_lights(PC_GRAPHICS *g, const PC_IMAGE *target)
 {
-    static const float around[4][2] = {{3, 0}, {0, 3}, {-3, 0}, {0, -3}};
+    static const float around[4][2] = {{2, 0}, {0, 2}, {-2, 0}, {0, -2}};
+    static const float middles[3] = {24.1f, 15.2f, 6.4f}; /* by PC_LAMP */
     PC_TRAFFIC *t = &state.world.traffic;
     PC_LIGHT *light = &t->map.lights[0];
     PC_TEXTURE *lens = state.lens_texture;
@@ -439,16 +440,16 @@ static void test_lights(PC_GRAPHICS *g, const PC_IMAGE *target)
                 pc_get_lamp(light->controller, light->phase, t->step);
             int r = 0, green = 0, b = 0;
 
-            for (i = 0; i < COUNT(around); i++) { /* its mark is white */
+            for (i = 0; i < COUNT(around); i++) {
                 PC_VEC2 at;
                 PC_COLOR c;
 
-                get_lens_place(light, 15.81f + around[i][0],
+                get_lens_place(light, middles[lamp] + around[i][0],
                                24.3f + around[i][1], at);
-                /* Under it is the head's dark lamp. */
+                /* Under it is the unlit lamp, a dim tint of its colour. */
                 state.lens_texture = NULL;
                 c = light_pixel_at(g, target, at);
-                CHECK(c.r < 130 && c.r + c.g + c.b < 480);
+                CHECK(c.r < 180 && c.r + c.g + c.b < 400);
                 state.lens_texture = lens;
                 c = light_pixel_at(g, target, at);
                 r += c.r;
