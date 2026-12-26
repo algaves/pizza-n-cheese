@@ -1,6 +1,7 @@
 /* Whether a junction can be passed without stopping on it. */
 #include <math.h>
 
+#include "people_internal.h"
 #include "world_internal.h"
 
 #define GAP 10.0f      /* pixels between two that wait */
@@ -130,6 +131,14 @@ bool _pc_is_way_open(const PC_WORLD *w, int index, const _PC_REQUEST *r)
     const PC_TRAFFIC *t = &w->traffic;
 
     if (r->lane >= 0 && _pc_get_lane_lamp(t, r->lane) != PC_LAMP_GREEN) {
+        return false;
+    }
+    /*
+     * It waits for people before its line, those on the exit's crossing too:
+     * already on the turn it would be in everybody's way.
+     */
+    if (r->lane >= 0 && !_pc_is_turn_clear(w, t->map.tracks[r->turn].junction,
+                                           t->map.tracks[r->turn].turn)) {
         return false;
     }
     return get_exit_room(t, index, r->exit) >= PC_LEAST_LANE - 1.0f &&

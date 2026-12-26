@@ -1,11 +1,13 @@
 /* Puts the traffic on its lanes, clear of everything. */
 #include <math.h>
 
+#include "people_internal.h"
 #include "world_internal.h"
 
 #define HALF_LENGTH 25.0f /* of the largest vehicle */
 #define HALF_WIDTH 10.0f
 #define ROOM 70.0f /* pixels between the middles of two vehicles */
+#define PERSON_ROOM 30.0f /* and to a person */
 #define TRIES 200  /* per vehicle, then there is one less */
 #define OUT_OF_SIGHT 900.0f /* pixels from the camera's place */
 /*
@@ -87,6 +89,7 @@ bool _pc_is_place_open(const PC_WORLD *w, int index, const PC_VEC2 place,
     }
     return (index == _PC_PLAYER ||
             is_far(place, w->car.collider.center, ROOM)) &&
+           !_pc_has_person_near(w, place, PERSON_ROOM) &&
            !is_obstructed(w, place, way);
 }
 
@@ -282,6 +285,7 @@ void _pc_relocate_traffic(PC_WORLD *w)
     PC_TRAFFIC *t = &w->traffic;
     int i;
 
+    _pc_step_crossings(w); /* once a step, before any vehicle thinks */
     for (i = (int)(t->step % _PC_THINK_STEPS); i < t->count;
          i += _PC_THINK_STEPS) {
         PC_TRAFFIC_CAR *car = &t->cars[i];

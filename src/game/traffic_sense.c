@@ -1,6 +1,7 @@
 /* What is in a vehicle's way, and how fast it may go because of it. */
 #include <math.h>
 
+#include "people_internal.h"
 #include "world_internal.h"
 
 #define SIDE_ROOM 2.0f  /* pixels left on each side */
@@ -139,5 +140,5 @@ float _pc_look_ahead(const PC_WORLD *w, int index, const _PC_PIECE *pieces,
     }
     look_at_player(&look, w);
 
-    return look.allowed;
+    return fminf(look.allowed, _pc_see_people(w, index, pieces, count));
 }
