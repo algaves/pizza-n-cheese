@@ -1,17 +1,11 @@
-/* What tyres leave: each wheel's slip and the pieces it lays. */
+/* What tyres leave: each wheel's slip and what its ground takes. */
 #include <string.h>
 
 #include "tracks_internal.h"
 
-/* A mark's row, strength, width (1 is 8 px) and life in s. */
-typedef struct LOOK {
-    int row;
-    float strength, width, life;
-} LOOK;
-
 /* What a ground takes: rolling (strength 0: nothing) and slipping. */
 typedef struct GROUND {
-    LOOK roll, slip;
+    _PC_LOOK roll, slip;
 } GROUND;
 
 #define NONE {0, 0, 0, 0}
@@ -38,96 +32,12 @@ static const GROUND grounds[PC_TYRE_GROUNDS] = {
     [PC_TYRE_WATER] = {NONE, NONE},
 };
 
-/* The piece that a wheel is laying, or NULL: the ring may have come round. */
-static PC_MARK *get_open(PC_TRACKS *t, const PC_WHEEL *w)
-{
-    return w->open == 0 || t->mark_count - w->open >= PC_MAX_MARKS
-               ? NULL
-               : &t->marks[(w->open - 1) % PC_MAX_MARKS];
-}
-
-static void set_end(const PC_WORLD *world, PC_MARK *m, int end, float x,
-                    float y)
-{
-    float along;
-
-    m->at[end][0] = x;
-    m->at[end][1] = y;
-    m->z[end] = pc_get_height(&world->heights, x, y);
-    m->top = m->top || pc_find_ramp(&world->heights, x, y, &along) != NULL;
-}
-
-/*
- * The piece begun follows the wheel, and is closed each PC_PIECE px; full
- * says that this step closes it. A look of strength 0 leaves nothing.
- */
-static void lay(PC_TRACKS *t, const PC_WORLD *world, PC_WHEEL *w, float x,
-                float y, const LOOK *look, bool full)
-{
-    PC_MARK *m = get_open(t, w);
-    const bool some = look->strength > 0.0f;
-    const bool same = m != NULL && some && m->row == look->row;
-    PC_MARK before;
-
-    memset(&before, 0, sizeof(before));
-    if (m != NULL) {
-        const float dx = x - m->at[0][0], dy = y - m->at[0][1];
-        const float length = hypotf(dx, dy);
-
-        if (length > 0.5f) {
-            set_end(world, m, 1, x, y);
-            m->side[1][0] = -dy / length;
-            m->side[1][1] = dx / length;
-            if (!m->joined) {
-                m->side[0][0] = m->side[1][0];
-                m->side[0][1] = m->side[1][1];
-            }
-        }
-        if (same) {
-            m->strength[1] = look->strength;
-            m->width[1] = look->width;
-        }
-        if (!full && some) {
-            return; /* another kind waits for the piece to end */
-        }
-        if (!some) {
-            m->strength[1] = 0.0f; /* it thins out where nothing follows */
-        }
-        before = *m;
-        w->open = 0;
-    }
-    if (!some) {
-        return;
-    }
-    w->column = (uint8_t)((w->column + 1) % PC_TRACK_COLUMNS);
-    w->moved = 0.0f;
-    m = &t->marks[t->mark_count % PC_MAX_MARKS];
-    memset(m, 0, sizeof(*m));
-    w->open = ++t->mark_count;
-    set_end(world, m, 0, x, y);
-    set_end(world, m, 1, x, y);
-    m->joined = same;
-    if (same) {
-        m->side[0][0] = before.side[1][0];
-        m->side[0][1] = before.side[1][1];
-    }
-    m->strength[0] = same ? before.strength[1]
-                     : before.life > 0.0f ? 0.4f * look->strength : 0.0f;
-    m->strength[1] = look->strength;
-    m->width[0] = same ? before.width[1] : look->width;
-    m->width[1] = look->width;
-    m->born = t->step;
-    m->life = look->life;
-    m->row = (uint8_t)look->row;
-    m->column = w->column;
-}
-
 /* What a wheel leaves: own says that its line is not the rear one's. */
-static LOOK choose(const PC_WHEEL *w, float slip, bool own)
+static _PC_LOOK choose(const PC_WHEEL *w, float slip, bool own)
 {
     const GROUND *k = &grounds[w->ground];
     const PC_SLIP_RULE *rule = &pc_slip_rules[w->ground];
-    LOOK look = NONE;
+    _PC_LOOK look = NONE;
 
     if (k->slip.strength > 0.0f && slip > rule->from) {
         const float hot = _pc_smooth(rule->from, rule->to, slip);
@@ -139,10 +49,10 @@ static LOOK choose(const PC_WHEEL *w, float slip, bool own)
         look = k->roll;
     } else if ((w->ground == PC_TYRE_HARD || w->ground == PC_TYRE_PLANKS) && own) {
         if (w->wet > 0.0f) {
-            look = (LOOK){PC_TRACK_WET, 0.9f * sqrtf(w->wet / PC_WET_FOR), 1,
+            look = (_PC_LOOK){PC_TRACK_WET, 0.9f * sqrtf(w->wet / PC_WET_FOR), 1,
                           6};
         } else if (w->dirty > 0.0f) {
-            look = (LOOK){PC_TRACK_DIRTY, sqrtf(w->dirty / PC_DIRTY_FOR), 1,
+            look = (_PC_LOOK){PC_TRACK_DIRTY, sqrtf(w->dirty / PC_DIRTY_FOR), 1,
                           20};
         }
     }
@@ -189,7 +99,7 @@ void _pc_step_tyres(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
         float moved = 0.0f;
         PC_VEC2 at;
         bool full, own;
-        LOOK look;
+        _PC_LOOK look;
 
         _pc_place(c, ax * _PC_PPM, ay * _PC_PPM, at);
         pc_get_tyre_slip(&s, &w->handling, &motion, front, side,
@@ -217,7 +127,7 @@ void _pc_step_tyres(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
         own = !front || (!quiet && (fabsf(wheel) >= 0.07f ||
                                     fabsf(c->r - PC_REAR_AXLE * c->yaw) >= 0.5f));
         look = choose(one, s.slip, own && !quiet);
-        lay(t, w, one, at[0], at[1], &look, full);
+        _pc_lay_mark(t, w, one, at[0], at[1], &look, full);
         if (front) {
             under->front_wet =
                 under->front_wet || one->ground == PC_TYRE_WATER;

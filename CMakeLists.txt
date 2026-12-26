@@ -220,9 +220,11 @@ add_library(pc_game STATIC
     src/game/spray_emit.c
     src/game/sink.c
     src/game/tracks_tyre.c
+    src/game/tracks_lay.c
     src/game/tyre_slip.c
     src/game/tracks_vehicles.c
     src/game/wake.c
+    src/game/wake_wave.c
     src/game/wake_hull.c
     src/game/water_places.c
     src/game/water_life.c
@@ -286,6 +288,8 @@ add_library(pc_demo STATIC
     src/game/draw_shadows.c
     src/game/draw_smoke.c
     src/game/draw_tracks.c
+    src/game/draw_strips.c
+    src/game/draw_water.c
     src/game/draw_instrument.c
     src/game/minimap.c
     src/game/instrument_art.c

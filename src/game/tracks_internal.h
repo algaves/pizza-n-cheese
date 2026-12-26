@@ -60,6 +60,20 @@ void _pc_splash(PC_TRACKS *t, const PC_WORLD *w, const PC_CRAFT *c, bool deep,
 void _pc_make_craft(const PC_WORLD *w, const PC_WORLD_VEHICLE *v, float yaw,
                     PC_CRAFT *c);
 
+/* A mark's row, strength, width (1 is 8 px) and life in s. */
+typedef struct LOOK {
+    int row;
+    float strength, width, life;
+} _PC_LOOK;
+
+/*
+ * The piece that a wheel has begun follows it to (x, y), and is closed each
+ * PC_PIECE px; full says that this step closes it. A look of strength 0 leaves
+ * nothing.
+ */
+void _pc_lay_mark(PC_TRACKS *t, const PC_WORLD *world, PC_WHEEL *w, float x,
+                  float y, const _PC_LOOK *look, bool full);
+
 /* What a tyre's slip is, over the ground. */
 typedef struct _PC_UNDER {
     PC_TYRE_GROUND ground; /* of the rear wheel that slips most */
