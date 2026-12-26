@@ -118,6 +118,8 @@ typedef struct PC_PERSON {
     bool alive;
     uint8_t kind, state, move;
     int8_t way, flee_side;
+    uint8_t lane;            /* how far to its right it walks, 0 to 3 */
+    uint8_t pace;            /* px/s while it is behind another, or 0 */
     PC_VEC2 place, before;   /* this step's and the last: drawing blends them */
     float heading, distance; /* degrees clockwise from east; px in this move */
     uint16_t walk, next;     /* its stretch, and the one after */
@@ -164,6 +166,8 @@ typedef struct PC_WALK_MAP {
     int walk_count, point_count, corner_count, crossing_count;
     PC_WALK walks[PC_MAX_WALKS];
     PC_VEC2 points[PC_MAX_WALK_POINTS];
+    /* Pixels beside each point that are clear too, left and right of the way. */
+    uint8_t room[PC_MAX_WALK_POINTS][2];
     PC_CORNER corners[PC_MAX_CORNERS];
     PC_CROSSING crossings[PC_MAX_CROSSINGS]; /* by junction */
     uint16_t junction_first[PC_MAX_JUNCTIONS + 1];

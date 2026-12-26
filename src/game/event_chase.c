@@ -3,8 +3,9 @@
 
 #include "people_internal.h"
 
-#define CORNERED 600  /* steps standing with the police near: he gives up */
+#define CORNERED 600  /* steps in one place with the police near: he gives up */
 #define NEAR 150.0f   /* pixels between their middles */
+#define ABOUT 60.0f   /* pixels: less is no way out, however much he turns */
 #define BESIDE 120.0f /* so near him they stop */
 
 static float get_distance(const PC_WORLD *w, int a, int b)
@@ -13,6 +14,20 @@ static float get_distance(const PC_WORLD *w, int a, int b)
     const float *q = w->traffic.cars[b].vehicle.collider.center;
 
     return hypotf(p[0] - q[0], p[1] - q[1]);
+}
+
+/* Backing away and trying again is not getting away either. */
+static void count_pinned(PC_EMERGENCY *now, const PC_TRAFFIC_CAR *fugitive)
+{
+    const float *at = fugitive->vehicle.collider.center;
+
+    if (now->pinned == 0 || hypotf(at[0] - now->pinned_at[0],
+                                   at[1] - now->pinned_at[1]) > ABOUT) {
+        now->pinned = 0;
+        now->pinned_at[0] = at[0];
+        now->pinned_at[1] = at[1];
+    }
+    now->pinned++;
 }
 
 void _pc_step_chase(PC_WORLD *w)
@@ -25,9 +40,11 @@ void _pc_step_chase(PC_WORLD *w)
     if (now->caught || fugitive->duty != PC_DUTY_FUGITIVE) {
         return;
     }
+    count_pinned(now, fugitive);
     caught = fugitive->state == PC_TRAFFIC_STUCK;
     for (i = 1; i < now->car_count; i++) {
-        caught = caught || (fugitive->stood > CORNERED &&
+        caught = caught || ((fugitive->stood > CORNERED ||
+                             now->pinned > CORNERED) &&
                             w->traffic.cars[now->cars[i]].duty ==
                                 PC_DUTY_PURSUER &&
                             get_distance(w, now->cars[0], now->cars[i]) < NEAR);

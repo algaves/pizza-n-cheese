@@ -1,0 +1,77 @@
+/* How far aside of a walk's points there is pavement: for walking abreast. */
+#include <math.h>
+
+#include "people_internal.h"
+
+#define STEP 3.0f   /* px between the places tried, */
+#define TRIES 5     /* and how many on each side */
+#define EDGE 5.0f   /* px left to what is not pavement */
+#define ZEBRA 5     /* px to each side that a crossing is painted */
+
+/* The clear px on one side of a point; way is the walk's there. */
+static uint8_t measure(const _PC_WALKER *b, const float *at, const PC_VEC2 way,
+                       float side)
+{
+    int i;
+
+    for (i = 1; i <= TRIES; i++) {
+        const float away = (float)i * STEP * side;
+
+        if (!_pc_is_walk_clear(b, at[0] - way[1] * away,
+                               at[1] + way[0] * away)) {
+            break;
+        }
+    }
+    return (uint8_t)fmaxf((float)(i - 1) * STEP - EDGE, 0.0f);
+}
+
+void _pc_measure_walks(_PC_WALKER *b)
+{
+    PC_WALK_MAP *map = b->map;
+    int i, k, side;
+
+    for (i = 0; i < map->walk_count; i++) {
+        const PC_WALK *walk = &map->walks[i];
+
+        for (k = 0; k < walk->count; k++) {
+            const int point = walk->first + k;
+            const int from = k < walk->count - 1 ? point : point - 1;
+            const float dx = map->points[from + 1][0] - map->points[from][0];
+            const float dy = map->points[from + 1][1] - map->points[from][1];
+            const float length = fmaxf(hypotf(dx, dy), 1e-6f);
+            const PC_VEC2 way = {dx / length, dy / length};
+            const float *at = map->points[point];
+            const bool on_road =
+                walk->crossing >= 0 && !_pc_is_walk_clear(b, at[0], at[1]);
+
+            for (side = 0; side < 2; side++) {
+                map->room[point][side] =
+                    on_road ? ZEBRA
+                            : measure(b, at, way, side == 0 ? -1.0f : 1.0f);
+            }
+        }
+    }
+}
+
+float _pc_fit_aside(const PC_WALK_MAP *map, int walk, float along, float aside)
+{
+    const PC_WALK *w = &map->walks[walk];
+    const PC_VEC2 *p = &map->points[w->first];
+    const int side = aside > 0.0f;
+    int i = 0;
+    float room;
+
+    for (; i < w->count - 2; i++) {
+        const float length =
+            hypotf(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]);
+
+        if (along <= length) {
+            break;
+        }
+        along -= length;
+    }
+    room = fminf(map->room[w->first + i][side],
+                 map->room[w->first + i + 1][side]);
+
+    return fminf(fmaxf(aside, -room), room);
+}

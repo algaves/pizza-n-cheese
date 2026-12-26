@@ -106,6 +106,9 @@ static _PC_ALARM judge(const _PC_MOVER *m, const PC_PERSON *p, float turn,
     out->heading = angle * _PC_DEGREES;
     out->side = dy * c - dx * s;
     out->room = half + radius;
+    out->beside = !m->steady ? 0
+                  : dy * m->velocity[0] - dx * m->velocity[1] < 0.0f ? -1
+                                                                     : 1;
     gap = dx * c + dy * s - nose - radius;
     if (gap < -nose - radius ||
         fabsf(out->side) >=

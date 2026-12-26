@@ -10,6 +10,7 @@
 #define TRIES 64         /* a step: most places are far from the camera */
 #define FIRST_TRIES 40000 /* when the camera has just come there */
 #define A_STEP 2         /* new ones */
+#define APART 14.0f      /* pixels to anybody else */
 #define ROOM 40.0f       /* pixels to any vehicle */
 #define TRAVELLING 60.0f /* pixels/s of the player: they come ahead of him */
 
@@ -71,7 +72,8 @@ static bool place_person(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p,
     }
     walk = find_walk(map, point);
     if (map->walks[walk].crossing >= 0 ||
-        _pc_find_overlap(movers, at, ROOM, INFINITY, push, &depth) != NULL) {
+        _pc_find_overlap(movers, at, ROOM, INFINITY, push, &depth) != NULL ||
+        _pc_has_person_near(w, at, APART)) {
         return false;
     }
     for (i = map->walks[walk].first + 1; i <= point; i++) {
@@ -81,7 +83,9 @@ static bool place_person(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p,
     memset(p, 0, sizeof(*p)); /* its padding too: worlds are compared */
     p->kind = people->cast[_pc_get_random(&random) %
                            (uint32_t)people->cast_count];
+    p->lane = (uint8_t)(_pc_get_random(&random) % 4);
     _pc_start_walk(p, walk, _pc_get_random(&random) % 2 == 0 ? 1 : -1, along);
+    p->aside = _pc_fit_aside(map, walk, along, p->aside);
     p->random = random;
     pc_get_walk_point(map, walk, along, place, way);
     p->place[0] = p->before[0] = place[0] - way[1] * p->aside;
