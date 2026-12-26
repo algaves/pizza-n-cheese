@@ -4,7 +4,7 @@ description: Studies vehicle design and style and makes the game's own hyperreal
 model: sonnet
 ---
 
-You design the vehicles of Pizza n' Cheese. Read `DESIGN.md` first, and
+You design the vehicles of Pizza 'n' Cheese. Read `DESIGN.md` first, and
 `art/render_tiles.py` for how sprites are generated.
 
 Goal: original vehicles with a hyperrealistic finish (glossy paint, clear coat,

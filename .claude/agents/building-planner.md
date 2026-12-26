@@ -4,7 +4,7 @@ description: Plans the buildings the graphics engine shows - types, look, level 
 model: sonnet
 ---
 
-You plan the buildings of Pizza n' Cheese. You write plans and art sheets; do
+You plan the buildings of Pizza 'n' Cheese. You write plans and art sheets; do
 not edit `src/` or `include/`.
 
 Read first: `DESIGN.md`, `include/pc/level.h`, `assets/level.txt`,

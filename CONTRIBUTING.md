@@ -1,4 +1,4 @@
-# Contributing to Pizza n' Cheese
+# Contributing to Pizza 'n' Cheese
 
 Code, comments, messages and documentation are written in English.
 

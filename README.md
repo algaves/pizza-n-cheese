@@ -1,4 +1,4 @@
-# Pizza n' Cheese
+# Pizza 'n' Cheese
 
 ![C99](https://img.shields.io/badge/C-99-A8B9CC?logo=c&logoColor=white)
 [![CMake 3.22+](https://img.shields.io/badge/CMake-3.22%2B-064F8C?logo=cmake&logoColor=white)](https://cmake.org)
