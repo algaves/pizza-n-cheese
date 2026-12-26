@@ -6,6 +6,7 @@
 #include "pc/ground.h"
 #include "pc/timestep.h"
 
+#include "people_internal.h"
 #include "world_internal.h"
 
 #define ZOOM_NOTCHES_PER_S 6.0f /* with the key or stick held */
@@ -91,4 +92,5 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
 
     pc_zoom_camera(&w->view, input->zoom * ZOOM_NOTCHES_PER_S * dt);
     pc_update_camera(&w->view, &w->car, dt);
+    _pc_step_people(w, dt); /* last: it moves them out of everything */
 }
