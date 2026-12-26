@@ -87,9 +87,9 @@ engine() {
     find_start "$1" engine "$3" ./engine "$1.wav" "$2" "$3" "$4" "$5"
 }
 
-# loop <name> <sound> <seconds> <kind of check>
+# loop <name> <sound> <seconds> <kind of check> [step: A, B or C]
 loop() {
-    find_start "$1" "$4" "" ./tyres "$1.wav" "$2" "$3"
+    find_start "$1" "$4" "" ./tyres "$1.wav" "$2" "$3" "${5:-B}"
 }
 
 # shot <name> <sound> <variants>
@@ -115,12 +115,16 @@ engine engine_van_off_high van 3600 0 2
 engine engine_car car 1800 0.6 2.1
 engine engine_diesel diesel 1500 0.6 2.1
 loop engine_rattle rattle 1.7 rattle
-loop tyre_roll roll 2.5 loop
+loop tyre_roll roll 2.5 grain
 loop tyre_squeal squeal 2.5 squeal
-loop tyre_gravel gravel 2.3 loop
-loop tyre_soft soft 2.4 loop
-loop tyre_splash splash 2.6 loop
-loop scrape scrape 2.0 loop
+for ground in gravel dirt; do # from darker to brighter
+    loop "tyre_${ground}_1" $ground 2.3 grain A
+    loop "tyre_${ground}_2" $ground 2.3 grain B
+    loop "tyre_${ground}_3" $ground 2.3 grain C
+done
+loop tyre_soft soft 2.4 grain
+loop tyre_splash splash 2.6 grain
+loop scrape scrape 2.0 grain
 shot crash_light light 3
 shot crash_medium medium 3
 shot crash_heavy heavy 2
@@ -132,5 +136,9 @@ shot glass glass 2
 ./demo . demo.wav || exit 1
 echo "$(ls ./*.ogg | wc -l) files, $(cat ./*.ogg | wc -c) bytes," \
     "$(grep -c MISS report.txt) checks failed"
+[ "$(cat ./*.ogg | wc -c)" -le 750000 ] || {
+    echo "Over 750 kB: the web page loads them all at its start" >&2
+    bad=1
+}
 [ "$bad" = 0 ] || exit 1
 mkdir -p "$root/assets/sounds" && cp ./*.ogg "$root/assets/sounds/"

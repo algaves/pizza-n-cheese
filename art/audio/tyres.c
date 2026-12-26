@@ -1,45 +1,13 @@
 /*
  * What touches the ground (and the wall), as loops.
- * tyres <out.wav> <squeal|roll|gravel|soft|splash|scrape|rattle> [seconds]
+ * tyres <out.wav> <squeal|roll|gravel|dirt|soft|
+ *                  splash|scrape|rattle> [seconds] [A|B|C]
+ * A to C: gravel and dirt, from darker to brighter; B if it is not said
  */
 #include "synth.h"
 #include "character.h"
+#include "noise.h"
 
-static RNG r;
-static int n;
-
-/* Band noise whose level follows a curve; `depth` 0 is steady. */
-static void hiss(double *out, double f, double q, double level,
-                 const double *slow, double depth)
-{
-    double *x = white(&r, n);
-    filter(x, n, biquad(BP, f, q, SR), PASSES);
-    for (int i = 0; i < n; i++)
-        x[i] *= fmax(0, 1 + depth * slow[i]);
-    mix_rms(out, x, n, level);
-    free(x);
-}
-/* Separate small blows (stones, stalks, drops): Poisson, sizes with a long
- * tail. */
-static double *grains(double per_second, double width, double tail,
-                      const double *slow, double depth)
-{
-    double *x = zeros(n);
-    long at = 0;
-    for (;;) {
-        double size;
-        int w;
-        at += (long)(-log(rnd(&r) + 1e-12) / per_second * SR) + 1;
-        if (at >= n)
-            break;
-        size = pow(rnd(&r) + 0.02, -tail) * fmax(0, 1 + depth * slow[at]) *
-               (rnd(&r) < 0.5 ? -1 : 1);
-        w = (int)(width * uni(&r, 0.6, 1.6) * SR) + 2;
-        for (int i = 0; i < w; i++)
-            x[(at + i) % n] += size * sin(PI * i / w);
-    }
-    return x;
-}
 static void modes(double *out, const double *force, const double (*m)[3],
                   int count, double level)
 {
@@ -129,6 +97,7 @@ int main(int argc, char **argv)
 {
     const char *kind = argc > 2 ? argv[2] : "";
     double seconds = argc > 3 ? atof(argv[3]) : 2.5, *out, *slow, *g;
+    const int step = argc > 4 ? argv[4][0] - 'A' : 1;
     n = (int)(seconds * OUT_RATE) * OVER;
     r.s = 77;
     for (const char *c = kind; *c; c++)
@@ -139,71 +108,79 @@ int main(int argc, char **argv)
         squeal(out);
     else if (!strcmp(kind, "roll")) {
         static const double casing[4][3] = {
-            {82, .05, 1}, {215, .03, .7}, {480, .015, .5}, {940, .008, .7}};
-        g = grains(900, .0006, .3, slow,
-                   .2); /* tread blocks and grit on the road */
+            {82, .05, .6}, {215, .03, .7}, {480, .015, .5}, {940, .008, .7}};
+        g = grains(420, .0014, .2, slow, .2); /* tread blocks on the road */
         modes(out, g, casing, 4, 0);
-        hiss(out, 850, .6, -3, slow, .12);
-        hiss(out, 180, .6, -5 + character.bottom_db, slow, .15);
-        hiss(out, 2600, .5, -14, slow, .15);
+        hiss(out, 480, .4, 0, slow, .15);
+        hiss(out, 180, .6, -8 + character.bottom_db, slow, .15);
+        hiss(out, 1300, .4, -5, slow, .2);
+        slope(out, 1400);
+        filter(out, n, biquad(LP, 6000, .6, SR), PASSES);
     } else if (!strcmp(kind, "gravel")) {
-        static const double stone[6][3] = {
-            {620, .006, .5},  {1350, .004, .8}, {2300, .003, 1},
-            {3400, .003, .9}, {5200, .002, .6}, {7600, .0015, .35}};
-        static const double pan[4][3] = {
-            {190, .03, 1}, {330, .025, .8}, {760, .015, .5}, {1240, .01, .3}};
-        g = grains(1100, .00018, .45, slow, .35);
-        modes(out, g, stone, 6, 0); /* stones against stones */
-        g = grains(26, .0006, .5, slow, .4);
-        modes(out, g, pan, 4, -8); /* a few against the floor pan */
-        hiss(out, 420, .5, -5 + character.bottom_db, slow, .35);
-        hiss(out, 2400, .5, -9, slow, .35);
+        /* stones that knock, and smaller ones that roll between them */
+        static const CONTACT stone = {.0004, .0045, .022, .8},
+                             chip = {.0003, .0022, .010, .6};
+        static const double top[3] = {550, 1200, 2400};
+        handfuls(out, 26, 7, 420, 1700, &stone, slow, .35, 0);
+        handfuls(out, 60, 6, 1200, 4000, &chip, slow, .35, -5);
+        swells(out, 190, 500, slow, -16);
+        slope(out, top[step]);
+        filter(out, n, biquad(LP, 8000, .6, SR), PASSES);
+    } else if (!strcmp(kind, "dirt")) {
+        /* clods that give way, what crumbles off them, and a little grit */
+        static const CONTACT clod = {.0035, .013, .016, .35},
+                             crumb = {.0018, .006, .010, .3},
+                             grit = {.0006, .002, .006, .3};
+        static const double top[3] = {500, 1200, 2800};
+        handfuls(out, 22, 5, 260, 800, &clod, slow, .4, 0);
+        handfuls(out, 50, 6, 600, 2200, &crumb, slow, .4, -4);
+        handfuls(out, 28, 5, 1800, 4200, &grit, slow, .4, -14);
+        swells(out, 160, 400, slow, -13);
+        slope(out, top[step]);
+        filter(out, n, biquad(LP, 7000, .6, SR), PASSES);
     } else if (!strcmp(kind, "soft")) {
-        static const double clod[4][3] = {
-            {140, .02, 1}, {260, .015, .9}, {520, .008, .5}, {900, .005, .25}};
-        g = grains(170, .0022, .45, slow, .5);
-        modes(out, g, clod, 4, -4 + character.bottom_db);
-        g = grains(2600, .0002, .35, slow, .5);
-        filter(g, n, biquad(BP, 2800, .5, SR), PASSES);
-        mix_rms(out, g, n, -5);
-        hiss(out, 700, .4, -3, slow, .45);
-        hiss(out, 3600, .5, -10, slow, .4);
+        /* turf that tears in strokes, wet earth that sucks at the tread */
+        static const CONTACT stalk = {.002, .009, .010, .25},
+                             clod = {.004, .014, .018, .4};
+        double *stroke = wander(&r, n, 3, 9);
+        handfuls(out, 90, 6, 500, 2600, &stalk, stroke, .5, 0);
+        handfuls(out, 18, 4, 220, 700, &clod, stroke, .4, -2);
+        swells(out, 420, 1100, stroke, -8);
+        bubbles(out, 20, 4, 10, stroke, .8, -14);
+        arch(out, -12);
+        slope(out, 1300);
+        filter(out, n, biquad(LP, 7000, .6, SR), PASSES);
     } else if (!strcmp(kind, "splash")) {
-        /* a sheet of water thrown up, and bubbles: each closes, rising a little
-         */
-        hiss(out, 900, .35, 0, slow, .45);
-        hiss(out, 3300, .45, -4, slow, .5);
-        hiss(out, 240, .6, -7 + character.bottom_db, slow, .4);
-        g = zeros(n);
-        for (int k = 0; k < (int)(150 * seconds); k++) {
-            int at = (int)(rnd(&r) * n), len = (int)(uni(&r, .012, .05) * SR);
-            double f = character.grain * 380 * pow(6.5, rnd(&r)),
-                   a = pow(rnd(&r) + .05, -.4), ph = 0;
-            for (int i = 0; i < len; i++) {
-                ph += 2 * PI * f * (1 + .25 * i / len) / SR;
-                g[(at + i) % n] += a * sin(ph) * exp(-5.0 * i / len) *
-                                   fmin(1, i / (.0008 * SR));
-            }
-        }
-        mix_rms(out, g, n, -7);
+        /* swashes that open and close, drops that fall back, some gurgling */
+        static const CONTACT patter = {.0008, .004, .008, .25};
+        double *swash = wander(&r, n, 1.5, 5);
+        swells(out, 420, 1200, swash, 0);
+        swells(out, 1500, 4500, swash, -6);
+        handfuls(out, 60, 6, 900, 3500, &patter, swash, .7, -6);
+        bubbles(out, 40, 2.5, 9, swash, .7, -8);
+        arch(out, -12);
+        slope(out, 2600);
+        filter(out, n, biquad(LP, 8000, .6, SR), PASSES);
     } else if (!strcmp(kind, "scrape")) {
         double *grab = wander(&r, n, 12, 60), *x = white(&r, n);
-        g = grains(1500, .00025, .5, grab, .55);
+        g = grains(600, .0005, .35, grab, .55);
+        filter(x, n, biquad(LP, 2500, .6, SR), PASSES);
         for (int i = 0; i < n; i++)
-            g[i] += .22 * x[i] * fmax(0, 1 + .5 * grab[i]);
+            g[i] += .5 * x[i] * fmax(0, 1 + .5 * grab[i]);
         double *metal = zeros(n);
         int tones = (int)(46 * character.modes);
         for (int m = 0; m < tones;
              m++) { /* a wing and a door, held against the wall: short rings */
             double f = character.tin * 170 *
                        pow(42 / character.tin, (m + rnd(&r)) / tones);
-            ring_mode(g, metal, n, f, .07 * character.ring * pow(f / 400, -.55),
+            ring_mode(g, metal, n, f, .11 * character.ring * pow(f / 400, -.55),
                       uni(&r, .3, 1) * pow(f / 900, .25), 0, 1, PASSES);
         }
         mix_rms(out, metal, n, 0);
-        hiss(out, 2700, .5, -7, grab, .5);
+        hiss(out, 1300, .5, -11, grab, .5);
         hiss(out, 320, .6, -9 + character.bottom_db, slow, .3);
-        filter(out, n, biquad(LP, 7500, .6, SR), PASSES);
+        slope(out, 2800);
+        filter(out, n, biquad(LP, 8000, .6, SR), PASSES);
     } else if (!strcmp(kind, "rattle")) {
         static const double shield[7][3] = {{410, .03, .7},   {770, .03, 1},
                                             {1190, .025, .9}, {1880, .02, .8},

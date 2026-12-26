@@ -1,7 +1,7 @@
 # Sound of the vehicles
 
 What is heard of the engines, the tyres and the bodywork, and how the game plays it (issue #31). The
-32 files in `assets/sounds/` are done, made by `art/audio/make_sounds.sh`; the code is not written.
+37 files in `assets/sounds/` are done, made by `art/audio/make_sounds.sh`; the code is not written.
 The user chose their character by ear, from three, in a mixed demo: do not retune it while integrating.
 "Measured" says how; "expected" is a judgement. Code is cited by name, checked on 2026-12-26.
 
@@ -13,6 +13,8 @@ Real things, rounder and warmer than life, and a little exaggerated. The van's i
 engine behind a soft muffler: low, even, without a metallic edge, never tiring, for it is always heard.
 The tyres are the expressive voice: a low squeal of rubber, with a slight bounce in its pitch. Crashes are
 short and heavy: large, dull sheets of metal with a hollow knock of plastic. No beeps, no cartoon effects.
+**The ground is neither paper nor under water** (the user, of the first two tries). No steady hiss: the brightness
+comes and goes with each contact, over 1 kHz it falls by some 4 to 6 dB an octave, and no stone is a clean tone.
 
 | Family | Character | Kinds (`pc/fleet.h`) and pitch trim |
 |---|---|---|
@@ -36,9 +38,10 @@ joins without a gap when it is repeated whole. "Made at" is the speed at which i
 | `engine_rattle` | loop: loose metal of a damaged engine | 1.7 s | - |
 | `tyre_roll` | loop: rolling on hard ground | 2.5 s | 15 m/s |
 | `tyre_squeal` | loop: rubber on hard ground | 2.5 s | - |
-| `tyre_gravel` | loop: stones (gravel, dirt, sand) | 2.3 s | - |
-| `tyre_soft` | loop: tearing and squelch (grass, mud); hiss of ice | 2.4 s | - |
-| `tyre_splash` | loop: wheels in shallow water | 2.6 s | - |
+| `tyre_gravel_1..3` | loops: stones that knock and roll, from darker to brighter | 2.3 s | - |
+| `tyre_dirt_1..3` | loops: dull clods and crumbs (earth, sand), from darker to brighter | 2.3 s | - |
+| `tyre_soft` | loop: turf torn in strokes, squelch (grass, mud) | 2.4 s | - |
+| `tyre_splash` | loop: wheels in shallow water, swash and gurgle | 2.6 s | - |
 | `scrape` | loop: bodywork along something hard | 2.0 s | 5 m/s |
 | `crash_light_1..3` | tap, bumper knock | 0.35 s | |
 | `crash_medium_1..3` | crunch of sheet metal | 0.7 s | |
@@ -48,8 +51,8 @@ joins without a gap when it is repeated whole. "Made at" is the speed at which i
 | `knock_prop_1..2` | hollow plastic or wood | 0.3 s | |
 | `glass_1..2` | glass breaking and falling | 0.9 s | |
 
-**Size:** 414 kB in all; the limit is 500 kB, as the web page preloads them (`cmake/web-assets.cmake` packs
-the directory with no change). Decoded, 46 s: at most 5.9 MB.
+**Size:** 529 kB in all; the limit is 750 kB, as the web page preloads them (`cmake/web-assets.cmake` packs
+the directory with no change). Decoded, 57 s: at most 7.4 MB.
 
 ## Virtual engine
 The world has no engine speed nor gear. This is a model for the sound only, one per vehicle that is heard;
@@ -125,12 +128,12 @@ for i in 0..3: pc_get_tyre_slip(&s, &w->handling, &m, i < 2, i % 2 ? 1 : -1, g->
 |---|---|---|---|---|
 | HARD | `tyre_squeal` | -8 dB | `clamp(.85 + .035 slip, .85, 1.3)` | `tyre_roll` |
 | PLANKS | `tyre_squeal` | -12 dB | the same | `tyre_roll` |
-| GRAVEL | `tyre_gravel` | -8 dB | `mix(.9, 1.15, hot)` | same loop, -18 dB |
-| EARTH | `tyre_gravel` | -11 dB | `mix(.75, .95, hot)` | same loop, -22 dB |
-| SAND | `tyre_gravel` | -13 dB | `mix(.6, .8, hot)` | same loop, -24 dB |
+| GRAVEL | `tyre_gravel_*` | -8 dB | `mix(.9, 1.15, hot)` | same loop, -18 dB |
+| EARTH | `tyre_dirt_*` | -11 dB | `mix(.9, 1.1, hot)` | same loop, -22 dB |
+| SAND | `tyre_dirt_*` | -13 dB | `mix(.7, .85, hot)` | same loop, -24 dB |
 | GRASS, CROP | `tyre_soft` | -11 dB | `mix(.9, 1.1, hot)` | same loop, -24 dB |
 | MUD | `tyre_soft` | -9 dB | `mix(.65, .85, hot)` | same loop, -20 dB |
-| ICE | `tyre_soft` | -16 dB | `mix(1.4, 1.6, hot)` | `tyre_roll` |
+| ICE | `tyre_roll` | -14 dB | `mix(1.4, 1.6, hot)` | `tyre_roll` |
 | WATER | `tyre_splash` | - | `mix(.8, 1.2, pace)` | same loop, -10 dB |
 ```
 slip voice = max(slip gain * (slip > from ? mix(least, 1, hot) : 0), rolling gain * pace)
@@ -140,6 +143,11 @@ roll voice = -16 dB * smooth(1.5, 25, speed) on HARD, PLANKS and ICE, else 0; pi
   when braking: locked wheels sound lower than a slide. Ordinary turns stay under 1.2 m/s of slip and are
   silent; the handbrake gives 5 to 8 (`tracks.md`). A full-throttle start gives a short screech by itself.
 - When the ground changes the loop, the voice goes to 0 in 30 ms, changes sample, and comes back.
+- `tyre_gravel_*` and `tyre_dirt_*`: one of the three each time the wheels come onto that ground, in that same change
+  of sample. `_2` the first time of all, then at random, but never the last one used (EARTH and SAND share the
+  memory). It stays while the wheels are on that ground: slip and rolling do not change
+  it, nor does leaving it for under 0.5 s, or an edge would shuffle them. All three have the same
+  loudness, so the gains are the same. The traffic's voice picks its own.
 - A van that sails (`w->sails`) over water has WATER under it, so it splashes. Expected to be enough.
 - **Traffic:** one voice for the louder of `tracks->wheels[1]` and `[2]`, the two vehicles that leave marks
   (`vehicle - 1` is the traffic's index, 0 nobody), rear wheels only, slip loop only.
@@ -263,7 +271,8 @@ and copies to `assets/sounds/` only if every check passes. It takes a minute or 
 |---|---|
 | `character.h` | the character: how far each model is from a real thing. Tune this first |
 | `engine.c` | a four-stroke engine: burns, pipes, muffler, intake, valves, block. Table of the families |
-| `tyres.c` | stick-slip squeal; stones, clods and drops over noise; scrape and rattle |
+| `tyres.c` | stick-slip squeal; stones, clods, bubbles; rolling, scrape and rattle |
+| `noise.h` | what those are made of: contacts, handfuls of them, bubbles, swells, the wheel arch |
 | `crash.c` | blows on sheet metal, torn noise, thud, falling pieces, glass, wood. Table of the blows |
 | `synth.h` | filters, pipes, ringing modes, slow curves, levels, WAV |
 | `check.c` | the measures and their limits |
@@ -274,6 +283,12 @@ and copies to `assets/sounds/` only if every check passes. It takes a minute or 
   of the ring: the script tries up to eight and keeps the best.
 - **32 kHz** because SDL's resampler does not filter when a sound is played faster (read, not tested): the
   content ends at 14.4 kHz, so nothing folds back up to a pitch of 1.65.
+- **Between paper and under water** (`check grain`, for the ground's loops and `scrape`): the user refused a first set
+  as dry paper and a second one as under water, so each measure has two limits. The level over 2.5 kHz in the
+  quietest fifth of the 10 ms pieces is 17 to 32 dB under the whole; clicks under 5 ms over 2 kHz are 6 to 21 dB
+  under what rings from 150 to 900 Hz; and 1.5 to 18% of the energy is over 2 kHz.
+- `tyres <file> gravel|dirt <s> A|B|C` makes the three steps, `_1` to `_3`. The user approved them all: he heard
+  them and the present grass, rolling, scrape and water in one recording, with the engine and alone.
 - **Checks** (all pass, on the decoded OGG): peak, clipping, DC, loudness, the join against the 99.9% worst
   place of the same loop, firing frequency within 2%, repeats in the level, tone of the squeal, onset and decay
   of the crashes, ringing like a bell, energy above 150 Hz for small speakers, difference between variants, and
@@ -283,7 +298,7 @@ and copies to `assets/sounds/` only if every check passes. It takes a minute or 
 
 ## Risks
 1. **Not yet heard in the game**, only in the demo, which has the van, the asphalt, one light crash and one heavy
-   one. It has no medium crash, traffic, loose ground, scrape, rattle, tree or prop: hear those first. Expected weakest: `scrape`, and ice, which borrows `tyre_soft`.
+   one. It has no medium crash, traffic, loose ground, scrape, rattle, tree or prop: hear those first. Expected weakest: `scrape`, and ice, which borrows `tyre_roll`.
 2. **Steps in the gain:** no ramp was seen in SDL_mixer's mixing, so at 30 fps a gain moves every 33 ms. If it
    is heard on the CPU renderer, send the values each step.
 3. **Web:** what 20 resampled tracks cost there was not measured. Too much: 2 traffic engines and 2 crashes, and

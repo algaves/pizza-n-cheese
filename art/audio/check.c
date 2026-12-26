@@ -2,6 +2,10 @@
  * Measures a sound as the game will decode it (WAV, or OGG through the same
  * stb_vorbis as SDL_mixer). Exits 1 if a target is missed.
  *   check engine <file> <rpm>        check loop <file>      check squeal <file>
+ *   check water <file>               the same, with slow waves in it
+ *   check horn <file> <Hz> <Hz>      a steady chord of two notes
+ *   check fall <file>                a shot with a longer tail
+ *   check grain <file>               a loop, without the sound of paper
  *   check shot <file>                check pair <a> <b>     (difference of
  * variants) check shift <a> <ratio> <b>      a played at ratio against b made
  * at that speed, from [Hz] up check fade <a> <ratio a> <b> <ratio b>   level in
@@ -270,6 +274,54 @@ static double interp(const double *x, int n, double at) /* 4-point, on a ring */
                 t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
 }
 
+/*
+ * Between paper and under water, both heard and not wanted. Dry clicks and a
+ * steady hiss sound like paper; hardly anything over 2 kHz, as if under water.
+ * How loud is it over 2.5 kHz in the quietest fifth of the 10 ms pieces, how
+ * much is there over 2 kHz in clicks under 5 ms, against what rings from 150
+ * to 900 Hz (whatever a window of 5 ms fits under is no click), and how much
+ * of it all is over 2 kHz?
+ */
+static void paper(const double *x, int n)
+{
+    enum { MS = OUT_RATE / 1000, WIDE = 5 };
+    double *high = zeros(n), *bright = zeros(n), *body = zeros(n);
+    const int count = n / MS, pieces = count / 10;
+    double *e = zeros(count), *least = zeros(count), *q = zeros(pieces),
+           click = 0, all = 0;
+    for (int i = 0; i < n; i++)
+        high[i] = bright[i] = body[i] = x[i];
+    for (int k = 0; k < 2; k++) {
+        filter(bright, n, biquad(HP, 2000, .707, OUT_RATE), 2);
+        filter(high, n, biquad(HP, 2500, .707, OUT_RATE), 2);
+        filter(body, n, biquad(HP, 150, .707, OUT_RATE), 2);
+        filter(body, n, biquad(LP, 900, .707, OUT_RATE), 2);
+    }
+    for (int i = 0; i < count; i++)
+        for (int k = 0; k < MS; k++) {
+            e[i] += bright[i * MS + k] * bright[i * MS + k];
+            all += body[i * MS + k] * body[i * MS + k];
+        }
+    for (int i = 0; i < count; i++) {
+        least[i] = e[i];
+        for (int k = 1; k < WIDE; k++)
+            least[i] = fmin(least[i], e[(i + k) % count]);
+    }
+    for (int i = 0; i < count; i++) {
+        double under = 0;
+        for (int k = 0; k < WIDE; k++)
+            under = fmax(under, least[(i - k + count) % count]);
+        click += e[i] - under;
+    }
+    for (int i = 0; i < pieces; i++)
+        q[i] = rms(high + i * 10 * MS, 10 * MS);
+    qsort(q, pieces, sizeof *q, up);
+    gate("over 2.5 kHz in the quiet moments",
+         20 * log10(q[pieces / 5] / rms(x, n)), -32, -17, "dB");
+    gate("clicks against the body", 10 * log10(click / all), -21, -6, "dB");
+    gate("over 2 kHz", 100 * pow(rms(bright, n) / rms(x, n), 2), 1.5, 18, "%");
+}
+
 int main(int argc, char **argv)
 {
     const char *kind = argc > 2 ? argv[1] : "";
@@ -313,15 +365,43 @@ int main(int argc, char **argv)
         gate("repeat of cycle levels", a, -1, 0.6, "");
         gate("loudest cycle over the mean", b, 0.1, 3, "dB");
     } else if (!strcmp(kind, "loop") || !strcmp(kind, "rattle") ||
-               !strcmp(kind, "squeal")) {
+               !strcmp(kind, "grain") || !strcmp(kind, "squeal") ||
+               !strcmp(kind, "water") || !strcmp(kind, "horn")) {
+        const int horn = !strcmp(kind, "horn"), waves = !strcmp(kind, "water");
         double *env, *p;
         int k = (int)(n / (0.02 * OUT_RATE));
         common(x, n, 1);
         env = levels(x, n, k);
         repeats(env, k, 8, &a, &b);
-        gate("repeat of 20 ms levels", a, -1, 0.6, "");
+        if (waves) { /* a swell is like itself for a second or two */
+            double none;
+            env = levels(x, n, k / 10);
+            repeats(env, k / 10, 13, &a, &none);
+            gate("repeat of 0.2 s levels, from 2.6 s", a, -1, 0.7, "");
+        } else if (!horn)
+            gate("repeat of 20 ms levels", a, -1, 0.6, "");
+        if (horn) { /* the two notes, and enough above them to be heard */
+            p = spectrum(x, n, 1);
+            for (int note = 3; note < 5 && note < argc; note++) {
+                const double want = atof(argv[note]);
+                int top = 0;
+                for (int i = (int)(want * .93 * F / OUT_RATE);
+                     i < want * 1.07 * F / OUT_RATE; i++)
+                    if (!top || p[i] > p[top])
+                        top = i;
+                gate("note found / expected", (double)top * OUT_RATE / F / want,
+                     .99, 1.01, "");
+            }
+            gate("over 1 kHz", 100 * band(p, 1000, 16000), 12, 75, "%");
+            gate("over 6 kHz", 100 * band(p, 6000, 16000), 0, 2, "%");
+        }
         gate("loudest 20 ms over the mean", b, 0,
-             strcmp(kind, "rattle") ? 9 : 12, "dB");
+             horn                                                        ? 3
+             : strcmp(kind, "rattle") && strcmp(kind, "grain") && !waves ? 9
+                                                                         : 12,
+             "dB");
+        if (waves || !strcmp(kind, "grain"))
+            paper(x, n);
         if (!strcmp(kind,
                     "squeal")) { /* where the tone is, 2048-point frames */
             double sum = 0, sq = 0, share = 0, all = 0;
@@ -361,7 +441,7 @@ int main(int argc, char **argv)
                  60, "%");
             gate("energy 500-4000 Hz", 100 * band(p, 500, 4000), 70, 98, "%");
         }
-    } else if (!strcmp(kind, "shot")) {
+    } else if (!strcmp(kind, "shot") || !strcmp(kind, "fall")) {
         double loud = 0, tail;
         int at = 0, first = 0, w = OUT_RATE / 10, top = 0, d20 = 0;
         common(x, n, 0);
@@ -384,7 +464,8 @@ int main(int argc, char **argv)
         gate("loudest 100 ms", 20 * log10(loud), -22, -8, "dBFS");
         printf("  it starts at %.0f ms; peak at %.0f ms\n",
                1000.0 * at / OUT_RATE, 1000.0 * top / OUT_RATE);
-        gate("20 dB down after", 1000.0 * d20 / OUT_RATE, 80, 1200, "ms");
+        gate("20 dB down after", 1000.0 * d20 / OUT_RATE, 80,
+             strcmp(kind, "fall") ? 1200 : 1700, "ms");
         {
             double *p = spectrum(x, n, 0);
             gate("above 150 Hz (small speakers)", 100 * band(p, 150, 16000), 40,

@@ -1,6 +1,8 @@
 /*
  * Blows, each rendered once from a table.
- * crash <out.wav> <light|medium|heavy|wall|tree|prop|glass> <variant 1..>
+ * crash <out.wav> <light|medium|heavy|wall|tree|prop|glass|land|sand>
+ *       <variant 1..>
+ * A new row goes last: its place is part of the random numbers of a sound.
  */
 #include "synth.h"
 #include "character.h"
@@ -11,23 +13,27 @@ typedef struct {
     /* sheet metal: dB, how many modes, Hz, T60 at 300 Hz in s, pitch fall */
     double panel_db, modes, low, high, ring, drop;
     double blows, spread; /* folding: later blows, and how fast they thin, s */
-    double hard; /* length of a contact, ms: short is bright */
+    double hard;          /* length of a contact, ms: short is bright */
     double crunch_db, crunch_hz;     /* tearing noise that follows the blows */
     double thud_db, thud_hz, thud_s; /* the body's mass */
     double bits, bits_db;            /* loose pieces falling after it */
     double glass_db, wood_db, leaf_db;
     double drive; /* squashes the peaks, as a loud blow does in the ear */
+    double top;   /* Hz, a low-pass over it all; 0 for none */
 } BLOW;
 /* clang-format off */
 static const BLOW table[] = {
-    /*         s    panel n   low  high  ring drop  blows spread hard crunch     thud          bits       glass wood leaf drive */
-    {"light",  .35, 0, 26, 170, 5200, .16, .04,   5, .030, 1.2, -9, 1100,   -5, 105, .05,   2, -26,  -99, -99, -99, 1.2},
-    {"medium", .70, 0, 60, 110, 6800, .24, .12,  34, .085,  .8, -3, 1300,   -4,  74, .09,   9, -17,  -99, -99, -99, 1.8},
-    {"heavy", 1.20, 0, 84,  70, 7200, .32, .18,  80, .150,  .8,  0, 1000,   -1,  52, .16,  22, -14,  -26, -99, -99, 2.4},
-    {"wall",   .40, -99, 0, 0, 0, .1, 0,          6, .040, 1.5, -4,  650,   -9,  74, .07,   8, -22,  -99, -99, -99, 1.6},
-    {"tree",   .80, -99, 0, 0, 0, .1, 0,          4, .030, 1.0, -9,  900,   -7,  85, .06,   0, -99,  -99,   0, -10, 1.4},
-    {"prop",   .30, -99, 0, 0, 0, .1, 0,          3, .040,  .9, -14, 1800, -12, 120, .03,   0, -99,  -99,   0, -99, 1.1},
-    {"glass",  .90, -99, 0, 0, 0, .1, 0,          0, .050,  .3, -99, 4000, -99, 100, .03,   0, -99,    0, -99, -99, 1.3}};
+    /*         s    panel n   low  high  ring drop  blows spread hard crunch     thud          bits       glass wood leaf drive top */
+    {"light",  .35, 0, 26, 170, 5200, .16, .04,   5, .030, 1.2, -9, 1100,   -5, 105, .05,   2, -26,  -99, -99, -99, 1.2, 0},
+    {"medium", .70, 0, 60, 110, 6800, .24, .12,  34, .085,  .8, -3, 1300,   -4,  74, .09,   9, -17,  -99, -99, -99, 1.8, 0},
+    {"heavy", 1.20, 0, 84,  70, 7200, .32, .18,  80, .150,  .8,  0, 1000,   -1,  52, .16,  22, -14,  -26, -99, -99, 2.4, 0},
+    {"wall",   .40, -99, 0, 0, 0, .1, 0,          6, .040, 1.5, -4,  650,   -9,  74, .07,   8, -22,  -99, -99, -99, 1.6, 0},
+    {"tree",   .80, -99, 0, 0, 0, .1, 0,          4, .030, 1.0, -9,  900,   -7,  85, .06,   0, -99,  -99,   0, -10, 1.4, 0},
+    {"prop",   .30, -99, 0, 0, 0, .1, 0,          3, .040,  .9, -14, 1800, -12, 120, .03,   0, -99,  -99,   0, -99, 1.1, 0},
+    {"glass",  .90, -99, 0, 0, 0, .1, 0,          0, .050,  .3, -99, 4000, -99, 100, .03,   0, -99,    0, -99, -99, 1.3, 0},
+    /* a vehicle comes down on its wheels: on hard ground, and on sand */
+    {"land",   .50, -99, 0, 0, 0, .1, 0,          3, .060, 3.0, -1,  430,   -4,  84, .05,   3, -28,  -99,  -3, -99, 1.4, 4500},
+    {"sand",   .55, -99, 0, 0, 0, .1, 0,         12, .070, 4.0,  2,  330,   -5,  76, .05,   0, -99,  -99, -99, -99, 1.3, 3000}};
 /* clang-format on */
 
 int main(int argc, char **argv)
@@ -191,6 +197,9 @@ int main(int argc, char **argv)
         free(x);
         free(slow);
     }
+
+    if (b->top > 0)
+        filter(out, n, biquad(LP, b->top, .6, SR), 1);
 
     double top = 0;
     for (int i = 0; i < n; i++)
