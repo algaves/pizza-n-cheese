@@ -149,28 +149,31 @@ static bool follow_walk(PC_WORLD *w, PC_PERSON *p, float speed, float dt)
     return p->along == end && left < 1.0f;
 }
 
-/* True if nothing stands on its walk, so far aside, here and just ahead. */
+/* True if nothing stands on its walk, so far ahead and aside. */
+static bool is_point_free(const PC_WORLD *w, const _PC_MOVERS *movers,
+                          const PC_PERSON *p, float ahead, float aside,
+                          bool among_all)
+{
+    const float radius = pc_people[p->kind].radius;
+    PC_VEC2 at, way, push;
+    float depth;
+
+    pc_get_walk_point(&w->people.map, p->walk,
+                      p->along + (float)p->way * ahead, at, way);
+    at[0] -= way[1] * aside;
+    at[1] += way[0] * aside;
+
+    return _pc_find_overlap(movers, at, radius + 1.0f, KEEP_OFF, push,
+                            &depth) == NULL &&
+           (!among_all || _pc_is_free(w, movers, at, radius));
+}
+
+/* The same, both where it is and just ahead. */
 static bool is_way_free(const PC_WORLD *w, const _PC_MOVERS *movers,
                         const PC_PERSON *p, float aside, bool among_all)
 {
-    const float radius = pc_people[p->kind].radius;
-    int i;
-
-    for (i = 0; i < 2; i++) {
-        PC_VEC2 at, way, push;
-        float depth;
-
-        pc_get_walk_point(&w->people.map, p->walk,
-                          p->along + (float)(i * p->way) * LOOK_AHEAD, at, way);
-        at[0] -= way[1] * aside;
-        at[1] += way[0] * aside;
-        if (_pc_find_overlap(movers, at, radius + 1.0f, KEEP_OFF, push,
-                             &depth) != NULL ||
-            (among_all && !_pc_is_free(w, movers, at, radius))) {
-            return false;
-        }
-    }
-    return true;
+    return is_point_free(w, movers, p, 0.0f, aside, among_all) &&
+           is_point_free(w, movers, p, LOOK_AHEAD, aside, among_all);
 }
 
 /*
@@ -261,6 +264,7 @@ static void cross(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p,
 void _pc_walk_person(PC_WORLD *w, const _PC_MOVERS *movers, int index,
                      float dt)
 {
+    const PC_WALK *walks = w->people.map.walks;
     PC_PERSON *p = &w->people.all[index];
     const bool thinks = ((uint32_t)index + w->traffic.step) % THINK == 0;
     const float speed = pc_people[p->kind].walk_speed;
@@ -280,7 +284,11 @@ void _pc_walk_person(PC_WORLD *w, const _PC_MOVERS *movers, int index,
         break;
     case PC_PERSON_WARY:
         if (p->wary >= UNEASY) {
-            _pc_set_person_state(w, p, PC_PERSON_WALKING);
+            /* Only who was waiting has a crossing next: it still asks. */
+            _pc_set_person_state(w, p,
+                                 walks[p->next].crossing >= 0
+                                     ? PC_PERSON_WAITING
+                                     : PC_PERSON_WALKING);
         } else if (p->steps < STEP_BACK) {
             const PC_VEC2 to = {p->place[0] + p->pushed[0] * speed * dt,
                                 p->place[1] + p->pushed[1] * speed * dt};
@@ -292,6 +300,12 @@ void _pc_walk_person(PC_WORLD *w, const _PC_MOVERS *movers, int index,
         break;
     default:
         if (thinks && !avoid(w, movers, p)) {
+            if (walks[p->walk].crossing >= 0 ||
+                !is_point_free(w, movers, p, 0.0f, p->aside, false)) {
+                /* Never back over a road; and under a hull no way is free. */
+                _pc_start_return(w, p);
+                break;
+            }
             /* It stands a while before it, and goes back. */
             _pc_start_walk(p, p->walk, -p->way, p->along);
             _pc_set_person_state(w, p, PC_PERSON_STANDING);

@@ -183,6 +183,7 @@ static void test_turns(bool lit)
 {
     const int c = find_crossing(lit);
     const int turns = count_clear(c);
+    int i;
 
     CHECK(turns > 0);
     place_person(0, c, get_length(c) / 2.0f, PC_PERSON_CROSSING);
@@ -193,6 +194,15 @@ static void test_turns(bool lit)
     people->all[0].place[0] += 300.0f;
     step_to(1001);
     CHECK(people->use[c].on == 0 && count_clear(c) == turns);
+    /* Who goes back to a pavement is still on it, whatever its walk. */
+    place_person(0, c, get_length(c) / 2.0f, PC_PERSON_RETURNING);
+    for (i = 0; people->map.walks[i].crossing >= 0; i++) {
+    }
+    people->all[0].walk = people->all[0].next = (uint16_t)i;
+    step_to(1002);
+    CHECK(people->use[c].on == 1 && count_clear(c) == 0);
+    people->all[0].alive = false;
+    step_to(1003);
 
     _pc_enter_crossing(&world, c);
     CHECK(people->use[c].on == 1);

@@ -16,6 +16,9 @@
 #define SAFE 180         /* steps with nothing coming, */
 #define LEAST_RUN 240    /* and in all */
 #define HURRY 24.0f      /* pixels from the pavement: nearer, they walk */
+#define COVERED 15.0f    /* pixels/s: a hull no faster stays on a place, */
+#define BESIDE 3.0f      /* and pixels from it that are clear of it: more than
+                            who walks there keeps to its right and off hulls */
 #define LOST 960         /* steps after which walls do not stop them */
 
 /* True if p could go so many pixels along an angle. */
@@ -137,9 +140,12 @@ void _pc_step_leap(PC_WORLD *w, PC_PERSON *p, float dt)
 void _pc_start_return(PC_WORLD *w, PC_PERSON *p)
 {
     const PC_WALK_MAP *map = &w->people.map;
+    const float radius = pc_people[p->kind].radius + BESIDE;
+    _PC_MOVERS movers;
     float nearest = INFINITY;
     int i, k;
 
+    _pc_find_movers(w, &movers);
     _pc_set_person_state(w, p, PC_PERSON_RETURNING);
     for (i = 0; i < map->walk_count; i++) {
         const PC_WALK *walk = &map->walks[i];
@@ -149,11 +155,15 @@ void _pc_start_return(PC_WORLD *w, PC_PERSON *p)
         for (k = 0; walk->crossing < 0 && k < walk->count; k++) {
             const float dx = points[k][0] - p->place[0];
             const float dy = points[k][1] - p->place[1];
+            PC_VEC2 push;
+            float depth;
 
             along += k == 0 ? 0.0f
                             : hypotf(points[k][0] - points[k - 1][0],
                                      points[k][1] - points[k - 1][1]);
-            if (dx * dx + dy * dy < nearest) {
+            if (dx * dx + dy * dy < nearest &&
+                _pc_find_overlap(&movers, points[k], radius, COVERED, push,
+                                 &depth) == NULL) {
                 nearest = dx * dx + dy * dy;
                 p->walk = p->next = (uint16_t)i;
                 p->along = along;
