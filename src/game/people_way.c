@@ -144,7 +144,8 @@ bool _pc_go_to_goal(PC_WORLD *w, const _PC_MOVERS *movers, int index,
         find_way(w, movers, index, angle, water, &open)) {
         _pc_turn_person(p, open, turn * dt * AIM_STEPS);
     }
-    if (!is_step_open(w, movers, index, p->heading, speed * dt, 0.0f)) {
+    /* A whole pixel: on the edge of a cell less may not be, and more is. */
+    if (!is_step_open(w, movers, index, p->heading, 1.0f, 0.0f)) {
         p->blocked += p->blocked < UINT8_MAX;
         return false;
     }

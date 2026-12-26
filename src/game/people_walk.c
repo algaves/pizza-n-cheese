@@ -5,6 +5,7 @@
 
 #define THINK 8          /* steps between two looks around, by index */
 #define LEAD 3.0f        /* pixels that the place they walk to is ahead */
+#define GAZE 7.0f        /* and farther, where they look */
 #define OFF_WALK 24.0f   /* pixels from it: something moved them */
 #define SET_OFF 45.0f    /* the same from where they stood, to the corner */
 #define TURN 540.0f      /* degrees/s */
@@ -30,6 +31,7 @@ void _pc_start_walk(PC_PERSON *p, int walk, int way, float along)
     p->way = (int8_t)way;
     p->along = along;
     p->aside = _pc_get_lane_aside(p);
+    p->blocked = 0;
 }
 
 static void start_from(const PC_WALK_MAP *map, PC_PERSON *p, int walk,
@@ -160,11 +162,22 @@ static bool follow_walk(PC_WORLD *w, PC_PERSON *p, float speed, float dt)
         const float on = p->along + (float)p->way * 2.0f * speed * dt;
 
         p->along = p->way > 0 ? fminf(on, end) : fmaxf(on, end);
+        p->blocked -= p->blocked > 0;
+        if (p->blocked < _PC_BLOCKED) {
+            p->blocked = 0;
+        }
+    } else if (++p->blocked == _PC_BLOCKED) {
+        p->blocked = UINT8_MAX - 1; /* and for a while after it gets on */
+    } else if (p->blocked == UINT8_MAX) {
+        p->blocked--;
     }
     if (left > 0.01f) {
         const PC_VEC2 toward = {dx / left, dy / left};
 
         _pc_advance_person(p, toward, fminf(speed * dt, left));
+        /* It looks farther than it steps, not to turn at every nudge. */
+        dx += (float)p->way * way[0] * GAZE;
+        dy += (float)p->way * way[1] * GAZE;
         _pc_turn_person(p, atan2f(dy, dx) * _PC_DEGREES, TURN * dt);
     }
     return p->along == end && left < 1.0f;
@@ -205,11 +218,23 @@ static bool avoid(const PC_WORLD *w, const _PC_MOVERS *movers, int index,
                   PC_PERSON *p)
 {
     float asides[_PC_ASIDES];
-    const int count = _pc_choose_asides(w, index, asides);
     PC_HIT_REF near;
+    /*
+     * Who gets no farther keeps to one line, whoever is there: two in each
+     * other's way, or one beside a post, would change lines for ever.
+     */
+    const bool stubborn = p->blocked >= _PC_BLOCKED;
     const bool narrow =
-        _pc_find_obstacles(w, p->place, LOOK_AHEAD, &near, 1) != 0;
-    int i;
+        stubborn || _pc_find_obstacles(w, p->place, LOOK_AHEAD, &near, 1) != 0;
+    int i, count;
+
+    if (stubborn) {
+        p->aside = _pc_fit_aside(&w->people.map, p->walk, p->along, p->aside);
+        if (is_way_free(w, movers, p, p->aside, true)) {
+            return true;
+        }
+    }
+    count = _pc_choose_asides(w, index, asides);
 
     for (i = 0; i < count; i++) {
         if (is_way_free(w, movers, p, asides[i], narrow)) {
@@ -348,7 +373,8 @@ void _pc_walk_person(PC_WORLD *w, const _PC_MOVERS *movers, int index,
             const PC_VEC2 to = {p->place[0] + p->pushed[0] * speed * dt,
                                 p->place[1] + p->pushed[1] * speed * dt};
 
-            if (_pc_is_free(w, movers, p, to)) {
+            if (_pc_is_free(w, movers, p, to) &&
+                _pc_is_on_walk(&w->people.map, p, to)) {
                 _pc_advance_person(p, p->pushed, speed * dt);
             }
         }

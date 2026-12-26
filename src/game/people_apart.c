@@ -12,6 +12,7 @@
 #define FORCE 14.0f   /* px/s at most: less than they walk */
 #define ROUND 1.0f    /* and of that aside, to get past who is ahead */
 #define DEAD_AHEAD 0.1f /* sine */
+#define ON_WALK 0.5f    /* px off it, where it bends */
 
 /* True if p can be moved: it goes somewhere, and nothing scares it. */
 static bool is_going(const PC_PERSON *p)
@@ -49,22 +50,28 @@ static void add_push(const PC_PERSON *p, const PC_PERSON *q, float dx,
     push[1] += share * (y + c * ahead);
 }
 
-/* True if p stays on its pavement or crossing there, or comes nearer to it. */
-static bool is_on_walk(const PC_WALK_MAP *map, const PC_PERSON *p,
-                       const PC_VEC2 to)
+bool _pc_is_on_walk(const PC_WALK_MAP *map, const PC_PERSON *p,
+                    const PC_VEC2 to)
 {
     PC_VEC2 at, way;
-    float right, before;
+    float along, right, off, before;
 
     if (pc_is_bather(p) || p->state == PC_PERSON_RETURNING) {
         return true;
     }
+    /* Beside where it is, not beside where it is going: the walk bends. */
     pc_get_walk_point(map, p->walk, p->along, at, way);
+    along = p->along + (to[0] - at[0]) * way[0] + (to[1] - at[1]) * way[1];
+    along = fminf(fmaxf(along, 0.0f), map->walks[p->walk].length);
+    pc_get_walk_point(map, p->walk, along, at, way);
     right = (to[1] - at[1]) * way[0] - (to[0] - at[0]) * way[1];
-    before = (p->place[1] - at[1]) * way[0] - (p->place[0] - at[0]) * way[1];
+    right = _pc_fit_aside(map, p->walk, along, right);
+    at[0] -= way[1] * right;
+    at[1] += way[0] * right;
+    off = hypotf(to[0] - at[0], to[1] - at[1]);
+    before = hypotf(p->place[0] - at[0], p->place[1] - at[1]);
 
-    return fabsf(right) <= fabsf(before) ||
-           fabsf(_pc_fit_aside(map, p->walk, p->along, right) - right) < 0.01f;
+    return off < ON_WALK || off < before;
 }
 
 void _pc_part_people(PC_WORLD *w, const _PC_MOVERS *land,
@@ -80,7 +87,8 @@ void _pc_part_people(PC_WORLD *w, const _PC_MOVERS *land,
         PC_VEC2 push = {0.0f, 0.0f}, to;
         float length;
 
-        if (!p->alive || !is_going(p)) {
+        if (!p->alive || !is_going(p) ||
+            (!bather && p->blocked >= _PC_BLOCKED)) { /* it goes through */
             continue;
         }
         for (k = 0; k < PC_MAX_PEOPLE; k++) {
@@ -102,7 +110,7 @@ void _pc_part_people(PC_WORLD *w, const _PC_MOVERS *land,
         length = fminf(2.0f * length, 1.0f) * FORCE * dt / length;
         to[0] = p->place[0] + push[0] * length;
         to[1] = p->place[1] + push[1] * length;
-        if (is_on_walk(&people->map, p, to) &&
+        if (_pc_is_on_walk(&people->map, p, to) &&
             _pc_is_free(w, bather ? beach : land, p, to) &&
             (!swims || _pc_is_afloat(w, to))) {
             p->place[0] = to[0];

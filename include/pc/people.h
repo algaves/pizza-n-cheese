@@ -134,6 +134,7 @@ typedef struct PC_PERSON {
     int8_t way, flee_side;
     uint8_t lane;            /* how far to its right it walks, 0 to 3 */
     uint8_t pace;            /* px/s while it is behind another, or 0 */
+    uint8_t blocked;         /* steps that it has got no farther */
     PC_VEC2 place, before;   /* this step's and the last: drawing blends them */
     float heading, distance; /* degrees clockwise from east; px in this move */
     uint16_t walk, next;     /* its stretch, and the one after */
@@ -146,7 +147,6 @@ typedef struct PC_PERSON {
     uint8_t errand;
     uint8_t laps;  /* that it still swims */
     int8_t round;  /* the side on which it goes round something, or 0 */
-    uint8_t blocked; /* steps that there has been no way on */
     uint16_t spot; /* of its towel, in PC_BEACH.spots */
     uint16_t left; /* steps that it goes on with what it does */
     PC_VEC2 goal;

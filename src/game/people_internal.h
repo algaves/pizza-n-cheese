@@ -172,6 +172,12 @@ void _pc_walk_person(PC_WORLD *w, const _PC_MOVERS *movers, int index,
                      float dt);
 /* Where p walks on its pavement if nobody is in its way. */
 float _pc_get_lane_aside(const PC_PERSON *p);
+/* True if p stays on its pavement or crossing there, or comes nearer to it. */
+bool _pc_is_on_walk(const PC_WALK_MAP *map, const PC_PERSON *p,
+                    const PC_VEC2 to);
+
+/* Steps on its walk without getting on: then it minds nobody for a while. */
+#define _PC_BLOCKED 90
 #define _PC_ASIDES 6
 /* Those that it could take, the best first: away from the others. */
 int _pc_choose_asides(const PC_WORLD *w, int index, float *asides);

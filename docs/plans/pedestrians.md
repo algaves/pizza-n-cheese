@@ -114,7 +114,9 @@ there, and goes no faster than whoever is close before him; who waits or stands 
 first, in rows, also on the corner's other pavements (`people_room.c`). They only choose:
 on a narrow pavement the ways can all be the same.
 **And** (#45): whoever goes somewhere is moved a little off the others in each step, never off
-the pavement (`people_apart.c`); who stands stays. They stand away from the curb and clear of the
+the pavement (`people_apart.c`); who stands stays. Who
+gets no farther along its walk for 0.75 s keeps to one line for a while and is not pushed
+(`_PC_BLOCKED`): two in each other's way used to change lines together, for ever. They stand away from the curb and clear of the
 corner itself, where all pass, and at most four wait at a corner: others go another way. The
 room beside a walk is up to 14 px, 3 px off the road, and 5 more near a corner. Who runs from
 something that is past, or slow, runs along its pavement or back to it (`find_refuge`), not away
