@@ -207,6 +207,15 @@ add_library(pc_game STATIC
     src/game/level_props.c
     src/game/level_shape.c
     src/game/noise.c
+    src/game/walk_map.c src/game/walk_corner.c src/game/walk_cross.c
+    src/game/walk_point.c src/game/walk_road.c src/game/walk_trace.c
+    src/game/walk_turns.c src/game/walk_leg.c src/game/people_table.c src/game/people_frame.c
+    src/game/people_step.c src/game/people_walk.c src/game/people_spawn.c
+    src/game/people_threat.c src/game/people_flee.c src/game/people_fall.c
+    src/game/people_push.c
+    src/game/traffic_people.c src/game/traffic_crossing.c
+    src/game/events.c src/game/event_route.c src/game/event_way.c
+    src/game/event_chase.c src/game/siren_sound.c
     src/game/place_props.c
     src/game/place_rules.c
     src/game/road_bounds.c
@@ -277,6 +286,9 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
         src/game/bake_shade.c
         src/game/shore_find.c src/game/cover_find.c
         src/game/traffic_conflict.c src/game/traffic_cross.c
+        src/game/walk_map.c src/game/walk_corner.c src/game/walk_cross.c
+        src/game/walk_point.c src/game/walk_road.c
+        src/game/walk_trace.c src/game/walk_turns.c src/game/walk_leg.c
         PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O2>")
 endif()
 
@@ -317,6 +329,8 @@ add_library(pc_demo STATIC
     src/game/drive_scene_ground.c
     src/game/drive_scene_sound.c
     src/game/prop_art_load.c
+    src/game/person_art_load.c src/game/draw_people.c
+    src/game/draw_people_shadows.c src/game/draw_beacons.c
 )
 target_link_libraries(pc_demo PUBLIC pc_game pc_entity pc_hardware)
 set_project_warnings(pc_demo)
@@ -434,5 +448,12 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     target_include_directories(test_limits PRIVATE src/game)
     target_include_directories(test_bridges PRIVATE src/game)
     add_project_test(road pc_game)
+    foreach(name walk_map people flee crossings events)
+        add_project_test(${name} pc_game)
+        target_include_directories(test_${name} PRIVATE src/game)
+        target_compile_definitions(test_${name} PRIVATE
+            PC_LEVEL_FILE="${PROJECT_SOURCE_DIR}/tests/city.txt"
+            PC_MAP_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
+    endforeach()
     add_project_test(bake pc_game)
 endif()

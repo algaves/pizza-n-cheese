@@ -172,6 +172,16 @@ void _pc_step_smoke(PC_DRIVE_SCENE *scene);
 void _pc_draw_smoke(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, bool engine,
                     float alpha);
 
+/* The pictures of the level's cast; false if one is broken. */
+bool _pc_load_people(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
+void _pc_unload_people(PC_DRIVE_SCENE *scene);
+void _pc_draw_people_shadows(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                             const _PC_SCOPE *scope);
+void _pc_draw_people(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                     const _PC_SCOPE *scope);
+void _pc_draw_beacons(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                      const _PC_SCOPE *scope);
+
 /* The layers of the effects. */
 typedef enum _PC_LAYER {
     _PC_LAYER_LOW, /* below the land: between the sand and the walls */

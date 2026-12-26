@@ -73,6 +73,8 @@ void pc_init_world(PC_WORLD *w)
     w->props.count = w->props.on_road = 0;
     w->parked_count = 0;
     memset(&w->traffic, 0, sizeof(w->traffic));
+    memset(&w->people, 0, sizeof(w->people));
+    memset(&w->events, 0, sizeof(w->events));
     pc_index_world(w);
     memset(w->traffic_damage, 0, sizeof(w->traffic_damage));
     w->patrol = 1.0f;

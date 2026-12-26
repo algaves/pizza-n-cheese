@@ -4,15 +4,15 @@
 
 #include "level_internal.h"
 
-#define LINE_SIZE 128 /* a statement, without its comment */
-#define MAX_WORDS 9   /* one more than a road can have */
+#define LINE_SIZE 160 /* a statement, without its comment */
+#define MAX_WORDS 13  /* one more than people with a full cast have */
 
 bool _pc_is_statement(const char *word)
 {
     static const char *const words[] = {
         "zone", "building", "parked", "traffic", "road",
         "sea",  "island",   "area",   "path",    "prop",
-        "ramp"};
+        "ramp", "people", "events"};
     int i;
 
     for (i = 0; i < (int)(sizeof(words) / sizeof(words[0])); i++) {
@@ -71,6 +71,12 @@ static const char *parse_line(_PC_PARSER *p, char *line, int number)
     if (strcmp(words[0], "traffic") == 0) {
         return _pc_set_traffic(p->level, words, count);
     }
+    if (strcmp(words[0], "people") == 0) {
+        return _pc_set_people(p->level, words, count);
+    }
+    if (strcmp(words[0], "events") == 0) {
+        return _pc_set_events(p->level, words, count);
+    }
     if (strcmp(words[0], "road") == 0) {
         return _pc_start_road(p, words, count, number);
     }
@@ -85,7 +91,7 @@ static const char *parse_line(_PC_PARSER *p, char *line, int number)
         return _pc_add_prop(p->level, words, count);
     }
     return "expected: zone, building, parked, traffic, road, sea, island, "
-           "area, path or prop";
+           "area, path, prop, ramp, people or events";
 }
 
 bool pc_parse_level(PC_LEVEL *level, const char *text, char *error,

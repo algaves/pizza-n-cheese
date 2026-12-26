@@ -71,6 +71,8 @@ void _pc_step_traffic_horn(PC_SOUND_MIX *m, const PC_WORLD *w);
 void _pc_step_falls(PC_SOUND_MIX *m, const PC_WORLD *w, const PC_TRACKS *t);
 void _pc_step_water_loop(PC_SOUND_MIX *m, const PC_WORLD *w,
                          const PC_TRACKS *t);
+/* The sirens of the vehicles on duty. */
+void _pc_step_sirens(PC_SOUND_MIX *m, const PC_WORLD *w);
 void _pc_step_sea(PC_SOUND_MIX *m, const PC_WORLD *w);
 
 #endif

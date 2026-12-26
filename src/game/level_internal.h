@@ -110,6 +110,10 @@ void _pc_get_under(PC_SPOT *spot, const PC_LEVEL *level,
 void _pc_find_wall(PC_SPOT *spot, const PC_ROAD_NETWORK *network, float x,
                    float y);
 
+/* A zebra, from the edge of the road that is crossed, before it. */
+#define _PC_ZEBRA_FROM 3.0f
+#define _PC_ZEBRA_TO 14.0f
+
 /* A strip of lanes across a road, in pixels from its centerline. */
 typedef struct _PC_LANES {
     float from, to;
@@ -148,6 +152,9 @@ const char *_pc_add_ramp(PC_LEVEL *level, char *const *words, int count);
 const char *_pc_add_parked(PC_LEVEL *level, char *const *words, int count);
 /* How many vehicles drive around. */
 const char *_pc_set_traffic(PC_LEVEL *level, char *const *words, int count);
+/* The people that walk about, and their cast. */
+const char *_pc_set_people(PC_LEVEL *level, char *const *words, int count);
+const char *_pc_set_events(PC_LEVEL *level, char *const *words, int count);
 const char *_pc_add_zone(PC_LEVEL *level, char *const *words, int count);
 const char *_pc_start_road(_PC_PARSER *p, char *const *words, int count,
                            int line);

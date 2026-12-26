@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "level_internal.h"
+#include "pc/people.h"
 
 /* Reads count finite numbers. */
 bool _pc_to_numbers(char *const *words, float *numbers, int count)
@@ -214,5 +215,69 @@ const char *_pc_add_ramp(PC_LEVEL *level, char *const *words, int count)
     r->length = n[3];
     r->width = n[4];
     r->sand = count == 7;
+    return NULL;
+}
+
+/* False if the word is no kind of person, or one that is in the cast. */
+static bool add_to_cast(PC_LEVEL *level, const char *name)
+{
+    int kind = 0, i;
+
+    while (kind < PC_PERSON_KINDS && strcmp(name, pc_people[kind].name) != 0) {
+        kind++;
+    }
+    for (i = 0; i < level->cast_count; i++) {
+        if (level->cast[i] == kind) {
+            return false;
+        }
+    }
+    if (kind == PC_PERSON_KINDS) {
+        return false;
+    }
+    level->cast[level->cast_count++] = (uint8_t)kind;
+
+    return true;
+}
+
+const char *_pc_set_people(PC_LEVEL *level, char *const *words, int count)
+{
+    static const PC_PERSON_KIND usual[] = {
+        PC_PERSON_STUDENT, PC_PERSON_SUNHAT,  PC_PERSON_GROWER,
+        PC_PERSON_PARASOL, PC_PERSON_KID,     PC_PERSON_SHOPPER,
+        PC_PERSON_SCARF,   PC_PERSON_POSTAL_WOMAN};
+    float n;
+    int i;
+
+    if (count < 2 || !_pc_to_numbers(words + 1, &n, 1) || n < 0.0f ||
+        n != floorf(n)) {
+        return "expected: people <count> [name ...]";
+    }
+    if (n > (float)PC_MAX_PEOPLE) {
+        return "too many people";
+    }
+    if (count - 2 > PC_MAX_CAST) {
+        return "too many kinds of people";
+    }
+    level->people_count = (int)n;
+    level->cast_count = 0;
+    for (i = 2; i < count; i++) {
+        if (!add_to_cast(level, words[i])) {
+            return "unknown or repeated kind of person";
+        }
+    }
+    for (i = 0; count == 2 && i < (int)(sizeof(usual) / sizeof(usual[0]));
+         i++) {
+        level->cast[level->cast_count++] = (uint8_t)usual[i];
+    }
+    return NULL;
+}
+
+const char *_pc_set_events(PC_LEVEL *level, char *const *words, int count)
+{
+    if (count != 2 || strcmp(words[1], "on") != 0) {
+        return "expected: events on";
+    }
+    level->events = true;
+
     return NULL;
 }
