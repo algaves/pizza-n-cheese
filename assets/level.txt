@@ -697,23 +697,23 @@ path 54 crop
 -2999.1 -265.8
 -2959.6 -80
 end
-path 120 quay
+path 120 planks
 3560.4 -1815.8
 4055.6 -1746.2
 end
-path 120 quay
+path 120 planks
 3548.2 -1361.5
 3975.8 -1406.5
 end
-path 110 quay
+path 110 planks
 3487.2 -986.1
 3956.8 -1085.9
 end
-path 80 quay
+path 80 planks
 1791.6 -2183.7
 2126.4 -2100.3
 end
-path 80 quay
+path 80 planks
 1780.3 -1848.4
 2019.7 -1831.6
 end
@@ -741,11 +741,11 @@ path 34 planks
 3577 -3132.2
 3623 -2947.8
 end
-path 60 quay
+path 60 planks
 922.5 -3242.2
 939.5 -2997.8
 end
-path 60 quay
+path 60 planks
 581 -3321.3
 547 -3078.7
 end

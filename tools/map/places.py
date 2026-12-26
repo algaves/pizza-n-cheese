@@ -109,15 +109,15 @@ def _fields():
                          crops[(i * 7 + count) % 4], degrees + 90)
 
 
-# Piers and quays reach out from the land; boats lie along them.
+# Piers, all of wood, reach out from the land; boats lie along them.
 PIERS = [_strip(*p) for p in (
-    (3808, -1781, 500, 120, "quay", 8), (3762, -1384, 430, 120, "quay", -6),
-    (3722, -1036, 480, 110, "quay", -12), (1959, -2142, 345, 80, "quay", 14),
-    (1900, -1840, 240, 80, "quay", 4), (1447, -1910, 210, 26, "planks", 10),
+    (3808, -1781, 500, 120, "planks", 8), (3762, -1384, 430, 120, "planks", -6),
+    (3722, -1036, 480, 110, "planks", -12), (1959, -2142, 345, 80, "planks", 14),
+    (1900, -1840, 240, 80, "planks", 4), (1447, -1910, 210, 26, "planks", 10),
     (1405, -2066, 200, 26, "planks", -4), (1418, -2210, 200, 26, "planks", -12),
     (789, 1587, 560, 46, "planks", 84),  # Breadstick Pier
     (3415, -2942, 265, 34, "planks", 96), (3600, -3040, 190, 34, "planks", 76),
-    (931, -3120, 245, 60, "quay", 86), (564, -3200, 245, 60, "quay", 98),
+    (931, -3120, 245, 60, "planks", 86), (564, -3200, 245, 60, "planks", 98),
     (-231, 2156, 330, 34, "planks", 62), (4067, -3307, 170, 30, "planks", 18))]
 
 # Strips along a curve that are no streets: surface, width, points.

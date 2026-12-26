@@ -193,14 +193,14 @@ def _furnish_beaches(planter):
 
 def _furnish_piers(planter):
     get_land = planter.ground.get_land
-    for surface, width, (a, b) in PIERS:
+    for _, width, (a, b) in PIERS:
         if not any(get_land(*p) in planter.lands
                    for p in trace([a, b], False)):
             continue
         length = math.dist(a, b)
         dx, dy = (b[0] - a[0]) / length, (b[1] - a[1]) / length
         degrees = math.degrees(math.atan2(dy, dx))
-        cargo = surface == "quay" and width > 100
+        cargo = width > 100
         small = width < 70
         step = 44 if small else 210 if cargo else 120
         off = width / 2 + (24 if small else 36)
