@@ -1383,11 +1383,11 @@ ground shadow. The pivot, between the feet, is the middle of the cell.
 - **Couriers:** they walk to the door with a pizza box held level in both hands,
   and back to the van as `_free`, with empty hands and swinging arms. Change
   the picture in frame 8, at the door. They walk at 18 px/s, 2.5 px a frame.
-- **In uniform:** 2.5 px a frame too, at 16 px/s, `chef_man` and
-  `postal_man` 13, `medic_woman` 20. The police wear
-  navy and white, with POLICE on the back of the vest, and carry no weapon.
-  The medics have the ambulance's white and orange and no red cross or star of
-  life. The post office is our own: blue-grey and mustard, no badge.
+- **In uniform:** 2.5 px a frame too, at 16 px/s, `chef_man` and `postal_man`
+  13, `medic_woman` 20. The police wear navy and white, with POLICE on the back
+  of the vest, and carry no weapon. The medics have the ambulance's white and
+  orange, and no red cross or star of life. The post office is our own:
+  blue-grey and mustard, no badge.
 - **Leap:** 10, 11, 12, then 8. Turn the person to where it leaps first: across
   the car's path, to the nearer side.
 - **Tumble:** 13, 14, 15, 12, then 8. Turn the person to where it was pushed. It
