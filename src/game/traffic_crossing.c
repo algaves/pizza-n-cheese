@@ -148,10 +148,18 @@ void _pc_leave_crossing(PC_WORLD *w, int crossing)
     use->on -= use->on > 0;
 }
 
-static bool is_near_walk(const PC_WALK_MAP *map, const PC_WALK *walk,
-                         const PC_VEC2 at)
+/* Pixels from a point to a walk, or INFINITY if it is clearly off it. */
+static float get_walk_distance(const PC_WALK_MAP *map, const PC_WALK *walk,
+                               const PC_VEC2 at)
 {
+    const float *first = map->points[walk->first];
+    const float reach = walk->length + LEFT;
+    float nearest = INFINITY;
     int i;
+
+    if (fabsf(at[0] - first[0]) > reach || fabsf(at[1] - first[1]) > reach) {
+        return INFINITY;
+    }
 
     for (i = 0; i + 1 < walk->count; i++) {
         const float *a = map->points[walk->first + i];
@@ -161,11 +169,38 @@ static bool is_near_walk(const PC_WALK_MAP *map, const PC_WALK *walk,
                         fmaxf(dx * dx + dy * dy, 1e-6f);
         const float in = fminf(fmaxf(t, 0.0f), 1.0f);
 
-        if (hypotf(at[0] - a[0] - in * dx, at[1] - a[1] - in * dy) < LEFT) {
-            return true;
+        nearest = fminf(nearest, hypotf(at[0] - a[0] - in * dx,
+                                        at[1] - a[1] - in * dy));
+    }
+    return nearest;
+}
+
+/*
+ * The crossing that p, who is not calm on a pavement, is on, or -1. Who has
+ * left its walk, and runs or goes back, is on whichever it is nearest to.
+ */
+static int find_crossing(const PC_WALK_MAP *map, const PC_PERSON *p)
+{
+    float nearest = LEFT;
+    int i, found = -1;
+
+    if (p->state == PC_PERSON_CROSSING) {
+        i = map->walks[p->walk].crossing;
+        return i >= 0 && get_walk_distance(map, &map->walks[p->walk],
+                                           p->place) < LEFT
+                   ? i
+                   : -1;
+    }
+    for (i = 0; i < map->crossing_count; i++) {
+        const float distance = get_walk_distance(
+            map, &map->walks[map->crossings[i].walk], p->place);
+
+        if (distance < nearest) {
+            nearest = distance;
+            found = i;
         }
     }
-    return false;
+    return found;
 }
 
 static int get_crossing(const PC_WALK_MAP *map, int walk)
@@ -185,7 +220,7 @@ static void count_people(PC_PEOPLE *people, uint32_t step)
     }
     for (i = 0; i < PC_MAX_PEOPLE; i++) {
         const PC_PERSON *p = &people->all[i];
-        int c = get_crossing(map, p->walk);
+        int c;
 
         if (!p->alive) {
             continue;
@@ -200,10 +235,11 @@ static void count_people(PC_PEOPLE *people, uint32_t step)
             if (c >= 0) {
                 waits[c] = true;
             }
-        } else if (c >= 0 && people->use[c].on < UINT8_MAX &&
-                   is_near_walk(map, &map->walks[map->crossings[c].walk],
-                                p->place)) {
-            people->use[c].on++;
+        } else {
+            c = find_crossing(map, p);
+            if (c >= 0 && people->use[c].on < UINT8_MAX) {
+                people->use[c].on++;
+            }
         }
     }
     for (i = 0; i < map->crossing_count; i++) {

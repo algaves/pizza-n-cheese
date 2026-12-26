@@ -34,6 +34,12 @@ static float get_distance(const PC_PERSON *p, const PC_CAMERA *view)
                   p->place[1] - view->position[1]);
 }
 
+/* True if p may be on the road. */
+static bool is_off(const PC_PERSON *p)
+{
+    return p->state == PC_PERSON_CROSSING || p->state > PC_PERSON_WARY;
+}
+
 /*
  * A minute among the traffic, the player driving part of it: who is calm is
  * off the road, nobody appears or goes in sight, and nobody is
@@ -43,7 +49,7 @@ static void test_minute(void)
 {
     static PC_PERSON last[PC_MAX_PEOPLE];
     float walked = 0.0f;
-    int i, k, before = 0, on_road = 0, calm = 0, crossed = 0, scared = 0;
+    int i, k, on_road = 0, calm = 0, crossed = 0, scared = 0;
 
     world = start;
     pc_step_world(&world, &idle);
@@ -61,6 +67,9 @@ static void test_minute(void)
             const PC_PERSON *p = &world.people.all[k];
 
             count += p->alive;
+            /* Before the step or after it: it may have been counted. */
+            off += (p->alive && is_off(p)) ||
+                   (last[k].alive && is_off(&last[k]));
             if (p->alive != last[k].alive && !world.sunk) {
                 CHECK(get_distance(p, &world.view) > sight + 50.0f);
             }
@@ -68,8 +77,6 @@ static void test_minute(void)
                 continue;
             }
             CHECK(p->heading >= 0.0f && p->heading <= 360.0f);
-            off += p->state == PC_PERSON_CROSSING ||
-                   p->state > PC_PERSON_WARY;
             crossed += p->state == PC_PERSON_CROSSING;
             scared += p->state >= PC_PERSON_WARY;
             if (last[k].alive) {
@@ -92,8 +99,7 @@ static void test_minute(void)
             on += world.people.use[k].on;
         }
         /* Who left one in any way is not left behind in its count. */
-        CHECK(on <= (off > before ? off : before));
-        before = off;
+        CHECK(on <= off);
     }
     printf("%d of %d calm samples on a road, %.0f px walked, %d steps "
            "crossing, %d scared, %d crowded\n",

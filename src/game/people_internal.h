@@ -164,7 +164,7 @@ void _pc_flee(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p, bool aimed,
 void _pc_step_leap(PC_WORLD *w, PC_PERSON *p, float dt);
 /* Puts p on a walk, there, going its way (1) or against it (-1). */
 void _pc_start_walk(PC_PERSON *p, int walk, int way, float along);
-/* Sends p to the nearest pavement, and a step of the way there. */
+/* Sends p to the nearest pavement under no hull, and a step of the way there. */
 void _pc_start_return(PC_WORLD *w, PC_PERSON *p);
 void _pc_return_person(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p,
                        float dt);

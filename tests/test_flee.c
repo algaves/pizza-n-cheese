@@ -280,6 +280,40 @@ static void test_calm(void)
     }
 }
 
+/* A car left standing on their place: they go on elsewhere. */
+static void test_covered(void)
+{
+    PC_PERSON *p = start(1060.0f, -600.0f);
+    const float x = p->place[0], y = p->place[1];
+    float farthest = 0.0f;
+    int i;
+
+    put_car(x, y, 90.0f, 0.0f);
+    for (i = 0; i < 30 * SECOND; i++) {
+        pc_step_world(&world, &idle);
+        CHECK(!is_run_over(p));
+        farthest = fmaxf(farthest, hypotf(p->place[0] - x, p->place[1] - y));
+    }
+    CHECK(farthest > 60.0f);
+}
+
+/* Made wary between two crossings, they wait again: they do not just go. */
+static void test_wary(void)
+{
+    const PC_WALK_MAP *map = &ready.people.map;
+    PC_PERSON *p = start(1060.0f, -600.0f);
+    PC_VEC2 way;
+
+    CHECK(map->crossing_count > 0);
+    p->walk = p->next = map->crossings[0].walk;
+    p->way = 1;
+    p->along = map->walks[p->walk].length;
+    pc_get_walk_point(map, p->walk, p->along, p->place, way);
+    _pc_set_person_state(&world, p, PC_PERSON_WARY);
+    pc_step_world(&world, &idle);
+    CHECK(p->state == PC_PERSON_WAITING);
+}
+
 int main(void)
 {
     load();
@@ -287,6 +321,8 @@ int main(void)
     test_fall();
     test_pinned();
     test_calm();
+    test_covered();
+    test_wary();
     test_hunted();
 
     return report();
