@@ -62,8 +62,9 @@ void _pc_draw_hull(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     /* Ripples standing, its middle on the water. */
     if (!collar &&
         (hypotf(c.f, c.r) >= 1.2f || !scene->tracks.wheels[0].wet ||
-         fabsf(pc_get_height(&scene->world.heights, c.at[0], c.at[1]) - z) >=
-             4.0f)) {
+         fabsf(pc_get_world_height(&scene->world, c.at[0], c.at[1],
+                                   pc_is_player_low(&scene->world)) -
+               z) >= 4.0f)) {
         return;
     }
     draw_strips(g, scene, &pc_van_hull, &c, z, eye, collar);

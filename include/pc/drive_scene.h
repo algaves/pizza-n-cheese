@@ -159,7 +159,9 @@ typedef struct PC_POST {
     float foot[2]; /* of the post: a bridge's stand under it */
     int before;    /* the post that a beam joins it to, or -1 */
     bool concrete; /* a bridge's; else a wooden pier's */
-    bool stands;   /* else only the beam is there: too near the land */
+    bool stands;   /* else only the beam is there: a clear span, or too near
+                      the land */
+    float depth;   /* of the beam there */
 } PC_POST;
 
 /* The instrument in the corner, sized for the window. */

@@ -1,13 +1,14 @@
 """
 The ways of the boats that sail by themselves: closed curves over open water, by
-hand. World pixels, y down. A bridge is too low to pass under, so each stays in
-one piece of the sea.
+hand. World pixels, y down. They pass under the clear spans (SPANS in places.py);
+the other bridges have supports, and no boat gets past one.
 """
 import math
 
 from afloat import SIZES, WANDER, get_outline
 from clearance import get_distance_to_box
 from curves import make_box, trace
+from ground import find_spans
 from places import PIERS
 
 # From the way to whatever is not water: half a boat, what it moves aside for
@@ -23,14 +24,18 @@ EDGE = 4480
 
 # Boat, how many, points
 ROUTES = [
-    # West channel, around Sage Rock
+    # West channel, around Sage Rock and under Calzone Avenue
     ("boat_patrol", 1, [(-2560, -2620), (-2471, -2655), (-2364, -2688),
         (-2254, -2677), (-2158, -2620), (-2100, -2527), (-2110, -2416),
         (-2136, -2307), (-2172, -2201), (-2221, -2101), (-2289, -2012),
         (-2347, -1916), (-2388, -1812), (-2419, -1704), (-2435, -1594),
         (-2440, -1498), (-2437, -1386), (-2426, -1274), (-2419, -1163),
-        (-2417, -1051), (-2420, -939), (-2423, -827), (-2469, -732),
-        (-2555, -723), (-2617, -802), (-2624, -914), (-2614, -1025),
+        (-2417, -1051), (-2415, -939), (-2402, -820), (-2375, -700),
+        (-2335, -570), (-2300, -430), (-2285, -290), (-2285, -140),
+        (-2292, 0), (-2293, 118), (-2312, 163), (-2356, 182), (-2400, 163),
+        (-2419, 118), (-2419, 0), (-2425, -140), (-2450, -290), (-2490, -430),
+        (-2540, -570), (-2590, -700), (-2617, -802), (-2624, -914),
+        (-2614, -1025),
         (-2591, -1135), (-2576, -1246), (-2573, -1342), (-2570, -1454),
         (-2562, -1565), (-2559, -1677), (-2570, -1789), (-2593, -1898),
         (-2634, -2002), (-2692, -2098), (-2742, -2198), (-2783, -2302),
@@ -62,17 +67,18 @@ ROUTES = [
         (-1846, 1766), (-1894, 1666), (-1952, 1570), (-1984, 1463)]),
     # South bay
     ("boat_speed", 2, [(809, 2723), (860, 2648), (959, 2597), (1070, 2586),
-        (1182, 2590), (1294, 2591), (1406, 2592), (1502, 2585), (1613, 2569),
-        (1724, 2559), (1836, 2555), (1905, 2628), (1865, 2728), (1791, 2789),
-        (1721, 2876), (1669, 2975), (1592, 3055), (1496, 3112), (1389, 3145),
+        (1182, 2590), (1294, 2591), (1406, 2592), (1502, 2594), (1613, 2605),
+        (1720, 2640), (1795, 2700), (1810, 2770), (1775, 2830), (1721, 2892), (1669, 2975), (1592, 3055), (1496, 3112), (1389, 3145),
         (1293, 3149), (1186, 3120), (1097, 3054), (1044, 2955), (969, 2874),
         (881, 2804)]),
-    # Crescent Bay
+    # Crescent Bay, around Caper Key and under both of its bridges
     ("boat_launch", 1, [(1028, 1608), (1062, 1529), (1173, 1520), (1285, 1518),
         (1396, 1520), (1492, 1528), (1601, 1552), (1702, 1601), (1804, 1646),
-        (1892, 1686), (1993, 1734), (2091, 1788), (2182, 1853), (2200, 1921),
-        (2125, 1958), (2023, 1911), (1919, 1869), (1832, 1830), (1737, 1770),
-        (1639, 1716), (1537, 1671), (1446, 1639), (1335, 1628), (1224, 1639),
+        (1892, 1686), (1993, 1734), (2091, 1788), (2182, 1853), (2262, 1925),
+        (2318, 2005), (2345, 2095), (2350, 2190), (2335, 2290), (2285, 2390),
+        (2200, 2475), (2090, 2525), (1970, 2532), (1845, 2494), (1750, 2408),
+        (1702, 2290), (1700, 2150), (1712, 2030), (1712, 1920), (1690, 1820),
+        (1625, 1735), (1537, 1671), (1446, 1639), (1335, 1628), (1224, 1639),
         (1114, 1661)]),
     # North of Saltine Bar
     ("boat_trawler", 1, [(-438, -4140), (-311, -4088), (-109, -4128),
@@ -115,9 +121,10 @@ def _get_dry(ground, roads, ramps, props):
     for coast in ground.coasts.values():
         for p, beach in zip(coast.curve, coast.beach):
             yield p, WANDER if beach > 0 else 0, coast.name
+    spans = {p for _, run in find_spans(roads, ground) for p in run}
     for road in roads:
         for p in road.curve:
-            if ground.get_land(*p) is None:
+            if p not in spans and ground.get_land(*p) is None:
                 yield p, road.width / 2 + RAIL, road.name
     boxes = [(r.get_box(), str(r)) for r in ramps]
     for _, width, (a, b) in PIERS:

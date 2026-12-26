@@ -67,7 +67,7 @@ void _pc_keep_waves_wet(PC_TRACKS *t, const PC_WORLD *w)
             continue;
         }
         age = place_end(t, &wave->ends[0], at);
-        if (!_pc_is_wet(w, at[0], at[1])) {
+        if (!_pc_is_wet(w, at[0], at[1], true)) {
             wave->life = fminf(wave->life, age + 0.25f);
             wave->ashore = true;
         }

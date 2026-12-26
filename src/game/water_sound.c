@@ -13,10 +13,9 @@
 
 static PC_TERRAIN_TYPE get_under(const PC_WORLD *w)
 {
-    const PC_TERRAIN_MAP map = pc_get_world_map(w);
-
-    return pc_get_terrain_at(&map, w->car.collider.center[0],
-                             w->car.collider.center[1]);
+    return pc_get_world_terrain(w, w->car.collider.center[0],
+                                w->car.collider.center[1],
+                                pc_is_player_low(w));
 }
 
 static bool is_water(PC_TERRAIN_TYPE t)

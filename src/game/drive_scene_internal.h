@@ -54,6 +54,15 @@ void _pc_draw_posed_polygon(PC_GRAPHICS *g, const PC_POLYGON *shape,
                             const PC_POSE *pose, PC_COLOR color);
 void _pc_draw_shadows(PC_GRAPHICS *g, const PC_STAGE *s,
                       const _PC_SCOPE *scope);
+/* The player's own; nothing aboard. */
+void _pc_draw_player_shadow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                            const _PC_SCOPE *scope);
+/*
+ * His van and its shadow, if it is under a clear span: call it before the deck,
+ * which goes over it.
+ */
+void _pc_draw_low_player(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                         const _PC_SCOPE *scope);
 /* Sets the view so that what is z from the land, at at, is drawn there. */
 void _pc_set_height_view(PC_GRAPHICS *g, const PC_TRANSFORM *view,
                          const PC_VEC2 at, float z);

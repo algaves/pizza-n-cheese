@@ -218,6 +218,22 @@ const char *_pc_add_ramp(PC_LEVEL *level, char *const *words, int count)
     return NULL;
 }
 
+const char *_pc_add_span(PC_LEVEL *level, char *const *words, int count)
+{
+    PC_VEC2 at;
+
+    if (count != 3 || !_pc_to_numbers(words + 1, at, 2)) {
+        return "expected: span <x> <y>";
+    }
+    if (level->span_count == PC_MAX_SPANS) {
+        return "too many spans";
+    }
+    level->spans[level->span_count][0] = at[0];
+    level->spans[level->span_count++][1] = at[1];
+
+    return NULL;
+}
+
 /* False if the word is no kind of person, or one that is in the cast. */
 static bool add_to_cast(PC_LEVEL *level, const char *name)
 {

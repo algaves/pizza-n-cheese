@@ -91,7 +91,7 @@ static void test_ramp(void)
     middle = height(1495.0f, 0.0f);
     end = height(1594.0f, 0.0f);
     CHECK(top > -2.0f && middle < top && end < middle);
-    pc_get_slope(&world.heights, 1495.0f, 0.0f, downhill);
+    pc_get_slope(&world.heights, 1495.0f, 0.0f, false, downhill);
     CHECK(downhill[0] > 0.0f);
     CLOSE(downhill[1], 0.0, 1e-6);
 }

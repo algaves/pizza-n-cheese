@@ -3,7 +3,7 @@ import math
 
 from coasts import COASTS
 from curves import find_crossings, get_box, is_inside, trace
-from places import AREAS, PATHS, PROMENADE
+from places import AREAS, PATHS, PROMENADE, SPANS
 
 SIZE = 4480   # pixels from the middle of the map to its edges
 CELL = 10
@@ -187,3 +187,10 @@ def find_bridges(road, ground):
             out.append((last, land, run))
         run, last = [], land
     return [b for b in out if len(b[2]) > 1]
+
+
+def find_spans(roads, ground):
+    """The clear ones of them: what SPANS calls each, and its samples."""
+    return [((road.name, a, b), run) for road in roads
+            for a, b, run in find_bridges(road, ground)
+            if (road.name, a, b) in SPANS]

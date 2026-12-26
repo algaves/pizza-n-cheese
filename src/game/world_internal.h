@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "pc/body.h"
+#include "pc/contact.h"
 #include "pc/vehicle_body.h"
 #include "pc/world.h"
 
@@ -72,6 +73,12 @@ typedef struct _PC_SCRATCH {
  */
 void _pc_add_near_obstacles(const PC_WORLD *w, const PC_BODY *player,
                             _PC_SCRATCH *s);
+
+/* spans.c. True if what is at that place is up on the land, and he is not. */
+bool _pc_is_above_player(const PC_WORLD *w, const PC_VEC2 at);
+/* Takes out the contacts of his with what passes over him; how many are left. */
+int _pc_drop_contacts_above(const PC_WORLD *w, const _PC_SCRATCH *s,
+                            PC_CONTACT *contacts, int count);
 
 /* Fills w->hits and damages the vehicles. Call it before the solved bodies are copied back. */
 void _pc_record_hits(PC_WORLD *w, const _PC_SCRATCH *s,

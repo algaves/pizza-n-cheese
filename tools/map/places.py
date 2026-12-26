@@ -132,6 +132,21 @@ PROMENADE = (24, [
     (1342, 1188), (1175, 1182), (1009, 1188), (838, 1208), (670, 1242),
     (508, 1290), (349, 1355), (196, 1436), (56, 1530)])
 
+# The bridges that are clear spans, which boats pass under: street, from, to, as
+# build_level.py's report names them. With these the open sea, the bays and the
+# channels are one water, but for the cove by Shallot Key. The rest stand on
+# supports.
+SPANS = {
+    ("Saltine Causeway", "Olive Links", "Saltine Bar"),
+    ("Ferry Road", "Old Crust", "Saltine Bar"),
+    ("Rosemary Road", "Old Crust", "Olive Links"),
+    ("Calzone Avenue", "Basil Heights", "Old Crust"),
+    ("Barley Road", "Old Crust", "Basil Heights"),
+    ("Shallot Way", "Pearl Key", "Caper Key"),
+    ("Shallot Way", "Caper Key", "Old Crust"),
+    ("Cape Road", "Old Crust", "Wafer Field"),
+}
+
 # Strips along a curve that are no streets: surface, width, points.
 PATHS = [
     ("gravel", 18, [(-1690, -1660), (-1560, -1640), (-1440, -1610),

@@ -36,15 +36,15 @@ static inline float _pc_mix(float a, float b, float t)
 float _pc_get_tracks_random(PC_TRACKS *t);
 
 /*
- * A new puff at (x, y), born now, at the height of the land or sea there, with
- * drag 5. The caller may change the rest.
+ * A new puff at (x, y), born now, at the height of the land or sea there (below
+ * a clear span if the player is), with drag 5. The caller may change the rest.
  */
 PC_SPRAY_PUFF *_pc_add_spray(PC_TRACKS *t, const PC_WORLD *w,
                              PC_SPRAY_ROW row, float x, float y, float vx,
                              float vy, float from, float to, float life);
 
-/* True if the point is over water or sea. */
-bool _pc_is_wet(const PC_WORLD *w, float x, float y);
+/* True if the point is over water or sea; below: under a clear span too. */
+bool _pc_is_wet(const PC_WORLD *w, float x, float y, bool below);
 
 /* The place (x along, y across) of the craft, world px. */
 void _pc_place(const PC_CRAFT *c, float x, float y, PC_VEC2 out);
@@ -67,12 +67,13 @@ typedef struct LOOK {
 } _PC_LOOK;
 
 /*
- * The piece that a wheel has begun follows it to (x, y), and is closed each
+ * The piece that a wheel has begun follows it to at, and is closed each
  * PC_PIECE px; full says that this step closes it. A look of strength 0 leaves
- * nothing.
+ * nothing. below: under a clear span, not on it.
  */
-void _pc_lay_mark(PC_TRACKS *t, const PC_WORLD *world, PC_WHEEL *w, float x,
-                  float y, const _PC_LOOK *look, bool full);
+void _pc_lay_mark(PC_TRACKS *t, const PC_WORLD *world, PC_WHEEL *w,
+                  const PC_VEC2 at, const _PC_LOOK *look, bool full,
+                  bool below);
 
 /* What a tyre's slip is, over the ground. */
 typedef struct _PC_UNDER {

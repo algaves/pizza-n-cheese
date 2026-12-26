@@ -51,6 +51,7 @@ static void set_bridge(PC_BRIDGE *bridge, const SURVEY *s, float from,
 
     bridge->from = from;
     bridge->to = to;
+    bridge->clear = false;
     for (side = 0; side < 2; side++) {
         const float right =
             (side == 0 ? -1.0f : 1.0f) * (s->path->width / 2.0f + ACROSS);
@@ -72,6 +73,26 @@ static bool add_bridge(PC_ROAD_PATH *path, const SURVEY *s, float from,
     set_bridge(&path->bridges[path->bridge_count++], s, from, to);
 
     return true;
+}
+
+/* False if the point is on no bridge. */
+static bool clear_span(PC_ROAD_NETWORK *network, const PC_VEC2 at)
+{
+    PC_ROAD_HIT hit;
+    int i, k;
+
+    pc_find_road(&hit, network, at[0], at[1]);
+    for (i = 0; hit.roads > 0 && i < network->count; i++) {
+        PC_ROAD_PATH *path = &network->paths[i];
+
+        for (k = 0; k < path->bridge_count; k++) {
+            if (&path->bridges[k] == hit.bridge) {
+                path->bridges[k].clear = true;
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 void _pc_find_bridges(PC_ROAD_NETWORK *network, const PC_LEVEL *level)
@@ -96,5 +117,8 @@ void _pc_find_bridges(PC_ROAD_NETWORK *network, const PC_LEVEL *level)
         if (from >= 0.0f) {
             network->bridges_full |= !add_bridge(path, &s, from, last);
         }
+    }
+    for (i = 0; i < level->span_count; i++) {
+        network->span_lost |= !clear_span(network, level->spans[i]);
     }
 }

@@ -273,6 +273,7 @@ add_library(pc_game STATIC
     src/game/world_obstacles.c
     src/game/world_parked.c
     src/game/world_rails.c
+    src/game/spans.c
     src/game/world_hits.c
     src/game/world_init.c
     src/game/world_map.c

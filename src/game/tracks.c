@@ -17,10 +17,9 @@ float _pc_get_tracks_random(PC_TRACKS *t)
     return (float)(t->random >> 16) / 32767.5f - 1.0f;
 }
 
-bool _pc_is_wet(const PC_WORLD *w, float x, float y)
+bool _pc_is_wet(const PC_WORLD *w, float x, float y, bool below)
 {
-    const PC_TERRAIN_MAP map = pc_get_world_map(w);
-    const PC_TERRAIN_TYPE terrain = pc_get_terrain_at(&map, x, y);
+    const PC_TERRAIN_TYPE terrain = pc_get_world_terrain(w, x, y, below);
 
     return terrain == PC_TERRAIN_WATER || terrain == PC_TERRAIN_SEA;
 }
@@ -48,7 +47,7 @@ PC_SPRAY_PUFF *_pc_add_spray(PC_TRACKS *t, const PC_WORLD *w,
     p->to = to;
     p->life = life;
     p->drag = DRAG;
-    p->z = pc_get_height(&w->heights, x, y);
+    p->z = pc_get_world_height(w, x, y, pc_is_player_low(w));
     p->top = pc_find_ramp(&w->heights, x, y, &along) != NULL;
     p->born = t->step;
     p->row = (uint8_t)row;
@@ -96,9 +95,9 @@ static void keep_foam_wet(PC_TRACKS *t, const PC_WORLD *w)
             continue;
         }
         k = 0.3f * size;
-        if (!_pc_is_wet(w, at[0], at[1]) ||
+        if (!_pc_is_wet(w, at[0], at[1], true) ||
             !_pc_is_wet(w, at[0] + (corner & 1 ? k : -k),
-                        at[1] + (corner & 2 ? k : -k))) {
+                        at[1] + (corner & 2 ? k : -k), true)) {
             const uint32_t old = (uint32_t)(0.75f * p->life / _PC_STEP_S);
 
             if (t->step - p->born < old) {

@@ -76,7 +76,8 @@ static void step_bow(PC_TRACKS *t, PC_WAKE *wake, const PC_WORLD *w,
                    _pc_clamp(outer, 0.7f, 1.3f);
         wave->life = way->lasts *
                      _pc_mix(1.5f, 2.6f, _pc_smooth(1.0f, 8.0f, v));
-        wave->z = pc_get_height(&w->heights, point.at[0], point.at[1]);
+        wave->z = pc_get_world_height(w, point.at[0], point.at[1],
+                                      pc_is_player_low(w));
         wave->top = pc_find_ramp(&w->heights, point.at[0], point.at[1],
                                  &along) != NULL;
     }
@@ -186,7 +187,6 @@ void _pc_step_wake(PC_TRACKS *t, PC_WAKE *wake, const PC_WORLD *w,
 {
     const int puff = t->next_puff;
     const uint32_t wave = t->wave_count;
-    const PC_TERRAIN_MAP map = pc_get_world_map(w);
     WAY way;
     int i;
 
@@ -199,9 +199,9 @@ void _pc_step_wake(PC_TRACKS *t, PC_WAKE *wake, const PC_WORLD *w,
     way.v = fabsf(c->f);
     way.planing = _pc_smooth(5.0f, 9.0f, way.v);
     way.turn = _pc_clamp(c->yaw * way.v / 6.0f, -1.0f, 1.0f);
-    way.shallow = !wake->lake && pc_get_terrain_at(&map, c->at[0],
-                                                     c->at[1]) ==
-                                       PC_TERRAIN_WATER;
+    way.shallow = !wake->lake && pc_get_world_terrain(w, c->at[0], c->at[1],
+                                                      true) ==
+                                     PC_TERRAIN_WATER;
     way.lasts = wake->lake ? 0.6f : way.shallow ? 0.7f : 1.0f;
     for (i = 0; i < 2; i++) {
         step_bow(t, wake, w, c, hull, &way, i);

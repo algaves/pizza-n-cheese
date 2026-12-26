@@ -55,15 +55,55 @@ static void draw_traffic(PC_GRAPHICS *g, const PC_STAGE *s,
     }
 }
 
+void _pc_draw_player_shadow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                            const _PC_SCOPE *scope)
+{
+    const PC_WORLD *w = &scene->world;
+    PC_POSE pose = scope->car;
+    const float ground =
+        pc_get_world_height(w, pose.position[0], pose.position[1],
+                            pc_is_player_low(w));
+    /* In the air the shadow stays on what is below. */
+    const float high = fmaxf(w->car_z - ground, 0.0f);
+    PC_QUAD collar[PC_OUTLINE];
+    PC_CRAFT craft;
+    float wet;
+
+    if (pc_is_aboard(w)) {
+        return;
+    }
+    pose.position[0] += 0.7f * high;
+    pose.position[1] += 0.7f * high;
+    if (scene->tracks.sinking[0].count > 0) {
+        _pc_set_height_view(g, &scope->view, pose.position, w->car_z);
+        _pc_draw_faded_shadow(
+            g, scene, PC_PLAYER_KIND, &pose,
+            get_sink_shade(pc_get_sink_progress(&scene->tracks.sinking[0])));
+    } else if (_pc_get_player_craft(scene, &scope->car, &craft) &&
+               (wet = pc_get_collar(w, &pc_van_hull, &craft,
+                                    scene->tracks.step, collar)) > 0.0f) {
+        /* On water it barely shows, and lies nearer. */
+        pose.position[0] -= 2.0f * wet;
+        pose.position[1] -= 2.0f * wet;
+        _pc_set_height_view(g, &scope->view, pose.position, w->car_z);
+        _pc_draw_faded_shadow(g, scene, PC_PLAYER_KIND, &pose,
+                              1.0f - 0.5f * wet);
+    } else { /* on what is below, which may be the sea */
+        _pc_set_height_view(g, &scope->view, pose.position,
+                            pc_get_world_height(w, pose.position[0],
+                                                pose.position[1],
+                                                pc_is_player_low(w)));
+        _pc_draw_vehicle_shadow(g, scene, PC_PLAYER_KIND, &pose);
+    }
+    pc_set_graphics_view(g, &scope->view);
+}
+
 void _pc_draw_shadows(PC_GRAPHICS *g, const PC_STAGE *s,
                       const _PC_SCOPE *scope)
 {
     const PC_DRIVE_SCENE *scene = s->state;
     PC_NODES *nodes = (PC_NODES *)&s->nodes;
     PC_POSE pose;
-    PC_CRAFT craft;
-    PC_QUAD collar[PC_OUTLINE];
-    float wet;
     int i;
 
     _pc_draw_light_shadows(g, scene, scope);
@@ -84,45 +124,8 @@ void _pc_draw_shadows(PC_GRAPHICS *g, const PC_STAGE *s,
         }
     }
     draw_traffic(g, s, scope);
-    if (!pc_is_aboard(&scene->world) &&
-        _pc_get_visible_pose(pc_get_node(nodes, scene->sprite), scope,
-                             &pose)) {
-        /* In the air the shadow stays on what is below. */
-        const float high = fmaxf(
-            scene->world.car_z - pc_get_height(&scene->world.heights,
-                                               pose.position[0],
-                                               pose.position[1]),
-            0.0f);
-
-        pose.position[0] += 0.7f * high;
-        pose.position[1] += 0.7f * high;
-        if (scene->tracks.sinking[0].count > 0) {
-            _pc_set_height_view(g, &scope->view, pose.position,
-                                scene->world.car_z);
-            _pc_draw_faded_shadow(
-                g, scene, PC_PLAYER_KIND, &pose,
-                get_sink_shade(
-                    pc_get_sink_progress(&scene->tracks.sinking[0])));
-            pc_set_graphics_view(g, &scope->view);
-        } else if (_pc_get_player_craft(scene, &scope->car, &craft) &&
-                   (wet = pc_get_collar(&scene->world, &pc_van_hull, &craft,
-                                        scene->tracks.step, collar)) > 0.0f) {
-            /* On water it barely shows, and lies nearer. */
-            pose.position[0] -= 2.0f * wet;
-            pose.position[1] -= 2.0f * wet;
-            _pc_set_height_view(g, &scope->view, pose.position,
-                                scene->world.car_z);
-            _pc_draw_faded_shadow(g, scene, PC_PLAYER_KIND, &pose,
-                                  1.0f - 0.5f * wet);
-            pc_set_graphics_view(g, &scope->view);
-        } else { /* on what is below, which may be the sea */
-            _pc_set_height_view(g, &scope->view, pose.position,
-                                pc_get_height(&scene->world.heights,
-                                              pose.position[0],
-                                              pose.position[1]));
-            _pc_draw_vehicle_shadow(g, scene, PC_PLAYER_KIND, &pose);
-            pc_set_graphics_view(g, &scope->view);
-        }
+    if (!pc_is_player_under_span(&scene->world)) { /* then with the boats */
+        _pc_draw_player_shadow(g, scene, scope);
     }
     _pc_draw_tree_bases(g, scene, scope);
 }

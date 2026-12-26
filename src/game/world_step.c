@@ -27,6 +27,8 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
     PC_CONTROLS controls = *input; /* what the car is driven with */
     PC_DAMAGE kept;                /* the van's, while it is on a boat */
     PC_VEHICLE before;
+    PC_TERRAIN_TYPE under;
+    bool spanned;
 
     /* Half sunk it cannot drive out; the zoom is the camera's. */
     if (w->sea_steps >= PC_SEA_CONTROL_STEPS) {
@@ -44,10 +46,16 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
 
     pc_apply_damage(&handling, &w->handling, &w->car_damage);
     pc_sample_ground(&ground, &w->car, &handling, &map);
+    /* Under a clear span it is not on the asphalt that the tiles have there. */
+    spanned = pc_is_player_low(w) &&
+              pc_has_span(&w->heights, car->center[0], car->center[1]);
+    under = pc_get_world_terrain(w, car->center[0], car->center[1], spanned);
     /* The sea all but stops a car: what sails goes as in the shallows. */
-    if (w->sails && pc_get_terrain_at(&map, car->center[0],
-                                      car->center[1]) == PC_TERRAIN_SEA) {
-        const PC_TERRAIN *t = pc_get_terrain(PC_TERRAIN_WATER);
+    if (spanned || (w->sails && under == PC_TERRAIN_SEA)) {
+        const PC_TERRAIN *t =
+            pc_get_terrain(w->sails && under == PC_TERRAIN_SEA
+                               ? PC_TERRAIN_WATER
+                               : under);
 
         ground = (PC_GROUND){{t->grip, t->grip},
                              {t->stiffness, t->stiffness},
@@ -98,8 +106,10 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
     for (i = 0; i < w->traffic.count; i++) {
         w->sensor_hit =
             w->sensor_hit ||
-            pc_collide_polygons(&w->sensor, &w->traffic.cars[i].vehicle.collider,
-                                move);
+            (pc_collide_polygons(&w->sensor,
+                                 &w->traffic.cars[i].vehicle.collider, move) &&
+             !_pc_is_above_player(
+                 w, w->traffic.cars[i].vehicle.collider.center));
     }
     count = _pc_find_obstacles(w, w->sensor.center, SENSOR_REACH, refs,
                                _PC_MAX_OBSTACLES);
@@ -107,7 +117,8 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
         PC_BODY body;
 
         _pc_get_obstacle(w, refs[i], &body);
-        w->sensor_hit = pc_collide_polygons(&w->sensor, &body.shape, move);
+        w->sensor_hit = pc_collide_polygons(&w->sensor, &body.shape, move) &&
+                        !_pc_is_above_player(w, body.shape.center);
     }
 
     pc_zoom_camera(&w->view, input->zoom * ZOOM_NOTCHES_PER_S * dt);

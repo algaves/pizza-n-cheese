@@ -254,9 +254,10 @@ static void draw_mixed(const VIEW *v, const CELL *cell, int column, int row,
     }
 }
 
+/* player: where he is drawn, for the deck over him. */
 static void draw_pass(const VIEW *v, const PC_DRIVE_SCENE *scene, PASS pass,
                       const PC_TRANSFORM *view, float cx, float cy,
-                      float radius)
+                      float radius, const PC_POSE *player)
 {
     const float side = PC_CHUNK_PIXELS;
     const float origin = pc_get_ground_origin(&scene->ground.cache);
@@ -282,8 +283,8 @@ static void draw_pass(const VIEW *v, const PC_DRIVE_SCENE *scene, PASS pass,
                 continue;
             }
             if (pass == PASS_SHADOWS || pass == PASS_DECKS) {
-                _pc_draw_deck(v->g, &scene->ground, column, row, &cell, scale,
-                              pass == PASS_SHADOWS);
+                _pc_draw_deck(v->g, scene, column, row, &cell, scale,
+                              pass == PASS_SHADOWS, player);
                 continue;
             }
             kind = v->h->drop > 0.0f ? get_kind(v, &cell, column, row)
@@ -332,17 +333,20 @@ void _pc_draw_terrain(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         v.low.tx = x - (v.low.a * ex + v.low.c * ey);
         v.low.ty = y - (v.low.b * ex + v.low.d * ey);
         pc_set_graphics_view(g, &v.low);
-        draw_pass(&v, scene, PASS_SEA, &v.low, cx, cy, radius / v.k);
-        draw_pass(&v, scene, PASS_SHADOWS, &v.low, cx, cy, radius / v.k);
+        draw_pass(&v, scene, PASS_SEA, &v.low, cx, cy, radius / v.k,
+                  &scope->car);
+        draw_pass(&v, scene, PASS_SHADOWS, &v.low, cx, cy, radius / v.k,
+                  &scope->car);
         pc_set_graphics_view(g, view);
-        draw_pass(&v, scene, PASS_SAND, view, cx, cy, radius);
+        draw_pass(&v, scene, PASS_SAND, view, cx, cy, radius, &scope->car);
         /* What is on the water or the beach: the walls hide it. */
         _pc_draw_effects(g, scene, _PC_LAYER_LOW, eye, scope);
         _pc_draw_towels(g, scene, scope);
         _pc_draw_people_shadows(g, scene, scope, true);
         _pc_draw_people(g, scene, scope, true);
         _pc_draw_boats(g, scene, eye, scope);
-        draw_pass(&v, scene, PASS_WALLS, view, cx, cy, radius);
+        _pc_draw_low_player(g, scene, scope);
+        draw_pass(&v, scene, PASS_WALLS, view, cx, cy, radius, &scope->car);
         for (i = 0; i < v.h->ramp_count; i++) {
             const PC_RAMP *r = &v.h->ramps[i];
 
@@ -354,9 +358,9 @@ void _pc_draw_terrain(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         }
         _pc_draw_posts(g, scene, cx, cy, radius, eye, false);
     }
-    draw_pass(&v, scene, PASS_LAND, view, cx, cy, radius);
+    draw_pass(&v, scene, PASS_LAND, view, cx, cy, radius, &scope->car);
     if (v.h->drop > 0.0f) {
-        draw_pass(&v, scene, PASS_COPING, view, cx, cy, radius);
+        draw_pass(&v, scene, PASS_COPING, view, cx, cy, radius, &scope->car);
     }
     /* Over the land: a mound's sand spills onto it. */
     for (i = 0; v.h->drop > 0.0f && i < v.h->ramp_count; i++) {
@@ -370,9 +374,9 @@ void _pc_draw_terrain(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     }
 
     if (v.h->drop <= 0.0f) {
-        draw_pass(&v, scene, PASS_SHADOWS, view, cx, cy, radius);
+        draw_pass(&v, scene, PASS_SHADOWS, view, cx, cy, radius, &scope->car);
         _pc_draw_posts(g, scene, cx, cy, radius, eye, false);
     }
-    draw_pass(&v, scene, PASS_DECKS, view, cx, cy, radius);
+    draw_pass(&v, scene, PASS_DECKS, view, cx, cy, radius, &scope->car);
     _pc_draw_posts(g, scene, cx, cy, radius, eye, true);
 }

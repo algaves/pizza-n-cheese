@@ -24,9 +24,8 @@ static void lift(PC_WHEELS *g)
 static void step_shore(PC_TRACKS *t, const PC_WORLD *w, PC_WHEELS *g,
                        const PC_CRAFT *c)
 {
-    const PC_TERRAIN_MAP map = pc_get_world_map(w);
     const PC_TERRAIN_TYPE under =
-        pc_get_terrain_at(&map, c->at[0], c->at[1]);
+        pc_get_world_terrain(w, c->at[0], c->at[1], pc_is_player_low(w));
     const bool wet =
         under == PC_TERRAIN_WATER || under == PC_TERRAIN_SEA;
 
@@ -67,8 +66,10 @@ static void step_player(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
         return;
     }
     if (w->sunk || (w->heights.drop > 0.0f &&
-                    w->car_z > pc_get_height(&w->heights, v.shape->center[0],
-                                             v.shape->center[1]) + 2.0f)) {
+                    w->car_z > pc_get_world_height(w, v.shape->center[0],
+                                                   v.shape->center[1],
+                                                   pc_is_player_low(w)) +
+                                   2.0f)) {
         lift(g);
         t->wake.begun[0] = t->wake.begun[1] = false;
         return;

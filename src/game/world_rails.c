@@ -166,5 +166,7 @@ const char *_pc_add_rails(PC_WORLD *w, const PC_ROAD_NETWORK *network)
             }
         }
     }
-    return network->bridges_full ? "a road has too many bridges" : NULL;
+    return network->bridges_full ? "a road has too many bridges"
+           : network->span_lost  ? "a span is on no bridge"
+                                 : NULL;
 }

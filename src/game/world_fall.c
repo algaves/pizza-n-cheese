@@ -16,12 +16,17 @@
 #define STEEPEST 0.3f /* the most of its speed a climb turns upward */
 #define DEGREES 57.2957795f /* in a radian */
 
+/* The height of what is under the car, which may itself be under a span. */
+static float get_ground(const PC_WORLD *w, const PC_VEC2 at)
+{
+    return pc_get_world_height(w, at[0], at[1], pc_is_player_low(w));
+}
+
 /* True while the car is off the ground: nothing then pushes its tyres. */
 bool _pc_is_airborne(const PC_WORLD *w)
 {
     return w->heights.drop > 0.0f &&
-           w->car_z > pc_get_height(&w->heights, w->car.collider.center[0],
-                                    w->car.collider.center[1]) + STEP_UP;
+           w->car_z > get_ground(w, w->car.collider.center) + STEP_UP;
 }
 
 /* A mound is no wall, from any side. */
@@ -33,7 +38,7 @@ static bool is_higher(const PC_WORLD *w, float x, float y)
     if (r != NULL && r->sand) {
         return false;
     }
-    return pc_get_height(&w->heights, x, y) > w->car_z + STEP_UP + 2.0f;
+    return get_ground(w, (PC_VEC2){x, y}) > w->car_z + STEP_UP + 2.0f;
 }
 
 /*
@@ -124,13 +129,14 @@ static void step_height(PC_WORLD *w, const PC_HANDLING *handling, float dt)
 
     w->car_vz -= GRAVITY * dt;
     w->car_z += w->car_vz * dt;
-    ground = pc_get_height(&w->heights, at[0], at[1]);
+    ground = get_ground(w, at);
     if (w->car_z <= ground) {
         PC_BODY body;
         PC_VEC2 downhill;
 
         pc_load_vehicle_body(&body, &w->car, handling);
-        pc_get_slope(&w->heights, at[0], at[1], downhill);
+        pc_get_slope(&w->heights, at[0], at[1], pc_is_player_low(w),
+                     downhill);
         w->car_z = ground;
         /*
          * From the slope, not the last step: a wall's edge would throw it. No
@@ -152,8 +158,7 @@ void _pc_step_fall(PC_WORLD *w, const PC_HANDLING *handling, float dt,
      * off the ground would move a second time.
      */
     const bool airborne =
-        w->car_z > pc_get_height(&w->heights, before->collider.center[0],
-                                 before->collider.center[1]) + STEP_UP;
+        w->car_z > get_ground(w, before->collider.center) + STEP_UP;
     PC_BODY loaded, body;
 
     if (w->heights.drop <= 0.0f) {
@@ -171,7 +176,8 @@ void _pc_step_fall(PC_WORLD *w, const PC_HANDLING *handling, float dt,
     } else if (w->car_z < 0.0f) { /* the land is flat */
         PC_VEC2 downhill;
 
-        pc_get_slope(&w->heights, at[0], at[1], downhill);
+        pc_get_slope(&w->heights, at[0], at[1], pc_is_player_low(w),
+                     downhill);
         body.velocity[0] += downhill[0] * GRAVITY * dt;
         body.velocity[1] += downhill[1] * GRAVITY * dt;
     }

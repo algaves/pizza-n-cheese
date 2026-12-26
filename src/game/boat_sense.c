@@ -157,7 +157,7 @@ void _pc_look_from_boat(const PC_WORLD *w, int index, _PC_BOAT_VIEW *view)
             look_at(w, b, &boats->items[i].vehicle, sight, view);
         }
     }
-    if (_pc_is_player_low(w) && !pc_is_aboard(w)) { /* else it is a boat */
+    if (pc_is_player_low(w) && !pc_is_aboard(w)) { /* else it is a boat */
         look_at(w, b, &w->car, sight, view);
     }
 }

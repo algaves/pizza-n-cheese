@@ -77,6 +77,11 @@ it is. Streets bend between junctions, not in them.
 
 A bridge is any road over the sea. All are flat: none passes over another road.
 
+There are two kinds. Nine stand **on supports**, rows of posts in the water, and no boat passes. A
+**clear span** has none, and boats sail under it: the level names a point on each (`span <x> <y>`,
+from `SPANS` in `places.py`). Clear are 3, 4, 6, 7, 8, 10, 11 and 15 of the table. The patrol boat
+and a launch in Crescent Bay sail under some.
+
 | # | Road | Between | From (x, y) | To | Length | Width |
 |---|---|---|---|---|---|---|
 | 1 | Rosemary Road | Olive Links, Basil Heights | -3229, -3006 | -3095, -2091 | 928 | 104 |
@@ -261,6 +266,9 @@ From the signed distance to the waterline, positive on land:
 - **Bridges:** `pc_get_level_spot` sets `bridge` where a road lies over water. Rails are thin static
   boxes along both edges, a piece every 64 px in a curve, found at load from the road's samples. No
   rail may cross a junction or reach over land. Piers have none: one can drive off.
+- **Under a clear span** there are two floors at one place: up on the deck, as anywhere, and below.
+  `spans.c` says what is on each, and the player's own height tells which is his. Neither rails nor
+  traffic touch who is below.
 
 ## 6. Buildings
 
@@ -541,7 +549,7 @@ Needs only Python 3.8, and takes half a minute to some minutes. Edit the sketch,
 | `pictures.py` | the building pictures that are used, their budget and its list |
 | `clearance.py` | the room that trees, posts and cranes need from roads, corners and walls |
 | `afloat.py` | open water around every boat and ship, and the cranes' feet on their piers |
-| `sea_routes.py` | the ways of the boats that sail, and their checks: room, bends, apart from each other and from what is moored |
+| `sea_routes.py` | the ways of the boats that sail, and their checks: room, bends, under clear spans alone, apart from each other and from what is moored |
 | `settle.py` | bends the streets until every crossing is square |
 | `ground.py`, `curves.py` | what is land and free; the game's curve |
 | `check_level.py` | crossings, short lanes, dead ends, overlaps, solid props in the way, forecourts, the depth and the sand of every beach, counts |

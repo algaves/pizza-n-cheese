@@ -95,6 +95,34 @@ int _pc_find_in_sight(const PC_CELLS *cells, const _PC_SCOPE *scope,
     return pc_find_in_cells(cells, low, high, found);
 }
 
+static void draw_player(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                        const PC_POSE *pose, float zoom)
+{
+    const PC_DAMAGE *damage = &scene->world.car_damage;
+
+    if (scene->tracks.sinking[0].count > 0) {
+        _pc_draw_sinking_vehicle(
+            g, scene, PC_PLAYER_KIND, 0, damage, pose, zoom,
+            pc_get_sink_progress(&scene->tracks.sinking[0]));
+    } else {
+        _pc_draw_vehicle(g, scene, PC_PLAYER_KIND, 0, damage, pose, zoom);
+    }
+}
+
+void _pc_draw_low_player(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                         const _PC_SCOPE *scope)
+{
+    if (pc_is_aboard(&scene->world) ||
+        !pc_is_player_under_span(&scene->world)) {
+        return;
+    }
+    _pc_draw_player_shadow(g, scene, scope);
+    _pc_set_height_view(g, &scope->view, scope->car.position,
+                        scene->world.car_z);
+    draw_player(g, scene, &scope->car, scope->zoom);
+    pc_set_graphics_view(g, &scope->view);
+}
+
 static void draw_node(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                       const PC_NODE *node, const _PC_SCOPE *scope)
 {
@@ -129,17 +157,10 @@ static void draw_node(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         _pc_draw_beacons(g, scene, node->link, &pose);
         break;
     case _PC_DRIVE_SPRITE:
-        if (pc_is_aboard(&scene->world)) { /* drawn with the boats */
-            break;
+        if (!pc_is_aboard(&scene->world) && /* else with the boats */
+            !pc_is_player_under_span(&scene->world)) {
+            draw_player(g, scene, &pose, zoom);
         }
-        if (scene->tracks.sinking[0].count > 0) {
-            _pc_draw_sinking_vehicle(
-                g, scene, PC_PLAYER_KIND, 0, &scene->world.car_damage, &pose,
-                zoom, pc_get_sink_progress(&scene->tracks.sinking[0]));
-            break;
-        }
-        _pc_draw_vehicle(g, scene, PC_PLAYER_KIND, 0, &scene->world.car_damage,
-                         &pose, zoom);
         break;
     default:
         break;

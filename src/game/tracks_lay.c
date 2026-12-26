@@ -12,19 +12,21 @@ static PC_MARK *get_open(PC_TRACKS *t, const PC_WHEEL *w)
 }
 
 static void set_end(const PC_WORLD *world, PC_MARK *m, int end, float x,
-                    float y)
+                    float y, bool below)
 {
     float along;
 
     m->at[end][0] = x;
     m->at[end][1] = y;
-    m->z[end] = pc_get_height(&world->heights, x, y);
+    m->z[end] = pc_get_world_height(world, x, y, below);
     m->top = m->top || pc_find_ramp(&world->heights, x, y, &along) != NULL;
 }
 
-void _pc_lay_mark(PC_TRACKS *t, const PC_WORLD *world, PC_WHEEL *w, float x,
-                  float y, const _PC_LOOK *look, bool full)
+void _pc_lay_mark(PC_TRACKS *t, const PC_WORLD *world, PC_WHEEL *w,
+                  const PC_VEC2 at, const _PC_LOOK *look, bool full,
+                  bool below)
 {
+    const float x = at[0], y = at[1];
     PC_MARK *m = get_open(t, w);
     const bool some = look->strength > 0.0f;
     const bool same = m != NULL && some && m->row == look->row;
@@ -36,7 +38,7 @@ void _pc_lay_mark(PC_TRACKS *t, const PC_WORLD *world, PC_WHEEL *w, float x,
         const float length = hypotf(dx, dy);
 
         if (length > 0.5f) {
-            set_end(world, m, 1, x, y);
+            set_end(world, m, 1, x, y, below);
             m->side[1][0] = -dy / length;
             m->side[1][1] = dx / length;
             if (!m->joined) {
@@ -65,8 +67,8 @@ void _pc_lay_mark(PC_TRACKS *t, const PC_WORLD *world, PC_WHEEL *w, float x,
     m = &t->marks[t->mark_count % PC_MAX_MARKS];
     memset(m, 0, sizeof(*m));
     w->open = ++t->mark_count;
-    set_end(world, m, 0, x, y);
-    set_end(world, m, 1, x, y);
+    set_end(world, m, 0, x, y, below);
+    set_end(world, m, 1, x, y, below);
     m->joined = same;
     if (same) {
         m->side[0][0] = before.side[1][0];
