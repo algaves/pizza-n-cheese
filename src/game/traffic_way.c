@@ -1,6 +1,7 @@
 /* Whether a junction can be passed without stopping on it. */
 #include <math.h>
 
+#include "boat_internal.h"
 #include "people_internal.h"
 #include "world_internal.h"
 
@@ -142,7 +143,8 @@ bool _pc_is_way_obstructed(const PC_WORLD *w, int index, const _PC_REQUEST *r)
     int i;
 
     /* One on duty does not wait at its line for the player: it dodges him. */
-    if (car->duty == PC_DUTY_NONE) {
+    if (car->duty == PC_DUTY_NONE &&
+        !_pc_is_player_below(w, car->vehicle.collider.center)) {
         _pc_sweep_path(pieces, count, from, half, &w->car.collider, &hit);
     }
     for (i = 0; i < PC_WORLD_BODY_COUNT && hit == NULL; i++) {

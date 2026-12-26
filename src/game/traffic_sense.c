@@ -1,6 +1,7 @@
 /* What is in a vehicle's way, and how fast it may go because of it. */
 #include <math.h>
 
+#include "boat_internal.h"
 #include "people_internal.h"
 #include "world_internal.h"
 
@@ -90,6 +91,9 @@ static void look_at_player(LOOK *look, const PC_WORLD *w)
     PC_VEC2 step;
     int i;
 
+    if (_pc_is_player_below(w, own->center)) {
+        return;
+    }
     pc_load_vehicle_body(&body, &w->car, &w->handling);
     look_at(look, &shape, body.velocity, look->how->kept_player);
     if ((shape.center[0] - own->center[0]) * cosf(angle) +

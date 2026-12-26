@@ -5,6 +5,8 @@
  */
 #include <math.h>
 
+#include "pc/collision.h"
+
 #include "boat_internal.h"
 #include "world_internal.h"
 
@@ -16,7 +18,7 @@
 #define PAST_HULL 90.0f   /* px, beyond half its length */
 #define WAYS 16           /* from the boat, */
 #define HEADINGS 8        /* and of the van there */
-#define TRAFFIC_ROOM 45.0f /* px */
+#define TRAFFIC_ROOM 100.0f /* px, middle to middle: it has to brake */
 #define LEVEL 4.0f        /* px that the ground under it may differ */
 
 static void board(PC_WORLD *w)
@@ -76,12 +78,14 @@ void _pc_drop_boat(PC_WORLD *w)
     w->boats.aboard = 0;
 }
 
-/* Dry, level ground under all of the van, and nothing on it. */
+/* Dry, level ground under all of the van, and nothing on it, nor a boat. */
 static bool has_room(const PC_WORLD *w, const PC_VEC2 at, const PC_VEC2 way)
 {
     const PC_TERRAIN_MAP map = pc_get_world_map(w);
     const PC_FLEET_VEHICLE *van = &pc_fleet[PC_PLAYER_KIND];
     const float height = pc_get_height(&w->heights, at[0], at[1]);
+    PC_VEHICLE stood;
+    PC_VEC2 push;
     int i;
 
     for (i = 0; i < 15; i++) {
@@ -89,14 +93,23 @@ static bool has_room(const PC_WORLD *w, const PC_VEC2 at, const PC_VEC2 way)
         const float side = ((float)(i / 5) / 2.0f - 0.5f) * van->width;
         const float x = at[0] + way[0] * along - way[1] * side;
         const float y = at[1] + way[1] * along + way[0] * side;
-        const PC_TERRAIN_TYPE under = pc_get_terrain_at(&map, x, y);
 
-        if (under == PC_TERRAIN_WATER || under == PC_TERRAIN_SEA ||
+        if (!_pc_is_ashore(w, &map, x, y) ||
             fabsf(pc_get_height(&w->heights, x, y) - height) > LEVEL) {
             return false;
         }
     }
-    return _pc_is_place_open(w, _PC_PLAYER, at, way, TRAFFIC_ROOM);
+    if (!_pc_is_place_open(w, _PC_PLAYER, at, way, TRAFFIC_ROOM)) {
+        return false;
+    }
+    _pc_stand_vehicle(&stood, PC_PLAYER_KIND, at, way);
+    for (i = 0; i < w->boats.count; i++) { /* the one he leaves too */
+        if (pc_collide_polygons(&stood.collider,
+                                &w->boats.items[i].vehicle.collider, push)) {
+            return false;
+        }
+    }
+    return true;
 }
 
 /* The nearest place for the van, in rings around the boat. */
