@@ -1592,6 +1592,9 @@ back to the front:
   the markers, full from left to right with `pc_get_player_health`: green
   `#3AC757`, amber `#F5B324` from 0.6 and red `#E83932` from 0.3 down, on a
   band of `#2B262C` that goes 0.8 px past it.
+- **Time left to sail:** while the water power-up lasts, the same arc along the
+  upper edge of the glass, from -40 to 40 degrees, in `#5FC8D8`; it empties
+  toward the left and blinks in the last ten seconds.
 - **The van's sides:** `zones.png` holds three vans of 14 * 26 px side by side,
   sound, dented and wrecked (`pc_get_zone_look`): add 14 px to the left for each
   step.

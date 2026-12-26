@@ -180,8 +180,9 @@ building <name> <x> <y> [angle <degrees>]
     (bakery_cafe), and gives the size and the floors.
 prop <kind> <x> <y> [<degrees>]
     By its foot.
-item <fuel|wrench> <x> <y>
-    For the player to drive over. `tools/map/items.py` places them.
+item <fuel|wrench|helm> <x> <y>
+    For the player to drive over. `tools/map/items.py` places them:
+    fuel and wrenches along the streets, a helm above each ramp.
 ramp <x> <y> <degrees> <length> <width> [sand]
     From the land down to the sand. x, y is the middle of its upper end;
     degrees point downhill, clockwise from east. sand makes it a mound.

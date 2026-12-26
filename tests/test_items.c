@@ -116,6 +116,40 @@ static void test_heights(void)
     CHECK(world.fuel == 0.75f);
 }
 
+/* A minute afloat; then it sinks as any other. */
+static void test_helm(void)
+{
+    int i;
+
+    load("sea\nisland grass\n-1200 -1200\n1200 -1200\n1200 1200\n"
+         "-1200 1200\nclose\nitem helm 700 0\nitem helm 700 600");
+    put_player(700.0f, 0.0f);
+    step(1);
+    CHECK(world.sails && world.sail_steps == PC_SAIL_STEPS);
+    step(100);
+    CHECK(world.sail_steps == PC_SAIL_STEPS - 100);
+    put_player(700.0f, 600.0f); /* another one starts it again */
+    step(1);
+    CHECK(world.sail_steps == PC_SAIL_STEPS);
+    put_player(1700.0f, 0.0f);
+    world.car_z = -world.heights.drop;
+    step(PC_SAIL_STEPS - 1);
+    CHECK(world.sails && world.sea_steps == 0);
+    step(1);
+    CHECK(!world.sails && world.sail_steps == 0);
+    for (i = 0; i < 2 * PC_SINK_STEPS && !world.sunk; i++) {
+        step(1);
+    }
+    CHECK(world.sunk);
+
+    /* The B key's has no end, and an item does not give it one. */
+    world.sails = true;
+    world.items[0].wait = 0;
+    put_player(700.0f, 0.0f);
+    step(2);
+    CHECK(world.items[0].wait > 0 && world.sails && world.sail_steps == 0);
+}
+
 /* Those of the shipped level lie clear of what is solid. */
 static void test_map(void)
 {
@@ -141,6 +175,7 @@ int main(void)
     test_lines();
     test_taking();
     test_heights();
+    test_helm();
     test_map();
 
     return report();

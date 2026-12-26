@@ -107,8 +107,12 @@ typedef struct PC_WORLD {
      */
     int sea_steps; /* in it, without a break */
     bool sunk;     /* in the last step */
-    /* The water power-up, to try: the player's van floats and does not sink. */
+    /*
+     * The water power-up: the player's van floats and does not sink. An item
+     * gives it for sail_steps, which count down; with none it does not end.
+     */
     bool sails;
+    int sail_steps;
     uint8_t tiles[PC_MAP_SIDE * PC_MAP_SIDE]; /* PC_TERRAIN_TYPE */
 } PC_WORLD;
 

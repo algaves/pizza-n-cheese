@@ -15,6 +15,7 @@ bool _pc_load_items(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
     static const char *const names[PC_ITEM_KINDS] = {
         [PC_ITEM_FUEL] = "fuel",
         [PC_ITEM_WRENCH] = "wrench",
+        [PC_ITEM_HELM] = "helm",
     };
     const bool software = strcmp(pc_get_graphics_name(g), "software") == 0;
     char path[64];

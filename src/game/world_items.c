@@ -32,6 +32,9 @@ void _pc_step_items(PC_WORLD *w)
 {
     int i;
 
+    if (w->sail_steps > 0 && --w->sail_steps == 0) {
+        w->sails = false;
+    }
     for (i = 0; i < w->item_count; i++) {
         PC_ITEM *item = &w->items[i];
 
@@ -50,6 +53,12 @@ void _pc_step_items(PC_WORLD *w)
             break;
         case PC_ITEM_WRENCH:
             _pc_repair_player(w, REPAIR);
+            break;
+        case PC_ITEM_HELM:
+            if (!w->sails || w->sail_steps > 0) { /* the trial has no end */
+                w->sails = true;
+                w->sail_steps = PC_SAIL_STEPS;
+            }
             break;
         default:
             break;

@@ -96,6 +96,7 @@ void pc_init_world(PC_WORLD *w)
     w->sea_steps = 0;
     w->sunk = false;
     w->sails = false;
+    w->sail_steps = 0;
     _pc_init_tiles(w->tiles);
     pc_init_camera(&w->view, &w->car);
 }

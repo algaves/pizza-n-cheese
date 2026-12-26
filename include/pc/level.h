@@ -34,7 +34,7 @@
  *       lamp_double, whose degrees are the way of the lane beside it; or
  *       parasol, boat, ship or crane, not drawn yet. Whole degrees, 0 to 359.
  *       A level with any of these gets no trees or lamps by rules.
- *   item <fuel|wrench> <x> <y>
+ *   item <fuel|wrench|helm> <x> <y>
  *       Something for the player to drive over and take, by its middle
  *       (pc/item.h). On the land, clear of what is solid.
  *   parked <delivery_a|delivery_b|delivery_c|hatchback|familiar|

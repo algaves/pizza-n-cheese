@@ -8,6 +8,7 @@ const char *_pc_add_item(PC_LEVEL *level, char *const *words, int count)
     static const char *const names[PC_ITEM_KINDS] = {
         [PC_ITEM_FUEL] = "fuel",
         [PC_ITEM_WRENCH] = "wrench",
+        [PC_ITEM_HELM] = "helm",
     };
     PC_ITEM item = {{0.0f, 0.0f}, 0, 0};
 

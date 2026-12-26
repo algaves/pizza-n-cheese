@@ -8,6 +8,7 @@ EVERY = 2600    # pixels of a road between two items
 JUNCTION = 110  # and from an item to a crossing,
 APART = 900     # to another item,
 ROOM = 24       # and to anything solid
+BEFORE = 40     # from a helm to its ramp's upper end, where nothing stands
 
 
 def _is_free(x, y, buildings, props):
@@ -17,10 +18,12 @@ def _is_free(x, y, buildings, props):
                     for kind, u, v, _ in props))
 
 
-def place_items(ground, roads, buildings, props, crossings):
+def place_items(ground, roads, buildings, props, crossings, ramps):
     """Kind, x and y of each: fuel and wrenches by turns along the streets,
-    in the middle of one half of the road."""
-    items = []
+    in the middle of one half of the road, and a helm above each ramp."""
+    items = [("helm", *map(round, r.get_place(-BEFORE)))
+             for r in ramps if not r.sand]
+    helms = len(items)
     for road in roads.values():
         far = get_lengths(road.curve)
         next_at = EVERY / 4
@@ -28,7 +31,8 @@ def place_items(ground, roads, buildings, props, crossings):
             if far[k] < next_at:
                 continue
             (ax, ay), (bx, by) = road.curve[k - 1], road.curve[k]
-            side = (road.width / 4 if len(items) % 4 < 2
+            count = len(items) - helms
+            side = (road.width / 4 if count % 4 < 2
                     else -road.width / 4) / math.dist((ax, ay), (bx, by))
             x = round(bx - (by - ay) * side)
             y = round(by + (bx - ax) * side)
@@ -38,8 +42,11 @@ def place_items(ground, roads, buildings, props, crossings):
                     and all(math.dist(c["place"], (x, y)) > JUNCTION
                             + max(r.width for r in c["roads"]) / 2
                             for c in crossings)
-                    and all(math.dist(i[1:], (x, y)) > APART for i in items)
+                    and all(math.dist(i[1:], (x, y)) > APART
+                            for i in items[helms:])
+                    and all(math.dist(i[1:], (x, y)) > 80
+                            for i in items[:helms])
                     and _is_free(x, y, buildings, props)):
-                items.append((("fuel", "wrench")[len(items) % 2], x, y))
+                items.append((("fuel", "wrench")[count % 2], x, y))
                 next_at = far[k] + EVERY
     return items

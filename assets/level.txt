@@ -4613,6 +4613,22 @@ ramp 327 1362 73 168 117 sand
 ramp -95 2349 152 121 96 sand
 
 # Items for the player to take
+item helm -1543 -2446
+item helm 3712 -69
+item helm 2162 1364
+item helm 1444 1157
+item helm 538 1242
+item helm -1933 141
+item helm -2662 819
+item helm -259 2957
+item helm -4053 439
+item helm -4044 1178
+item helm -2301 -3187
+item helm -1607 -3261
+item helm 2590 2718
+item helm 3845 -3275
+item helm 15 2410
+item helm 1380 2201
 item fuel 2432 -2065
 item wrench 3404 -406
 item fuel 2542 1666

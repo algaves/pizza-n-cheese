@@ -14,6 +14,10 @@
 /* From left to right, degrees clockwise from straight up. */
 #define HEALTH_FROM 220.0f
 #define HEALTH_TO 140.0f
+#define SAIL_FROM -40.0f
+#define SAIL_TO 40.0f
+#define ENDING 1200 /* steps: it blinks in the last ten seconds, */
+#define BLINK 60    /* twice in one */
 
 static void draw_arc(PC_GRAPHICS *g, float x, float y, float scale,
                      float from, float to, float rim, PC_COLOR color)
@@ -62,9 +66,17 @@ void _pc_draw_gauges(PC_GRAPHICS *g, const PC_WORLD *w, float x, float y,
     /* As the engine's dial. */
     static const PC_COLOR sound = {58, 199, 87, 255},
                           worn = {245, 179, 36, 255},
-                          low = {232, 57, 50, 255};
+                          low = {232, 57, 50, 255},
+                          water = {95, 200, 216, 255};
     const float health = pc_get_player_health(w);
 
     draw_gauge(g, x, y, scale, HEALTH_FROM, HEALTH_TO, health,
                health > 0.6f ? sound : health > 0.3f ? worn : low);
+    if (w->sail_steps > 0) {
+        const bool lit =
+            w->sail_steps > ENDING || w->sail_steps / (BLINK / 2) % 2 == 0;
+
+        draw_gauge(g, x, y, scale, SAIL_FROM, SAIL_TO,
+                   lit ? (float)w->sail_steps / PC_SAIL_STEPS : 0.0f, water);
+    }
 }

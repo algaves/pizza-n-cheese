@@ -204,7 +204,8 @@ def main():
                  else place_props(ground, here, standing, taken, lands,
                                   ramps))
         items = ([] if options.no_props
-                 else place_items(ground, here, standing, props, crossings))
+                 else place_items(ground, here, standing, props, crossings,
+                                  ramps))
         text, counts = write_level(
             "Stage %d, %s" % (number, name.replace("_", " ")), lands, here,
             standing, props, ground, ramps, items)

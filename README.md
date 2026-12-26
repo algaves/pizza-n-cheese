@@ -269,7 +269,9 @@ filling stations. Fuel goes down with the
 throttle; with an empty tank the van only crawls, at walking pace. Stand before a
 filling station to refill it, in four seconds. <kbd>R</kbd> refills it anywhere. Items lie on the
 streets: a pump gives half a tank and a wrench repairs half of every part's
-damage. Each is there again a minute after it is taken.
+damage. A ship's wheel, before each ramp
+to a beach, lets the van sail for a minute: the arc over the map says how much is
+left. Each is there again a minute after it is taken.
 
 ## Camera
 

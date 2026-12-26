@@ -10,10 +10,12 @@
 typedef enum PC_ITEM_KIND {
     PC_ITEM_FUEL,   /* half a tank */
     PC_ITEM_WRENCH, /* half of the damage that a part can have, off each */
+    PC_ITEM_HELM,   /* the van sails for PC_SAIL_STEPS */
     PC_ITEM_KINDS
 } PC_ITEM_KIND;
 
 #define PC_MAX_ITEMS 64
+#define PC_SAIL_STEPS 7200 /* one minute */
 
 typedef struct PC_ITEM {
     PC_VEC2 at; /* its middle, on the land */

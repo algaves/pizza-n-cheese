@@ -293,7 +293,7 @@ void _pc_unload_instrument(PC_DRIVE_SCENE *scene);
 /* Makes the pictures again if the window's size has changed. */
 void _pc_fit_instrument(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
 
-/* The van's health, on the glass of the instrument at x, y. */
+/* The van's health and how long it still sails, on the glass at x, y. */
 void _pc_draw_gauges(PC_GRAPHICS *g, const PC_WORLD *w, float x, float y,
                      float scale);
 /*
