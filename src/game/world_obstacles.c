@@ -1,4 +1,4 @@
-/* What never moves, as static bodies: buildings, trees, rails and posts. */
+/* What never moves, as static bodies: buildings, trees, rails, posts, pumps. */
 #include <math.h>
 
 #include "world_internal.h"
@@ -35,6 +35,19 @@ static bool is_near_rail(const PC_RAIL *rail, const PC_VEC2 point, float reach)
     return place[0] > -rail->lap - reach &&
            place[0] < length + rail->lap + reach && place[1] > -reach &&
            place[1] < _PC_RAIL_BACK + reach;
+}
+
+/* True if the point is within reach of the sides of a station's island. */
+static bool is_near_pumps(const PC_SERVICE *s, const PC_VEC2 point,
+                          float reach)
+{
+    PC_VEC2 at;
+
+    pc_get_service_offset(s, point, at);
+
+    return s->kind == PC_SERVICE_FUEL &&
+           fabsf(at[0] - PC_PUMPS_AWAY) < PC_PUMPS_HALF_WIDTH + reach &&
+           fabsf(at[1]) < PC_PUMPS_HALF_LENGTH + reach;
 }
 
 /* True if the foot is in the square of limit around the point. */
@@ -91,6 +104,12 @@ int _pc_find_obstacles(const PC_WORLD *w, const PC_VEC2 point, float reach,
             out[count++] = (PC_HIT_REF){PC_HIT_LIGHT, (int16_t)found[i]};
         }
     }
+    /* So few that they need no index. */
+    for (i = 0; i < w->service_count && count < max; i++) {
+        if (is_near_pumps(&w->services[i], point, reach)) {
+            out[count++] = (PC_HIT_REF){PC_HIT_PUMPS, (int16_t)i};
+        }
+    }
     return count;
 }
 
@@ -117,6 +136,20 @@ static void init_rail_body(PC_BODY *body, const PC_RAIL *rail)
     pc_init_body(body, PC_BODY_STATIC, &shape, 0.0f);
 }
 
+static void init_pumps_body(PC_BODY *body, const PC_SERVICE *s)
+{
+    PC_POLYGON shape;
+    PC_VEC2 middle;
+
+    pc_get_service_place(s, PC_PUMPS_AWAY, 0.0f, middle);
+    pc_init_rectangle_polygon(&shape, 2.0f * PC_PUMPS_HALF_LENGTH,
+                              2.0f * PC_PUMPS_HALF_WIDTH);
+    pc_set_polygon_position(&shape, middle);
+    pc_set_polygon_angle(&shape,
+                         atan2f(s->right[1], s->right[0]) * _PC_DEGREES);
+    pc_init_body(body, PC_BODY_STATIC, &shape, 0.0f);
+}
+
 void _pc_get_obstacle(const PC_WORLD *w, PC_HIT_REF ref, PC_BODY *out)
 {
     const float r = ref.type == PC_HIT_TREE ? _PC_TREE_RADIUS
@@ -133,6 +166,10 @@ void _pc_get_obstacle(const PC_WORLD *w, PC_HIT_REF ref, PC_BODY *out)
     }
     if (ref.type == PC_HIT_RAIL) {
         init_rail_body(out, &w->rails[ref.index]);
+        return;
+    }
+    if (ref.type == PC_HIT_PUMPS) {
+        init_pumps_body(out, &w->services[ref.index]);
         return;
     }
     {

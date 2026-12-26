@@ -849,7 +849,7 @@ a street on another side: a set of its own, called `<name>_E`, `_N` or `_W`.
 ### The filling station's canopy
 
 It stands apart from `gas_station`, before its door: vehicles pass under it.
-The engine does not draw it yet. `art/render_canopy.py` makes its pictures, as
+`draw_station.c` draws it. `art/render_canopy.py` makes its pictures, as
 the trees': straight alpha, seen from straight above, already at the density
 they are drawn at. One cell each, not square and not turned.
 
@@ -1007,11 +1007,13 @@ big pizza on the roof tells it from above.
 
 The ambulance and the citizens' cars share that style, old and well used too.
 Each tells what it is from above by its silhouette and what it carries. Shadow
-cells are 90 * 60 px, the ambulance's 99 * 66.
+cells are 90 * 60 px, the ambulance's 99 * 66, the fire engine's 120 * 80.
 
 | Vehicle | Body | Ornament | Headlamps | Collider, cell, cut (px) |
 |---|---|---|---|---|
 | `ambulance`, La Doctora | white box van with an orange nose | stethoscope round AMBULANCE | large round ones in painted bowls | 50 * 19, 60 * 30, 8.25 |
+| `police`, El Sargento | 1950s turtle back, navy with a white roof and doors | handcuffs on the hood, POLICE, two big beacons | half moons under frowning lids | 42 * 16, 51 * 25.5, 6.75 |
+| `fire_engine`, La Sirena | short red pumper, white cab | ladder, coiled hose, FIRE, a brass bell | flames blown back | 62 * 22, 72 * 36, 10.5 |
 | `hatchback`, La Canica | small and round | folding canvas roof | almonds with a pupil | 35 * 15, 48 * 24, 6 |
 | `familiar`, El Contador | family sedan with small tail fins | none, a clean roof | three small lenses in a row | 41 * 16, 51 * 25.5, 6.75 |
 | `wagon`, La Excursion | long roof, wood trim | luggage on a chrome rack | square brackets round the corners | 42 * 16, 51 * 25.5, 6.75 |
@@ -1029,8 +1031,24 @@ cells are 90 * 60 px, the ambulance's 99 * 66.
 - `loose` in `FLEET` moves pieces a crash knocks off their place (luggage, spare
   wheel, spoiler). They must not cross a cut: the renderer stops if they do.
 - Keep mirrors clear of the cut too, or a lost one leaves a sliver behind.
-- The ambulance has no red cross or star of life. AMBULANCE is set in Noto Serif
-  Black Italic (OFL).
+- The ambulance has no red cross or star of life, the police car no badge. Their
+  names and FIRE are set in Noto Serif Black Italic (OFL).
+- Nothing on the road is longer than 62 px, or it cannot take the 45 px turns.
+
+**Flashing lights:** `police`, `fire_engine` and `ambulance` have
+`<name>_lights_a.png` and `<name>_lights_b.png`, with the lamps on the left (a)
+and on the right (b) as if lit, a small glow and nothing else, in the same cells
+and texels as `<name>.png`. Draw one over the body, turned the same way, and
+change to the other every 0.25 s; the bodies' own lamps are unlit. The police car
+is red on the left and blue on the right.
+
+    blender -b --factory-startup -P art/render_vehicle.py -- <name> --lights assets/sprites
+
+- The sun does not reach them, so the 64 cells are all alike: one would do.
+- The lamps by the middle, all but the fire engine's and the ambulance's rear
+  ones, are in the zones left and right. Dented, the police car and the fire
+  engine keep them whole and may go on flashing; wrecked they are broken, so draw
+  no lights. The ambulance loses its lamps already when dented.
 
 A vehicle is `assets/sprites/<name>.png`, an 8 * 8 atlas of 2:1 cells
 with straight alpha, row by row. A cell (48 * 24 px for the sedan's 40 * 15
@@ -1505,7 +1523,8 @@ person's row. The usual round shadow suits 14 and 15; leave it out in 10 to 13.
 ## Icons
 
 `assets/icons/`, made by `art/render_icons.py` (`helm` by `art/render_helm_icon.py`). Straight alpha, the pivot at the
-middle of each picture. Nothing in the game draws them yet.
+middle of each picture. `draw_instrument.c` draws the markers and `draw_items.c`
+the items; the CPU renderer leaves out their shadows.
 
 | Picture | Size | Drawn at | What |
 |---|---|---|---|
@@ -1553,6 +1572,7 @@ back to the front:
 | Order | Picture `hud/` | Texels | Px | Middle | Turned by |
 |---|---|---|---|---|---|
 | 1 | the map, a textured fan | - | radius 53.5 | (0, 0) | see below |
+| - | the health, an arc | - | radius 48 to 51 | from 220 to 140 degrees | see below |
 | 2 | `../icons/map_wrench.png`, `../icons/map_fuel.png` | 64 * 64 | 15 * 15 | its place, at most 43 from the centre | 0 |
 | 3 | `player.png` | 56 * 72 | 14 * 18 | (0, 14) | `camera.angle + 90 - chassis.angle` |
 | 4 | `north.png` | 56 * 56 | 14 * 14 | 44.5 from the centre, at `camera.angle` | 0 |
@@ -1586,6 +1606,13 @@ back to the front:
 - **Engine:** `100 - 200 * car_damage.engine`. The dial turns amber at 0.3 and
   red at 0.7, as the engine weakens and smokes. **Fuel:** `-100 + 200 * fuel`,
   red below about an eighth.
+- **Health:** an arc along the lower edge of the glass, over the map and under
+  the markers, full from left to right with `pc_get_player_health`: green
+  `#3AC757`, amber `#F5B324` from 0.6 and red `#E83932` from 0.3 down, on a
+  band of `#2B262C` that goes 0.8 px past it.
+- **Time left to sail:** while the water power-up lasts, the same arc along the
+  upper edge of the glass, from -40 to 40 degrees, in `#5FC8D8`; it empties
+  toward the left and blinks in the last ten seconds.
 - **The van's sides:** `zones.png` holds three vans of 14 * 26 px side by side,
   sound, dented and wrecked (`pc_get_zone_look`): add 14 px to the left for each
   step.

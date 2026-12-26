@@ -40,6 +40,9 @@
  *       So many boats, 1 to 8, of one of pc_boats that sails, going round a
  *       closed curve: 3 to 128 points, one per line, and close. Keep it as far
  *       from the land and the bridges as tools/map/sea_routes.py says.
+ *   item <fuel|wrench|helm> <x> <y>
+ *       Something for the player to drive over and take, by its middle
+ *       (pc/item.h). On the land, clear of what is solid.
  *   parked <delivery_a|delivery_b|delivery_c|hatchback|familiar|
  *           wagon|suv|minivan|ambulance> <x> <y> <degrees>
  *       A vehicle left standing, which can be pushed. The angle is clockwise
@@ -93,6 +96,7 @@
 #include "pc/boats.h"
 #include "pc/building.h"
 #include "pc/fleet.h"
+#include "pc/item.h"
 #include "pc/prop.h"
 #include "pc/terrain.h"
 #include "pc/types.h"
@@ -298,6 +302,8 @@ typedef struct PC_LEVEL {
     PC_PROP props[PC_MAX_PROPS];    /* of every kind, also those not drawn */
     int route_count;
     PC_LEVEL_ROUTE routes[PC_MAX_SEA_ROUTES];
+    int item_count;
+    PC_ITEM items[PC_MAX_ITEMS];
 } PC_LEVEL;
 
 /* A road's centerline as a polyline along a Catmull-Rom curve. */

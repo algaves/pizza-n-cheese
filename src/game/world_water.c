@@ -11,8 +11,7 @@ static bool is_in_sea(const PC_TERRAIN_MAP *map, const PC_VEHICLE *v)
                              v->collider.center[1]) == PC_TERRAIN_SEA;
 }
 
-/* The nearest place of a lane with nothing on it, or where the game starts. */
-static void find_road(const PC_WORLD *w, PC_VEC2 at, PC_VEC2 way)
+void _pc_find_road(const PC_WORLD *w, PC_VEC2 at, PC_VEC2 way)
 {
     const PC_TRAFFIC_MAP *map = &w->traffic.map;
     const float *car = w->car.collider.center;
@@ -46,6 +45,19 @@ static void find_road(const PC_WORLD *w, PC_VEC2 at, PC_VEC2 way)
     }
 }
 
+void _pc_put_player(PC_WORLD *w, const PC_VEC2 at, const PC_VEC2 way)
+{
+    const float zoom = w->view.zoom_factor;
+
+    _pc_stand_vehicle(&w->car, PC_PLAYER_KIND, at, way);
+    w->sunk = true;
+    w->sea_steps = 0;
+    w->car_z = w->car_vz = 0.0f;
+    pc_init_camera(&w->view, &w->car);
+    w->view.zoom_factor = zoom;
+    w->view.zoom *= zoom;
+}
+
 void _pc_step_water(PC_WORLD *w, const PC_TERRAIN_MAP *map)
 {
     PC_VEC2 at, way;
@@ -63,14 +75,7 @@ void _pc_step_water(PC_WORLD *w, const PC_TERRAIN_MAP *map)
                        : 0;
     w->sunk = w->sea_steps >= PC_SINK_STEPS;
     if (w->sunk) {
-        const float zoom = w->view.zoom_factor;
-
-        find_road(w, at, way);
-        _pc_stand_vehicle(&w->car, PC_PLAYER_KIND, at, way);
-        w->sea_steps = 0;
-        w->car_z = w->car_vz = 0.0f;
-        pc_init_camera(&w->view, &w->car);
-        w->view.zoom_factor = zoom;
-        w->view.zoom *= zoom;
+        _pc_find_road(w, at, way);
+        _pc_put_player(w, at, way);
     }
 }

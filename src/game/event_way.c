@@ -19,7 +19,7 @@ bool _pc_is_rushing(const PC_WORLD *w, int index)
     const PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
 
     return car->duty != PC_DUTY_NONE && car->state == PC_TRAFFIC_DRIVING &&
-           car->still < PATIENCE && !_pc_is_halted(w, index);
+           car->stood < PATIENCE && !_pc_is_halted(w, index);
 }
 
 /* The next of the event's that rushes, from number n; or -1. */

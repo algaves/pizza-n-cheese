@@ -261,7 +261,9 @@ A crash damages the front, rear, left or right of every vehicle in it, by how
 much it changes that vehicle's speed. A wall dents the nose from about 20 km/h
 and wrecks it from about 43; cones and gentle touches do nothing. A damaged
 engine loses power, down to 40%, and smokes: white, then grey, then black.
-<kbd>R</kbd> repairs the car, the parked vehicles and the traffic. Dents show only in the
+The arc under the map is the van's health, taken from all of it: with none left
+it is towed to the nearest garage and repaired. Standing before a garage repairs
+it too, in four seconds. <kbd>R</kbd> repairs the car, the parked vehicles and the traffic. Dents show only in the
 kinds of vehicle that have pictures for them
 (`assets/sprites/<name>_dented.png` and `_wrecked.png`). Tune it at the top of
 `src/game/damage.c`, and the smoke at the top of `src/game/smoke_emit.c`.
@@ -269,7 +271,12 @@ kinds of vehicle that have pictures for them
 An instrument in the bottom right corner has a map that turns with the view, the
 speed, the fuel, the engine, the van's damaged sides and the way to garages and
 filling stations. Fuel goes down with the
-throttle and <kbd>R</kbd> refills it; an empty tank does nothing yet.
+throttle; with an empty tank the van only crawls, at walking pace. Stand before a
+filling station to refill it, in four seconds. <kbd>R</kbd> refills it anywhere. Items lie on the
+streets: a pump gives half a tank and a wrench repairs half of every part's
+damage. A ship's wheel, before each ramp
+to a beach, lets the van sail for a minute: the arc over the map says how much is
+left. Each is there again a minute after it is taken.
 
 ## Camera
 

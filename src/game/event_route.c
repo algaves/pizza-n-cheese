@@ -37,7 +37,8 @@ static float get_seconds(const PC_TRAFFIC_MAP *map, int track)
     const float speed = map->points[t->first + t->count / 2].speed;
 
     return t->length /
-           (speed * (track < map->lane_count ? FASTER : FASTER_TURN));
+           fminf(speed * (track < map->lane_count ? FASTER : FASTER_TURN),
+                 _PC_DUTY_SPEED);
 }
 
 /* The lane that the player drives along, or -1. */
@@ -69,12 +70,13 @@ static int find_player_lane(const PC_WORLD *w, const PC_VEC2 way, float *along)
 
 /*
  * The straightest turn of a lane, among those that cross another turn if that
- * is not -1; or -1.
+ * is not -1; or -1. One into a lane shorter than shortest only if all are.
  */
-static int find_turn(const PC_TRAFFIC_MAP *map, int lane, int crossed)
+static int find_turn(const PC_TRAFFIC_MAP *map, int lane, int crossed,
+                     float shortest)
 {
     const PC_TRACK *t = &map->tracks[lane];
-    float straightest = -2.0f;
+    float straightest = -10.0f;
     PC_VEC2 at, from, to;
     int i, found = -1;
 
@@ -88,6 +90,9 @@ static int find_turn(const PC_TRAFFIC_MAP *map, int lane, int crossed)
         }
         pc_get_track_point(map, i, map->tracks[i].length, at, to);
         straight = from[0] * to[0] + from[1] * to[1];
+        if (map->tracks[map->tracks[i].next].length < shortest) {
+            straight -= 5.0f; /* more than any two cosines differ */
+        }
         if (straight > straightest) {
             straightest = straight;
             found = i;
@@ -113,7 +118,7 @@ static void find_costs(const PC_TRAFFIC_MAP *map, int meet, int player_lane,
         turn[i] = 0;
         if (t->junction == meet &&
             (player_lane < 0 || t->road != map->tracks[player_lane].road) &&
-            find_turn(map, i, crossed) >= 0) {
+            find_turn(map, i, crossed, 0.0f) >= 0) {
             cost[i] = get_seconds(map, i);
         }
     }
@@ -157,8 +162,8 @@ static bool trace_way(const PC_TRAFFIC_MAP *map, int lane, int meet,
     way->tracks[way->count++] = (uint16_t)lane;
     while (beyond < BEYOND && way->count + 2 <= PC_EVENT_WAY) {
         const bool here = map->tracks[lane].junction == meet && !met;
-        const int next = here  ? find_turn(map, lane, crossed)
-                         : met ? find_turn(map, lane, -1)
+        const int next = here  ? find_turn(map, lane, crossed, SHORT)
+                         : met ? find_turn(map, lane, -1, SHORT)
                                : turn[lane];
 
         met = met || here;
@@ -200,7 +205,7 @@ static void search(SEARCH *s, int meet, int player_lane, float due)
 {
     const PC_TRAFFIC_MAP *map = &s->w->traffic.map;
     const int crossed =
-        player_lane >= 0 ? find_turn(map, player_lane, -1) : -1;
+        player_lane >= 0 ? find_turn(map, player_lane, -1, 0.0f) : -1;
     float cost[PC_MAX_TRACKS], along;
     uint16_t turn[PC_MAX_TRACKS];
     int i;
@@ -277,7 +282,7 @@ bool _pc_find_event_way(const PC_WORLD *w, int cars, float slack,
     }
     due = (map->tracks[lane].length - along) / speed;
     for (hop = 0; hop < HOPS && due <= LATEST; hop++) {
-        const int turn = find_turn(map, lane, -1);
+        const int turn = find_turn(map, lane, -1, 0.0f);
 
         if (due >= SOONEST) {
             search(&s, map->tracks[lane].junction, lane, due);

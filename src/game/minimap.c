@@ -4,7 +4,6 @@
  * are left out: the streets read better without them.
  */
 #include <math.h>
-#include <string.h>
 
 #include "pc/image.h"
 
@@ -67,21 +66,15 @@ static void find_markers(PC_DRIVE_SCENE *scene)
     in->marker_count = 0;
     for (i = 0; i < scene->level.building_count; i++) {
         const PC_BUILDING *b = &scene->level.buildings[i];
-        PC_HUD picture;
+        PC_SERVICE s;
 
-        if (b->look == NULL || in->marker_count == PC_MAX_MARKERS) {
+        if (in->marker_count == PC_MAX_SERVICES || !pc_get_service(&s, b)) {
             continue;
         }
-        if (strcmp(b->look->name, "garage") == 0) {
-            picture = PC_HUD_WRENCH;
-        } else if (strcmp(b->look->name, "gas_station") == 0) {
-            picture = PC_HUD_FUEL;
-        } else {
-            continue;
-        }
-        in->markers[in->marker_count].at[0] = b->left + b->width / 2.0f;
-        in->markers[in->marker_count].at[1] = b->top + b->height / 2.0f;
-        in->markers[in->marker_count].picture = picture;
+        in->markers[in->marker_count].at[0] = s.middle[0];
+        in->markers[in->marker_count].at[1] = s.middle[1];
+        in->markers[in->marker_count].picture =
+            s.kind == PC_SERVICE_FUEL ? PC_HUD_FUEL : PC_HUD_WRENCH;
         in->marker_count++;
     }
 }

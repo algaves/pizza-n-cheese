@@ -28,7 +28,8 @@ typedef struct PC_EMERGENCY {
     int cars[PC_EVENT_CARS]; /* traffic slots; in a chase the fugitive first */
     /* What each was before, a PC_FLEET_KIND and its paint. */
     int kinds[PC_EVENT_CARS], paints[PC_EVENT_CARS];
-    int at[PC_EVENT_CARS]; /* the track of the way that each is on */
+    int at[PC_EVENT_CARS]; /* the track of the way that each is on;
+                              -1 once it has left it */
     uint32_t began, caught_at; /* steps of the traffic */
     uint16_t meet; /* the junction it cuts across the player at */
     float due;     /* seconds from its start until the player is there; or -1 */

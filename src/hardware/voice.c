@@ -9,15 +9,19 @@
 #define FADE_MS 15
 #define RAMP_MS 5
 
+/* How a voice that has just started takes its target. */
+#define AT_ONCE 1
+#define FROM_SILENCE 2 /* a loop: what still sounds of the old one too */
+
 /*
  * The track's own gain stays 1: the gain is applied here, in the mixer's
- * callback. The game thread writes target and snap alone, both atomic; the
+ * callback. The game thread writes target and start alone, both atomic; the
  * rest is the audio thread's.
  */
 struct PC_VOICE {
     MIX_Track *track;
     SDL_AtomicU32 target; /* the bits of a float */
-    SDL_AtomicInt snap;   /* started: take the target at once */
+    SDL_AtomicInt start;  /* AT_ONCE, FROM_SILENCE or 0 */
     float gain, aim, step;
     int left; /* frames of the ramp */
 };
@@ -35,7 +39,7 @@ static void SDLCALL apply_gain(void *userdata, MIX_Track *track,
                                int samples)
 {
     PC_VOICE *voice = userdata;
-    const bool snap = SDL_SetAtomicInt(&voice->snap, 0) != 0;
+    const int start = SDL_SetAtomicInt(&voice->start, 0);
     const Uint32 bits = SDL_GetAtomicU32(&voice->target);
     const int ramp = spec->freq * RAMP_MS / 1000;
     float target;
@@ -43,10 +47,11 @@ static void SDLCALL apply_gain(void *userdata, MIX_Track *track,
 
     (void)track;
     SDL_memcpy(&target, &bits, sizeof target);
-    if (snap) {
-        voice->gain = voice->aim = target;
+    if (start != 0) {
+        voice->gain = voice->aim = start == FROM_SILENCE ? 0.0f : target;
         voice->left = 0;
-    } else if (target != voice->aim) {
+    }
+    if (target != voice->aim) {
         voice->aim = target;
         voice->left = ramp > 0 ? ramp : 1;
         voice->step = (target - voice->gain) / (float)voice->left;
@@ -110,7 +115,7 @@ bool pc_play_voice(PC_VOICE *voice, PC_SAMPLE *sample, bool loop)
         return false;
     }
 
-    SDL_SetAtomicInt(&voice->snap, 1);
+    SDL_SetAtomicInt(&voice->start, loop ? FROM_SILENCE : AT_ONCE);
     options = SDL_CreateProperties();
     playing =
         options != 0 &&

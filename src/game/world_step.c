@@ -33,6 +33,9 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
         controls.throttle = controls.steering = 0.0f;
         controls.handbrake = false;
     }
+    if (!pc_is_aboard(w)) { /* a boat burns none */
+        _pc_limit_empty(w, &controls);
+    }
     moved[0] = -car->center[0];
     moved[1] = -car->center[1];
     _pc_use_boat(w);
@@ -73,6 +76,8 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
         w->car_damage = kept;
     }
     _pc_step_water(w, &map); /* before the sensor follows the car */
+    _pc_step_services(w, dt);
+    _pc_step_items(w);
 
     moved[0] += car->center[0];
     moved[1] += car->center[1];

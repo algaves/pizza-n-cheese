@@ -175,5 +175,6 @@ const char *_pc_continue_sea_route(_PC_PARSER *p, char *const *words, int count)
 PC_SURFACE _pc_find_surface(const char *word);
 /* True for the first word of a statement. */
 bool _pc_is_statement(const char *word);
+const char *_pc_add_item(PC_LEVEL *level, char *const *words, int count);
 
 #endif

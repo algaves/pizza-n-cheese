@@ -147,10 +147,11 @@ const char *pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
 {
     const char *problem, *full;
 
-    _pc_add_buildings(w, level);
+    full = _pc_add_buildings(w, level);
     _pc_add_parked_bodies(w, level);
+    _pc_add_items(w, level);
     problem = is_all_on_map(w, level, network)
-                  ? NULL
+                  ? full
                   : "something is past the edge of the map";
     full = _pc_add_rails(w, network);
     problem = problem == NULL ? full : problem;

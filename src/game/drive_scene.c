@@ -82,7 +82,7 @@ static bool init_scene(PC_STAGE *s)
     if (scene->level.zone_count > 0 || scene->level.road_count > 0 ||
         scene->level.building_count > 0 || scene->level.parked_count > 0 ||
         scene->level.sea || scene->level.cover_count > 0 ||
-        scene->level.prop_count > 0) {
+        scene->level.prop_count > 0 || scene->level.item_count > 0) {
         problem = pc_apply_level(&scene->world, &scene->level, &scene->roads);
     }
     if (problem != NULL) {
@@ -185,6 +185,7 @@ static void handle_event(PC_STAGE *s, const PC_EVENT *event)
         pc_repair_world(&scene->world);
     } else if (event->type == PC_EVENT_KEY_DOWN && event->code == 'b') {
         scene->world.sails = !scene->world.sails;
+        scene->world.sail_steps = 0; /* to try, without an end */
     } else if (event->type == PC_EVENT_KEY_DOWN && event->code == 'f') {
         scene->world.boats.asked = true;
     } else if (event->type == PC_EVENT_ZOOM) {

@@ -6,6 +6,7 @@
 
 #include "pc/heights.h"
 #include "pc/boats.h"
+#include "pc/item.h"
 #include "pc/body.h"
 #include "pc/camera.h"
 #include "pc/cells.h"
@@ -17,6 +18,7 @@
 #include "pc/level.h"
 #include "pc/people.h"
 #include "pc/prop.h"
+#include "pc/service.h"
 #include "pc/terrain.h"
 #include "pc/traffic.h"
 #include "pc/vehicle.h"
@@ -61,6 +63,11 @@ typedef struct PC_WORLD {
     /* Static; only those near something that moves reach the solver. */
     int building_count;
     PC_BODY buildings[PC_MAX_BUILDINGS];
+    /* The garages and filling stations among them; the pumps are solid. */
+    int service_count;
+    PC_SERVICE services[PC_MAX_SERVICES];
+    int item_count;
+    PC_ITEM items[PC_MAX_ITEMS];
     PC_PROPS props; /* the trees and the lamps' posts are solid */
     int rail_count;
     PC_RAIL rails[PC_MAX_RAILS]; /* solid */
@@ -77,7 +84,7 @@ typedef struct PC_WORLD {
     bool sensor_hit;
     PC_CAMERA view;
     float throttle; /* the player's, in the last step */
-    float fuel; /* 0 empty to 1 full; an empty tank does nothing yet */
+    float fuel; /* 0 empty, and then the car only crawls, to 1 full */
     PC_DAMAGE car_damage;
     /* Prototype: see pc/heights.h. The player's car alone falls. */
     PC_HEIGHTS heights;
@@ -97,12 +104,17 @@ typedef struct PC_WORLD {
     PC_TERRAIN_TYPE outside; /* past the tiles */
     /*
      * The player's car sinks after PC_SINK_STEPS with its middle in the sea,
-     * and is put back on a road. The view jumps with it.
+     * and is put back on a road. The view jumps with it. sunk also tells of
+     * the same jump when it is towed to a garage.
      */
     int sea_steps; /* in it, without a break */
     bool sunk;     /* in the last step */
-    /* The water power-up, to try: the player's van floats and does not sink. */
+    /*
+     * The water power-up: the player's van floats and does not sink. An item
+     * gives it for sail_steps, which count down; with none it does not end.
+     */
     bool sails;
+    int sail_steps;
     uint8_t tiles[PC_MAP_SIDE * PC_MAP_SIDE]; /* PC_TERRAIN_TYPE */
 } PC_WORLD;
 
@@ -158,7 +170,10 @@ static inline bool pc_is_afloat(const PC_WORLD *w)
 
 /* The player's, in km/h. */
 float pc_get_player_speed(const PC_WORLD *w);
-/* 0 to 1, from the damage: the engine counts as two of the four zones. */
+/*
+ * 0 to 1, from the damage: 0 with a dead engine and one zone gone, or as much
+ * spread otherwise; the engine counts as two zones. At 0 the car is towed.
+ */
 float pc_get_player_health(const PC_WORLD *w);
 
 /* Leaves every vehicle undamaged. */

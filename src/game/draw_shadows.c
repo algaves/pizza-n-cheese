@@ -69,6 +69,7 @@ void _pc_draw_shadows(PC_GRAPHICS *g, const PC_STAGE *s,
     _pc_draw_light_shadows(g, scene, scope);
     _pc_draw_tree_shadows(g, scene, scope);
     _pc_draw_cranes(g, scene, true, scope);
+    _pc_draw_pumps(g, scene, scope);
     for (i = PC_WORLD_CONE; i < PC_WORLD_BODY_COUNT; i++) {
         if (_pc_get_visible_pose(pc_get_node(nodes, scene->bodies[i]), scope,
                                  &pose)) {
