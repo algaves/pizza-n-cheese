@@ -15,7 +15,6 @@
 
 #define BOULDER_HERTZ 110
 #define BOULDER_AMPLITUDE 0.5f
-#define BOULDER_GAIN 0.4f
 
 static bool load_car(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
 {
@@ -99,7 +98,8 @@ bool pc_load_drive_scene(void *state, PC_GRAPHICS *g, PC_AUDIO *audio)
     scene->boulder_sample =
         pc_create_tone_sample(audio, BOULDER_HERTZ, BOULDER_AMPLITUDE);
     scene->boulder_voice = pc_create_voice(audio);
-    pc_set_voice_gain(scene->boulder_voice, BOULDER_GAIN);
+    /* Silent until the scene has placed it: see mirror_world. */
+    pc_set_voice_gain(scene->boulder_voice, 0.0f);
     /* For a reload mid-scene; the scene's init plays it at every start. */
     pc_play_voice(scene->boulder_voice, scene->boulder_sample, true);
 

@@ -14,6 +14,7 @@
 #define HUSH_SECONDS 0.12f   /* of the load, at the start of a change */
 #define ROUGH_SECONDS 0.05f  /* a misfire */
 #define REVERSE_RATIO 480.0f /* rpm per m/s */
+#define SPUN 3.0f            /* m/s: faster back with no reverse, idle */
 
 static const float ratio[5] = {0.0f, 480.0f, 270.0f, 180.0f, 125.0f};
 
@@ -27,11 +28,20 @@ void pc_init_engine_sound(PC_ENGINE_SOUND *e, uint32_t seed)
     *e = (PC_ENGINE_SOUND){IDLE_RPM, 0.0f, IDLE_RPM, 0.0f, 0.0f, 1, seed};
 }
 
+/* Moving backwards fast without asking for it, as in a spin. */
+static bool is_spun(float f, float throttle)
+{
+    return f < -SPUN && throttle >= 0.0f;
+}
+
 static void choose_gear(PC_ENGINE_SOUND *e, float f, float throttle)
 {
     const float speed = fabsf(f);
     const int gear = e->gear;
 
+    if (is_spun(f, throttle)) {
+        return; /* the gear it had */
+    }
     if (gear > 0 && (f < -0.3f || (speed < 0.3f && throttle < 0.0f))) {
         e->gear = -1;
     } else if (gear < 0 && f > -0.3f && throttle >= 0.0f) {
@@ -74,8 +84,10 @@ void pc_step_engine_sound(PC_ENGINE_SOUND *e, float f, float throttle,
                 : 0.0f;
         const float launch = low ? _pc_mix(idle, 2400.0f, e->load) : idle;
 
-        e->target = _pc_clamp(fmaxf(k * (speed + spin), launch), idle,
-                              TOP_RPM);
+        e->target = is_spun(f, throttle)
+                        ? idle
+                        : _pc_clamp(fmaxf(k * (speed + spin), launch), idle,
+                                    TOP_RPM);
     }
     e->rpm += _pc_clamp(e->target - e->rpm,
                         -(e->shift > 0.0f ? SHIFT_FALL : FALL) * dt,

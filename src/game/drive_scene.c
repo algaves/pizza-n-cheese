@@ -9,6 +9,7 @@
 
 /* Full volume within this distance, then falling as its inverse. */
 #define PIXELS_PER_UNIT 80.0f
+#define BOULDER_GAIN 0.4f
 
 static PC_NODE_ID add_node(PC_STAGE *s, int kind, int link)
 {
@@ -68,6 +69,7 @@ static void mirror_world(PC_STAGE *s)
                              w->view.position, w->view.angle,
                              PIXELS_PER_UNIT);
     pc_set_voice_position(scene->boulder_voice, position);
+    pc_set_voice_gain(scene->boulder_voice, BOULDER_GAIN);
 }
 
 static bool init_scene(PC_STAGE *s)
