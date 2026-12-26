@@ -132,6 +132,7 @@ typedef enum PC_HUD {
     PC_HUDS
 } PC_HUD;
 
+#define PC_MAX_POSTS 768
 #define PC_MAX_MARKERS 16
 
 /* The instrument in the corner, sized for the window. */
@@ -183,6 +184,8 @@ typedef struct PC_DRIVE_SCENE {
     PC_ROAD_NETWORK roads;
     PC_GROUND_PICTURE ground;
     PC_TEXTURE *sand_texture; /* for the mounds, or NULL */
+    int post_count;           /* under the wooden piers */
+    float posts[PC_MAX_POSTS][2];
     PC_INSTRUMENT instrument;
     /* 255 in full light; what the buildings' shadows leave of it */
     uint8_t wall_light[PC_WALL_LIGHT_SIDE * PC_WALL_LIGHT_SIDE];

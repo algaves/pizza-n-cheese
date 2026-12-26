@@ -7,6 +7,7 @@
 #include "pc/system.h"
 
 #include "drive_scene_internal.h"
+#include "relief_internal.h"
 
 #define CAR_SCALE (1.0f / 24.0f)
 /* The car's width on screen at zoom 1; the texture is up to twice as wide. */
@@ -103,11 +104,17 @@ bool pc_load_drive_scene(void *state, PC_GRAPHICS *g, PC_AUDIO *audio)
     pc_play_voice(scene->boulder_voice, scene->boulder_sample, true);
 
     scene->sand_texture = load_texture(g, "ground/sand.png", 256);
-    return _pc_load_ground(scene, g) && load_bodies(scene, g) &&
-           load_car(scene, g) && _pc_load_vehicle_art(scene, g) &&
-           _pc_load_smoke(scene, g) && _pc_load_tracks(scene, g) && _pc_load_lights(scene, g) &&
-           _pc_load_trees(scene, g) && _pc_load_buildings(scene, g) &&
-           _pc_load_instrument(scene, g);
+    if (!(_pc_load_ground(scene, g) && load_bodies(scene, g) &&
+            load_car(scene, g) && _pc_load_vehicle_art(scene, g) &&
+            _pc_load_smoke(scene, g) && _pc_load_tracks(scene, g) &&
+           _pc_load_lights(scene, g) &&
+            _pc_load_trees(scene, g) && _pc_load_buildings(scene, g) &&
+            _pc_load_instrument(scene, g))) {
+        return false;
+    }
+    _pc_place_posts(scene);
+
+    return true;
 }
 
 void pc_unload_drive_scene(void *state)
