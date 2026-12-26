@@ -6,24 +6,40 @@
 
 #include "drive_scene_internal.h"
 
+/* Which version a picture is for. */
+typedef enum VERSION { BOTH, TACHOMETER, MAP } VERSION;
+
 /* Each one's size on the 640 x 480 screen. */
 static const struct {
     const char *path;
     float width, height;
     bool exact;  /* copied 1 to 1, so made to the very pixel */
     bool opaque;
+    VERSION version;
 } pictures[PC_HUDS] = {
-    {"hud/frame.png", 168, 170, true, false},
-    {"hud/north.png", 14, 14, true, false},
-    {"hud/shutter.png", 20, 10, true, true},
-    {"icons/map_wrench.png", 15, 15, true, false},
-    {"icons/map_fuel.png", 15, 15, true, false},
-    {"hud/player.png", 14, 18, false, false},
-    {"hud/zones.png", 42, 26, false, true},
-    {"hud/digits.png", 68, 10, false, true},
-    {"hud/needle.png", 8, 30, false, false},
-    {"hud/pointer.png", 10, 18, false, false},
+    {"hud/zones.png", 42, 26, false, true, BOTH},
+    {"hud/shutter.png", 20, 10, true, true, BOTH},
+    {"hud/needle.png", 8, 30, false, false, BOTH},
+    {"hud/mph.png", 168, 170, true, false, BOTH},
+    {"hud/dial_frame.png", 168, 170, true, false, TACHOMETER},
+    {"hud/dial_pointer.png", 10, 28, false, false, TACHOMETER},
+    {"hud/dial_tach.png", 10, 54, false, false, TACHOMETER},
+    {"hud/sign_sail.png", 64, 80, true, false, TACHOMETER},
+    {"hud/sign_sail_off.png", 64, 80, true, false, TACHOMETER},
+    {"hud/sign_bulb.png", 8, 8, true, false, TACHOMETER},
+    {"hud/frame.png", 168, 170, true, false, MAP},
+    {"hud/north.png", 14, 14, true, false, MAP},
+    {"icons/map_wrench.png", 15, 15, true, false, MAP},
+    {"icons/map_fuel.png", 15, 15, true, false, MAP},
+    {"hud/player.png", 14, 18, false, false, MAP},
+    {"hud/pointer.png", 10, 18, false, false, MAP},
 };
+
+static bool is_shown(const PC_INSTRUMENT *in, int i)
+{
+    return pictures[i].version == BOTH ||
+           pictures[i].version == (in->with_map ? MAP : TACHOMETER);
+}
 
 static void drop_pictures(PC_INSTRUMENT *in)
 {
@@ -59,6 +75,9 @@ void _pc_fit_instrument(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
     }
     drop_pictures(in);
     for (i = 0; i < PC_HUDS; i++) {
+        if (!is_shown(in, i)) {
+            continue;
+        }
         const int w = (int)fmaxf(roundf(pictures[i].width * scale), 1.0f);
         const int h = (int)fmaxf(roundf(pictures[i].height * scale), 1.0f);
         PC_IMAGE *image =
@@ -86,13 +105,16 @@ bool _pc_load_instrument(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
     int i;
 
     for (i = 0; i < PC_HUDS; i++) {
+        if (!is_shown(in, i)) {
+            continue;
+        }
         in->sources[i] = _pc_load_optional_file(pictures[i].path, &broken);
         if (in->sources[i] == NULL) {
             drop_sources(in);
             return !broken;
         }
     }
-    if (!_pc_load_minimap(scene, g)) {
+    if (in->with_map && !_pc_load_minimap(scene, g)) {
         return false;
     }
     _pc_fit_instrument(scene, g);

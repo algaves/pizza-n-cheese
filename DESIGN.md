@@ -1557,10 +1557,17 @@ the items; the CPU renderer leaves out their shadows.
 
 ## Instrument
 
-One round instrument in the lower right corner: the map, the speed, the fuel,
-the engine and the van's four sides, with a place for the delivery's time.
-Polished chrome, a brass lip, a satin dial and tomato enamel, as on the
-dashboard of an old delivery van. `art/render_hud.py` renders it:
+One round instrument in the lower right corner: the speed, the fuel, the engine
+and the van's four sides, with a place for the delivery's time. Polished chrome,
+a brass lip, a satin dial and tomato enamel, as on the dashboard of an old
+delivery van. There are two versions, of the same size and in the same place:
+
+- **With the tachometer**, a second satin dial in the middle. The game shows this
+  one, and beside it a sign for each power-up that lasts.
+- **With the map** in the middle. Kept, not shown.
+
+Neither has the speed in figures: the dial tells it, in km/h or in mph. `art/render_hud.py` renders
+both:
 
     blender -b --factory-startup --python-exit-code 1 -P art/render_hud.py
 
@@ -1572,8 +1579,90 @@ corner's edges.
 
 Every picture has 4 texels per px. Reduce each at load
 (`pc_create_reduced_image` to its px times `s`), and again if the window
-changes size. It turns about its own middle, as `pc_draw_sprite` does. From the
-back to the front:
+changes size. It turns about its own middle, as `pc_draw_sprite` does. Those
+marked 1:1 are made to the exact pixel (`pc_create_resized_image`) and copied at
+their own size. A turned picture's middle that is given as a distance is
+`(d sin a, -d cos a)`, with `a` the angle it is turned by.
+
+### With the tachometer
+
+From the back to the front:
+
+| Order | Picture `hud/` | Texels | Px | Middle | Turned by |
+|---|---|---|---|---|---|
+| 1 | `dial_frame.png`, 1:1 | 672 * 680 | 168 * 170 | (0, 1) | 0 |
+| 2 | `mph.png`, 1:1, only in miles | 672 * 680 | 168 * 170 | (0, 1) | 0 |
+| 3 | `zones.png`, a part for each side | 168 * 104 | see below | see below | 0 |
+| 4 | `shutter.png`, 1:1 | 80 * 40 | 20 * 10 | (21.5, 64) | 0 |
+| 5 | `needle.png`, fuel | 32 * 120 | 8 * 30 | (-53, 53) | -100 empty to 100 full |
+| 6 | `needle.png`, engine | 32 * 120 | 8 * 30 | (53, 53) | -100 dead to 100 sound |
+| 7 | `dial_pointer.png`, speed | 40 * 112 | 10 * 28 | 69 from the centre, at its own angle | -110 at 0 to 110 at 200 km/h or 120 mph |
+| 8 | `dial_tach.png`, its hub on the centre | 40 * 216 | 10 * 54 | 18 from the centre, at its own angle | -120 at 0 to 120 at 6000 rpm |
+
+- **Tachometer:** `-120 + 0.04 * min(rpm, 6000)`, with `rpm` the engine that is
+  heard, `PC_DRIVE_SCENE.sound.engine.rpm`, before its trim and misfires. It is
+  stepped with the world even without an audio device. Its marks: idle 850
+  (-86 degrees; 700 when dead), gear up at 3000 with no load to 4500 at full,
+  top 5400 (96 degrees), which fourth gear reaches at 156 km/h. Red from 5000.
+  Its needle is a long one of the small dials' kind, with a black hub, and the
+  speed's blade hangs from the bezel, so they are not taken for each other.
+- **The van's condition** is told by its four sides and the engine's dial. There is
+  no health bar here: the one below is the player's.
+- **Opaque:** `zones.png` and `shutter.png`. The glare on the glass is in the
+  frame, under the needles.
+- **CPU renderer:** all of it, with a sign, takes 0.1 ms at 640 * 480 and 0.5 at
+  1920 * 1080, against 0.6 and 2.1 with the map: there is no fan and there are no
+  arcs.
+
+### Power-up signs
+
+What lasts a while has a sign of its own, outside the instrument: a roadside sign
+of the fifties, a tomato and chrome disc with a symbol and twelve bulbs, a cream
+plate with a word, and a post that stands on the screen's lower edge. It shows
+only while its power-up lasts.
+
+| Order | Picture `hud/` | Texels | Px | Middle | When |
+|---|---|---|---|---|---|
+| 1 | `sign_sail.png`, 1:1 | 256 * 320 | 64 * 80 | see below | lit |
+| 1 | `sign_sail_off.png`, 1:1 | 256 * 320 | 64 * 80 | the same | the dark half of a blink |
+| 2 | `sign_bulb.png`, 1:1, once for each lit bulb | 32 * 32 | 8 * 8 | see below | lit |
+
+- **Place:** the middle of sign `n`, from 0, is at `(width - (208 + 68 n) s,
+  height - 40 s)`: a row from the instrument to the left, 4 px apart, along the
+  lower edge. It is 80 px high and the van stays above it, so it covers only road
+  already driven. Signs keep the order in which their power-ups began; when one
+  ends, those to its left move up. On a screen of 4:3 the first two are right of
+  the van, and six fit.
+- **Bulbs:** one for each twelfth of the time left, 5 s when sailing:
+  `lit = ceil(12 * left / whole)`, with `sail_steps` and `PC_SAIL_STEPS`. Bulb
+  `i`, from 0 at the lower left, clockwise, is at an angle of
+  `a = 23.5 * (i - 5.5)`, at `(25.2 sin a, -8 - 25.2 cos a)` from the sign's
+  middle. The first `lit` of them are lit; the others are in the picture.
+- **The last ten seconds:** the whole sign blinks twice a second. It is lit if
+  `sail_steps > 1200` or `sail_steps / 30` is even; else draw the dark picture and
+  no bulbs.
+- **Another power-up** needs only its two pictures: a symbol, a word of at most
+  five letters and a colour for the disc, in `sign()` of `art/render_hud.py`. The
+  bulb is shared. Aqua is the water's.
+
+### The player's health
+
+**The game neither loads nor draws it yet**: the player has no health of his own.
+It is his, not the van's. A chrome and enamel plate with a heart and a window that
+fills from the left with coloured glass, for the top left corner of the screen.
+
+| Order | Picture `hud/` | Texels | Px | Middle on the screen |
+|---|---|---|---|---|
+| 1 | `player_health.png`, 1:1: the plate, the heart and the empty window | 416 * 104 | 104 * 26 | (56 s, 17 s), 4 px from both edges |
+| 2 | `player_health_sound.png`, `player_health_worn.png` or `player_health_low.png`, 1:1, opaque, its left share | 280 * 52 | 70 * 13 | (64.5 s, 17 s) |
+
+The filling is cut at the health, from 0 to 1: the copy is `ceil(health * w)` of
+the picture's `w` pixels wide, on both sides, and none at 0. Its colour: sound
+over 0.6, worn over 0.3, else low. Brass bands mark each quarter.
+
+### With the map
+
+From the back to the front:
 
 | Order | Picture `hud/` | Texels | Px | Middle | Turned by |
 |---|---|---|---|---|---|
@@ -1583,19 +1672,12 @@ back to the front:
 | 3 | `player.png` | 56 * 72 | 14 * 18 | (0, 14) | `camera.angle + 90 - chassis.angle` |
 | 4 | `north.png` | 56 * 56 | 14 * 14 | 44.5 from the centre, at `camera.angle` | 0 |
 | 5 | `frame.png` | 672 * 680 | 168 * 170 | (0, 1) | 0 |
+| - | `mph.png`, only in miles | 672 * 680 | 168 * 170 | (0, 1) | 0 |
 | 6 | `zones.png`, a part for each side | 168 * 104 | see below | see below | 0 |
-| 7 | `digits.png`, a cell for each figure | 272 * 40 | 6 * 10 | (-27.5, 64), (-21.5, 64), (-15.5, 64) | 0 |
-| 8 | `shutter.png` | 80 * 40 | 20 * 10 | (21.5, 64) | 0 |
-| 9 | `needle.png`, fuel | 32 * 120 | 8 * 30 | (-53, 53) | -100 empty to 100 full |
-| 10 | `needle.png`, engine | 32 * 120 | 8 * 30 | (53, 53) | -100 dead to 100 sound |
-| 11 | `pointer.png` | 40 * 72 | 10 * 18 | 73 from the centre, at its own angle | -110 at 0 to 110 at 200 km/h |
-
-| Side | In a van of `zones.png`: left, top, width, height | Middle |
-|---|---|---|
-| front | 0, 0, 14, 7 | (0, 61) |
-| left | 0, 7, 7, 12 | (-3.5, 70.5) |
-| right | 7, 7, 7, 12 | (3.5, 70.5) |
-| rear | 0, 19, 14, 7 | (0, 80) |
+| 7 | `shutter.png` | 80 * 40 | 20 * 10 | (21.5, 64) | 0 |
+| 8 | `needle.png`, fuel | 32 * 120 | 8 * 30 | (-53, 53) | -100 empty to 100 full |
+| 9 | `needle.png`, engine | 32 * 120 | 8 * 30 | (53, 53) | -100 dead to 100 sound |
+| 10 | `pointer.png` | 40 * 72 | 10 * 18 | 73 from the centre, at its own angle | -110 at 0 to 110 at 200 km/h or 120 mph |
 
 - **Map:** 1 px shows 20 world px (2.2 m), at any speed: 231 m across the
   window, whose glass has a radius of 52 px, and 147 m ahead of the van, 3 s at
@@ -1605,13 +1687,6 @@ back to the front:
 - **Markers:** all that fall within 43 px of the centre show. Past it, only the
   nearest garage and the nearest filling station, each at 43 px on the line from
   the van to its place, moved apart along the rim where they would overlap.
-- **Speed:** `-110 + 1.1 * min(pc_get_player_speed, 200)`; the slider rides on
-  the bezel and its tip points at the figures. The van reaches 174 km/h. The
-  counter shows the same number, with the blank cell (the 11th, 60 px from the
-  left) in place of leading zeros.
-- **Engine:** `100 - 200 * car_damage.engine`. The dial turns amber at 0.3 and
-  red at 0.7, as the engine weakens and smokes. **Fuel:** `-100 + 200 * fuel`,
-  red below about an eighth.
 - **Health:** an arc along the lower edge of the glass, over the map and under
   the markers, full from left to right with `pc_get_player_health`: green
   `#3AC757`, amber `#F5B324` from 0.6 and red `#E83932` from 0.3 down, on a
@@ -1619,15 +1694,7 @@ back to the front:
 - **Time left to sail:** while the water power-up lasts, the same arc along the
   upper edge of the glass, from -40 to 40 degrees, in `#5FC8D8`; it empties
   toward the left and blinks in the last ten seconds.
-- **The van's sides:** `zones.png` holds three vans of 14 * 26 px side by side,
-  sound, dented and wrecked (`pc_get_zone_look`): add 14 px to the left for each
-  step.
-- **Delivery's time:** not in use, so the shutter covers its window. To show
-  `m:ss`, leave the shutter out and draw from `digits.png` the minutes at
-  (14.5, 64), the colon (the last 2 px, from 66) at (18.5, 64) and the seconds
-  at (22.5, 64) and (28.5, 64).
-- **Opaque:** `zones.png`, `digits.png` and `shutter.png`. The frame holds the
-  lip's shadow and the glass's glare, so there is no other picture over the map.
+- **Opaque:** `zones.png` and `shutter.png`. `frame.png` holds the lip's shadow and the glass's glare, so there is no other picture over the map.
 - **CPU renderer:** what is not turned must be a rectangle copy, not triangles.
   Scale the frame once to its exact size on screen and always copy it 1 to 1:
   0.01 ms at 640 * 480 and 0.05 at 1920 * 1080, against 0.15 and 1.1 as a scaled
@@ -1643,6 +1710,36 @@ back to the front:
 | building, if drawn | `#6E6558` | | |
 
 Buildings are best left out: the streets read better without them.
+
+### In both
+
+| Side | In a van of `zones.png`: left, top, width, height | Middle |
+|---|---|---|
+| front | 0, 0, 14, 7 | (0, 61) |
+| left | 0, 7, 7, 12 | (-3.5, 70.5) |
+| right | 7, 7, 7, 12 | (3.5, 70.5) |
+| rear | 0, 19, 14, 7 | (0, 80) |
+
+- **Speed:** with `v = pc_get_player_speed`, in km/h, the angle is
+  `-110 + 1.1 * min(v, 200)`, or in miles
+  `-110 + 220 / 120 * min(0.621371 v, 120)`. The slider rides on the bezel. The
+  tip of `pointer.png` points at the figures; that of `dial_pointer.png` crosses
+  them and ends at the brass lip. The van reaches 174 km/h, 108 mph.
+- **Units:** km/h, or mph with the U key. The scale in km/h, to 200 and red from
+  160, is in both frames. `mph.png`, to 120 and red from 100, covers just that
+  ring, so one picture serves both: lay it over the frame, at the same place, and
+  under all the rest. Everything else stays.
+- **Engine:** `100 - 200 * car_damage.engine`. The dial turns amber at 0.3 and
+  red at 0.7, as the engine weakens and smokes. **Fuel:** `-100 + 200 * fuel`,
+  red below about an eighth.
+- **The van's sides:** `zones.png` holds three vans of 14 * 26 px side by side,
+  sound, dented and wrecked (`pc_get_zone_look`): add 14 px to the left for each
+  step.
+- **Delivery's time:** not in use, so the shutter covers its window. To show
+  `m:ss`, leave the shutter out and draw from `digits.png` the minutes at
+  (14.5, 64), the colon (the last 2 px, from 66) at (18.5, 64) and the seconds
+  at (22.5, 64) and (28.5, 64). It is opaque, its cells are 6 * 10 px, and
+  nothing else needs it.
 
 ## Sound
 

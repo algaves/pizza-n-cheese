@@ -328,7 +328,7 @@ add_library(pc_demo STATIC
     src/game/draw_strips.c
     src/game/draw_water.c
     src/game/draw_instrument.c src/game/draw_gauges.c
-    src/game/minimap.c
+    src/game/minimap.c src/game/draw_dial_map.c
     src/game/instrument_art.c
     src/game/draw_solid.c
     src/game/draw_terrain.c

@@ -3,12 +3,26 @@
     blender -b --factory-startup --python-exit-code 1 \\
         -P art/render_hud.py -- [--out DIR] [--samples N] [--only NAME ...]
 
-DIR is assets/hud/ by default. It writes:
+DIR is assets/hud/ by default. It writes, for the instrument with the map:
     frame.png     all that stands still, with the map's window open
     pointer.png   the speed's red blade
-    needle.png    the needle of both small dials
     north.png     the badge that shows where north is
     player.png    the van's place and heading on the map
+for the one with the tachometer, which the game shows:
+    dial_frame.png    all that stands still
+    dial_pointer.png  the speed's blade, longer
+    dial_tach.png     the tachometer's needle
+for the signs beside it, one for each power-up that lasts:
+    sign_sail.png       the van sails: the sign lit, its bulbs out
+    sign_sail_off.png   the same, dark
+    sign_bulb.png       a lit bulb, for any sign
+for the player's health, which the game does not show yet:
+    player_health.png    its plate, with a heart and an empty window
+    player_health_sound.png, player_health_worn.png, player_health_low.png
+                         what fills the window
+and for both instruments:
+    mph.png       the speed's scale in miles, to lay over either frame's
+    needle.png    the needle of both small dials
     zones.png     the van's lights: sound, dented and wrecked, side by side
     digits.png    counter drums: 0 to 9, a blank one and a colon
     shutter.png   closes the delivery's window until there is a time to show
@@ -56,6 +70,13 @@ MATERIALS.update({
     "go": ((0.025, 0.48, 0.07), 0.0, 0.25, 0.6, 0.35),
     "worn": ((1.0, 0.40, 0.01), 0.0, 0.25, 0.6, 0.45),
     "stop": ((0.85, 0.015, 0.01), 0.0, 0.25, 0.6, 0.4),
+    # The signs, lit from inside and not.
+    "aqua": ((0.01, 0.36, 0.40), 0.0, 0.25, 0.7, 0.35),
+    "aqua_off": ((0.006, 0.12, 0.14), 0.0, 0.25, 0.7, 0.0),
+    "ivory": ((0.95, 0.86, 0.66), 0.0, 0.3, 0.5, 0.12),
+    "ivory_off": ((0.42, 0.38, 0.30), 0.0, 0.3, 0.5, 0.0),
+    "bulb": ((1.0, 0.72, 0.22), 0.0, 0.15, 0.6, 1.1),
+    "bulb_off": ((0.16, 0.10, 0.045), 0.0, 0.08, 1.0, 0.0),
 })
 parts["CLEAN"] = tuple(MATERIALS)
 
@@ -65,14 +86,31 @@ parts["CLEAN"] = tuple(MATERIALS)
 TEXELS = 4                          # per px
 WINDOW, LIP = 52.0, 55.0            # the map's radius, and its brass lip's
 FACE, RIM = 76.0, 84.0              # the speed dial's edge, and the bezel's
-TOP_SPEED, SWEEP = 200, 110.0       # km/h, at SWEEP; 0 is at -SWEEP
+SWEEP = 110.0                       # the top speed's angle; 0 is at -SWEEP
+# A unit's word and its height, top speed, steps of long and short marks and
+# of figures, and where the red begins.
+KMH, MPH = (("km/h", 7.4, 200, 20, 10, 40, 160),
+            ("mph", 8.8, 120, 10, 5, 20, 100))
 SMALL = (53.0, -53.0)               # the engine's dial; the fuel's mirrors it
 SMALL_FACE, SMALL_SWEEP = 7.4, 100.0    # its height, and its scale
 POD = (0.0, -70.5)                  # the van's middle
 VAN = (14, 26)                      # its cell
-COUNTER = (21.5, -64.0)             # the delivery's; the speed's mirrors it
+COUNTER = (21.5, -64.0)             # the delivery's window
 FRAME = (-84, -86, 84, 84)          # what frame.png covers
 POINTER_AT = 73.0                   # its middle's distance from the centre
+# The one with the tachometer.
+LONG_POINTER_AT, TACH_AT = 69.0, 18.0
+GLARE = 0.16
+TOP_RPM, RED_RPM, TACH_SWEEP = 6000, 5000, 120.0
+# The player's health: its plate, its window's middle and what fills it, and
+# its heart's middle and width.
+HEALTH_PLATE = (104, 26)
+HEALTH, HEART = ((8.5, 0.0), (70, 13)), ((-38.8, 0.0), 15.5)
+# A sign.
+SIGN = (64, 80)
+DISC, DISC_RIM = (0.0, 8.0), 31.5   # its middle, and its radius
+BULBS, BULB_AT, BULB_TURN = 12, 25.2, 23.5  # how far out, and degrees apart
+
 
 
 def polar(angle, radius, centre=(0.0, 0.0)):
@@ -127,21 +165,23 @@ def screw(b, at, z, radius, turn):
 
 # --- What stands still.
 
-def speed_dial(b):
+def speed_dial(b, unit=KMH):
+    word, tall, top, long_step, step, figures, red = unit
     ring(b, "satin", [(LIP - 1, -4), (LIP - 1, 0), (FACE + 1, 0),
                       (FACE + 1, -4)])
-    for speed in range(0, TOP_SPEED + 1, 10):
-        a = -SWEEP + 2 * SWEEP * speed / TOP_SPEED
-        long, half = speed % 20 == 0, 1.0 if speed % 20 == 0 else 0.6
+    for speed in range(0, top + 1, step):
+        a = -SWEEP + 2 * SWEEP * speed / top
+        long = speed % long_step == 0
         x, y = polar(a, 72.4 if long else 73.5)
-        b.prism("hud", "tomato" if speed > 160 else "ink",
-                rounded(2 * half, 5.0 if long else 2.8, 0.3, 2), 0, 0.25,
-                move(x, y, 0, -a))
-    for speed in range(0, TOP_SPEED + 1, 40):
-        a = -SWEEP + 2 * SWEEP * speed / TOP_SPEED
-        text(b, "ink", str(speed), polar(a, 62.2), 8.6,
-             (5.6, 10.4, 14.6)[len(str(speed)) - 1], 0)
-    text(b, "tomato", "km/h", (0, 62.4), 7.4, 20, 0)
+        b.prism("hud", "tomato" if speed > red else "ink",
+                rounded(2.0 if long else 1.2, 5.0 if long else 2.8, 0.3, 2), 0,
+                0.25, move(x, y, 0, -a))
+    for speed in range(0, top + 1, figures):
+        a = -SWEEP + 2 * SWEEP * speed / top
+        if abs(a) > 1:                  # the word is there
+            text(b, "ink", str(speed), polar(a, 62.2), 8.6,
+                 (5.6, 10.4, 14.6)[len(str(speed)) - 1], 0)
+    text(b, "tomato", word, (0, 62.4), tall, 20, 0)
     # A broad polished bezel with a step inside it.
     ring(b, "chrome", [(FACE - 0.4, -4), (FACE - 0.2, 1.6), (FACE + 0.5, 2.4),
                        (FACE + 1.2, 2.4), (FACE + 1.6, 3.6)] + [
@@ -216,15 +256,68 @@ def windows(b):
     b.frame("hud", "chrome", rounded(*outer, 5.5, at=POD),
             rounded(*hole, 3.0, at=POD), -4, 6.6, 1.3)
     b.box("hud", "void", *POD, -4, hole[0] + 1, hole[1] + 1, 5.0, 0.0)
-    for side in (-1, 1):
-        at = (side * COUNTER[0], COUNTER[1])
-        b.frame("hud", "chrome", rounded(23.2, 13.2, 2.4, at=at),
-                rounded(20.6, 10.6, 0.8, at=at), 0, 3.6, 0.6)
-        b.box("hud", "void", *at, 0, 21.4, 11.4, 1.9, 0.0)
+    b.frame("hud", "chrome", rounded(23.2, 13.2, 2.4, at=COUNTER),
+            rounded(20.6, 10.6, 0.8, at=COUNTER), 0, 3.6, 0.6)
+    b.box("hud", "void", *COUNTER, 0, 21.4, 11.4, 1.9, 0.0)
 
 
 def frame(b):
     speed_dial(b)
+    lower_plate(b)
+    windows(b)
+    fuel_dial(b)
+    engine_dial(b)
+
+
+def quarters(b, at):
+    length, height = HEALTH[1]
+    for quarter in (-1, 0, 1):
+        b.box("hud", "brass", at[0] + quarter * length / 4, at[1], 1.2, 0.9,
+              height, 0.8, 0.3)
+
+
+def filling(b, name):
+    """What fills the health's window: coloured glass, as the van's lights,
+    with a brass band at each quarter, so that a share can be read."""
+    length, height = HEALTH[1]
+    b.prism("hud", name, [
+        (-length, -height / 2), (length, -height / 2), (length, height / 2),
+        (-length, height / 2)], -2, 1.6, bevel=1.5)
+    quarters(b, (0.0, 0.0))
+
+
+def heart(b, at, width):
+    points = []
+    for i in range(48):
+        t = 2 * math.pi * i / 48
+        points.append((at[0] + width / 32 * 16 * math.sin(t) ** 3,
+                       at[1] + width / 32 * (
+                           13 * math.cos(t) - 5 * math.cos(2 * t)
+                           - 2 * math.cos(3 * t) - math.cos(4 * t) + 2)))
+    b.prism("hud", "blade", points, 0, 1.6, bevel=0.6)
+
+
+def tachometer(b):
+    ring(b, "satin", [(0.05, -4), (0.05, 0), (LIP - 1, 0), (LIP - 1, -4)])
+    turn = 2 * TACH_SWEEP / TOP_RPM
+
+    b.prism("hud", "blade", sector(RED_RPM * turn - TACH_SWEEP,
+                                   TACH_SWEEP + 1, 46.2, 50.0), 0, 0.15)
+    for rpm in range(0, TOP_RPM + 1, 250):
+        a = rpm * turn - TACH_SWEEP
+        wide, long = ((2.0, 6.0) if rpm % 1000 == 0 else
+                      (1.3, 4.0) if rpm % 500 == 0 else (0.8, 2.6))
+        b.prism("hud", "ink", rounded(wide, long, 0.2, 2), 0, 0.25,
+                move(*polar(a, 50.0 - long / 2), 0, -a))
+        if rpm % 1000 == 0:
+            text(b, "ink", str(rpm // 1000), polar(a, 37.0), 9.4, 7.0, 0)
+    text(b, "tomato", "RPM", (0, -20.0), 9.0, 27, 0)
+    text(b, "ink", "x1000", (0, -29.6), 6.0, 21, 0)
+
+
+def dial_frame(b, unit=KMH):
+    speed_dial(b, unit)
+    tachometer(b)
     lower_plate(b)
     windows(b)
     fuel_dial(b)
@@ -244,6 +337,22 @@ def pointer(b):
               (-3.7, 3.4)], 2.4)
     b.prism("hud", "chrome", rounded(9.2, 4.2, 1.8, at=(0, 6.2)), 0, 3.6,
             bevel=1.2)
+
+
+def long_pointer(b):
+    """The same across the whole ring; its middle is at LONG_POINTER_AT."""
+    blade(b, [(-0.5, -12.8), (0.5, -12.8), (3.4, 7.4), (3.4, 8.6), (-3.4, 8.6),
+              (-3.4, 7.4)], 2.4)
+    b.prism("hud", "chrome", rounded(9.2, 4.2, 1.8, at=(0, 10.2)), 0, 3.6,
+            bevel=1.2)
+
+
+def tach_needle(b):
+    """Its middle is TACH_AT from the centre, which its hub is on."""
+    blade(b, [(-1.9, -TACH_AT - 8.4), (1.9, -TACH_AT - 8.4),
+              (0.9, 44.6 - TACH_AT), (-0.9, 44.6 - TACH_AT)], 2.0)
+    b.lathe("hud", "ink", [(4.8, 0), (4.8, 2.8), (3.9, 3.8), (0.05, 4.2)],
+            move(0, -TACH_AT, 0), 48)
 
 
 def needle(b):
@@ -321,6 +430,67 @@ def shutter(b):
             place)
     b.prism("hud", "ink", rounded(1.9, 0.8, 0.2, 2, at=(0.6, 0)), 1.2, 1.5,
             place)
+
+
+# --- The signs.
+
+def bulb(b, name, at):
+    b.lathe("hud", name, [(3.1, 2.2), (3.0, 3.4), (2.4, 4.6), (1.3, 5.3),
+                          (0.05, 5.5)], move(*at, 0), 40)
+
+
+def helm(b, name, at):
+    """A ship's wheel."""
+    ring(b, name, bead(7.4, 10.4, 1, 3.4), at, 96)
+    b.lathe("hud", name, [(3.6, 1), (3.6, 3.0), (2.8, 3.8), (0.05, 3.9)],
+            move(*at, 0), 48)
+    b.lathe("hud", "brass", [(1.7, 3.6), (1.6, 4.4), (0.05, 4.7)],
+            move(*at, 0), 32)
+    for i in range(8):
+        a = 45 * i
+        for middle, long, wide in ((6.5, 7.0, 1.8), (12.4, 5.0, 2.5)):
+            b.prism("hud", name, rounded(wide, long, 0.8, 4), 1, 3.0,
+                    move(*polar(a, middle, at), 0, -a), bevel=0.4)
+
+
+def sign(b, colour, symbol, word, dark):
+    """A roadside sign of the fifties: a disc with a symbol and bulbs round
+    it, which go out one by one, and a plate with a word, on a chrome post."""
+    x, y = DISC
+    b.tube("hud", "chrome", [Vector((0, -12, -3)), Vector((0, -44, -3))], 3.6,
+           32)
+    ring(b, "chrome", bead(DISC_RIM - 3, DISC_RIM, -3, 4.4), DISC)
+    ring(b, "tomato", [(20, -3), (20, 1), (DISC_RIM - 2, 1),
+                       (DISC_RIM - 2, -3)], DISC)
+    ring(b, "brass", bead(18.4, 20.8, -3, 3.2), DISC)
+    b.lathe("hud", colour + dark, [(19, -3), (19, 0.8), (0.05, 0.8)],
+            move(x, y, 0), 96)
+    symbol(b, "ivory" + dark, DISC)
+    for i in range(BULBS):
+        at = polar(BULB_TURN * (i - (BULBS - 1) / 2), BULB_AT, DISC)
+        ring(b, "brass", bead(2.9, 3.9, 0, 2.6, 6), at, 40)
+        bulb(b, "bulb_off", at)
+    at = (0, -22.6)
+    b.frame("hud", "chrome", rounded(60, 17, 5.5, at=at),
+            rounded(56.6, 13.6, 3.8, at=at), -2, 7.2, 0.8)
+    b.prism("hud", "ivory" + dark, rounded(57.4, 14.4, 4.2, at=at), 0, 5.4)
+    text(b, "tomato", word, at, 11.0, 46, 5.4)
+
+
+# --- The player's health.
+
+def health(b):
+    (x, y), (width, height) = HEALTH
+    wide, tall = HEALTH_PLATE
+    b.frame("hud", "chrome", rounded(wide - 0.4, tall - 0.4, 8.0),
+            rounded(wide - 5, tall - 5, 5.8), -3, 5.0, 1.2)
+    b.prism("hud", "enamel", rounded(wide - 4, tall - 4, 6.2), -3, 0)
+    b.frame("hud", "chrome", rounded(width + 5.6, height + 5.6, 3.4,
+                                     at=(x, y)),
+            rounded(width + 0.8, height + 0.8, 0.8, at=(x, y)), 0, 4.0, 1.0)
+    b.box("hud", "void", x, y, 0, width + 1.6, height + 1.6, 1.4, 0.0)
+    quarters(b, (x, y))
+    heart(b, *HEART)
 
 
 # --- The pictures.
@@ -426,16 +596,24 @@ def crop(image, left, top, wide, tall):
         for y in range(tall))
 
 
+def bump(value, low, high):
+    t = min(max((value - low) / (high - low), 0.0), 1.0)
+    return t * t * (3 - 2 * t)
+
+
+def find_glare(x, y):
+    """0 to 1: a crescent along the window's upper left edge."""
+    r = math.hypot(x, y)
+    return (bump((y - x) / (math.sqrt(2) * max(r, 1.0)), 0.35, 0.95)
+            * bump(math.hypot(x - 5.0, y + 5.0), 50.0, 50.8)
+            * (1 - bump(r, 48.6, 49.4)))
+
+
 def glazed(image):
-    """The frame, with its lip's shadow on the map and the glass's glare: a
-    crescent along the window's upper left edge."""
+    """The frame, with its lip's shadow on the map and the glass's glare."""
     width, height, data = image
     out = bytearray(data)
     cx, cy = -FRAME[0] * TEXELS, FRAME[3] * TEXELS
-
-    def bump(value, low, high):
-        t = min(max((value - low) / (high - low), 0.0), 1.0)
-        return t * t * (3 - 2 * t)
 
     for i in range(width * height):
         x = (i % width + 0.5 - cx) / TEXELS
@@ -445,9 +623,7 @@ def glazed(image):
             continue
         north_west = (y - x) / (math.sqrt(2) * max(r, 1.0))
         shade = 0.55 * bump(r, WINDOW - 3 - 2.5 * (north_west + 1), WINDOW)
-        inner = math.hypot(x - 5.0, y + 5.0)
-        glare = 0.42 * bump(north_west, 0.35, 0.95) * bump(
-            inner, 50.0, 50.8) * (1 - bump(r, 48.6, 49.4))
+        glare = 0.42 * find_glare(x, y)
         top = out[4 * i + 3] / 255
         # The glare over the shade, and the metal over both.
         alpha = glare + shade * (1 - glare)
@@ -462,8 +638,41 @@ def glazed(image):
     return width, height, bytes(out)
 
 
+def glared(image):
+    """The other frame, with the glass's glare over the tachometer."""
+    width, height, data = image
+    out = bytearray(data)
+    cx, cy = -FRAME[0] * TEXELS, FRAME[3] * TEXELS
+    for i in range(width * height):
+        x = (i % width + 0.5 - cx) / TEXELS
+        y = (cy - i // width - 0.5) / TEXELS
+        if math.hypot(x, y) < WINDOW:
+            glare = GLARE * find_glare(x, y)
+            for k in range(3):
+                out[4 * i + k] += round((255 - out[4 * i + k]) * glare)
+    return width, height, bytes(out)
+
+
+def scale_only(image):
+    """All but the speed's scale left out: both frames have the same round
+    it."""
+    width, height, data = image
+    out = bytearray(data)
+    for i in range(width * height):
+        x = (i % width + 0.5) / TEXELS + FRAME[0]
+        y = FRAME[3] - (i // width + 0.5) / TEXELS
+        r = math.hypot(x, y)
+        clear = (bump(r, LIP + 0.2, LIP + 0.9)
+                 * (1 - bump(r, FACE - 1.1, FACE - 0.6))
+                 * (1 - bump(abs(math.degrees(math.atan2(x, y))), 116, 118))
+                 * bump(math.hypot(abs(x) - SMALL[0], y - SMALL[1]), 22, 24))
+        out[4 * i + 3] = round(out[4 * i + 3] * clear)
+    return width, height, bytes(out)
+
+
 # Name: its builder, its size in px, and whether it is opaque, turns, or
 # neither.
+FINISH = {"frame": glazed, "dial_frame": glared, "mph": scale_only}
 PICTURES = {
     "frame": (frame, (FRAME[2] - FRAME[0], FRAME[3] - FRAME[1]), "still"),
     "pointer": (pointer, (10, 18), "turns"),
@@ -473,6 +682,23 @@ PICTURES = {
     "zones": (zones, (3 * VAN[0], VAN[1]), "opaque"),
     "digits": (digits, (len(DRUMS) * DRUM[0] + 2, DRUM[1]), "opaque"),
     "shutter": (shutter, (20, 10), "opaque"),
+    "dial_frame": (dial_frame, (FRAME[2] - FRAME[0], FRAME[3] - FRAME[1]),
+                   "still"),
+    "dial_pointer": (long_pointer, (10, 28), "turns"),
+    "dial_tach": (tach_needle, (10, 54), "turns"),
+    "player_health_sound": (lambda b: filling(b, "go"), HEALTH[1],
+                            "opaque"),
+    "player_health_worn": (lambda b: filling(b, "worn"), HEALTH[1],
+                           "opaque"),
+    "player_health_low": (lambda b: filling(b, "stop"), HEALTH[1],
+                          "opaque"),
+    "mph": (lambda b: dial_frame(b, MPH),
+            (FRAME[2] - FRAME[0], FRAME[3] - FRAME[1]), "still"),
+    "player_health": (health, HEALTH_PLATE, "still"),
+    "sign_sail": (lambda b: sign(b, "aqua", helm, "SAIL", ""), SIGN, "still"),
+    "sign_sail_off": (lambda b: sign(b, "aqua", helm, "SAIL", "_off"), SIGN,
+                      "still"),
+    "sign_bulb": (lambda b: bulb(b, "bulb", (0.0, 0.0)), (8, 8), "still"),
 }
 
 
@@ -494,7 +720,7 @@ def render(name, samples, path):
     studio.sun.data.energy = 2.2
     # The camera looks at the picture's middle.
     studio.scene.camera.location.y = (
-        (FRAME[1] + FRAME[3]) / 2 / METRE if name == "frame" else 0.0)
+        (FRAME[1] + FRAME[3]) / 2 / METRE if name in FINISH else 0.0)
     side = max(wide, tall)          # a square, as the camera fits its longer
     images = []
     # What turns is lit from four sides, so that no light turns with it.
@@ -507,7 +733,7 @@ def render(name, samples, path):
     image = mean(images)
     if kind == "opaque":
         return flatten(image)
-    return spread(glazed(image) if name == "frame" else image)
+    return spread(FINISH[name](image) if name in FINISH else image)
 
 
 def main():

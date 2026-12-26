@@ -138,15 +138,21 @@ typedef struct PC_BUILDING_ART {
 
 /* The instrument's pictures, from assets/hud and assets/icons. */
 typedef enum PC_HUD {
-    PC_HUD_FRAME,
-    PC_HUD_NORTH,
+    PC_HUD_ZONES, /* first: it is in both versions */
     PC_HUD_SHUTTER,
+    PC_HUD_NEEDLE,
+    PC_HUD_MPH,
+    PC_HUD_DIAL_FRAME, /* with the tachometer */
+    PC_HUD_DIAL_POINTER,
+    PC_HUD_DIAL_TACH,
+    PC_HUD_SIGN_SAIL,
+    PC_HUD_SIGN_SAIL_OFF,
+    PC_HUD_SIGN_BULB,
+    PC_HUD_FRAME, /* with the map */
+    PC_HUD_NORTH,
     PC_HUD_WRENCH,
     PC_HUD_FUEL,
     PC_HUD_PLAYER,
-    PC_HUD_ZONES,
-    PC_HUD_DIGITS,
-    PC_HUD_NEEDLE,
     PC_HUD_POINTER,
     PC_HUDS
 } PC_HUD;
@@ -169,7 +175,9 @@ typedef struct PC_INSTRUMENT {
     PC_IMAGE *sources[PC_HUDS];  /* all NULL without one of them */
     PC_TEXTURE *pictures[PC_HUDS];
     float scale;     /* of the 640 x 480 screen's pixels, or 0 */
-    PC_TEXTURE *map; /* the whole level, flat */
+    bool with_map;   /* the other version, not shown */
+    bool miles;      /* mph and not km/h: the U key */
+    PC_TEXTURE *map; /* the whole level, flat; NULL without with_map */
     /* Where the map shows a picture: garages and filling stations */
     struct {
         PC_VEC2 at;

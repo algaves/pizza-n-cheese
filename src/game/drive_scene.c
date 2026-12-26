@@ -181,6 +181,8 @@ static void handle_event(PC_STAGE *s, const PC_EVENT *event)
     if (event->type == PC_EVENT_KEY_DOWN && event->code == 'm') {
         scene->muted = !scene->muted;
         pc_set_audio_muted(scene->audio, scene->muted);
+    } else if (event->type == PC_EVENT_KEY_DOWN && event->code == 'u') {
+        scene->instrument.miles = !scene->instrument.miles;
     } else if (event->type == PC_EVENT_KEY_DOWN && event->code == 'r') {
         pc_repair_world(&scene->world);
     } else if (event->type == PC_EVENT_KEY_DOWN && event->code == 'b') {
