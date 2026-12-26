@@ -3,6 +3,8 @@
 #include "pc/world.h"
 #include "read_level.h"
 
+#include <string.h>
+
 #define SECOND 120 /* steps */
 
 static const PC_CONTROLS idle;
@@ -392,6 +394,8 @@ static void test_rampage(void)
             before[k][1] = traffic->cars[k].vehicle.collider.center[1];
         }
         chase(&drive, i);
+        /* With his health gone he would be towed away from them. */
+        memset(world.car_damage.zones, 0, sizeof(world.car_damage.zones));
         pc_step_world(&world, &drive);
         for (k = 0; k < world.hit_count; k++) {
             const PC_HIT_REF *a = &world.hits[k].a, *b = &world.hits[k].b;
