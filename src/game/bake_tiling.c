@@ -96,8 +96,8 @@ static void sample_cast(float color[3], const PC_SOURCE *source, int gx,
  * Four slabs of the paving. Each has a shade of its own, and one in 32 is of a
  * warmer stone. Marked pieces are rare, or they would show the repetition.
  */
-static void sample_paving(float color[3], const PC_SOURCE *source, int gx,
-                          int gy)
+void _pc_sample_paving(float color[3], const PC_SOURCE *source, int gx,
+                       int gy)
 {
     const uint32_t h = _pc_hash_cell(get_cell(gx), get_cell(gy), 0x50u);
     const uint32_t slab =
@@ -126,7 +126,7 @@ void _pc_sample_ground(float color[3], const PC_GROUND_ART *art,
     int piece;
 
     if (picture == PC_PICTURE_PAVING) {
-        sample_paving(color, source, gx, gy);
+        _pc_sample_paving(color, source, gx, gy);
         return;
     }
     if (picture < PC_NATURAL_PICTURES) {

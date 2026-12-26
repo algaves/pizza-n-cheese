@@ -13,7 +13,7 @@ static bool is_alike(const PC_SPOT *a, const PC_SPOT *b)
     return a->surface == b->surface && a->strip.path == b->strip.path &&
            a->median == b->median && a->shadow == b->shadow &&
            a->building == b->building && a->bridge == b->bridge &&
-           a->seawall == b->seawall;
+           a->seawall == b->seawall && a->district == b->district;
 }
 
 /* True if the corner is inside the same single road, on the same side. */
@@ -31,7 +31,7 @@ static bool is_same_lane(const PC_ROAD_HIT *a, const PC_ROAD_HIT *b,
 static bool is_dry(const PC_SPOT *s, float reach)
 {
     const float land =
-        s->seawall ? _PC_SEAWALL_IN : fmaxf(s->wet + 5.0f, _PC_FOAM);
+        s->seawall ? _PC_PROMENADE : fmaxf(s->wet + 5.0f, _PC_FOAM);
 
     return s->shore > land + reach ||
            s->shore < -_PC_OPEN_SEA - reach;

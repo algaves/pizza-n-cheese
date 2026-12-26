@@ -130,6 +130,9 @@ typedef enum PC_PICTURE {
     PC_PICTURE_SEA,
     PC_PICTURE_WANG,
     PC_PICTURE_PAVING,
+    PC_PICTURE_PAVING_PROMENADE, /* these three may be missing */
+    PC_PICTURE_PAVING_BRICK,
+    PC_PICTURE_PAVING_STONE,
     PC_PICTURE_QUAY,
     PC_PICTURE_PLANKS,
     PC_PICTURE_MARKS,
@@ -349,6 +352,7 @@ typedef struct PC_SPOT {
     float wet;   /* how far from the water the sand is wet */
     bool seawall;      /* there is no beach: a built edge over the water */
     float shore_along; /* pixels along that coast, for its stones */
+    int district;      /* which island's coast is nearest, from 0 */
     PC_STRIP strip;
     float wall;  /* to a quay's edge over water, > 0 on it; else < -1000 */
     float wall_along;

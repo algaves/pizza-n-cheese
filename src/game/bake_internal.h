@@ -14,6 +14,7 @@
 #define _PC_FOAM 3.0f         /* how far on land the foam comes */
 #define _PC_SEAWALL_FACE 8.0f /* seen of a sea wall, from the water inland, */
 #define _PC_SEAWALL_IN 19.0f  /* and as far as its coping's joint */
+#define _PC_PROMENADE 90.0f   /* inland from a sea wall, its own paving */
 #define _PC_WALL_IN 9.0f      /* what is painted on a quay's edge, */
 #define _PC_WALL_OUT 7.5f     /* and below it */
 
@@ -65,6 +66,10 @@ static inline _PC_WEATHER _pc_mix_weather(const _PC_WEATHER *a,
 
     return w;
 }
+
+/* Four slabs of any paving's picture. */
+void _pc_sample_paving(float color[3], const PC_SOURCE *source, int gx,
+                       int gy);
 
 /* A surface's own colour, before paint, wear and detail. */
 void _pc_sample_ground(float color[3], const PC_GROUND_ART *art,

@@ -160,6 +160,23 @@ void _pc_paint_wall(float color[3], const PC_SPOT *spot)
     _pc_mix_color(color, side, 0.8f * _pc_fill(tyre - 1.7f));
 }
 
+/*
+ * A walk by a sea wall has its own paving, and the islands take turns with
+ * three for the rest.
+ */
+static PC_PICTURE choose_paving(const PC_GROUND_ART *art,
+                                        const PC_SPOT *spot)
+{
+    static const PC_PICTURE districts[3] = {
+        PC_PICTURE_PAVING, PC_PICTURE_PAVING_BRICK, PC_PICTURE_PAVING_STONE};
+    const PC_PICTURE chosen =
+        spot->seawall && spot->shore < _PC_PROMENADE
+            ? PC_PICTURE_PAVING_PROMENADE
+            : districts[spot->district % 3];
+
+    return art->pictures[chosen].pixels != NULL ? chosen : PC_PICTURE_PAVING;
+}
+
 float _pc_paint_ground(float color[3], const PC_GROUND_ART *art,
                        const PC_SPOT *spot, bool plain, float wear, int gx,
                        int gy)
@@ -168,7 +185,12 @@ float _pc_paint_ground(float color[3], const PC_GROUND_ART *art,
 
     color[0] = color[1] = color[2] = 0.0f;
     if (spot->shore > -FILM) { /* else none of the land shows */
-        _pc_sample_ground(color, art, spot->surface, gx, gy);
+        if (pc_surfaces[spot->surface].picture == PC_PICTURE_PAVING) {
+            _pc_sample_paving(color, &art->pictures[choose_paving(art, spot)],
+                              gx, gy);
+        } else {
+            _pc_sample_ground(color, art, spot->surface, gx, gy);
+        }
         if (!plain && !spot->bridge && pc_surfaces[spot->surface].painted) {
             _pc_paint_surface(color, art, spot, wear, gx, gy);
         }

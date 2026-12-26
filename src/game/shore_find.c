@@ -127,6 +127,7 @@ void _pc_find_shore(PC_SPOT *spot, const PC_ROAD_NETWORK *network, float x,
             spot->surface = network->islands[i].surface;
             beach = here;
             spot->shore_along = along;
+            spot->district = i;
         }
     }
     /* A beach's line strays; a wall is built straight. */

@@ -67,6 +67,9 @@ static bool load_art(PC_GROUND_PICTURE *ground)
         [PC_PICTURE_SEA] = "sea",
         [PC_PICTURE_WANG] = "asphalt_wang",
         [PC_PICTURE_PAVING] = "paving",
+        [PC_PICTURE_PAVING_PROMENADE] = "paving_promenade",
+        [PC_PICTURE_PAVING_BRICK] = "paving_brick",
+        [PC_PICTURE_PAVING_STONE] = "paving_stone",
         [PC_PICTURE_QUAY] = "quay",
         [PC_PICTURE_PLANKS] = "planks",
         [PC_PICTURE_MARKS] = "runway_marks",
@@ -86,6 +89,11 @@ static bool load_art(PC_GROUND_PICTURE *ground)
         }
         image = pc_load_image(path);
         if (image == NULL) {
+            /* Without another paving the common one is laid. */
+            if (i >= PC_PICTURE_PAVING_PROMENADE &&
+                i <= PC_PICTURE_PAVING_STONE) {
+                continue;
+            }
             return false;
         }
         ground->sources[ground->source_count++] = image;
