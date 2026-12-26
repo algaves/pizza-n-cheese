@@ -42,6 +42,10 @@ from streets import STREETS
 
 TRAFFIC = 48  # around the player, not in the whole map
 PEOPLE = 192  # pedestrians alive around the camera at most
+# Of DESIGN.md's "People", at most 10: some 6 MB of pictures each, swimmer 9.5
+# and the others in swimwear 19. Those three live on the beaches.
+CAST = ("student sunhat kid scarf chef_man police_woman postal_man "
+        "swimmer twopiece strawhat")
 
 
 def cut_road(road, host, lands, ground):
@@ -90,7 +94,7 @@ def write_level(stage, lands, roads, buildings, props, ground, ramps, items):
               if b.kind in FORECOURTS]
     out = ["# %s. Written by tools/map/build_level.py: do not edit." % stage,
            "# The format is in docs/plans/map.md. y down, 9 px = 1 m.",
-           "", "traffic %d" % TRAFFIC, "people %d" % PEOPLE, "events on",
+           "", "traffic %d" % TRAFFIC, "people %d %s" % (PEOPLE, CAST), "events on",
            "sea", "", "# Land: x, y, beach"]
     for coast in coasts:
         out += ["# " + coast.name, "island " + coast.surface]

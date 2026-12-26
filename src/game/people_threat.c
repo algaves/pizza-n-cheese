@@ -2,6 +2,7 @@
 #include <math.h>
 #include <string.h>
 
+#include "boat_internal.h"
 #include "people_internal.h"
 
 #define MOVING 15.0f        /* pixels/s: slower scares nobody */
@@ -16,6 +17,7 @@
 #define STEADY_MARGIN 1.0f  /* the same, of who follows a lane */
 #define KEEP_ON 6.0f        /* and more for who is running already */
 #define HEARD 2.0f          /* times all those seconds, with a siren */
+#define BOATS 700.0f        /* pixels past the sight: all that reach bathers */
 #define MOST_TURN 1.0f      /* radians that a path is bent at most */
 
 static void add_mover(_PC_MOVERS *out, PC_HIT_CLASS type, int index,
@@ -77,6 +79,33 @@ void _pc_find_movers(const PC_WORLD *w, _PC_MOVERS *out)
     }
 }
 
+void _pc_add_boat_movers(const PC_WORLD *w, _PC_MOVERS *out)
+{
+    int i;
+
+    for (i = 0; i < out->count; i++) {
+        const float *at = out->all[i].shape->center;
+
+        out->all[i].low = out->all[i].ref.type == PC_HIT_CAR
+                              ? _pc_is_player_low(w)
+                              : pc_get_height(&w->heights, at[0], at[1]) <
+                                    -w->heights.drop / 2.0f;
+    }
+    for (i = 0; i < w->boats.count; i++) {
+        const PC_VEHICLE *v = &w->boats.items[i].vehicle;
+        const float *at = v->collider.center;
+        PC_VEC2 velocity;
+
+        if (hypotf(at[0] - w->view.position[0], at[1] - w->view.position[1]) <
+            pc_get_people_sight(&w->view) + BOATS) {
+            pc_get_boat_velocity(v, velocity);
+            add_mover(out, PC_HIT_BOAT, i, &v->collider, velocity,
+                      (float)v->angular_velocity);
+            out->all[out->count - 1].low = true;
+        }
+    }
+}
+
 /* What m is to p if it goes on, turned by so many radians. */
 static _PC_ALARM judge(const _PC_MOVER *m, const PC_PERSON *p, float turn,
                        _PC_THREAT *out)
@@ -85,7 +114,7 @@ static _PC_ALARM judge(const _PC_MOVER *m, const PC_PERSON *p, float turn,
                              p->state == PC_PERSON_STANDING ||
                              p->state == PC_PERSON_WAITING ||
                              p->state == PC_PERSON_WARY;
-    const float radius = pc_people[p->kind].radius;
+    const float radius = _pc_get_person_radius(p);
     const float heard = m->siren ? HEARD : 1.0f;
     const float angle = atan2f(m->velocity[1], m->velocity[0]) + turn;
     const float c = cosf(angle), s = sinf(angle);
@@ -146,7 +175,7 @@ _PC_ALARM _pc_find_threat(const _PC_MOVERS *movers, const PC_PERSON *p,
                           m->reach + 20.0f;
         float turn;
 
-        if (m->speed < MOVING || dx > far || dy > far) {
+        if ((pc_is_bather(p) && !m->low) || m->speed < MOVING || dx > far || dy > far) {
             continue;
         }
         /* The chord of the arc it is on, as far as p. */

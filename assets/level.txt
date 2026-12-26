@@ -2,7 +2,7 @@
 # The format is in docs/plans/map.md. y down, 9 px = 1 m.
 
 traffic 48
-people 192
+people 192 student sunhat kid scarf chef_man police_woman postal_man swimmer twopiece strawhat
 events on
 sea
 

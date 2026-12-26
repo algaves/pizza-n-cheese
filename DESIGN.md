@@ -1418,8 +1418,9 @@ ground shadow. The pivot, between the feet, is the middle of the cell.
 - **Tumble:** 13, 14, 15, 12, then 8. Turn the person to where it was pushed. It
   is a comic fall: nobody is hurt and what they carry stays with them.
 
-The game loads the walk and run atlases of the level's cast, at scene load; a
-kind whose picture is missing is not drawn.
+The game loads the atlases of the level's cast, at scene load; a kind whose
+picture is missing is not drawn. The people in swimwear live on the beaches and
+all others beside the roads (`docs/plans/pedestrians.md`, section 11).
 
 **Shadow:** `sprites/person_shadow.png`, shared, 32 * 32 texels for 16 * 16 px: a
 soft round spot, black, alpha up to 46%, the same from every side. Centred (2.5, 2.5) px south east of the feet *in the world*, turned
@@ -1518,7 +1519,8 @@ of people. The slice's crust is at the head, opposite the heading. On the CPU re
 person's row. The usual round shadow suits 14 and 15; leave it out in 10 to 13.
 
 - **Memory:** a run is 2 MB once loaded, a beach atlas 12.3 MB (`swimmer` 3.1),
-  a walk 4. Load the beach ones only for a level with a beach.
+  a walk 4. So a kind of the cast costs 6.3 MB, `swimmer` 9.4 and the others in
+  swimwear 19.1. Load the beach ones only for a level with a beach.
 
 ## Icons
 

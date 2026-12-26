@@ -23,7 +23,10 @@ void _pc_set_person_state(PC_WORLD *w, PC_PERSON *p, PC_PERSON_STATE state)
         [PC_PERSON_LEAPING] = PC_MOVE_LEAP,
         [PC_PERSON_FALLEN] = PC_MOVE_TUMBLE,
         [PC_PERSON_RISING] = PC_MOVE_RISE,
-        [PC_PERSON_RETURNING] = PC_MOVE_RUN};
+        [PC_PERSON_RETURNING] = PC_MOVE_RUN,
+        [PC_PERSON_SUNNING] = PC_MOVE_STAND,
+        [PC_PERSON_ROAMING] = PC_MOVE_WALK,
+        [PC_PERSON_SWIMMING] = PC_MOVE_TREAD};
     const int crossing = w->people.map.walks[p->walk].crossing;
 
     if (p->state == PC_PERSON_CROSSING && state != PC_PERSON_CROSSING) {
@@ -92,6 +95,15 @@ static void step_person(PC_WORLD *w, const _PC_MOVERS *movers, int index,
         p->wary = 0;
         p->threat = threat.ref;
     }
+    if (p->state == PC_PERSON_SUNNING && alarm != _PC_CALM &&
+        p->move != PC_MOVE_STAND) {
+        if (alarm == _PC_RUN) {
+            _pc_set_person_state(w, p, PC_PERSON_RISING); /* and then it runs */
+        } else {
+            _pc_sit_up(p);
+        }
+        return;
+    }
     if (alarm == _PC_RUN) {
         _pc_scare_person(w, movers, p, &threat);
     } else if (alarm == _PC_BEWARE && (p->state == PC_PERSON_WALKING ||
@@ -109,6 +121,11 @@ static void step_person(PC_WORLD *w, const _PC_MOVERS *movers, int index,
     case PC_PERSON_RETURNING:
         _pc_return_person(w, movers, p, dt);
         break;
+    case PC_PERSON_SUNNING:
+    case PC_PERSON_ROAMING:
+    case PC_PERSON_SWIMMING:
+        _pc_step_bather(w, movers, index, dt);
+        break;
     default:
         _pc_walk_person(w, movers, index, dt);
         break;
@@ -118,7 +135,7 @@ static void step_person(PC_WORLD *w, const _PC_MOVERS *movers, int index,
 void _pc_step_people(PC_WORLD *w, float dt)
 {
     PC_PEOPLE *people = &w->people;
-    _PC_MOVERS movers;
+    _PC_MOVERS movers, all; /* and the boats */
     int i;
 
     if (people->wanted == 0) {
@@ -126,7 +143,11 @@ void _pc_step_people(PC_WORLD *w, float dt)
     }
     people->bump_count = 0;
     _pc_find_movers(w, &movers);
-    _pc_spawn_people(w, &movers);
+    all = movers;
+    if (people->beach.count > 0) {
+        _pc_add_boat_movers(w, &all);
+    }
+    _pc_spawn_people(w, &movers, &all);
     for (i = 0; i < PC_MAX_PEOPLE; i++) {
         PC_PERSON *p = &people->all[i];
 
@@ -135,8 +156,8 @@ void _pc_step_people(PC_WORLD *w, float dt)
             p->before[1] = p->place[1];
             p->steps += p->steps < UINT16_MAX;
             p->wary += p->wary < UINT16_MAX;
-            step_person(w, &movers, i, dt);
+            step_person(w, pc_is_bather(p) ? &all : &movers, i, dt);
         }
     }
-    _pc_push_people(w, &movers);
+    _pc_push_people(w, &movers, &all);
 }

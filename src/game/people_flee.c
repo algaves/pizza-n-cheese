@@ -31,13 +31,18 @@ static bool is_open(const PC_WORLD *w, const _PC_MOVERS *movers,
     for (t = fminf(PROBE, distance);; t = fminf(t + PROBE, distance)) {
         const PC_VEC2 at = {p->place[0] + c * t, p->place[1] + s * t};
 
-        if (!_pc_is_free(w, movers, at, pc_people[p->kind].radius)) {
+        if (!_pc_is_free(w, movers, p, at)) {
             return false;
         }
         if (t >= distance) {
             return true;
         }
     }
+}
+
+static bool swims(const PC_WORLD *w, const PC_PERSON *p)
+{
+    return pc_is_bather(p) && _pc_is_afloat(w, p->place);
 }
 
 /*
@@ -81,7 +86,7 @@ void _pc_scare_person(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p,
     }
     p->flee_side = (int8_t)side;
     if (threat->seconds < LEAP_AT && fabsf(threat->side) < threat->room &&
-        (fresh || p->steps >= LEAP_REST) &&
+        (fresh || p->steps >= LEAP_REST) && !swims(w, p) &&
         is_open(w, movers, p, threat->heading + 90.0f * (float)side, LEAP)) {
         _pc_set_person_state(w, p, PC_PERSON_LEAPING);
         _pc_turn_person(p, threat->heading + 90.0f * (float)side, 360.0f);
@@ -101,8 +106,11 @@ void _pc_scare_person(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p,
 void _pc_flee(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p, bool aimed,
               float dt)
 {
+    const bool afloat = swims(w, p);
     float angle = p->heading;
     int i;
+
+    _pc_set_person_move(p, afloat ? PC_MOVE_CRAWL : PC_MOVE_RUN);
 
     if (!aimed && p->steps % AIM_STEPS == 0) {
         for (i = 0; i < movers->count; i++) {
@@ -121,10 +129,16 @@ void _pc_flee(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p, bool aimed,
         steer(w, movers, p, angle, p->flee_side < 0 ? -1.0f : 1.0f, PROBE);
     }
     if (is_open(w, movers, p, p->heading, PROBE)) { /* else it is cornered */
-        _pc_advance_person(p, NULL, pc_people[p->kind].run_speed * dt);
+        _pc_advance_person(p, NULL,
+                           (afloat ? _pc_get_swim_speed(p, true)
+                                   : pc_people[p->kind].run_speed) * dt);
     }
     if (p->wary >= SAFE && p->steps >= LEAST_RUN) {
-        _pc_start_return(w, p);
+        if (pc_is_bather(p)) {
+            _pc_send_bather(w, p, PC_ERRAND_HOME);
+        } else {
+            _pc_start_return(w, p);
+        }
     }
 }
 

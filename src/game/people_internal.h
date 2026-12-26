@@ -117,16 +117,24 @@ typedef struct _PC_MOVER {
     float reach;             /* of the farthest corner from its center */
     bool steady;             /* traffic that follows its lane */
     bool siren;              /* on duty: it is heard from twice as far */
+    bool low;                /* on the sea or the sand under the walls */
 } _PC_MOVER;
 
 #define _PC_MAX_MOVERS \
-    (1 + PC_MAX_TRAFFIC + PC_MAX_PARKED + PC_WORLD_BODY_COUNT)
+    (1 + PC_MAX_TRAFFIC + PC_MAX_PARKED + PC_WORLD_BODY_COUNT + PC_MAX_BOATS)
 typedef struct _PC_MOVERS {
     int count;
     _PC_MOVER all[_PC_MAX_MOVERS];
 } _PC_MOVERS;
 
 void _pc_find_movers(const PC_WORLD *w, _PC_MOVERS *out);
+/*
+ * Adds the boats around the camera, for the bathers alone: the others walk on
+ * the piers over them.
+ */
+void _pc_add_boat_movers(const PC_WORLD *w, _PC_MOVERS *out);
+/* Of the circle that nothing may be in: larger for who lies or swims. */
+float _pc_get_person_radius(const PC_PERSON *p);
 
 typedef enum _PC_ALARM { _PC_CALM, _PC_BEWARE, _PC_RUN } _PC_ALARM;
 
@@ -176,8 +184,12 @@ uint8_t _pc_get_pace(const PC_WORLD *w, int index);
  */
 void _pc_choose_stand(const PC_WORLD *w, const _PC_MOVERS *movers, int index,
                       PC_PERSON *p);
-/* Removes who is far behind, and adds others out of sight. */
-void _pc_spawn_people(PC_WORLD *w, const _PC_MOVERS *movers);
+/*
+ * Removes who is far behind, and adds others out of sight. beach is land and
+ * the boats.
+ */
+void _pc_spawn_people(PC_WORLD *w, const _PC_MOVERS *land,
+                      const _PC_MOVERS *beach);
 
 /* Runs or leaps out of the way. */
 void _pc_scare_person(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p,
@@ -208,11 +220,59 @@ bool _pc_get_move_speed(const PC_PERSON *p, float *speed);
 const _PC_MOVER *_pc_find_overlap(const _PC_MOVERS *movers,
                                   const PC_VEC2 place, float radius,
                                   float fastest, PC_VEC2 push, float *depth);
-/* True if a person fits there: no mover, nothing that stands, dry and level. */
+/*
+ * True if p fits there: no mover, nothing that stands, dry and level; or for a
+ * bather, on the sand or in the shallows.
+ */
 bool _pc_is_free(const PC_WORLD *w, const _PC_MOVERS *movers,
-                 const PC_VEC2 place, float radius);
-/* The guarantee: nobody inside a vehicle. The last thing of a step. */
-void _pc_push_people(PC_WORLD *w, const _PC_MOVERS *movers);
+                 const PC_PERSON *p, const PC_VEC2 place);
+/*
+ * The guarantee: nobody inside a vehicle. The last thing of a step. beach is
+ * land and the boats.
+ */
+void _pc_push_people(PC_WORLD *w, const _PC_MOVERS *land,
+                     const _PC_MOVERS *beach);
+
+/* --- Bathers --- */
+
+/* The places for towels, all over the level. False if they are too many. */
+bool _pc_find_beaches(PC_WORLD *w);
+/*
+ * True on the sand under the walls and in the shallows, off what is deep; and
+ * on a ramp for who is on it, at from.
+ */
+bool _pc_is_beach(const PC_WORLD *w, const PC_VEC2 from, const PC_VEC2 at);
+/* True where the water is deep enough to swim. */
+bool _pc_is_afloat(const PC_WORLD *w, const PC_VEC2 at);
+
+/* One step of SUNNING, ROAMING or SWIMMING. */
+void _pc_step_bather(PC_WORLD *w, const _PC_MOVERS *movers, int index,
+                     float dt);
+void _pc_swim(PC_WORLD *w, const _PC_MOVERS *movers, int index, float dt);
+/* Sends p home, to swim or along the beach, from wherever it is. */
+void _pc_send_bather(PC_WORLD *w, PC_PERSON *p, PC_ERRAND errand);
+/*
+ * Its goal: along px to the side of its towel, and out, 0 to 1, of the way to
+ * where one swims.
+ */
+void _pc_set_goal(const PC_WORLD *w, PC_PERSON *p, float out, float along);
+/* It lies on its towel, or stands there, already for a while. */
+void _pc_lay_bather(PC_WORLD *w, PC_PERSON *p);
+void _pc_start_swim(PC_WORLD *w, PC_PERSON *p);
+/* Whoever lies looks up. */
+void _pc_sit_up(PC_PERSON *p);
+/*
+ * A step toward p's goal round what is in the way, with water px of water
+ * ahead. False if it stays where it is.
+ */
+bool _pc_go_to_goal(PC_WORLD *w, const _PC_MOVERS *movers, int index,
+                    float speed, float water, float dt);
+/* px/s, when nothing comes and when something does. */
+float _pc_get_swim_speed(const PC_PERSON *p, bool flees);
+/* Fills the beaches out of sight. */
+void _pc_spawn_bathers(PC_WORLD *w, const _PC_MOVERS *movers, bool cut);
+/* False for a cook or a courier far from any kitchen. */
+bool _pc_is_kind_at_home(const PC_WORLD *w, int kind, const PC_VEC2 at);
 
 /* --- People and traffic (P3 implements, P2 calls the first three) --- */
 
