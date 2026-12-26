@@ -93,6 +93,12 @@ static const PC_BUILDING_FORM greenhouse = {
 static const PC_BUILDING_FORM villa = {
     12.0f, 5.0f, 23.0f, 33.0f, 0.0f, 0.0f,
     {{PC_SIDE_SOUTH, 0.0f, 40.0f, 26.0f, 19.0f}}, 1, NULL, 0};
+static const PC_BUILDING_FORM garage = {
+    10.0f, 5.0f, 49.0f, 60.0f, 0.0f, 0.0f,
+    {{PC_SIDE_SOUTH, 0.0f, 124.0f, 43.0f, 36.0f}}, 1, NULL, 0};
+static const PC_BUILDING_FORM gas_station = {
+    12.0f, 4.0f, 23.0f, 34.0f, 0.0f, 0.0f,
+    {{PC_SIDE_SOUTH, 0.0f, 74.0f, 25.0f, 17.0f}}, 1, NULL, 0};
 
 /* Those that stand in for others, by their place in the table. */
 enum {
@@ -227,6 +233,10 @@ const PC_BUILDING_LOOK pc_building_looks[PC_BUILDING_LOOKS] = {
      &greenhouse, LIST(greenhouse_blocks)},
     {"villa", 130.0f, 100.0f, 1, HOUSE,
      &villa, LIST(villa_blocks)},
+    {"garage", 140.0f, 110.0f, 2, WAREHOUSE,
+     &garage, LIST(garage_blocks)},
+    {"gas_station", 100.0f, 70.0f, 1, BAKERY,
+     &gas_station, LIST(gas_station_blocks)},
 };
 
 const PC_BUILDING_LOOK *pc_find_building_look(const char *name)

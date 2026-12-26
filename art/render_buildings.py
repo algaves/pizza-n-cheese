@@ -123,6 +123,11 @@ TYPES = {
                    "edge": (90, 97), "awnings": ((0, 0, 22, 26, 22),)},
     "windmill": {"size": (56, 56), "floors": 4, "radius": 28, "overhang": 8,
                  "edge": (83, 91), "awnings": ((0, 0, 24, 26, 22),)},
+    "garage": {"size": (140, 110), "floors": 2, "radius": 10, "overhang": 5,
+               "edge": (49, 60), "awnings": ((0, 0, 124, 43, 36),)},
+    "gas_station": {"size": (100, 70), "floors": 1, "radius": 12,
+                    "overhang": 4, "edge": (23, 34),
+                    "awnings": ((0, 0, 74, 25, 17),)},
 }
 
 
@@ -2233,6 +2238,142 @@ def dancehall(b):
     b.fan(52, -37, deck, 7)
 
 
+def garage(b):
+    """Two bays, one half open on its lift, and a giant wrench."""
+    deck = b.shell("teal", "yellow", "yellow", "tealtile", 6, 6, 5)
+    for x in (-31, 31):                 # the bays: white frame, warm inside
+        b.panel(0, "white", x, 0, 54, 38, 2.4, 0.9, 2)
+        b.panel(0, "glow", x, 0, 47, 35, 2.6, 0.1, 0.6)
+    for k in range(8):                  # the shut door's slats
+        b.panel(0, "zinc", -31, 0.4 + 4.3 * k, 47, 3.8, 3.8, 0.9, 0.7)
+    b.panel(0, "yellow", -31, 0.4, 47, 3, 4.4, 0.7, 0.7)
+    for k in range(3):                  # and the other, rolled half up
+        b.panel(0, "zinc", 31, 22.6 + 4.3 * k, 47, 3.8, 3.8, 0.9, 0.7)
+    b.panel(0, "yellow", 31, 20.4, 47, 3, 4.4, 0.7, 0.7)
+    for way in (-1, 1):                 # a car up on the lift
+        b.panel(0, "navy", 31 + way * 18, 0, 3.6, 21, 3.2, 0.3, 0.5)
+        b.panel(0, "navy", 31 + way * 12, 11.4, 12, 2.2, 3.4, 0.3, 0.4)
+        b.panel(0, "dark", 31 + way * 9.4, 10.6, 7.6, 7.6, 3.2, 0.3, 3.7)
+        b.panel(0, "chrome", 31 + way * 9.4, 12.9, 3, 3, 3.5, 0.2, 1.4)
+    b.panel(0, "red", 31, 14.4, 29, 7, 3.0, 0.4, 2)
+    for side in (1, 2, 3):
+        for x in ((-26, 26) if side % 2 else (-44, 0, 44)):
+            b.window(side, x, 24, 24, 14, "white",
+                     "glow" if side == 1 else "glass", 2)
+    b.awnings((11,), ("yellow", "white"), 1.8)
+    wrench(b, move(-1, 14, deck + 6, 21))
+    b.sign("GARAGE", -8, -37, deck + 4, 96, 23, "yellow", "white", 24)
+    b.block("sign", deck, deck + 9, "yellow")
+    for z, turn in ((0, 0), (8.4, 0.2)):            # two tyres
+        place = move(-49, 37, deck + z)
+        b.lathe("block", "tyre", [
+            (5.6, 0.8), (7, 0), (10, 0.8), (11, 2.4), (11, 6), (10, 7.6),
+            (7.2, 8.4), (5.6, 7.6)], place, 56, False)
+        for i in range(20):
+            b.prism("block", "tyre", rounded(2.6, 1.7, 0.4, at=(10.4, 0)), 1.4,
+                    7.2, place @ Matrix.Rotation(math.pi * i / 10 + turn, 4,
+                                                 "Z"), 0.3)
+    b.block("tyres", deck, deck + 16, "tyre")
+    b.fan(52, -9, deck, 8)
+
+
+def wrench(b, place):
+    """Open at one end, a ring at the other, and a yellow grip."""
+    def spot(x, y=0.0):
+        return tuple((place @ Vector((x, y, 0))).xy)
+
+    b.prism("block", "steel", [
+        (-40, -4.6), (-24, -4.2), (24, -4.2), (38, -7), (38, 7), (24, 4.2),
+        (-24, 4.2), (-40, 4.6)], -3.2, 3.2, place, 1.6)
+    b.prism("block", "yellow", rounded(42, 12.4, 6), -4.6, 4.6, place, 2.2)
+    for x in (-12, -4, 4, 12):
+        b.prism("block", "orange", rounded(2.4, 8, 1.2, at=(x, 0)), 4, 5.2,
+                place, 0.4)
+    b.block("shaft", place.translation.z - 6, place.translation.z + 4,
+            "steel")
+    outer = [(47 + 15.5 * math.cos(a), 15.5 * math.sin(a)) for a in (
+        math.radians(30 + 300 * i / 40) for i in range(41))]
+    slot = [(58 - 1.3 * i, 7) for i in range(10)] + [
+        (46 - 7 * math.sin(a), 7 * math.cos(a)) for a in (
+            math.pi * i / 20 for i in range(21))]
+    slot += [(46.3 + 1.3 * i, -7) for i in range(10)]
+    head = place @ move(47, 0, 0, -15) @ move(-47, 0, 0)
+    n = len(outer)
+    b.add("block", "steel", [
+        (x, y, z) for z, ring in ((-5, outer), (3.6, outer), (5, None),
+                                  (5, slot), (-5, slot))
+        for x, y in ring or [(47 + 0.9 * (x - 47), 0.9 * y)
+                             for x, y in outer]],
+          bands(5, n, False)
+          + [(4 * n + i, 4 * n + i + 1, i + 1, i) for i in range(n - 1)]
+          + [tuple(k * n + end for k in range(5)) for end in (0, n - 1)],
+          head)
+    b.block("jaw", place.translation.z - 6, place.translation.z + 6, "steel",
+            ROUND_OUTLINE)
+    whole = b.blocks.pop()              # lifted in three, or its slot closes
+    for ring in ([p for p in outer if p[0] < 45], [
+            p for p in outer if p[0] > 43 and p[1] > 0] + [(43, 6.6)], [
+            (43, -6.6)] + [p for p in outer if p[0] > 43 and p[1] < 0]):
+        ring = [head @ Vector((*p, 0)) for p in ring]
+        while len(ring) > 12:
+            del ring[1:-1:2]
+        b.blocks.append({**whole, "outline": [
+            (round(2 * p.x) / 2, round(-2 * p.y) / 2) for p in ring]})
+    b.lathe("block", "steel", [
+        (8, -3.6), (9.4, -5), (13.2, -5), (14.6, -3.4), (14.6, 3.4),
+        (13.2, 5), (9.4, 5), (8, 3.6), (8, -3.6)],
+        place @ move(-47, 0, 0), 64, False)
+    b.block("ring", place.translation.z - 6, place.translation.z + 6, "steel",
+            ROUND_OUTLINE)
+
+
+def gas_station(b):
+    """The shop, with a giant pump lying on its roof."""
+    deck = b.shell("cream", "red", "red", "cream", 5, 6, 5)
+    for x in (-29, 29):
+        b.window(0, x, 5, 30, 16, "white", "glow", 2, False)
+    b.panel(0, "red", 0, 0, 23, 24, 1.8, 0.7)
+    b.panel(0, "glow", 0, 0, 17, 21, 2.2, 0.2)
+    b.panel(0, "red", 0, 0, 1.6, 21, 2.9, 0.3, 0.4)
+    for side in (1, 2, 3):
+        for x in ((-16, 16) if side % 2 else (-28, 0, 28)):
+            b.window(side, x, 7, 17, 12, "white",
+                     "glow" if side == 1 else "glass", 1)
+    b.awnings((9,), ("red", "white"), 1.8)
+    fuel_pump(b, move(-25, 1, deck, 9))
+    b.sign("FUEL", 21, -19, deck + 3, 46, 17, "red", "white", 22, 2.1)
+    b.block("sign", deck, deck + 7, "red")
+    b.fan(34, 15, deck, 7)
+
+
+def fuel_pump(b, place):
+    """On its back: a red cabinet, cream face, black hose and its nozzle."""
+    b.prism("block", "red", rounded(31, 7, 2.4, at=(0, -21.5)), 0, 12, place,
+            1.8)
+    b.prism("block", "red", rounded(25, 43, 5.5, at=(0, 1.5)), 0, 13, place,
+            2.6)
+    b.prism("block", "cream", rounded(18.4, 32, 3, at=(0, 2.5)), 11, 14.4,
+            place, 0.9)
+    b.prism("block", "glass", rounded(13.4, 9, 1.6, at=(0, 11.5)), 13, 15,
+            place, 0.4)
+    for x in (-3.4, 0, 3.4):            # the figures, as plain bars
+        b.prism("block", "glow", rounded(1.7, 5, 0.6, at=(x, 11.5)), 14, 15.3,
+                place, 0.2)
+    drop = [(0, 6.4)] + [(4.1 * math.cos(a), 4.1 * math.sin(a)) for a in (
+        math.radians(145 + 250 * i / 24) for i in range(25))]
+    b.prism("block", "red", drop, 14, 15.4, place @ move(0, -4.4, 0), 0.3)
+    b.block("pump", place.translation.z, place.translation.z + 14, "red",
+            ROUND_OUTLINE)
+    b.tube("block", "tyre", [place @ Vector(p) for p in spline([
+        (11, 17, 8), (18, 20, 7), (24, 15, 5), (24.6, 4, 3), (22.6, -7, 3),
+        (18, -9.5, 5), (16.6, -4, 7), (16.4, 0, 8)], 8)], 1.9, 14)
+    b.prism("block", "red", rounded(4.6, 10, 1.8, at=(16.4, 3.4)), 5.5, 11,
+            place, 1.2)                 # the nozzle, in its holder
+    b.tube("block", "chrome", [place @ Vector(p) for p in (
+        (16.4, 8, 8.4), (16, 11.6, 8.4), (13.4, 13.6, 8.4))], 1.4, 12)
+    b.block("hose", place.translation.z, place.translation.z + 9, "tyre")
+
+
 # name: its type, materials swapped and what its function takes. All of a
 # type's variants share its line of the table and its pictures' sizes.
 VARIANTS = {
@@ -2320,6 +2461,8 @@ VARIANTS = {
     "dancehall": ("dancehall", {}, {}),
     "lighthouse": ("lighthouse", {}, {}),
     "windmill": ("windmill", {}, {}),
+    "garage": ("garage", {}, {}),
+    "gas_station": ("gas_station", {}, {}),
 }
 BUILDERS = {"pizzeria": pizzeria, "house": house, "bakery": bakery,
             "office": office, "warehouse": warehouse, "clock": clock,
@@ -2329,7 +2472,8 @@ BUILDERS = {"pizzeria": pizzeria, "house": house, "bakery": bakery,
             "greenhouse": greenhouse, "villa": villa, "arena": arena,
             "terminal": terminal, "hangar": hangar, "tower": control_tower,
             "clubhouse": clubhouse, "dancehall": dancehall,
-            "lighthouse": lighthouse, "windmill": windmill}
+            "lighthouse": lighthouse, "windmill": windmill,
+            "garage": garage, "gas_station": gas_station}
 
 
 # --- Pictures
