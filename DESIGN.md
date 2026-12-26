@@ -1337,7 +1337,7 @@ stride. A true one would not read. All the frames of a person have one scale.
 | `chef_woman` | pizza cook, solid and brisk: low white cap, red neckerchief, slate apron, a wooden peel on her shoulder; 332 KB | the same |
 | `police_man` | upright young officer: peaked cap with a white top, navy uniform, white shoulder boards; 332 KB | beside police cars, Downtown, the harbour |
 | `police_woman` | calm older officer, fair bun: navy cap and vest, pale blue shirt; 312 KB | the same |
-| `medic_man` | tall ambulance man of the 60s, sideburns and moustache: belted cream tunic with orange shoulder straps, charcoal peaked cap piped in orange, a boxy leather case; 330 KB | beside ambulances, Downtown |
+| `medic_man` | tall paramedic of the 80s, full curls and moustache: orange zipped blouson with a navy yoke, stethoscope, navy cargo trousers, belt with pouches and radio, a big hard orange and white case; 326 KB | beside ambulances, Downtown |
 | `medic_woman` | small, fast ambulance woman of the 70s, black hair with turned-up ends: burnt orange tunic with cream collar and belt, cream flares and side cap, a white enamelled case; 304 KB | the same |
 | `postal_man` | lean postman near his pension, white beard: mustard cap, blue-grey shirt and shorts, mustard bag of letters, one in his hand; 326 KB | Old Quarter, North Town, the Crescent, any door |
 | `postal_woman` | sturdy postwoman, auburn plait: blue-grey sun visor and bag, mustard shirt; 323 KB | the same |
@@ -1385,10 +1385,10 @@ ground shadow. The pivot, between the feet, is the middle of the cell.
   the picture in frame 8, at the door. They walk at 18 px/s, 2.5 px a frame.
 - **In uniform:** 2.5 px a frame too, at 16 px/s, `chef_man` and `postal_man`
   13, `medic_woman` 20. The police wear navy and white, with POLICE on the back
-  of the vest, and carry no weapon. The medics are retro, as an ambulance crew
-  of the 60s and 70s, in cream and the ambulance's orange: no reflective vest,
-  red cross or star of life. The post office is our own: blue-grey and mustard,
-  no badge.
+  of the vest, and carry no weapon. The medics are retro, in the ambulance's
+  orange: he of the 80s, with navy, she of the 70s, with cream. No reflective
+  vest, red cross or star of life. The post office is our own: blue-grey and
+  mustard, no badge.
 - **Leap:** 10, 11, 12, then 8. Turn the person to where it leaps first: across
   the car's path, to the nearer side.
 - **Tumble:** 13, 14, 15, 12, then 8. Turn the person to where it was pushed. It
@@ -1457,6 +1457,7 @@ the feet do not slide. Go from walking to running at frame 0 or 4 of both.
 | `police_woman` | 4.5 | 36.0 | 48 |
 | `postal_man`, a letter in his hand | 3.2 | 25.6 | 28 |
 | `postal_woman` | 4.3 | 34.4 | 45 |
+| `medic_man`, with his case | 4.3 | 34.4 | 47 |
 | `medic_woman`, with her case | 4.6 | 36.8 | 52 |
 
 **Beach**, 1792 * 1792, 16 * 16 cells of 42 px, 112 texels (`swimmer` 448 *

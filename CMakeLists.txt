@@ -318,6 +318,7 @@ add_library(pc_demo STATIC
     src/game/draw_terrain.c
     src/game/draw_decks.c
     src/game/draw_piers.c
+    src/game/place_posts.c
     src/game/draw_relief.c
     src/game/draw_seawalls.c
     src/game/relief_light.c

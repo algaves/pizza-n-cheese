@@ -22,12 +22,12 @@ void _pc_step_water_loop(PC_SOUND_MIX *m, const PC_WORLD *w,
         float f, r, speed, turn;
 
         _pc_get_motion(&v, &f, &r);
-        speed = fabsf(f);
+        speed = hypotf(f, r);
         turn = _pc_clamp((float)w->car.angular_velocity * speed / 6.0f, -1.0f,
                          1.0f);
         sample = PC_SOUND_WAKE;
         gain = _pc_gain(_pc_mix(-18.0f, -6.0f,
-                                _pc_smooth(0.8f, 12.0f, speed))) *
+                                _pc_smooth(0.8f, 8.0f, speed))) *
                _pc_smooth(0.3f, 1.5f, speed);
         if (fabsf(v.throttle) > 0.1f) {
             gain = fmaxf(gain, _pc_gain(-22.0f));

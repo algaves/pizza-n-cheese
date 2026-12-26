@@ -15,8 +15,4 @@ struct PC_SAMPLE {
     struct MIX_Audio *audio;
 };
 
-struct PC_VOICE {
-    struct MIX_Track *track;
-};
-
 #endif

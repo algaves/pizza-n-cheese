@@ -92,7 +92,7 @@ def find_way(ramp, ground, roads, buildings, props):
 
     def is_free(x, y):
         return ((int(x // 10), int(y // 10)) not in feet
-                and not ground.is_low(x, y)
+                and not ground.is_below(x, y)
                 and not any(get_distance_to_box((x, y), b) == 0
                             for b in boxes)
                 and not any(is_inside(w, x, y) for w in water))
@@ -146,10 +146,10 @@ def check_ramps(ramps, ground, roads, buildings, props):
         if r.length < (LEAST_MOUND if r.sand else LEAST_LENGTH):
             yield "%s is too short to climb" % r
         if ground.get_land(r.x, r.y) is None or any(
-                ground.is_low(*r.get_place(-15, s * top))
+                ground.is_below(*r.get_place(-15, s * top))
                 for s in (-1, 0, 1)):
             yield "%s does not start on the land" % r
-        if not ground.is_low(*r.get_place(25)):
+        if not ground.is_below(*r.get_place(25)):
             yield "%s starts too far from the wall" % r
         for s in (-1, 0, 1):
             depth = ground.get_shore(*r.get_place(r.length, s * r.spread / 2))

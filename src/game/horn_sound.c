@@ -43,7 +43,7 @@ void _pc_step_horn(PC_SOUND_MIX *m, const PC_WORLD *w,
     m->horn_hold -= m->horn_hold > 0;
     slot->sample = sound;
     slot->pitch = pitch;
-    slot->gain = _pc_gain(-9.0f);
+    slot->gain = _pc_gain(-3.0f);
 }
 
 /* Whether the player keeps vehicle i waiting. */
@@ -114,7 +114,7 @@ static void sound(PC_SOUND_MIX *m, const PC_WORLD *w)
     car = &w->traffic.cars[i];
     slot->sample = pc_get_horn(car->kind, &pitch);
     slot->pitch = pitch;
-    slot->gain = _pc_gain(-12.0f) *
+    slot->gain = _pc_gain(-4.0f) *
                  _pc_get_distance_gain(w, car->vehicle.collider.center);
     _pc_place_loop(m, PC_LOOP_TRAFFIC_HORN, car->vehicle.collider.center);
     if (m->tap_on > 0) {

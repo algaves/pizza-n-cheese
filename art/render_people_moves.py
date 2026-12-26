@@ -108,6 +108,9 @@ RUNS = {
                        elbow=(78.0, 30.0), bounce=0.022, low=-0.065),
     "postal_woman": dict(advance=4.3, kick=0.85, drive=0.9, lean=8.0,
                          twist=13.0, out=(22.0, 21.0)),
+    # The case hangs from his right hand and swings little.
+    "medic_man": dict(advance=4.3, kick=0.9, swing=0.42, lean=8.0, twist=11.0,
+                      out=(16.0, 17.0), elbow=(88.0, 14.0), inwards=16.0),
     # The case hangs from her left hand and swings little.
     "medic_woman": dict(advance=4.6, kick=1.05, swing=0.45, lean=9.0,
                         twist=11.0, out=(17.0, 16.0), elbow=(14.0, 90.0),

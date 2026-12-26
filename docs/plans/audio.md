@@ -85,6 +85,7 @@ rpm    += clamp(target - rpm, (shift > 0 ? -9000 : -3500) dt, 6000 dt)
 up   when shift <= 0, gear < 4 and rpm > mix(3000, 4500, load)
 down when shift <= 0, gear > 1 and k * |f| < mix(1300, 2200, load)
 reverse when f < -0.3, or |f| < 0.3 and throttle < 0;  back to 1 when f > -0.3 and throttle >= 0
+spun    = f < -3 and throttle >= 0: target = idle and no change of gear
 ```
 - `grip` is the terrain's under the rear axle. A change of gear sets `shift = 0.35`; the load *heard* is
   times 0.3 for its first 0.12 s. Full-load up-shifts land at 2530, 3000 and 3125 rpm, above the 2200 of
@@ -120,7 +121,7 @@ With `d` = `PC_DAMAGE.engine` and `w = smooth(PC_WEAK_ENGINE_FROM, 1, d)`:
   (`pc_apply_damage`), so the van never falls silent.
 - **In the sea** the engine and tyres are times `1 - sea_steps / PC_SINK_STEPS`. On `PC_WORLD.sunk`: loops
   to 0, engine to its first state, waiting crashes dropped. With `PC_WORLD.sails` nothing sinks, so neither.
-- **Traffic:** the same model with one loop at -4 dB `* mix(0.5, 1, load)`: `engine_car`, `engine_diesel`, or
+- **Traffic:** the same model with one loop at -9 dB `* mix(0.5, 1, load)`: `engine_car`, `engine_diesel`, or
   `engine_van_mid` for a delivery van. Pitch clamped to 0.55 to 1.65: one loop cannot do more, and it is only
   heard in passing. Misfires, but no closed loops and no rattle. `PC_TRAFFIC_STUCK`: no engine.
 - An empty tank (`PC_WORLD.fuel`) does nothing yet (issue 2).
@@ -176,7 +177,8 @@ light 0.5 <= s < 2.5     medium 2.5 <= s < 7     heavy s >= 7
 gain = class level + mix(-6, 0, place of s in its class) dB;  pitch 0.92 to 1.08 at random
 never the variant that played last
 ```
-Class levels: light -12, medium -6, heavy 0 dB. 2.5 m/s is what `damage.c` calls harmless: a light hit
+Class levels: light -12, medium -6, heavy 0 dB; the player's hits get up to 5 dB more, fading to none
+from 0.5 to 7 m/s. 2.5 m/s is what `damage.c` calls harmless: a light hit
 leaves no dent. The other side (`PC_HIT_CLASS`) adds a second one-shot at the same moment, 6 dB under the class:
 
 | Other side | Base | Layer |
@@ -225,7 +227,7 @@ toggled: a tap or a long note.
 - **A horn is a steady loop.** On the press: set gain, pitch and sample, `pc_play_voice(voice, sample, true)`, which
   must fade in 15 ms. On the release `pc_stop_voice`, which fades out 15 ms. The gain does not pass the 50 ms
   one-pole of the other loops: a horn starts at once. It sounds at least 0.14 s, however short the tap.
-- The player's: -9 dB, not placed. It works standing, in the air and in the water, until `PC_WORLD.sunk` stops it.
+- The player's: -3 dB, not placed. It works standing, in the air and in the water, until `PC_WORLD.sunk` stops it.
 - `pc_combine_controls` joins it with "or", `pc_map_gamepad` copies `PC_GAMEPAD_STATE.horn` (new, last).
   `keyboard.c` reads `SDL_SCANCODE_H`; `gamepad.c` `SDL_GAMEPAD_BUTTON_LEFT_STICK`, or button 3 of a joystick
   without a mapping. `pc_step_world` ignores it.
@@ -243,7 +245,7 @@ route[0] is a lane (< map.lane_count) with _pc_get_lane_lamp not PC_LAMP_RED, or
 ```
 - Then one tap of 0.14 s; if he is still there 5 s later, two taps 0.25 s apart; 6 s later one of 0.6 s; then nothing
   from it for 30 s. Each wait is times 0.8 to 1.3 at random, from the mix's own generator. If he moves, it starts again.
-- One traffic horn at a time and 3 s between two of them, whoever they are. -12 dB, placed as any traffic sound.
+- One traffic horn at a time and 3 s between two of them, whoever they are. -4 dB, placed as any traffic sound.
 - Vehicles behind it do not join in: the player is not what stops them.
 
 ## Sirens
@@ -302,11 +304,11 @@ vz = w->car_vz;   after w->sunk: aloft = false, vz = 0
 
 ## On and in the water
 One voice for `wake` and `sink_bubbles`: what sails does not sink. It changes sample as the tyres do. `v` is
-|forward| in m/s, `p` = `pc_get_sink_progress(&tracks->sinking[0])`.
+the speed in m/s, forward and aside, `p` = `pc_get_sink_progress(&tracks->sinking[0])`.
 
 | When | Sample | Gain | Pitch |
 |---|---|---|---|
-| `w->sails && tracks->wheels[0].wet` | `wake` | `mix(-18, -6, smooth(.8, 12, v)) dB * smooth(.3, 1.5, v)`, and at least -22 dB with the throttle over 0.1 | `mix(.85, 1.2, smooth(1, 15, v))` |
+| `w->sails && tracks->wheels[0].wet` | `wake` | `mix(-18, -6, smooth(.8, 8, v)) dB * smooth(.3, 1.5, v)`, and at least -22 dB with the throttle over 0.1 | `mix(.85, 1.2, smooth(1, 15, v))` |
 | `sinking[0].count > 0` | `sink_bubbles` | `-9 dB * smooth(.08, .35, p) * (1 - smooth(.85, 1, p))` | `mix(1.05, .85, p)` |
 
 - In a hard turn `wake` is up to 2 dB louder: `2 smooth(.35, 1, |turn|)`, `turn` as in `wake.c`.
@@ -333,7 +335,7 @@ sea_open  = -20 dB * (1 - smooth(-160, 140, s))
 |---|---|---|
 | 7 + 1 | the player's engine and `engine_rattle` | no |
 | 2 + 1 | the player's tyres (roll, slip) and `scrape` | no |
-| 3 | crashes, falls, splashes; a layer takes a voice too | at `PC_HIT.point`; the player's falls no |
+| 3 | crashes, falls, splashes; a layer takes a voice too | at `PC_HIT.point`; the player's own no |
 | 1 | `wake` or `sink_bubbles` | no |
 | 2 | `sea_open`, `sea_shore` | no |
 | 1 + 1 | horns: the player's, the traffic's | no, yes |
@@ -351,8 +353,9 @@ sea_open  = -20 dB * (1 - smooth(-160, 140, s))
 - **Place:** the mixer pans by the angle around the listener and ignores height, so a car under the camera
   would jump between the ears. Do not give it the real place: with `p` from `pc_get_listener_position` at
   80 px a unit, set the position to `(p.x, 0, -4)` divided by its length, and put the distance in the gain:
-  `1 / max(1, length of p) * smooth(700, 500, px)`. Crashes of the player stay in the middle by themselves.
-- **Clicks:** every loop's gain passes a 50 ms one-pole; one-shots start at their gain. Loops start once at
+  `1 / max(1, length of p) * smooth(700, 500, px)`. The player's own crashes are not placed and do not fade.
+- **Clicks:** every loop's gain passes a 50 ms one-pole; one-shots start at their gain. A voice
+  reaches a new gain over 5 ms (`voice.c`). Loops start once at
   load, at gain 0, and are not stopped while the scene runs; only the horns start and stop.
 - **When:** the model and the hits run in `step_scene`; the numbers go to the voices once a frame, at the top
   of `_pc_draw_drive_scene` (`draw_world.c`).

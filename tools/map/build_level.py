@@ -26,7 +26,7 @@ from buildings import FORECOURTS, PAD, place_buildings, thin
 from check_level import (check_buildings, check_counts,
                          check_crossings, check_forecourts,
                          check_props, check_roads, check_shores,
-                         find_beaches)
+                         check_sides, find_beaches)
 from curves import Road, find_crossings, trace
 from ground import Ground, find_bridges, get_lands
 from pictures import (check_sets, use_pictures, wish_pictures,
@@ -184,6 +184,7 @@ def main():
     problems = list(check_buildings(buildings, roads))
     problems += check_crossings(ground.crossings, ground)
     problems += check_shores(ground, roads, buildings)
+    problems += check_sides(roads, ground)
     if options.texels == 4:
         problems += check_sets(buildings)
     lands, stages = set(), []

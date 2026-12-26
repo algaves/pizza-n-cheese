@@ -1,7 +1,12 @@
 # The coast's faults, and whether to move to real 3D
 
 A proposal. Of it, stage 0's fixes 1 to 3 and the test of the land's edge are built
-(`heights_fine.c`, `land_cut.c`, `test_relief`). Written against `development/retro-city`
+(`heights_fine.c`, `land_cut.c`, `test_relief`), and fix 5 (`place_posts.c`,
+`draw_piers.c`). Of fix 4, the level's half: measured every 4 px, the shipped level
+has no road over the sea or the sand that is not a bridge with one road on it, and
+`build_level.py` refuses a street with a side over the water. The game itself does
+not: a hand-written level can still have one, without a deck or a rail, and
+`pc_apply_level` does not tell. Written against `development/retro-city`
 after commit 62572f8. Efforts are rough estimates for one person.
 
 ## Summary
