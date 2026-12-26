@@ -91,7 +91,7 @@ static bool find_water(const PC_WORLD *w, PC_BEACH_SPOT *s)
     PC_VEC2 at;
     float length;
 
-    pc_get_slope(&w->heights, s->at[0], s->at[1], s->way);
+    pc_get_slope(&w->heights, s->at[0], s->at[1], false, s->way);
     length = hypotf(s->way[0], s->way[1]);
     if (length <= 0.0f) {
         return false;

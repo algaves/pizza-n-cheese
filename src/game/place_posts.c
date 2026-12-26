@@ -13,6 +13,9 @@
 #define ROOM 20.0f  /* from a bridge's post to the wall that it lands on */
 #define INSET 13.0f /* its place under the deck: out of sight from over it */
 #define ANCHOR 8.0f /* of a rail on the land, as in level_bridges.c */
+#define BEAM 16.0f  /* how deep the side of a deck is */
+#define MIDDLE 12.0f /* a clear span's, */
+#define END 30.0f    /* which is deeper where it rests on the land */
 
 /* True if the sea goes on that far around a place. */
 static bool is_in_sea(const PC_DRIVE_SCENE *scene, float x, float y,
@@ -37,6 +40,7 @@ static void add_post(PC_DRIVE_SCENE *scene, const PC_VEC2 at,
         post->foot[1] = foot[1];
         post->before = before;
         post->concrete = concrete;
+        post->depth = BEAM;
         post->stands = !concrete || is_in_sea(scene, foot[0], foot[1], ROOM);
     }
 }
@@ -104,6 +108,13 @@ static void place_side(PC_DRIVE_SCENE *scene, const PC_ROAD_PATH *path,
             continue;
         }
         add_post(scene, at, foot, before, true);
+        if (bridge->clear && scene->post_count > 0) { /* only its beam */
+            const float off = 2.0f * (float)i / (float)count - 1.0f;
+            PC_POST *post = &scene->posts[scene->post_count - 1];
+
+            post->stands = false;
+            post->depth = MIDDLE + (END - MIDDLE) * off * off;
+        }
         before = scene->post_count - 1;
     }
 }

@@ -77,7 +77,7 @@ void _pc_drive_boat(PC_VEHICLE *v, PC_BOAT_KIND kind,
 }
 
 /*
- * Not water: the shore, or a deck. What a slipway paves past its foot is at the
+ * Not water: the shore, or a deck on supports. What a slipway paves past its foot is at the
  * sea's height, and still water.
  */
 bool _pc_is_ashore(const PC_WORLD *w, const PC_TERRAIN_MAP *map, float x,
@@ -86,7 +86,7 @@ bool _pc_is_ashore(const PC_WORLD *w, const PC_TERRAIN_MAP *map, float x,
     const PC_TERRAIN_TYPE under = pc_get_terrain_at(map, x, y);
 
     return under != PC_TERRAIN_WATER && under != PC_TERRAIN_SEA &&
-           pc_get_height(&w->heights, x, y) > FLOAT - w->heights.drop;
+           pc_get_height_below(&w->heights, x, y) > FLOAT - w->heights.drop;
 }
 
 /* Whether a point of a boat's side, or one that far out from it, is ashore. */

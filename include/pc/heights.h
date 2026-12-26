@@ -56,14 +56,17 @@ typedef struct PC_FINE_CELL {
     uint16_t sand; /* a bit per part, by rows: its coast is no sea wall */
 } PC_FINE_CELL;
 
+#define PC_FLAT_SOLID 1 /* and nothing passes under it */
+#define PC_FLAT_SPAN 2  /* only a clear span: what is low goes on below */
+
 typedef struct PC_HEIGHTS {
     float drop; /* from the land to the sea; 0 and nothing has a height */
     int ramp_count;
     PC_RAMP ramps[PC_MAX_RAMPS];
     PC_COAST nodes[PC_HEIGHT_NODES]; /* at the cells' corners, under a deck */
     /*
-     * Cells with a pier or a bridge: for what stands on them all of the cell
-     * is at the land's height.
+     * PC_FLAT_* of the cells with a pier or a bridge: for what stands on them
+     * all of the cell is at the land's height.
      */
     uint8_t flat[PC_HEIGHT_SIDE * PC_HEIGHT_SIDE];
     int fine_count;
@@ -118,7 +121,16 @@ const PC_RAMP *pc_find_ramp(const PC_HEIGHTS *h, float x, float y,
 /* The height of what one stands on. */
 float pc_get_height(const PC_HEIGHTS *h, float x, float y);
 
-/* Downhill, as long as the rise over the run; 0, 0 on level ground. */
-void pc_get_slope(const PC_HEIGHTS *h, float x, float y, PC_VEC2 downhill);
+/* The same for what is down on the sea or the sand: under the clear spans. */
+float pc_get_height_below(const PC_HEIGHTS *h, float x, float y);
+/* True in a cell with a clear span, where those two may differ. */
+bool pc_has_span(const PC_HEIGHTS *h, float x, float y);
+
+/*
+ * Downhill, as long as the rise over the run; 0, 0 on level ground. below: of
+ * what is under a clear span.
+ */
+void pc_get_slope(const PC_HEIGHTS *h, float x, float y, bool below,
+                  PC_VEC2 downhill);
 
 #endif

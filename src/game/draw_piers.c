@@ -10,7 +10,6 @@
 #include "relief_internal.h"
 
 #define POST _PC_POST_HALF
-#define BEAM 16.0f  /* how deep the side of the deck is */
 #define HEAD 7.0f   /* how high a post stands over it */
 #define SIDES 12
 
@@ -83,18 +82,19 @@ static void project(float out[2], const float at[2], const float eye[2],
  * The side of the deck between two posts. Both sides are drawn: the deck,
  * drawn after, hides the one that faces away.
  */
-static void draw_beam(PC_GRAPHICS *g, const float a[2], const float b[2],
-                      const float eye[2], bool concrete)
+static void draw_beam(PC_GRAPHICS *g, const PC_POST *from, const PC_POST *to,
+                      const float eye[2])
 {
     static const PC_COLOR tops[2] = {{134, 94, 60, 255}, {140, 134, 124, 255}},
                           feet[2] = {{70, 49, 34, 255}, {66, 66, 70, 255}};
-    const PC_COLOR top = tops[concrete], foot = feet[concrete];
+    const PC_COLOR top = tops[from->concrete], foot = feet[from->concrete];
+    const float *a = from->at, *b = to->at;
     float p[4][2];
 
     p[0][0] = a[0], p[0][1] = a[1];
     p[1][0] = b[0], p[1][1] = b[1];
-    project(p[2], b, eye, -BEAM);
-    project(p[3], a, eye, -BEAM);
+    project(p[2], b, eye, -to->depth);
+    project(p[3], a, eye, -from->depth);
     draw_quad(g, p, top, foot);
 }
 
@@ -162,8 +162,7 @@ void _pc_draw_posts(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, float cx,
         const PC_POST *post = &scene->posts[i];
 
         if (post->before >= 0 && is_near(post, cx, cy, reach)) {
-            draw_beam(g, scene->posts[post->before].at, post->at, eye,
-                      post->concrete);
+            draw_beam(g, &scene->posts[post->before], post, eye);
         }
     }
     /* In front of the beams */

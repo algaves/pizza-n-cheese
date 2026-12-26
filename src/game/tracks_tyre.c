@@ -35,11 +35,15 @@ static const GROUND grounds[PC_TYRE_GROUNDS] = {
 /* A concrete ramp lies over the sand or the water that the level has there. */
 static PC_TYRE_GROUND get_ground(const PC_WORLD *w, const PC_LEVEL *level,
                                  const PC_ROAD_NETWORK *network,
-                                 const PC_VEC2 at)
+                                 const PC_VEC2 at, bool below)
 {
     float along;
     const PC_RAMP *ramp = pc_find_ramp(&w->heights, at[0], at[1], &along);
 
+    if (below && pc_has_span(&w->heights, at[0], at[1])) {
+        return _pc_is_wet(w, at[0], at[1], true) ? PC_TYRE_WATER
+                                                 : PC_TYRE_SAND;
+    }
     return ramp != NULL && !ramp->sand
                ? PC_TYRE_HARD
                : pc_get_tyre_ground(level, network, at[0], at[1]);
@@ -97,6 +101,7 @@ void _pc_step_tyres(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
 {
     const PC_TYRE_MOTION motion = {c->f,     c->r,     c->yaw,
                                    wheel,    throttle, handbrake};
+    const bool below = !quiet && pc_is_player_low(w); /* the traffic never is */
     int i;
 
     memset(under, 0, sizeof(*under));
@@ -131,7 +136,7 @@ void _pc_step_tyres(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
         one->moved += moved;
         full = one->moved >= PC_PIECE;
         if (full) { /* a look at the ground is dear: once a piece */
-            one->ground = (uint8_t)get_ground(w, level, network, at);
+            one->ground = (uint8_t)get_ground(w, level, network, at, below);
             one->moved = 0.0f;
         }
         soil(one, moved);
@@ -139,7 +144,7 @@ void _pc_step_tyres(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
         own = !front || (!quiet && (fabsf(wheel) >= 0.07f ||
                                     fabsf(c->r - PC_REAR_AXLE * c->yaw) >= 0.5f));
         look = choose(one, s.slip, own && !quiet);
-        _pc_lay_mark(t, w, one, at[0], at[1], &look, full);
+        _pc_lay_mark(t, w, one, at, &look, full, below);
         if (front) {
             under->front_wet =
                 under->front_wet || one->ground == PC_TYRE_WATER;

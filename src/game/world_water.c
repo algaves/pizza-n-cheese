@@ -62,17 +62,21 @@ void _pc_put_player(PC_WORLD *w, const PC_VEC2 at, const PC_VEC2 way)
 
 void _pc_step_water(PC_WORLD *w, const PC_TERRAIN_MAP *map)
 {
+    const float *car = w->car.collider.center;
     PC_VEC2 at, way;
     int i;
 
     for (i = 0; i < w->traffic.count; i++) {
-        PC_TRAFFIC_CAR *car = &w->traffic.cars[i];
+        PC_TRAFFIC_CAR *other = &w->traffic.cars[i];
 
-        car->sea_steps =
-            is_in_sea(map, &car->vehicle) ? car->sea_steps + 1 : 0;
+        other->sea_steps =
+            is_in_sea(map, &other->vehicle) ? other->sea_steps + 1 : 0;
     }
-    /* One that falls sinks only once it is down. */
-    w->sea_steps = is_in_sea(map, &w->car) && !pc_is_afloat(w) && !_pc_is_airborne(w)
+    /* One that falls sinks only once it is down; also under a clear span. */
+    w->sea_steps = pc_get_world_terrain(w, car[0], car[1],
+                                        pc_is_player_low(w)) ==
+                               PC_TERRAIN_SEA &&
+                           !pc_is_afloat(w) && !_pc_is_airborne(w)
                        ? w->sea_steps + 1
                        : 0;
     w->sunk = w->sea_steps >= PC_SINK_STEPS;

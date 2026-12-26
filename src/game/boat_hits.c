@@ -21,7 +21,7 @@ static bool is_moving(const PC_WORLD *w, int i)
 static int find_near(const PC_WORLD *w, bool near[CAR + 1])
 {
     const PC_BOATS *boats = &w->boats;
-    const bool low = _pc_is_player_low(w);
+    const bool low = pc_is_player_low(w);
     int i, k, count = 0;
 
     memset(near, 0, (CAR + 1) * sizeof(near[0]));

@@ -41,9 +41,12 @@ void _pc_unload_tracks(PC_DRIVE_SCENE *scene)
     scene->spray_texture = scene->tracks_texture = NULL;
 }
 
-static bool is_in_layer(const PC_SPRAY_PUFF *p, _PC_LAYER layer)
+static bool is_in_layer(const PC_DRIVE_SCENE *scene, const PC_SPRAY_PUFF *p,
+                        _PC_LAYER layer)
 {
-    if (p->over) {
+    /* Nothing from under a clear span shows over it. */
+    if (p->over && !(_pc_is_low(p->z, p->top) &&
+                     pc_has_span(&scene->world.heights, p->at[0], p->at[1]))) {
         return layer == _PC_LAYER_OVER;
     }
     return layer == (_pc_is_low(p->z, p->top) ? _PC_LAYER_LOW : _PC_LAYER_AIR);
@@ -104,7 +107,7 @@ static void draw_puffs(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         float size;
         int column, old;
 
-        if (!is_in_layer(p, layer)) {
+        if (!is_in_layer(scene, p, layer)) {
             continue;
         }
         pc_get_spray_puff(t, chosen[i], scope->alpha, at, &size, &column);

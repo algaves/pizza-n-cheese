@@ -86,6 +86,9 @@
  *   end              leaves the road open
  *       Over the sea it is a bridge, with rails; it has to end on land, as
  *       there is none across its end.
+ *   span <x> <y>
+ *       The bridge that this point is on is a clear span: nothing holds it up
+ *       from the water, and boats pass under it. The others stand on supports.
  */
 #ifndef PC_LEVEL_H
 #define PC_LEVEL_H
@@ -122,6 +125,7 @@
 #define PC_MAX_ROAD_POINTS 128
 #define PC_MAX_ROAD_SAMPLES 2560 /* some 18000 px; whole runs */
 #define PC_MAX_BRIDGES 8 /* of one road */
+#define PC_MAX_SPANS 32  /* clear ones, in a level */
 #define PC_RAIL_WIDTH 6.0f /* pixels, outside the road's edge */
 #define PC_ROAD_SAMPLE_STEP 8.0f /* longest distance between two samples */
 
@@ -302,6 +306,8 @@ typedef struct PC_LEVEL {
     uint8_t cast[PC_MAX_CAST]; /* PC_PERSON_KIND; empty without people */
     bool events;
     PC_ROAD roads[PC_MAX_ROADS];
+    int span_count;
+    PC_VEC2 spans[PC_MAX_SPANS]; /* a point on each bridge that is one */
     bool sea;
     int island_count, cover_count, prop_count;
     PC_SHAPE islands[PC_MAX_ISLANDS];
@@ -324,6 +330,7 @@ typedef struct PC_BRIDGE {
     float from, to;    /* the deck, cut square */
     float rails[2][2]; /* from and to of the left one, going forward, and the
                           right one; they stop where there is land beside */
+    bool clear;        /* a clear span: boats pass under it */
 } PC_BRIDGE;
 
 /* A road's end on another one, which goes on both ways; way is 0, 0 if not. */
@@ -364,6 +371,7 @@ typedef struct PC_ROAD_NETWORK {
     int count;
     PC_ROAD_PATH paths[PC_MAX_ROADS];
     bool bridges_full; /* a road has more than PC_MAX_BRIDGES: they lack */
+    bool span_lost;    /* a point of the level's spans is on no bridge */
     /*
      * The spots are of the water and the sand under the bridges and piers, and
      * without their shadows. For the ground's picture; false once built.

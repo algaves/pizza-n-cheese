@@ -42,6 +42,25 @@ void pc_get_height_cell(const PC_HEIGHTS *h, int column, int row,
     }
 }
 
+/* Whether all of the cell is at the land's height, for who is up or below. */
+static bool is_flat(const PC_HEIGHTS *h, int column, int row, bool below)
+{
+    const int flat = is_inside(column, row)
+                         ? h->flat[row * PC_HEIGHT_SIDE + column]
+                         : 0;
+
+    return below ? flat == PC_FLAT_SOLID : flat != 0;
+}
+
+bool pc_has_span(const PC_HEIGHTS *h, float x, float y)
+{
+    const int column = (int)floorf((x - PC_HEIGHT_ORIGIN) / PC_HEIGHT_CELL);
+    const int row = (int)floorf((y - PC_HEIGHT_ORIGIN) / PC_HEIGHT_CELL);
+
+    return is_inside(column, row) &&
+           h->flat[row * PC_HEIGHT_SIDE + column] == PC_FLAT_SPAN;
+}
+
 /* How far a beach's sand falls from its wall to the water. */
 static float get_sand_fall(float beach)
 {
@@ -92,7 +111,7 @@ static float get_fine_inland(const PC_FINE_CELL *f, float u, float v)
  * The coast at a point, between its cell's corners; but where the land ends in
  * the cell comes from the fine grid, as the picture has it.
  */
-static PC_COAST get_coast(const PC_HEIGHTS *h, float x, float y,
+static PC_COAST get_coast(const PC_HEIGHTS *h, float x, float y, bool below,
                           PC_COAST corners[4])
 {
     const float u = (x - PC_HEIGHT_ORIGIN) / PC_HEIGHT_CELL;
@@ -105,13 +124,17 @@ static PC_COAST get_coast(const PC_HEIGHTS *h, float x, float y,
     PC_COAST c = {0.0f, 0.0f, 0.0f};
     int i;
 
-    pc_get_height_cell(h, column, row, corners);
+    if (below && !is_flat(h, column, row, true)) {
+        pc_get_bare_cell(h, column, row, corners);
+    } else {
+        pc_get_height_cell(h, column, row, corners);
+    }
     for (i = 0; i < 4; i++) {
         c.shore += w[i] * corners[i].shore;
         c.inland += w[i] * corners[i].inland;
         c.beach += w[i] * corners[i].beach;
     }
-    if (fine != NULL && !h->flat[row * PC_HEIGHT_SIDE + column]) {
+    if (fine != NULL && !is_flat(h, column, row, below)) {
         c.inland = get_fine_inland(fine, fx, fy);
     }
     return c;
@@ -151,7 +174,7 @@ static float get_flank(const PC_RAMP *r, float x, float y, float *outward)
                    : 1.0f;
 }
 
-float pc_get_height(const PC_HEIGHTS *h, float x, float y)
+static float get_height(const PC_HEIGHTS *h, float x, float y, bool below)
 {
     PC_COAST corners[4], coast;
     const PC_RAMP *r;
@@ -160,7 +183,7 @@ float pc_get_height(const PC_HEIGHTS *h, float x, float y)
     if (h->drop <= 0.0f) {
         return 0.0f;
     }
-    coast = get_coast(h, x, y, corners);
+    coast = get_coast(h, x, y, below, corners);
     ground = pc_get_coast_height(h, &coast);
     r = pc_find_ramp(h, x, y, &along);
 
@@ -170,7 +193,18 @@ float pc_get_height(const PC_HEIGHTS *h, float x, float y)
     return ground + (-r->fall * along - ground) * get_flank(r, x, y, &side);
 }
 
-void pc_get_slope(const PC_HEIGHTS *h, float x, float y, PC_VEC2 downhill)
+float pc_get_height(const PC_HEIGHTS *h, float x, float y)
+{
+    return get_height(h, x, y, false);
+}
+
+float pc_get_height_below(const PC_HEIGHTS *h, float x, float y)
+{
+    return get_height(h, x, y, true);
+}
+
+void pc_get_slope(const PC_HEIGHTS *h, float x, float y, bool below,
+                  PC_VEC2 downhill)
 {
     PC_COAST s[4], coast;
     const PC_RAMP *r;
@@ -187,7 +221,7 @@ void pc_get_slope(const PC_HEIGHTS *h, float x, float y, PC_VEC2 downhill)
         float lateral = 0.0f;
 
         if (flank < 1.0f) {
-            coast = get_coast(h, x, y, s);
+            coast = get_coast(h, x, y, below, s);
             lateral = fmaxf(-r->fall * along -
                                 pc_get_coast_height(h, &coast), 0.0f) *
                       2.0f / r->half_width * side;
@@ -198,7 +232,7 @@ void pc_get_slope(const PC_HEIGHTS *h, float x, float y, PC_VEC2 downhill)
                       r->axis[0] * lateral;
         return;
     }
-    coast = get_coast(h, x, y, s);
+    coast = get_coast(h, x, y, below, s);
     if (coast.inland > 0.0f || coast.shore <= 0.0f ||
         coast.beach < LEAST_BEACH) {
         return;

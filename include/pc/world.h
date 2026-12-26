@@ -168,6 +168,18 @@ static inline bool pc_is_afloat(const PC_WORLD *w)
     return w->sails || pc_is_aboard(w);
 }
 
+/*
+ * What is at a place, up on what lies there or, below, on the water and the
+ * sand under a clear span. Everywhere else the two are the same.
+ */
+float pc_get_world_height(const PC_WORLD *w, float x, float y, bool below);
+PC_TERRAIN_TYPE pc_get_world_terrain(const PC_WORLD *w, float x, float y,
+                                     bool below);
+/* True if he is down on the sea or the sand: it is then below that counts. */
+bool pc_is_player_low(const PC_WORLD *w);
+/* The same, and some of him is under a clear span, or just beside it. */
+bool pc_is_player_under_span(const PC_WORLD *w);
+
 /* The player's, in km/h. */
 float pc_get_player_speed(const PC_WORLD *w);
 /*

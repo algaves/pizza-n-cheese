@@ -15,6 +15,17 @@ static float limit(float value)
     return fminf(fmaxf(value, -FAR), FAR);
 }
 
+/* What is of a pier or a bridge on supports in any part of it is solid. */
+static void flatten(PC_HEIGHTS *h, int column, int row, const PC_SPOT *spot)
+{
+    uint8_t *flat = &h->flat[row * PC_HEIGHT_SIDE + column];
+
+    if (*flat != PC_FLAT_SOLID) {
+        *flat = spot->bridge && spot->road.bridge->clear ? PC_FLAT_SPAN
+                                                         : PC_FLAT_SOLID;
+    }
+}
+
 #define SAMPLES 5 /* each way in a cell: narrower than any pier */
 
 /*
@@ -34,14 +45,16 @@ static void find_piers(PC_HEIGHTS *h, const PC_NEARBY *near, int column,
     for (i = 0; i < SAMPLES * SAMPLES; i++) {
         PC_SPOT spot;
 
+        if (h->flat[row * PC_HEIGHT_SIDE + column] == PC_FLAT_SOLID) {
+            return;
+        }
         pc_get_level_spot(&spot, &near->level, &near->roads,
                           PC_HEIGHT_ORIGIN + column * PC_HEIGHT_CELL +
                               (i % SAMPLES + 0.5f) * step,
                           PC_HEIGHT_ORIGIN + row * PC_HEIGHT_CELL +
                               (i / SAMPLES + 0.5f) * step);
         if (spot.bridge || spot.surface == PC_SURFACE_PLANKS) {
-            h->flat[row * PC_HEIGHT_SIDE + column] = 1;
-            return;
+            flatten(h, column, row, &spot);
         }
     }
 }
@@ -67,7 +80,7 @@ static bool fill_block(PC_HEIGHTS *h, const PC_NEARBY *near, int column,
 
                     if (cx >= 0 && cy >= 0 && cx < PC_HEIGHT_SIDE &&
                         cy < PC_HEIGHT_SIDE) {
-                        h->flat[cy * PC_HEIGHT_SIDE + cx] = 1;
+                        flatten(h, cx, cy, &spot);
                     }
                 }
             }

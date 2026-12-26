@@ -58,7 +58,8 @@ void _pc_find_movers(const PC_WORLD *w, _PC_MOVERS *out)
     int i;
 
     out->count = 0;
-    if (!pc_is_aboard(w)) { /* below the piers they walk on */
+    /* Else below the piers and the bridges that they walk on. */
+    if (!pc_is_aboard(w) && !pc_is_player_under_span(w)) {
         add_vehicle(out, PC_HIT_CAR, 0, &w->car);
     }
     for (i = 0; i < w->traffic.count; i++) {
@@ -87,7 +88,7 @@ void _pc_add_boat_movers(const PC_WORLD *w, _PC_MOVERS *out)
         const float *at = out->all[i].shape->center;
 
         out->all[i].low = out->all[i].ref.type == PC_HIT_CAR
-                              ? _pc_is_player_low(w)
+                              ? pc_is_player_low(w)
                               : pc_get_height(&w->heights, at[0], at[1]) <
                                     -w->heights.drop / 2.0f;
     }

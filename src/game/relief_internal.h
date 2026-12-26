@@ -19,10 +19,13 @@ void _pc_draw_ground_cell(PC_GRAPHICS *g, const CELL *cell, float scale);
 void _pc_draw_deep(PC_GRAPHICS *g, const PC_GROUND_PICTURE *ground,
                    int column, int row, const CELL *cell, float scale);
 
-/* draw_decks.c: a chunk's bridges and piers, or their shadow on the water. */
-void _pc_draw_deck(PC_GRAPHICS *g, const PC_GROUND_PICTURE *ground,
-                   int column, int row, const CELL *cell, float scale,
-                   bool shadow);
+/*
+ * draw_decks.c: a chunk's bridges and piers, or their shadow on the water. A
+ * clear span is see-through over the player who passes under it.
+ */
+void _pc_draw_deck(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, int column,
+                   int row, const CELL *cell, float scale, bool shadow,
+                   const PC_POSE *player);
 /*
  * Those of a chunk's PC_SEA_SQUARES x PC_SEA_SQUARES squares whose bits are
  * set, from a chunk's texture, moved by (off, off) in the world. Each run of

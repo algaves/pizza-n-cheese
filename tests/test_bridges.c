@@ -277,6 +277,63 @@ static void test_traffic(void)
     CHECK(crossed > 40 && hits == 0);
 }
 
+/* How far north the sailing van gets from south of the straight bridge. */
+static float sail_north(int *hits)
+{
+    const PC_CONTROLS drive = {1.0f, 0.0f, false, 0.0f, false};
+    int i;
+
+    put_player(1000.0f, 800.0f, -90.0f, 0.0f);
+    world.sails = true;
+    world.car_z = -world.heights.drop;
+    for (i = 0; i < 12 * SECOND && world.car.collider.center[1] > 400.0f;
+         i++) {
+        pc_step_world(&world, &drive);
+        CHECK(world.car_z < -world.heights.drop / 2.0f);
+        *hits += world.hit_count;
+    }
+    return world.car.collider.center[1];
+}
+
+/*
+ * Under a clear span one passes, touching nothing of what is up on it, where
+ * one still stands and drives; a bridge on supports stops him.
+ */
+static void test_spans(void)
+{
+    static char source[2048];
+    int hits = 0;
+
+    CHECK(!network.paths[3].bridges[0].clear);
+    CHECK(sail_north(&hits) > 600.0f);
+
+    snprintf(source, sizeof(source), "%sspan 1000 600\n", text);
+    read(source);
+    pc_init_world(&fresh);
+    CHECK(pc_apply_level(&fresh, &level, &network) == NULL);
+    CHECK(network.paths[3].bridges[0].clear);
+    CHECK(!network.paths[2].bridges[0].clear);
+    CHECK(pc_has_span(&fresh.heights, 1000.0f, 600.0f));
+    CHECK(pc_get_height(&fresh.heights, 1000.0f, 600.0f) == 0.0f);
+    CHECK(pc_get_height_below(&fresh.heights, 1000.0f, 600.0f) ==
+          -fresh.heights.drop);
+    CHECK(pc_get_height_below(&fresh.heights, 200.0f, -630.0f) == 0.0f);
+    hits = 0;
+    CHECK(sail_north(&hits) <= 400.0f);
+    CHECK(hits == 0);
+    test_standing();
+
+    /* On no bridge: on land, on a road there, and on the open sea */
+    snprintf(source, sizeof(source), "%sspan -700 0\n", text);
+    read(source);
+    pc_init_world(&world);
+    CHECK(network.span_lost);
+    CHECK(pc_apply_level(&world, &level, &network) != NULL);
+    snprintf(source, sizeof(source), "%sspan 1000 300\n", text);
+    read(source);
+    CHECK(network.span_lost);
+}
+
 /* What does not fit is told; without a sea nothing is a bridge. */
 static void test_none(void)
 {
@@ -319,6 +376,7 @@ int main(void)
     test_scraping();
     test_standing();
     test_traffic();
+    test_spans();
     test_none();
 
     return report();

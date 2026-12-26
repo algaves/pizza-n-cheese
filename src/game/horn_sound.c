@@ -63,7 +63,8 @@ static bool is_kept(const PC_WORLD *w, int i)
     const float reach = (pc_fleet[car->kind].length +
                          pc_fleet[w->car_damage.kind].length) / 2.0f + AHEAD;
 
-    return hypotf(dx, dy) <= NEAR && car->state == PC_TRAFFIC_DRIVING &&
+    return !_pc_is_above_player(w, p->center) && hypotf(dx, dy) <= NEAR &&
+           car->state == PC_TRAFFIC_DRIVING &&
            car->still >= WAITING && ahead >= 0.0f && ahead <= reach &&
            fabsf(aside) < ASIDE && pc_get_player_speed(w) < 3.6f * SLOW &&
            (car->route[0] >= w->traffic.map.lane_count ||

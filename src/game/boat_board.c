@@ -35,11 +35,15 @@ static void board(PC_WORLD *w)
         return;
     }
     for (i = 0; i < boats->count; i++) {
-        const float away = boats->items[i].kind < PC_BOAT_CARGO
-                               ? _pc_get_shape_distance(
-                                     &boats->items[i].vehicle.collider,
-                                     w->car.collider.center)
-                               : 1e6f;
+        const PC_POLYGON *hull = &boats->items[i].vehicle.collider;
+        /* From the deck of a clear span there is no way down to it. */
+        const bool reached =
+            boats->items[i].kind < PC_BOAT_CARGO &&
+            (pc_is_player_low(w) ||
+             !pc_has_span(&w->heights, hull->center[0], hull->center[1]));
+        const float away =
+            reached ? _pc_get_shape_distance(hull, w->car.collider.center)
+                    : 1e6f;
 
         pc_get_boat_velocity(&boats->items[i].vehicle, its);
         if (away < nearest && hypotf(its[0] - mine[0], its[1] - mine[1]) <
@@ -94,7 +98,8 @@ static bool has_room(const PC_WORLD *w, const PC_VEC2 at, const PC_VEC2 way)
         const float x = at[0] + way[0] * along - way[1] * side;
         const float y = at[1] + way[1] * along + way[0] * side;
 
-        if (!_pc_is_ashore(w, &map, x, y) ||
+        /* Neither under a clear span nor up through it. */
+        if (!_pc_is_ashore(w, &map, x, y) || pc_has_span(&w->heights, x, y) ||
             fabsf(pc_get_height(&w->heights, x, y) - height) > LEVEL) {
             return false;
         }
