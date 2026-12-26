@@ -1,6 +1,6 @@
 /*
- * The player's car on the heights: it falls off a sea wall, runs down the
- * ramp, and cannot climb a wall from below.
+ * The player's car on the heights: it falls off a wall, slides down sand and
+ * ramps, and cannot climb a wall from below.
  */
 #include <math.h>
 
@@ -36,13 +36,26 @@ static bool hits_wall(const PC_WORLD *w)
     return false;
 }
 
+/* Back where it was, turned as it was, bouncing off softly. */
+static void put_back(PC_WORLD *w, const PC_VEHICLE *before)
+{
+    PC_VEHICLE *car = &w->car;
+
+    car->chassis = before->chassis;
+    car->collider = before->collider;
+    car->velocity[0] = -0.2f * before->velocity[0];
+    car->velocity[1] = -0.2f * before->velocity[1];
+    car->angular_velocity = 0.0;
+}
+
 void _pc_step_fall(PC_WORLD *w, const PC_HANDLING *handling, float dt,
-                   const PC_VEC2 before)
+                   const PC_VEHICLE *before)
 {
     const float *at = w->car.collider.center;
     const float ground = pc_get_height(&w->heights, at[0], at[1]);
     const bool airborne = w->car_z > ground + STEP_UP;
     PC_BODY loaded, body;
+    float along;
 
     if (w->heights.drop <= 0.0f) {
         return;
@@ -53,28 +66,19 @@ void _pc_step_fall(PC_WORLD *w, const PC_HANDLING *handling, float dt,
         pc_translate_polygon(&body.shape,
                              (PC_VEC2){body.velocity[0] * dt,
                                        body.velocity[1] * dt});
-    } else if (pc_get_ramp_place(&w->heights, at[0], at[1]) >= 0.0f) {
-        const float pull =
-            GRAVITY * w->heights.drop / w->heights.ramp.length * dt;
+    } else {
+        PC_VEC2 downhill;
 
-        body.velocity[0] += w->heights.ramp.axis[0] * pull;
-        body.velocity[1] += w->heights.ramp.axis[1] * pull;
+        pc_get_slope(&w->heights, at[0], at[1], downhill);
+        body.velocity[0] += downhill[0] * GRAVITY * dt;
+        body.velocity[1] += downhill[1] * GRAVITY * dt;
     }
     pc_store_vehicle_body(&body, &loaded, &w->car, handling);
 
-    /* Below the land it may not drive into the wall: back where it was. */
+    /* Below the land it may not drive into a wall. */
     if (w->car_z < -STEP_UP && hits_wall(w) &&
-        pc_get_ramp_place(&w->heights, w->car.collider.center[0],
-                          w->car.collider.center[1]) < 0.0f) {
-        PC_VEC2 back = {before[0] - w->car.collider.center[0],
-                              before[1] - w->car.collider.center[1]};
-
-        pc_load_vehicle_body(&loaded, &w->car, handling);
-        body = loaded;
-        pc_translate_polygon(&body.shape, back);
-        body.velocity[0] *= -0.2f;
-        body.velocity[1] *= -0.2f;
-        pc_store_vehicle_body(&body, &loaded, &w->car, handling);
+        pc_find_ramp(&w->heights, at[0], at[1], &along) == NULL) {
+        put_back(w, before);
     }
 
     if (airborne) {
@@ -82,44 +86,10 @@ void _pc_step_fall(PC_WORLD *w, const PC_HANDLING *handling, float dt,
         w->car_z += w->car_vz * dt;
     }
     if (!airborne || w->car_z <= ground) {
-        w->car_z = pc_get_height(&w->heights, w->car.collider.center[0],
-                                 w->car.collider.center[1]);
-        if (w->car_z < ground) {
-            w->car_z = ground;
+        w->car_z = fmaxf(pc_get_height(&w->heights, at[0], at[1]), ground);
+        if (!airborne) {
+            w->car_z = pc_get_height(&w->heights, at[0], at[1]);
         }
         w->car_vz = 0.0f;
-    }
-}
-
-/* Prototype: one slipway on the main island's north west coast. */
-void _pc_place_ramp(PC_WORLD *w)
-{
-    PC_RAMP *r = &w->heights.ramp;
-    float along;
-    int i;
-
-    r->top[0] = -1789.0f;
-    r->top[1] = -2182.0f;
-    r->axis[0] = -0.79f;
-    r->axis[1] = -0.613f;
-    r->length = 120.0f;
-    r->half_width = 45.0f;
-    if (w->heights.drop <= 0.0f) {
-        return;
-    }
-    /* It grips as a road, not as the water under it. */
-    for (along = 0.0f; along < r->length; along += PC_TILE_SIZE / 2.0f) {
-        for (i = -9; i <= 9; i++) {
-            const float across = i * PC_TILE_SIZE / 2.0f;
-            const float x = r->top[0] + r->axis[0] * along - r->axis[1] * across;
-            const float y = r->top[1] + r->axis[1] * along + r->axis[0] * across;
-            const int column = (int)(x / PC_TILE_SIZE + PC_MAP_SIDE / 2);
-            const int row = (int)(y / PC_TILE_SIZE + PC_MAP_SIDE / 2);
-
-            if (column >= 0 && row >= 0 && column < PC_MAP_SIDE &&
-                row < PC_MAP_SIDE) {
-                w->tiles[row * PC_MAP_SIDE + column] = PC_TERRAIN_ASPHALT;
-            }
-        }
     }
 }

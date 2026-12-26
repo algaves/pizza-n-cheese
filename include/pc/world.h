@@ -134,9 +134,6 @@ float pc_get_player_health(const PC_WORLD *w);
 /* Leaves every vehicle undamaged. */
 void pc_repair_world(PC_WORLD *w);
 
-/* Prototype: the slipway, and its grip. Set heights.drop first. */
-void _pc_place_ramp(PC_WORLD *w);
-
 /* The terrain of the world. It points into w, so do not keep it past w. */
 PC_TERRAIN_MAP pc_get_world_map(const PC_WORLD *w);
 

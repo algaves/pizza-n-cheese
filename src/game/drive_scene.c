@@ -81,7 +81,6 @@ static bool init_scene(PC_STAGE *s)
         scene->level.sea || scene->level.cover_count > 0 ||
         scene->level.prop_count > 0) {
         problem = pc_apply_level(&scene->world, &scene->level, &scene->roads);
-        _pc_place_ramp(&scene->world);
     }
     if (problem != NULL) {
         fprintf(stderr, "The level: %s\n", problem);

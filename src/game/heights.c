@@ -4,12 +4,13 @@
 
 #include "pc/bake.h"
 
-#define SHORE_LIMIT 40.0f
-#define BLOCK 8 /* cells each way looked at together: a chunk */
+#define FAR 260.0f /* past the deepest beach */
+#define BLOCK 8    /* cells each way looked at together: a chunk */
+#define LEAST_BEACH 12.0f
 
-static float limit(float shore)
+static float limit(float value)
 {
-    return fminf(fmaxf(shore, -SHORE_LIMIT), SHORE_LIMIT);
+    return fminf(fmaxf(value, -FAR), FAR);
 }
 
 static void fill_block(PC_HEIGHTS *h, const PC_NEARBY *near, int column,
@@ -19,12 +20,15 @@ static void fill_block(PC_HEIGHTS *h, const PC_NEARBY *near, int column,
 
     for (y = row; y <= row + BLOCK; y++) {
         for (x = column; x <= column + BLOCK; x++) {
+            PC_COAST *node = &h->nodes[y * (PC_HEIGHT_SIDE + 1) + x];
             PC_SPOT spot;
 
             pc_get_level_spot(&spot, &near->level, &near->roads,
                               PC_HEIGHT_ORIGIN + x * PC_HEIGHT_CELL,
                               PC_HEIGHT_ORIGIN + y * PC_HEIGHT_CELL);
-            h->shore[y * (PC_HEIGHT_SIDE + 1) + x] = limit(spot.shore);
+            node->shore = limit(spot.shore);
+            node->beach = spot.beach;
+            node->inland = limit(spot.shore - spot.beach);
             if (spot.bridge || spot.surface == PC_SURFACE_PLANKS) {
                 int i;
 
@@ -58,10 +62,34 @@ void pc_fill_heights(PC_HEIGHTS *h, const PC_LEVEL *level,
             fill_block(h, &nearby, column, row);
         }
     }
+    h->ramp_count = level->ramp_count;
+    for (i = 0; i < level->ramp_count; i++) {
+        const PC_RAMP_LINE *line = &level->ramps[i];
+        const float turn = line->angle * 3.14159265358979323846f / 180.0f;
+        PC_RAMP *r = &h->ramps[i];
+
+        r->top[0] = line->x;
+        r->top[1] = line->y;
+        r->axis[0] = cosf(turn);
+        r->axis[1] = sinf(turn);
+        r->length = line->length;
+        r->half_width = line->width / 2.0f;
+        /* Down to what is there, found before the ramp is. */
+        r->fall = 0.0f;
+    }
+    for (i = 0; i < h->ramp_count; i++) {
+        PC_RAMP *r = &h->ramps[i];
+        const int count = h->ramp_count;
+
+        h->ramp_count = 0;
+        r->fall = -pc_get_height(h, r->top[0] + r->axis[0] * r->length,
+                                 r->top[1] + r->axis[1] * r->length);
+        h->ramp_count = count;
+    }
 }
 
 void pc_get_height_cell(const PC_HEIGHTS *h, int column, int row,
-                        float shore[4])
+                        PC_COAST corners[4])
 {
     const bool inside = column >= 0 && row >= 0 && column < PC_HEIGHT_SIDE &&
                         row < PC_HEIGHT_SIDE;
@@ -71,47 +99,123 @@ void pc_get_height_cell(const PC_HEIGHTS *h, int column, int row,
         const int x = column + (i == 1 || i == 2), y = row + (i >= 2);
 
         if (!inside) {
-            shore[i] = -SHORE_LIMIT; /* the open sea */
+            corners[i] = (PC_COAST){-FAR, -FAR, 0.0f}; /* the open sea */
         } else if (h->flat[row * PC_HEIGHT_SIDE + column]) {
-            shore[i] = SHORE_LIMIT;
+            corners[i] = (PC_COAST){FAR, FAR, 0.0f};
         } else {
-            shore[i] = h->shore[y * (PC_HEIGHT_SIDE + 1) + x];
+            corners[i] = h->nodes[y * (PC_HEIGHT_SIDE + 1) + x];
         }
     }
 }
 
-float pc_get_ramp_place(const PC_HEIGHTS *h, float x, float y)
+/* How far a beach's sand falls from its wall to the water. */
+static float get_sand_fall(float beach)
 {
-    const PC_RAMP *r = &h->ramp;
-    const float dx = x - r->top[0], dy = y - r->top[1];
-    const float along = dx * r->axis[0] + dy * r->axis[1];
-    const float across = dy * r->axis[0] - dx * r->axis[1];
-
-    if (h->drop <= 0.0f || r->length <= 0.0f || along < 0.0f ||
-        along > r->length || fabsf(across) > r->half_width) {
-        return -1.0f;
-    }
-    return along / r->length;
+    return beach < LEAST_BEACH
+               ? 0.0f
+               : fminf(PC_SAND_SLOPE * beach, PC_SAND_FALL);
 }
 
-float pc_get_height(const PC_HEIGHTS *h, float x, float y)
+float pc_get_coast_height(const PC_HEIGHTS *h, const PC_COAST *coast)
+{
+    float up;
+
+    if (h->drop <= 0.0f || coast->inland > 0.0f) {
+        return 0.0f;
+    }
+    if (coast->shore <= 0.0f || coast->beach < LEAST_BEACH) {
+        return -h->drop;
+    }
+    up = fminf(coast->shore / coast->beach, 1.0f);
+
+    return -h->drop + get_sand_fall(coast->beach) * up;
+}
+
+/* The coast at a point, between its cell's corners. */
+static PC_COAST get_coast(const PC_HEIGHTS *h, float x, float y,
+                          PC_COAST corners[4])
 {
     const float u = (x - PC_HEIGHT_ORIGIN) / PC_HEIGHT_CELL;
     const float v = (y - PC_HEIGHT_ORIGIN) / PC_HEIGHT_CELL;
     const int column = (int)floorf(u), row = (int)floorf(v);
     const float fx = u - (float)column, fy = v - (float)row;
-    const float down = pc_get_ramp_place(h, x, y);
-    float s[4], shore;
+    const float w[4] = {(1.0f - fx) * (1.0f - fy), fx * (1.0f - fy), fx * fy,
+                        (1.0f - fx) * fy};
+    PC_COAST c = {0.0f, 0.0f, 0.0f};
+    int i;
+
+    pc_get_height_cell(h, column, row, corners);
+    for (i = 0; i < 4; i++) {
+        c.shore += w[i] * corners[i].shore;
+        c.inland += w[i] * corners[i].inland;
+        c.beach += w[i] * corners[i].beach;
+    }
+    return c;
+}
+
+const PC_RAMP *pc_find_ramp(const PC_HEIGHTS *h, float x, float y,
+                            float *along)
+{
+    int i;
+
+    for (i = 0; h->drop > 0.0f && i < h->ramp_count; i++) {
+        const PC_RAMP *r = &h->ramps[i];
+        const float dx = x - r->top[0], dy = y - r->top[1];
+        const float down = dx * r->axis[0] + dy * r->axis[1];
+        const float across = dy * r->axis[0] - dx * r->axis[1];
+
+        if (down >= 0.0f && down <= r->length &&
+            fabsf(across) <= r->half_width) {
+            *along = down / r->length;
+            return r;
+        }
+    }
+    return NULL;
+}
+
+float pc_get_height(const PC_HEIGHTS *h, float x, float y)
+{
+    PC_COAST corners[4], coast;
+    const PC_RAMP *r;
+    float along, ground;
 
     if (h->drop <= 0.0f) {
         return 0.0f;
     }
-    if (down >= 0.0f) {
-        return -h->drop * down;
-    }
-    pc_get_height_cell(h, column, row, s);
-    shore = (s[0] + (s[1] - s[0]) * fx) * (1.0f - fy) +
-            (s[3] + (s[2] - s[3]) * fx) * fy;
+    coast = get_coast(h, x, y, corners);
+    ground = pc_get_coast_height(h, &coast);
+    r = pc_find_ramp(h, x, y, &along);
 
-    return shore > 0.0f ? 0.0f : -h->drop;
+    return r != NULL ? fmaxf(ground, -r->fall * along) : ground;
+}
+
+void pc_get_slope(const PC_HEIGHTS *h, float x, float y, PC_VEC2 downhill)
+{
+    PC_COAST s[4], coast;
+    const PC_RAMP *r;
+    float along, gx, gy, length, slope;
+
+    downhill[0] = downhill[1] = 0.0f;
+    if (h->drop <= 0.0f) {
+        return;
+    }
+    r = pc_find_ramp(h, x, y, &along);
+    if (r != NULL) {
+        downhill[0] = r->axis[0] * r->fall / r->length;
+        downhill[1] = r->axis[1] * r->fall / r->length;
+        return;
+    }
+    coast = get_coast(h, x, y, s);
+    if (coast.inland > 0.0f || coast.shore <= 0.0f ||
+        coast.beach < LEAST_BEACH) {
+        return;
+    }
+    gx = s[1].shore + s[2].shore - s[0].shore - s[3].shore;
+    gy = s[2].shore + s[3].shore - s[0].shore - s[1].shore;
+    length = hypotf(gx, gy);
+    if (length > 0.0f) {
+        slope = get_sand_fall(coast.beach) / coast.beach;
+        downhill[0] = -gx / length * slope;
+        downhill[1] = -gy / length * slope;
+    }
 }

@@ -4576,3 +4576,8 @@ prop boat 1126 1617 108
 prop boat 1978 1670 176
 prop boat 2062 1852 218
 prop boat 484 1760 277
+
+# Ramps down to the water and the beaches.
+ramp -1789 -2182 218 160 90
+ramp -1920 0 171 180 90
+ramp 3680 0 16 180 90

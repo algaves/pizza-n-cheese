@@ -107,6 +107,25 @@ static void set_tiles(PC_WORLD *w, const PC_LEVEL *level,
     }
 }
 
+/* A ramp grips as a road, not as the sand or water under it. */
+static void pave_ramps(PC_WORLD *w)
+{
+    const PC_TERRAIN_MAP map = pc_get_world_map(w);
+    int column, row;
+    float along;
+
+    for (row = 0; row < map.rows; row++) {
+        for (column = 0; column < map.columns; column++) {
+            if (pc_find_ramp(&w->heights,
+                             map.origin_x + (column + 0.5f) * map.tile_size,
+                             map.origin_y + (row + 0.5f) * map.tile_size,
+                             &along) != NULL) {
+                w->tiles[row * map.columns + column] = PC_TERRAIN_ASPHALT;
+            }
+        }
+    }
+}
+
 const char *pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
                            const PC_ROAD_NETWORK *network)
 {
@@ -123,6 +142,7 @@ const char *pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
     w->heights.drop = level->sea ? PC_SEA_DROP : 0.0f;
     if (level->sea) {
         pc_fill_heights(&w->heights, level, network);
+        pave_ramps(w);
     }
     w->car_z = w->car_vz = 0.0f;
     w->outside = level->sea ? PC_TERRAIN_SEA : PC_TERRAIN_ASPHALT;

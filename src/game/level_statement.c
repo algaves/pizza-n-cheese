@@ -194,3 +194,24 @@ const char *_pc_continue_road(_PC_PARSER *p, char *const *words, int count)
 
     return NULL;
 }
+
+const char *_pc_add_ramp(PC_LEVEL *level, char *const *words, int count)
+{
+    float n[5];
+    PC_RAMP_LINE *r;
+
+    if (count != 6 || !_pc_to_numbers(words + 1, n, 5) || n[3] <= 0.0f ||
+        n[4] <= 0.0f) {
+        return "expected: ramp <x> <y> <degrees> <length> <width>";
+    }
+    if (level->ramp_count == PC_MAX_RAMPS) {
+        return "too many ramps";
+    }
+    r = &level->ramps[level->ramp_count++];
+    r->x = n[0];
+    r->y = n[1];
+    r->angle = n[2];
+    r->length = n[3];
+    r->width = n[4];
+    return NULL;
+}

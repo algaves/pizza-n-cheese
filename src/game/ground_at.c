@@ -131,6 +131,7 @@ static void clear_spot(PC_SPOT *spot)
     spot->shore = NO_BORDER;
     spot->wet = 0.0f;
     spot->seawall = false;
+    spot->beach = 0.0f;
     spot->shore_along = 0.0f;
     spot->district = 0;
     spot->strip.path = NULL;

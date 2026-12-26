@@ -1,8 +1,8 @@
 /*
  * The ground in sight, with its heights (prototype). With the eye straight
  * down, a level plane below the land is its picture shrunk about the point
- * under the eye. Drawn from the bottom up: the sea, the walls, the ramp, the
- * land.
+ * under the eye. Drawn from the bottom up: the sea, the sand, the walls, the
+ * ramps, the land.
  */
 #include <math.h>
 
@@ -12,7 +12,15 @@
 
 #define CELLS 8 /* of the heights, each way in a chunk */
 
-typedef enum PASS { PASS_SEA, PASS_WALLS, PASS_LAND } PASS;
+typedef enum PASS { PASS_SEA, PASS_SAND, PASS_WALLS, PASS_LAND } PASS;
+
+#define MAX_CORNERS 8
+
+/* A corner of a cell's part. */
+typedef struct POINT {
+    float x, y;
+    PC_COAST coast;
+} POINT;
 
 typedef enum KIND { ALL_SEA, MIXED, ALL_LAND } KIND;
 
@@ -26,43 +34,99 @@ typedef struct VIEW {
 
 static KIND get_kind(const VIEW *v, int column, int row)
 {
-    int land = 0, sea = 0, x, y, i;
-    float s[4];
+    bool land = true, sea = true;
+    int x, y, i;
+    PC_COAST c[4];
 
     for (y = 0; y < CELLS; y++) {
         for (x = 0; x < CELLS; x++) {
-            pc_get_height_cell(v->h, column * CELLS + x, row * CELLS + y, s);
+            pc_get_height_cell(v->h, column * CELLS + x, row * CELLS + y, c);
             for (i = 0; i < 4; i++) {
-                land += s[i] > 0.0f;
-                sea += s[i] <= 0.0f;
+                land = land && c[i].inland > 0.0f;
+                sea = sea && c[i].shore <= 0.0f;
             }
         }
     }
-    return sea == 0 ? ALL_LAND : land == 0 ? ALL_SEA : MIXED;
+    return land ? ALL_LAND : sea ? ALL_SEA : MIXED;
 }
 
-/* A polygon of the chunk's picture, at most 6 corners. */
-static void draw_shape(const VIEW *v, const CELL *cell,
-                       const float (*points)[2], int count)
+static void project(const VIEW *v, float x, float y, float height,
+                    PC_VERTEX *out)
 {
-    static const int indices[12] = {0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5};
+    const float k = pc_get_height_scale(height);
+
+    out->x = v->eye[0] + (x - v->eye[0]) * k;
+    out->y = v->eye[1] + (y - v->eye[1]) * k;
+}
+
+/* A part of the chunk's picture, each corner at its own height. */
+static void draw_shape(const VIEW *v, const CELL *cell, const POINT *points,
+                       int count, bool raised)
+{
     static const PC_COLOR white = {255, 255, 255, 255};
     const float per_pixel = cell->size / PC_CHUNK_PIXELS;
-    PC_VERTEX vertices[6];
+    int indices[3 * MAX_CORNERS];
+    PC_VERTEX vertices[MAX_CORNERS];
     int i;
 
     if (count < 3) {
         return;
     }
     for (i = 0; i < count; i++) {
-        vertices[i].x = points[i][0];
-        vertices[i].y = points[i][1];
-        vertices[i].u = cell->u + (points[i][0] - cell->x) * per_pixel;
-        vertices[i].v = cell->v + (points[i][1] - cell->y) * per_pixel;
+        project(v, points[i].x, points[i].y,
+                raised ? 0.0f : pc_get_coast_height(v->h, &points[i].coast),
+                &vertices[i]);
+        vertices[i].u = cell->u + (points[i].x - cell->x) * per_pixel;
+        vertices[i].v = cell->v + (points[i].y - cell->y) * per_pixel;
         vertices[i].color = white;
+    }
+    for (i = 0; i < count - 2; i++) {
+        indices[3 * i] = 0;
+        indices[3 * i + 1] = i + 1;
+        indices[3 * i + 2] = i + 2;
     }
     pc_draw_geometry(v->g, cell->texture, vertices, count, indices,
                      (count - 2) * 3);
+}
+
+static float get_value(const POINT *p, bool inland)
+{
+    return inland ? p->coast.inland : p->coast.shore;
+}
+
+/*
+ * Keeps the part of a polygon where the shore, or the inland, is over 0 (or is
+ * not). Where the cut runs goes into edge, if given.
+ */
+static int clip(const POINT *in, int count, bool inland, bool over,
+                POINT *out, POINT *edge, int *edges)
+{
+    int i, kept = 0;
+
+    for (i = 0; i < count && kept < MAX_CORNERS - 1; i++) {
+        const POINT *a = &in[i], *b = &in[(i + 1) % count];
+        const float va = get_value(a, inland), vb = get_value(b, inland);
+
+        if ((va > 0.0f) == over) {
+            out[kept++] = *a;
+        }
+        if ((va > 0.0f) != (vb > 0.0f)) {
+            const float t = va / (va - vb);
+            POINT p;
+
+            p.x = a->x + (b->x - a->x) * t;
+            p.y = a->y + (b->y - a->y) * t;
+            p.coast.shore = a->coast.shore + (b->coast.shore - a->coast.shore) * t;
+            p.coast.inland =
+                a->coast.inland + (b->coast.inland - a->coast.inland) * t;
+            p.coast.beach = a->coast.beach + (b->coast.beach - a->coast.beach) * t;
+            out[kept++] = p;
+            if (edge != NULL && *edges < 4) {
+                edge[(*edges)++] = p;
+            }
+        }
+    }
+    return kept;
 }
 
 /* A level quad in one colour, each corner at its own depth. */
@@ -84,57 +148,84 @@ static void draw_quad(const VIEW *v, const float (*points)[2],
     pc_draw_geometry(v->g, NULL, vertices, 4, indices, 6);
 }
 
-/* The face of a wall under the land's edge from a to b, down to the sea. */
-static void draw_wall(const VIEW *v, const float a[2], const float b[2])
+/* The face of a wall under the land's edge from a to b. */
+static void draw_wall(const VIEW *v, const POINT *a, const POINT *b)
 {
     static const PC_COLOR face = {140, 127, 110, 255},
                           foot = {70, 72, 80, 255};
-    const float drop = v->h->drop;
-    const float points[4][2] = {{a[0], a[1]}, {b[0], b[1]},
-                                {b[0], b[1]}, {a[0], a[1]}};
-    const float upper[4] = {0.0f, 0.0f, 0.7f * drop, 0.7f * drop};
-    const float lower[4] = {0.7f * drop, 0.7f * drop, drop, drop};
+    const float points[4][2] = {{a->x, a->y}, {b->x, b->y},
+                                {b->x, b->y}, {a->x, a->y}};
+    PC_COAST at_a = a->coast, at_b = b->coast;
+    float deep_a, deep_b;
 
-    draw_quad(v, points, upper, face);
-    draw_quad(v, points, lower, foot);
+    at_a.inland = at_b.inland = 0.0f; /* what is at its foot */
+    deep_a = -pc_get_coast_height(v->h, &at_a);
+    deep_b = -pc_get_coast_height(v->h, &at_b);
+    {
+        const float upper[4] = {0.0f, 0.0f, 0.7f * deep_b, 0.7f * deep_a};
+        const float lower[4] = {0.7f * deep_a, 0.7f * deep_b, deep_b, deep_a};
+
+        draw_quad(v, points, upper, face);
+        draw_quad(v, points, lower, foot);
+    }
 }
 
-/* The land's part of one cell, and where it meets the sea. */
-static void cut_cell(const VIEW *v, const CELL *cell, float x, float y,
-                     const float s[4], PASS pass)
+/* The stone top of a beach's wall; a sea wall's is in the ground's picture. */
+static void draw_coping(const VIEW *v, const POINT *a, const POINT *b,
+                        const POINT *land, int count)
 {
-    const float corners[4][2] = {{x, y},
-                                 {x + PC_HEIGHT_CELL, y},
-                                 {x + PC_HEIGHT_CELL, y + PC_HEIGHT_CELL},
-                                 {x, y + PC_HEIGHT_CELL}};
-    float shape[8][2], edge[4][2];
-    int i, count = 0, edges = 0;
+    static const PC_COLOR stone = {226, 216, 194, 255};
+    static const float level[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    const float length = hypotf(b->x - a->x, b->y - a->y);
+    float nx, ny, side = 0.0f;
+    int i;
 
-    for (i = 0; i < 4; i++) {
-        const int j = (i + 1) % 4;
-
-        if (s[i] > 0.0f) {
-            shape[count][0] = corners[i][0];
-            shape[count][1] = corners[i][1];
-            count++;
-        }
-        if ((s[i] > 0.0f) != (s[j] > 0.0f)) {
-            const float t = s[i] / (s[i] - s[j]);
-
-            shape[count][0] = corners[i][0] + (corners[j][0] - corners[i][0]) * t;
-            shape[count][1] = corners[i][1] + (corners[j][1] - corners[i][1]) * t;
-            edge[edges][0] = shape[count][0];
-            edge[edges][1] = shape[count][1];
-            edges++;
-            count++;
-        }
+    if (a->coast.beach < 12.0f || length <= 0.0f) {
+        return;
     }
-    if (pass == PASS_WALLS) {
+    nx = (a->y - b->y) / length;
+    ny = (b->x - a->x) / length;
+    for (i = 0; i < count; i++) { /* toward the land's corners */
+        side += (land[i].x - a->x) * nx + (land[i].y - a->y) * ny;
+    }
+    side = side < 0.0f ? -7.0f : 7.0f;
+    {
+        const float points[4][2] = {{a->x, a->y},
+                                    {b->x, b->y},
+                                    {b->x + nx * side, b->y + ny * side},
+                                    {a->x + nx * side, a->y + ny * side}};
+
+        draw_quad(v, points, level, stone);
+    }
+}
+
+/* One cell's part of a pass: its sand, its walls or its land. */
+static void cut_cell(const VIEW *v, const CELL *cell, float x, float y,
+                     const PC_COAST c[4], PASS pass)
+{
+    const POINT square[4] = {{x, y, c[0]},
+                             {x + PC_HEIGHT_CELL, y, c[1]},
+                             {x + PC_HEIGHT_CELL, y + PC_HEIGHT_CELL, c[2]},
+                             {x, y + PC_HEIGHT_CELL, c[3]}};
+    POINT first[MAX_CORNERS], second[MAX_CORNERS], edge[4];
+    int count, edges = 0, i;
+
+    if (pass == PASS_SAND) {
+        count = clip(square, 4, true, false, first, NULL, NULL);
+        count = clip(first, count, false, true, second, NULL, NULL);
+        draw_shape(v, cell, second, count, false);
+        return;
+    }
+    count = clip(square, 4, true, true, first, edge, &edges);
+    if (pass == PASS_LAND) {
+        draw_shape(v, cell, first, count, true);
         for (i = 0; i + 1 < edges; i += 2) {
-            draw_wall(v, edge[i], edge[i + 1]);
+            draw_coping(v, &edge[i], &edge[i + 1], first, count);
         }
-    } else {
-        draw_shape(v, cell, (const float (*)[2])shape, count < 6 ? count : 6);
+        return;
+    }
+    for (i = 0; i + 1 < edges; i += 2) {
+        draw_wall(v, &edge[i], &edge[i + 1]);
     }
 }
 
@@ -142,7 +233,7 @@ static void cut_cell(const VIEW *v, const CELL *cell, float x, float y,
 static void draw_mixed(const VIEW *v, const CELL *cell, int column, int row,
                        PASS pass)
 {
-    int x, y;
+    int x, y, i;
 
     for (y = 0; y < CELLS; y++) {
         const float top = cell->y + y * PC_HEIGHT_CELL;
@@ -150,67 +241,73 @@ static void draw_mixed(const VIEW *v, const CELL *cell, int column, int row,
 
         for (x = 0; x <= CELLS; x++) {
             const float left = cell->x + x * PC_HEIGHT_CELL;
-            float s[4];
+            PC_COAST c[4];
             bool whole = false, cut = false;
 
             if (x < CELLS) {
+                int land = 0, sea = 0;
+
                 pc_get_height_cell(v->h, column * CELLS + x, row * CELLS + y,
-                                   s);
-                whole = s[0] > 0 && s[1] > 0 && s[2] > 0 && s[3] > 0;
-                cut = !whole && (s[0] > 0 || s[1] > 0 || s[2] > 0 || s[3] > 0);
+                                   c);
+                for (i = 0; i < 4; i++) {
+                    land += c[i].inland > 0.0f;
+                    sea += c[i].shore <= 0.0f;
+                }
+                whole = land == 4;
+                cut = !whole && sea < 4;
             }
             if (whole && from < 0) {
                 from = x;
             } else if (!whole && from >= 0) {
                 const float start = cell->x + from * PC_HEIGHT_CELL;
-                const float run[4][2] = {{start, top},
-                                         {left, top},
-                                         {left, top + PC_HEIGHT_CELL},
-                                         {start, top + PC_HEIGHT_CELL}};
+                const PC_COAST up = {1.0f, 1.0f, 0.0f};
+                const POINT run[4] = {{start, top, up},
+                                      {left, top, up},
+                                      {left, top + PC_HEIGHT_CELL, up},
+                                      {start, top + PC_HEIGHT_CELL, up}};
 
                 if (pass == PASS_LAND) {
-                    draw_shape(v, cell, run, 4);
+                    draw_shape(v, cell, run, 4, true);
                 }
                 from = -1;
             }
             if (cut) {
-                cut_cell(v, cell, left, top, s, pass);
+                cut_cell(v, cell, left, top, c, pass);
             }
         }
     }
 }
 
-/* The slipway: its two sides, then its slope in strips. */
-static void draw_ramp(const VIEW *v)
+/* A slipway: its two sides down to the sea, then its slope in strips. */
+static void draw_ramp(const VIEW *v, const PC_RAMP *r)
 {
     static const PC_COLOR side = {110, 100, 90, 255},
                           light = {190, 184, 170, 255},
                           dark = {168, 162, 150, 255};
-    const PC_RAMP *r = &v->h->ramp;
     const float ax = r->axis[0], ay = r->axis[1], w = r->half_width;
-    int i, k;
+    int i, k, c;
 
     for (i = 0; i < 8; i++) {
         const float from = i / 8.0f, to = (i + 1) / 8.0f;
         float p[4][2], d[4];
 
         for (k = -1; k <= 1; k += 2) {
-            for (int c = 0; c < 4; c++) {
+            for (c = 0; c < 4; c++) {
                 const float t = c == 1 || c == 2 ? to : from;
 
                 p[c][0] = r->top[0] + ax * r->length * t - ay * w * k;
                 p[c][1] = r->top[1] + ay * r->length * t + ax * w * k;
-                d[c] = c < 2 ? v->h->drop * t : v->h->drop;
+                d[c] = c < 2 ? r->fall * t : r->fall;
             }
             draw_quad(v, (const float (*)[2])p, d, side);
         }
-        for (int c = 0; c < 4; c++) {
+        for (c = 0; c < 4; c++) {
             const float t = c == 1 || c == 2 ? to : from;
             const float across = c < 2 ? w : -w;
 
             p[c][0] = r->top[0] + ax * r->length * t - ay * across;
             p[c][1] = r->top[1] + ay * r->length * t + ax * across;
-            d[c] = v->h->drop * t;
+            d[c] = r->fall * t;
         }
         draw_quad(v, (const float (*)[2])p, d, i % 2 ? dark : light);
     }
@@ -245,7 +342,7 @@ static void draw_pass(const VIEW *v, const PC_DRIVE_SCENE *scene, PASS pass,
             }
             kind = v->h->drop > 0.0f ? get_kind(v, column, row) : ALL_LAND;
             if (pass == PASS_SEA ? kind != ALL_LAND : kind == ALL_LAND) {
-                if (pass != PASS_WALLS) {
+                if (pass == PASS_SEA || pass == PASS_LAND) {
                     _pc_draw_ground_cell(v->g, &cell, scale);
                 }
             } else if (kind == MIXED) {
@@ -261,6 +358,7 @@ void _pc_draw_terrain(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 {
     VIEW v = {g,         &scene->world.heights, *view, *view,
               {eye[0], eye[1]}, 1.0f, hypotf(view->a, view->b)};
+    int i;
 
     if (v.h->drop > 0.0f) {
         const float ex = eye[0], ey = eye[1];
@@ -278,8 +376,15 @@ void _pc_draw_terrain(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         pc_set_graphics_view(g, &v.low);
         draw_pass(&v, scene, PASS_SEA, &v.low, cx, cy, radius / v.k);
         pc_set_graphics_view(g, view);
+        draw_pass(&v, scene, PASS_SAND, view, cx, cy, radius);
         draw_pass(&v, scene, PASS_WALLS, view, cx, cy, radius);
-        draw_ramp(&v);
+        for (i = 0; i < v.h->ramp_count; i++) {
+            const PC_RAMP *r = &v.h->ramps[i];
+
+            if (hypotf(r->top[0] - cx, r->top[1] - cy) < radius + r->length) {
+                draw_ramp(&v, r);
+            }
+        }
     }
     draw_pass(&v, scene, PASS_LAND, view, cx, cy, radius);
 }
