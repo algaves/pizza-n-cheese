@@ -1,0 +1,160 @@
+# The demo's level: a small city. The format is described in include/pc/level.h.
+# World pixels, y down; the city spans -1120..1120 and the car starts at 0 0.
+
+# --- Roads ----------------------------------------------------------------
+
+# The ring road: a closed loop, so no street of the city is a dead end. Its
+# corners are arcs, with points close by on the straights so they stay straight.
+road 100 avenue lanes 2
+ -880 -1065
+  880 -1065
+  940 -1065
+  985 -1065
+ 1025 -1054
+ 1054 -1025
+ 1065  -985
+ 1065  -940
+ 1065  -880
+ 1065   880
+ 1065   940
+ 1065   985
+ 1054  1025
+ 1025  1054
+  985  1065
+  940  1065
+  880  1065
+ -880  1065
+ -940  1065
+ -985  1065
+-1025  1054
+-1054  1025
+-1065   985
+-1065   940
+-1065   880
+-1065  -880
+-1065  -940
+-1065  -985
+-1054 -1025
+-1025 -1054
+ -985 -1065
+ -940 -1065
+close
+
+# West to east: an avenue, an eight lane boulevard and a one way avenue. Roads
+# of four lanes or more have lanes about 43 px wide, as the ring's two.
+road 190 avenue lanes 4
+-1020 -300
+ 1020 -300
+end
+road 390 boulevard lanes 8
+-920 440
+ 920 440
+end
+road 190 avenue lanes 4 oneway
+ 1020 820
+-1020 820
+end
+
+# North to south: a six lane avenue and a pair of one way streets.
+road 272 avenue lanes 6
+-700 -979
+-700  979
+end
+road 110 street lanes 2 oneway parking
+-340  1060
+-340 -1060
+end
+road 90 street lanes 2 oneway parking left
+ 335 -1065
+ 335  1065
+end
+
+# A one lane alley, a two way street with bays and a winding road, which
+# meets the others straight, so that traffic can turn there.
+road 70 street lanes 1 oneway parking right
+-340 -600
+ 335 -600
+end
+road 90 street parking
+0 -1065
+0 -615
+end
+road 80
+ 600 -300
+ 600 -185
+ 604 -148
+ 638  -70
+ 652   20
+ 638  110
+ 604  188
+ 600  225
+ 600  440
+end
+
+# --- Terrain --------------------------------------------------------------
+
+zone asphalt -180 -180 360 360 square   # the square where the car starts
+zone asphalt  390 -720 340 300 square
+zone water   -995 -975 140 300          # a pond
+zone ice     -265 -975 200 220          # a rink
+zone sand    -995   30 140 180
+zone mud     -545   30 130 190          # a building site
+zone dirt     395  -50 220 130          # a waste lot
+zone gravel   400  930 220  70
+
+# The park: grass crossed by two paved paths.
+zone grass   -265 -550 250 130 square
+zone paving  -150 -550  20 130
+zone paving  -265 -495 250  20
+
+# --- Buildings ------------------------------------------------------------
+
+# North
+building -545 -975 130 320 floors 2 warehouse
+building   70 -975 200 320 floors 2 warehouse
+building  400 -975 250 150 floors 3 office
+building  690 -975 300 250 floors 2 warehouse
+building -995 -545 140 130 floors 2 home
+building -545 -545 130 130 floors 1 home
+building   20 -545 115 125 floors 1 shop
+building  150 -545 120 125 floors 1 shop
+building  790 -545 200 130 floors 4 office
+
+# Middle
+building -995 -185 140 190 floors 2 home
+building -545 -185 130 190 floors 1 home
+building  400 -185 140 120 floors 1 shop
+building  400  100 130 120 floors 4 clock
+building  770 -185 225 190 floors 4 office
+building  770   30 225 195 floors 2 market
+
+# Between the boulevard and the one way avenue
+building -995  655 140  50 floors 1 shop
+building -545  655 130  50 floors 1 shop
+building -265  655 255  50 floors 1 shop
+building   20  655 250  50 floors 1 shop
+building  400  655 250  50 floors 1 shop
+building  690  655 300  50 floors 1 shop
+
+# South
+building -975  935 120  50 floors 2 home
+building -545  935 130  60 floors 1 home
+building -265  935 255  60 floors 2 home
+building   20  935 250  60 floors 1 warehouse
+building  690  935 280  50 floors 2 home
+
+# --- Parked vehicles ------------------------------------------------------
+
+# The delivery fleet, on the south side of the square
+parked hatchback -130 110 90
+parked delivery_b  -90 110 90
+parked delivery_c  -50 110 90
+parked familiar     60 110 90
+
+# In the parking bays of the western one way street
+parked delivery_b -383 -150 270
+parked delivery_c -297  -90 270
+
+# --- Traffic --------------------------------------------------------------
+
+traffic 40

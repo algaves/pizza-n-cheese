@@ -365,16 +365,30 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_test(NAME arguments COMMAND test_arguments)
     add_project_test(scene pc_demo)
     target_include_directories(test_scene PRIVATE src/game)
-    add_dependencies(test_scene assets) # it loads the pictures
+    # It loads the pictures, and draws places of the tests' city: a folder of
+    # its own, as assets are sought next to the program.
+    add_custom_target(city_assets
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            ${PROJECT_SOURCE_DIR}/assets ${PROJECT_BINARY_DIR}/city/assets
+        COMMAND ${CMAKE_COMMAND} -E copy
+            ${PROJECT_SOURCE_DIR}/tests/city.txt
+            ${PROJECT_BINARY_DIR}/city/assets/level.txt)
+    set_target_properties(test_scene PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/city)
+    add_dependencies(test_scene city_assets)
     add_project_test(level pc_game)
     target_compile_definitions(test_level PRIVATE
-        PC_LEVEL_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
+        PC_LEVEL_FILE="${PROJECT_SOURCE_DIR}/tests/city.txt")
     target_include_directories(test_level PRIVATE src/game)
     foreach(name traffic traffic_map junctions recover props)
         add_project_test(${name} pc_game)
         target_compile_definitions(test_${name} PRIVATE
-            PC_LEVEL_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
+            PC_LEVEL_FILE="${PROJECT_SOURCE_DIR}/tests/city.txt")
     endforeach()
+    # The others above keep a small city to test on; this one, what ships.
+    add_project_test(map pc_game)
+    target_compile_definitions(test_map PRIVATE
+        PC_MAP_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
     add_project_test(limits pc_game)
     target_include_directories(test_limits PRIVATE src/game)
     target_include_directories(test_bridges PRIVATE src/game)

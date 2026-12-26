@@ -222,7 +222,7 @@ Do not edit `tests/golden.h` by hand.
 
 ## Terrain and bodies
 
-The demo's level is `assets/level.txt`, a small city: solid `building`s, terrain zones (asphalt, dirt, gravel,
+The demo's level is `assets/level.txt`, five districts on islands joined by bridges: solid `building`s, terrain zones (asphalt, dirt, gravel,
 grass, sand, mud, shallow water, ice and paving), with ragged or `square` edges,
 and roads through a list of points. A road is a `street`, `avenue` or
 `boulevard` with a grass median, with 1 to 8 `lanes`, and may be `oneway` or
