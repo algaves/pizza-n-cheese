@@ -3,6 +3,7 @@
 
 #include "check.h"
 #include "pc/tracks.h"
+#include "pc/tyre_slip.h"
 
 static PC_LEVEL level;
 static PC_ROAD_NETWORK network;
@@ -146,8 +147,26 @@ static void test_same(void)
     CHECK(tracks.mark_count > PC_MAX_MARKS);
 }
 
+/* The rule that the marks follow, as others call it. */
+static void test_slip(void)
+{
+    PC_TYRE_MOTION m = {10.0f, 0.0f, 0.0f, 0.0f, 0.0f, false};
+    PC_TYRE_SLIP s;
+    PC_HANDLING h;
+
+    pc_init_handling(&h);
+    pc_get_tyre_slip(&s, &h, &m, false, 0, PC_TYRE_HARD);
+    CHECK(s.slip < pc_slip_rules[PC_TYRE_HARD].from);
+    m.handbrake = true;
+    pc_get_tyre_slip(&s, &h, &m, false, 0, PC_TYRE_HARD);
+    CLOSE(s.slip, 10.0, 1e-5);
+    pc_get_tyre_slip(&s, &h, &m, true, 0, PC_TYRE_HARD);
+    CLOSE(s.slip, 0.0, 1e-5);
+}
+
 int main(void)
 {
+    test_slip();
     test_asphalt();
     test_grounds();
     test_wet();

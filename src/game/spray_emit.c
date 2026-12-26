@@ -7,16 +7,16 @@ typedef struct SPRAY {
     float rolling, slipping, from, to, life;
 } SPRAY;
 
-static const SPRAY sprays[_PC_TYRE_GROUNDS] = {
-    [_PC_HARD] = {PC_SPRAY_SMOKE, 0, 22, 8, 26, 0.9f},
-    [_PC_SANDY] = {PC_SPRAY_SAND, 10, 40, 8, 20, 0.45f},
-    [_PC_GRASSY] = {PC_SPRAY_GRASS, 0, 28, 8, 20, 0.5f},
-    [_PC_CROP] = {PC_SPRAY_GRASS, 5, 28, 8, 20, 0.5f},
-    [_PC_EARTH] = {PC_SPRAY_EARTH, 0, 26, 8, 20, 0.5f},
-    [_PC_MUDDY] = {PC_SPRAY_EARTH, 6, 32, 8, 22, 0.5f},
-    [_PC_STONY] = {PC_SPRAY_STONES, 4, 30, 7, 20, 0.45f},
-    [_PC_ICY] = {PC_SPRAY_POWDER, 0, 26, 8, 20, 0.55f},
-    [_PC_WATERY] = {PC_SPRAY_SPLASH, 16, 24, 8, 22, 0.5f},
+static const SPRAY sprays[PC_TYRE_GROUNDS] = {
+    [PC_TYRE_HARD] = {PC_SPRAY_SMOKE, 0, 22, 8, 26, 0.9f},
+    [PC_TYRE_SAND] = {PC_SPRAY_SAND, 10, 40, 8, 20, 0.45f},
+    [PC_TYRE_GRASS] = {PC_SPRAY_GRASS, 0, 28, 8, 20, 0.5f},
+    [PC_TYRE_CROP] = {PC_SPRAY_GRASS, 5, 28, 8, 20, 0.5f},
+    [PC_TYRE_EARTH] = {PC_SPRAY_EARTH, 0, 26, 8, 20, 0.5f},
+    [PC_TYRE_MUD] = {PC_SPRAY_EARTH, 6, 32, 8, 22, 0.5f},
+    [PC_TYRE_GRAVEL] = {PC_SPRAY_STONES, 4, 30, 7, 20, 0.45f},
+    [PC_TYRE_ICE] = {PC_SPRAY_POWDER, 0, 26, 8, 20, 0.55f},
+    [PC_TYRE_WATER] = {PC_SPRAY_SPLASH, 16, 24, 8, 22, 0.5f},
 };
 /* Dirt throws dust too. */
 static const SPRAY dust = {PC_SPRAY_DUST, 9, 16, 9, 28, 1.0f};
@@ -50,8 +50,9 @@ static void throw_one(PC_TRACKS *t, const PC_WORLD *w, const PC_CRAFT *c,
     float from, to, heat, strong, side, out, x, y, vx, vy, life;
     PC_VEC2 at;
 
-    _pc_get_slip_range(under->ground, &from, &to);
-    if (under->ground == _PC_HARD) { /* smoke comes later than rubber */
+    from = pc_slip_rules[under->ground].from;
+    to = pc_slip_rules[under->ground].to;
+    if (under->ground == PC_TYRE_HARD) { /* smoke comes later than rubber */
         from = 3.0f;
         to = 8.0f;
     }
@@ -87,10 +88,10 @@ void _pc_emit_spray(PC_TRACKS *t, const PC_WORLD *w, const PC_CRAFT *c,
         return; /* planks */
     }
     throw_one(t, w, c, g, under, e, &g->due);
-    if (under->ground == _PC_EARTH) {
+    if (under->ground == PC_TYRE_EARTH) {
         throw_one(t, w, c, g, under, &dust, &g->dust);
     }
-    if (under->ground != _PC_WATERY) {
+    if (under->ground != PC_TYRE_WATER) {
         return;
     }
     g->rings++;

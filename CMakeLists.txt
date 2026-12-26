@@ -220,6 +220,7 @@ add_library(pc_game STATIC
     src/game/spray_emit.c
     src/game/sink.c
     src/game/tracks_tyre.c
+    src/game/tyre_slip.c
     src/game/tracks_vehicles.c
     src/game/wake.c
     src/game/wake_hull.c

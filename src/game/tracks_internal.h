@@ -8,6 +8,7 @@
 #include "pc/terrain.h"
 #include "pc/timestep.h"
 #include "pc/tracks.h"
+#include "pc/tyre_slip.h"
 
 #define _PC_STEP_S ((float)(PC_STEP_MS / 1000.0))
 #define _PC_PPM 9.0f    /* px a metre */
@@ -59,31 +60,14 @@ void _pc_splash(PC_TRACKS *t, const PC_WORLD *w, const PC_CRAFT *c, bool deep,
 void _pc_make_craft(const PC_WORLD *w, const PC_WORLD_VEHICLE *v, float yaw,
                     PC_CRAFT *c);
 
-/* How a tyre's ground takes it: a row of the table of docs/plans/tracks.md. */
-typedef enum _PC_TYRE_GROUND {
-    _PC_HARD,
-    _PC_PLANKS,
-    _PC_SANDY,
-    _PC_GRASSY,
-    _PC_CROP,
-    _PC_EARTH,
-    _PC_MUDDY,
-    _PC_STONY,
-    _PC_ICY,
-    _PC_WATERY,
-    _PC_TYRE_GROUNDS
-} _PC_TYRE_GROUND;
-
 /* What a tyre's slip is, over the ground. */
 typedef struct _PC_UNDER {
-    _PC_TYRE_GROUND ground; /* of the rear wheel that slips most */
+    PC_TYRE_GROUND ground; /* of the rear wheel that slips most */
     float slip;             /* its, m/s */
     PC_VEC2 push;           /* the rear patches' mean velocity, m/s */
     bool front_wet;         /* a front wheel is in water */
 } _PC_UNDER;
 
-/* The slip from and to which the ground's marks and spray grow. */
-void _pc_get_slip_range(_PC_TYRE_GROUND ground, float *from, float *to);
 /*
  * Lays the tracks of one vehicle and says what its rear tyres are doing.
  * quiet: rear wheels only, and slipping marks only.
