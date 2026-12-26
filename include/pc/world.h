@@ -58,7 +58,7 @@ typedef struct PC_WORLD {
     /* Static; only those near something that moves reach the solver. */
     int building_count;
     PC_BODY buildings[PC_MAX_BUILDINGS];
-    PC_PROPS props; /* the trees are solid */
+    PC_PROPS props; /* the trees and the lamps' posts are solid */
     int rail_count;
     PC_RAIL rails[PC_MAX_RAILS]; /* solid */
     /* Where those and the traffic lights are: see pc_index_world. */

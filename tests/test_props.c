@@ -1,4 +1,4 @@
-/* Trees and street lamps: where they are placed, and a car that hits one. */
+/* Trees, lamps and lights: where they are placed, and a car that hits them. */
 #include <string.h>
 
 #include "check.h"
@@ -100,6 +100,54 @@ static void check_places(const PC_WORLD *w)
     }
 }
 
+/* The signals are solid too: off the roads and clear of what can move. */
+static void check_lights(const PC_WORLD *w)
+{
+    const PC_TRAFFIC_MAP *map = &w->traffic.map;
+    float nearest = 1e6f;
+    int i, k;
+
+    for (i = 0; i < map->light_count; i++) {
+        const float *foot = map->lights[i].foot;
+        const PC_PROP post = {{foot[0], foot[1]}, 0.0f, PC_PROP_LAMP, 0};
+        PC_ROAD_HIT road;
+        PC_SPOT spot;
+
+        pc_get_level_spot(&spot, &level, &network, foot[0], foot[1]);
+        pc_find_road(&road, &network, foot[0], foot[1]);
+        if (!(road.edge > 3.0f || (spot.median && spot.border > 3.0f))) {
+            printf("light %d on the road at %.0f %.0f, edge %.1f\n", i,
+                   foot[0], foot[1], road.edge);
+            failures++;
+        }
+        CHECK(is_far(&post, w->car.collider.center, 100.0f));
+        for (k = 0; k < PC_WORLD_BODY_COUNT; k++) {
+            CHECK(is_far(&post, w->bodies[k].shape.center, 40.0f));
+        }
+        for (k = 0; k < w->parked_count; k++) {
+            CHECK(is_far(&post, w->parked[k].shape.center, 35.0f));
+        }
+        for (k = 0; k < map->point_count; k++) {
+            nearest = fminf(nearest, hypotf(foot[0] - map->points[k].x,
+                                            foot[1] - map->points[k].y));
+        }
+    }
+    printf("%d lights, the nearest %.1f px from a track\n", map->light_count,
+           nearest);
+    CHECK(nearest >= SIDEWAYS);
+    nearest = 1e6f;
+    for (i = 0; i < w->props.count; i++) {
+        const PC_PROP *prop = &w->props.items[i];
+
+        for (k = 0; k < map->point_count && !pc_is_tree(prop->kind); k++) {
+            nearest = fminf(nearest, hypotf(prop->foot[0] - map->points[k].x,
+                                            prop->foot[1] - map->points[k].y));
+        }
+    }
+    printf("the nearest lamp %.1f px from a track\n", nearest);
+    CHECK(nearest >= SIDEWAYS);
+}
+
 static void test_shipped_level(void)
 {
     int kinds[PC_PROP_KINDS] = {0}, i;
@@ -117,6 +165,7 @@ static void test_shipped_level(void)
     }
     CHECK(world.props.count < PC_MAX_PROPS);
     check_places(&world);
+    check_lights(&world);
 
     pc_init_world(&again);
     pc_apply_level(&again, &level, &network);
@@ -158,14 +207,15 @@ static void test_hit(void)
 {
     const PC_CONTROLS idle = {0};
     const PC_PROP tree = {{600.0f, 450.0f}, 0.0f, PC_PROP_FIR, 0};
-    const PC_PROP lamp = {{560.0f, 450.0f}, 0.0f, PC_PROP_LAMP, 0};
+    /* Beside the way: not what the hit names. */
+    const PC_PROP lamp = {{560.0f, 480.0f}, 0.0f, PC_PROP_LAMP, 0};
     PC_VEC2 start = {530.0f, 450.0f};
     PC_VEHICLE *car = &world.car;
     bool hit = false;
     int i;
 
     pc_init_world(&world);
-    world.props.items[0] = lamp; /* it drives through it */
+    world.props.items[0] = lamp;
     world.props.items[1] = tree;
     world.props.count = 2;
     pc_index_world(&world);
@@ -189,6 +239,42 @@ static void test_hit(void)
         pc_step_world(&world, &idle);
         CHECK(car->collider.center[0] < 580.0f);
     }
+    CHECK(world.car_damage.zones[PC_ZONE_FRONT] > 0.0f);
+}
+
+/* A lamp's post and a traffic light's stop the car too. */
+static void test_post_hit(PC_HIT_CLASS type)
+{
+    const PC_CONTROLS idle = {0};
+    const PC_PROP lamp = {{600.0f, 450.0f}, 0.0f, PC_PROP_LAMP, 0};
+    PC_VEC2 start = {530.0f, 450.0f};
+    PC_VEHICLE *car = &world.car;
+    bool hit = false;
+    int i;
+
+    pc_init_world(&world);
+    if (type == PC_HIT_LAMP) {
+        world.props.items[0] = lamp;
+        world.props.count = 1;
+    } else {
+        world.traffic.map.lights[0].foot[0] = 600.0f;
+        world.traffic.map.lights[0].foot[1] = 450.0f;
+        world.traffic.map.light_count = 1;
+    }
+    pc_index_world(&world);
+    pc_set_polygon_position(&car->collider, start);
+    car->chassis.position[0] = start[0] / car->ppu;
+    car->chassis.position[1] = start[1] / car->ppu;
+    car->velocity[0] = 100.0f / car->ppu;
+    for (i = 0; i < 120 && !hit; i++) {
+        pc_step_world(&world, &idle);
+        hit = world.hit_count > 0;
+    }
+    CHECK(hit);
+    CHECK(world.hits[0].a.type == type && world.hits[0].a.index == 0);
+    CHECK(world.hits[0].b.type == PC_HIT_CAR);
+    CHECK(world.hits[0].severity[1] > 5.0f);
+    CLOSE(car->collider.center[0], 600.0 - 3.0 - 20.0, 3.0);
     CHECK(world.car_damage.zones[PC_ZONE_FRONT] > 0.0f);
 }
 
@@ -273,6 +359,8 @@ int main(void)
     read_file();
     test_shipped_level();
     test_hit();
+    test_post_hit(PC_HIT_LAMP);
+    test_post_hit(PC_HIT_LIGHT);
     test_diagonal_level();
     test_own_props();
     test_own_tree_hit();

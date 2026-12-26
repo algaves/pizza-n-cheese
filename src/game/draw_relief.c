@@ -366,7 +366,7 @@ void _pc_draw_terrain(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     if (v.h->drop <= 0.0f) {
         draw_pass(&v, scene, PASS_SHADOWS, view, cx, cy, radius);
     }
-    _pc_draw_posts(g, scene, cx, cy, radius, false);
+    _pc_draw_posts(g, scene, cx, cy, radius, eye, false);
     draw_pass(&v, scene, PASS_DECKS, view, cx, cy, radius);
-    _pc_draw_posts(g, scene, cx, cy, radius, true);
+    _pc_draw_posts(g, scene, cx, cy, radius, eye, true);
 }
