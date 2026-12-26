@@ -166,11 +166,11 @@ static bool trace_way(const PC_TRAFFIC_MAP *map, int lane, int meet,
                          : met ? find_turn(map, lane, -1, SHORT)
                                : turn[lane];
 
-        met = met || here;
         lane = map->tracks[next].next;
         if (has_track(way, lane)) { /* a ring: from here on, at random */
             break;
         }
+        met = met || here; /* not if the ring closes there: it is not on it */
         way->tracks[way->count++] = (uint16_t)next;
         way->tracks[way->count++] = (uint16_t)lane;
         beyond += met ? map->tracks[next].length + map->tracks[lane].length
