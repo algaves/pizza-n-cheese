@@ -281,6 +281,7 @@ add_library(pc_demo STATIC
     src/game/draw_solid.c
     src/game/draw_terrain.c
     src/game/draw_relief.c
+    src/game/draw_ramps.c
     src/game/draw_trees.c
     src/game/draw_walls.c
     src/game/draw_world.c

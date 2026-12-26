@@ -148,6 +148,39 @@ static void draw_quad(const VIEW *v, const float (*points)[2],
     pc_draw_geometry(v->g, NULL, vertices, 4, indices, 6);
 }
 
+/* Soft shade on the sand along the foot of a beach's wall. */
+static void draw_foot_shade(const VIEW *v, const POINT *a, const POINT *b,
+                            float deep_a, float deep_b)
+{
+    static const int indices[6] = {0, 1, 2, 0, 2, 3};
+    static const PC_COLOR dark = {30, 20, 10, 95}, none = {30, 20, 10, 0};
+    const float dx = b->x - a->x, dy = b->y - a->y;
+    const float length = hypotf(dx, dy);
+    /* Seaward: where the shore's distance falls. Toward the sun's far side. */
+    float nx, ny;
+    PC_VERTEX p[4];
+    int i;
+
+    if (length <= 0.0f) {
+        return;
+    }
+    nx = -dy / length;
+    ny = dx / length;
+    if (nx + ny < 0.0f) {
+        nx = -nx;
+        ny = -ny;
+    }
+    project(v, a->x, a->y, -deep_a, &p[0]);
+    project(v, b->x, b->y, -deep_b, &p[1]);
+    project(v, b->x + nx * 13.0f, b->y + ny * 13.0f, -deep_b, &p[2]);
+    project(v, a->x + nx * 13.0f, a->y + ny * 13.0f, -deep_a, &p[3]);
+    for (i = 0; i < 4; i++) {
+        p[i].u = p[i].v = 0.0f;
+        p[i].color = i < 2 ? dark : none;
+    }
+    pc_draw_geometry(v->g, NULL, p, 4, indices, 6);
+}
+
 /* The face of a wall under the land's edge from a to b. */
 static void draw_wall(const VIEW *v, const POINT *a, const POINT *b)
 {
@@ -167,6 +200,9 @@ static void draw_wall(const VIEW *v, const POINT *a, const POINT *b)
 
         draw_quad(v, points, upper, face);
         draw_quad(v, points, lower, foot);
+    }
+    if (a->coast.beach >= 12.0f) {
+        draw_foot_shade(v, a, b, deep_a, deep_b);
     }
 }
 
@@ -190,10 +226,14 @@ static void draw_coping(const VIEW *v, const POINT *a, const POINT *b,
     }
     side = side < 0.0f ? -7.0f : 7.0f;
     {
-        const float points[4][2] = {{a->x, a->y},
-                                    {b->x, b->y},
-                                    {b->x + nx * side, b->y + ny * side},
-                                    {a->x + nx * side, a->y + ny * side}};
+        /* A little long at both ends, so that the pieces join on bends. */
+        const float ex = (b->x - a->x) / length * 2.5f;
+        const float ey = (b->y - a->y) / length * 2.5f;
+        const float points[4][2] = {
+            {a->x - ex, a->y - ey},
+            {b->x + ex, b->y + ey},
+            {b->x + ex + nx * side, b->y + ey + ny * side},
+            {a->x - ex + nx * side, a->y - ey + ny * side}};
 
         draw_quad(v, points, level, stone);
     }
@@ -278,41 +318,6 @@ static void draw_mixed(const VIEW *v, const CELL *cell, int column, int row,
     }
 }
 
-/* A slipway: its two sides down to the sea, then its slope in strips. */
-static void draw_ramp(const VIEW *v, const PC_RAMP *r)
-{
-    static const PC_COLOR side = {110, 100, 90, 255},
-                          light = {190, 184, 170, 255},
-                          dark = {168, 162, 150, 255};
-    const float ax = r->axis[0], ay = r->axis[1], w = r->half_width;
-    int i, k, c;
-
-    for (i = 0; i < 8; i++) {
-        const float from = i / 8.0f, to = (i + 1) / 8.0f;
-        float p[4][2], d[4];
-
-        for (k = -1; k <= 1; k += 2) {
-            for (c = 0; c < 4; c++) {
-                const float t = c == 1 || c == 2 ? to : from;
-
-                p[c][0] = r->top[0] + ax * r->length * t - ay * w * k;
-                p[c][1] = r->top[1] + ay * r->length * t + ax * w * k;
-                d[c] = c < 2 ? r->fall * t : r->fall;
-            }
-            draw_quad(v, (const float (*)[2])p, d, side);
-        }
-        for (c = 0; c < 4; c++) {
-            const float t = c == 1 || c == 2 ? to : from;
-            const float across = c < 2 ? w : -w;
-
-            p[c][0] = r->top[0] + ax * r->length * t - ay * across;
-            p[c][1] = r->top[1] + ay * r->length * t + ax * across;
-            d[c] = r->fall * t;
-        }
-        draw_quad(v, (const float (*)[2])p, d, i % 2 ? dark : light);
-    }
-}
-
 static void draw_pass(const VIEW *v, const PC_DRIVE_SCENE *scene, PASS pass,
                       const PC_TRANSFORM *view, float cx, float cy,
                       float radius)
@@ -382,7 +387,7 @@ void _pc_draw_terrain(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
             const PC_RAMP *r = &v.h->ramps[i];
 
             if (hypotf(r->top[0] - cx, r->top[1] - cy) < radius + r->length) {
-                draw_ramp(&v, r);
+                _pc_draw_ramp(g, r, v.h->drop, v.eye);
             }
         }
     }

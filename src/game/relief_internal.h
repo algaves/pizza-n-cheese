@@ -16,4 +16,8 @@ typedef struct CELL {
 CELL _pc_find_cell(const PC_GROUND_PICTURE *ground, int column, int row);
 void _pc_draw_ground_cell(PC_GRAPHICS *g, const CELL *cell, float scale);
 
+/* draw_ramps.c: a slipway, over the sea drop below the land, seen from eye. */
+void _pc_draw_ramp(PC_GRAPHICS *g, const PC_RAMP *r, float drop,
+                   const float eye[2]);
+
 #endif
