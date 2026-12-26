@@ -5,6 +5,7 @@
 #include "pc/bake.h"
 #include "pc/world.h"
 
+#include "boat_internal.h"
 #include "people_internal.h"
 #include "world_internal.h"
 
@@ -167,6 +168,10 @@ const char *pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
     pc_index_world(w); /* the next two look for buildings and rails */
     full = _pc_add_traffic(w, level, network);
     problem = problem == NULL ? full : problem;
+    if (level->sea) {
+        full = _pc_add_boats(w, level);
+        problem = problem == NULL ? full : problem;
+    }
     /* Clear of all the rest. */
     full = _pc_add_props(w, level, network);
     problem = problem == NULL ? full : problem;

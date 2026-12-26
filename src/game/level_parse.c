@@ -12,7 +12,7 @@ bool _pc_is_statement(const char *word)
     static const char *const words[] = {
         "zone", "building", "parked", "traffic", "road",
         "sea",  "island",   "area",   "path",    "prop",
-        "ramp", "people", "events"};
+        "ramp", "people", "events", "route"};
     int i;
 
     for (i = 0; i < (int)(sizeof(words) / sizeof(words[0])); i++) {
@@ -56,6 +56,9 @@ static const char *parse_line(_PC_PARSER *p, char *line, int number)
     if (p->shape != NULL) {
         return _pc_continue_shape(p, words, count);
     }
+    if (p->route != NULL) {
+        return _pc_continue_sea_route(p, words, count);
+    }
     if (strcmp(words[0], "zone") == 0) {
         return _pc_add_zone(p->level, words, count);
     }
@@ -90,14 +93,17 @@ static const char *parse_line(_PC_PARSER *p, char *line, int number)
     if (strcmp(words[0], "prop") == 0) {
         return _pc_add_prop(p->level, words, count);
     }
+    if (strcmp(words[0], "route") == 0) {
+        return _pc_start_sea_route(p, words, count, number);
+    }
     return "expected: zone, building, parked, traffic, road, sea, island, "
-           "area, path, prop, ramp, people or events";
+           "area, path, prop, ramp, people, events or route";
 }
 
 bool pc_parse_level(PC_LEVEL *level, const char *text, char *error,
                     size_t error_size)
 {
-    _PC_PARSER p = {level, NULL, NULL, 0};
+    _PC_PARSER p = {level, NULL, NULL, NULL, 0};
     const char *problem = NULL;
     char line[LINE_SIZE];
     int number = 0;
@@ -124,6 +130,10 @@ bool pc_parse_level(PC_LEVEL *level, const char *text, char *error,
     if (problem == NULL && p.shape != NULL) {
         number = p.open_line;
         problem = "unterminated island, area or path";
+    }
+    if (problem == NULL && p.route != NULL) {
+        number = p.open_line;
+        problem = "unterminated route: no close";
     }
     if (problem != NULL) {
         snprintf(error, error_size, "line %d: %s", number, problem);

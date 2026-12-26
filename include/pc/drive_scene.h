@@ -91,6 +91,16 @@ typedef struct PC_VEHICLE_ART {
     float shadow_width, shadow_height;           /* a cell's, world pixels */
 } PC_VEHICLE_ART;
 
+/* A boat picture's copies, each half of the one before. */
+#define PC_BOAT_LEVELS 3
+
+/* A kind of boat's pictures by heading, or a ship's or crane's: DESIGN.md. */
+typedef struct PC_BOAT_ART {
+    PC_TEXTURE *bodies[PC_BOAT_PAINTS][PC_BOAT_LEVELS]; /* or NULL */
+    PC_TEXTURE *shadow;                                 /* or NULL */
+    int columns, rows; /* of cells, in both */
+} PC_BOAT_ART;
+
 /* 16 headings of what stands on a curb; each may be NULL. */
 typedef struct PC_POST_ART {
     PC_TEXTURE *post, *shadow;
@@ -195,6 +205,7 @@ typedef struct PC_DRIVE_SCENE {
     PC_VEHICLE_ART paints[PC_FLEET_KINDS][PC_PAINTS - 1];
     /* sprites/<name>_lights_a.png and _b, of those on duty; or NULL. */
     PC_TEXTURE *beacons[PC_FLEET_KINDS][2];
+    PC_BOAT_ART boats[PC_BOAT_KINDS], crane;
     /* The cast's walk and run pictures, by PC_PERSON_KIND; or NULL. */
     PC_TEXTURE *person_art[PC_PERSON_KINDS][PC_PERSON_PICTURES];
     PC_TEXTURE *person_shadow; /* or NULL, as on the CPU renderer */

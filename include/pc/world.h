@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "pc/heights.h"
+#include "pc/boats.h"
 #include "pc/body.h"
 #include "pc/camera.h"
 #include "pc/cells.h"
@@ -70,6 +71,7 @@ typedef struct PC_WORLD {
     PC_TRAFFIC traffic;
     PC_PEOPLE people;
     PC_EVENTS events;
+    PC_BOATS boats;
     float patrol;      /* the boulder's direction along x, 1 or -1 */
     PC_POLYGON sensor; /* follows the car and detects what is ahead */
     bool sensor_hit;
@@ -109,7 +111,8 @@ void pc_init_world(PC_WORLD *w);
 /*
  * Replaces the terrain with the level's: each tile gets what
  * pc_get_level_spot gives at its center, and adds its buildings, its
- * bridges' rails, its parked vehicles, its traffic, the props that pc/prop.h places and its people's pavements. Returns
+ * bridges' rails, its parked vehicles, its traffic, its
+ * boats, the props that pc/prop.h places and its people's pavements. Returns
  * NULL, or what of the level did not fit: then the world lacks some of it.
  */
 const char *pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,

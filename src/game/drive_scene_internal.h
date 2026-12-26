@@ -176,6 +176,30 @@ void _pc_step_smoke(PC_DRIVE_SCENE *scene);
 void _pc_draw_smoke(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, bool engine,
                     float alpha);
 
+/* The port's crane, along its pier and across it, world pixels. */
+#define _PC_CRANE_WIDTH 64.0f
+#define _PC_CRANE_LENGTH 256.0f
+
+/* The boats, the ships and the crane; false if a picture is broken. */
+bool _pc_load_boats(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
+void _pc_unload_boats(PC_DRIVE_SCENE *scene);
+/* On the sea, seen from above eye: call it before what may hide them. */
+void _pc_draw_boats(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                    const float eye[2], const _PC_SCOPE *scope);
+/* One of them at pose, or its shadow, in the view that is set. */
+void _pc_draw_boat(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                   const PC_BOAT *b, const PC_POSE *pose, float zoom,
+                   bool shadow);
+/*
+ * Where it is drawn, z from the land and seen from above eye; false if out of
+ * sight. Boats have no nodes: they blend by their speed.
+ */
+bool _pc_get_boat_pose(const PC_BOAT *b, const float eye[2], float z,
+                       const _PC_SCOPE *scope, PC_POSE *pose);
+/* No shadows on the CPU renderer. */
+void _pc_draw_cranes(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, bool shadow,
+                     const _PC_SCOPE *scope);
+
 /* The pictures of the level's cast; false if one is broken. */
 bool _pc_load_people(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
 void _pc_unload_people(PC_DRIVE_SCENE *scene);

@@ -14,6 +14,10 @@ static void get_velocity(const PC_WORLD *w, PC_HIT_REF ref, PC_VEC2 out)
     if (ref.type == PC_HIT_PROP) {
         out[0] = w->bodies[ref.index].velocity[0] / ppm;
         out[1] = w->bodies[ref.index].velocity[1] / ppm;
+    } else if (ref.type == PC_HIT_BOAT) {
+        pc_get_boat_velocity(&w->boats.items[ref.index].vehicle, out);
+        out[0] /= ppm;
+        out[1] /= ppm;
     } else if (pc_get_world_vehicle(w, ref, &v)) {
         out[0] = v.velocity[0] / ppm;
         out[1] = v.velocity[1] / ppm;

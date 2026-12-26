@@ -1,7 +1,9 @@
-/* What lies around the van that sails, drawn from where it is. */
+/* What lies around the van that sails and the boats, from where they are. */
 #include <math.h>
 
 #include "draw_tracks_internal.h"
+
+#define MAX_RIPPLED 24
 
 bool _pc_get_player_craft(const PC_DRIVE_SCENE *scene, const PC_POSE *pose,
                           PC_CRAFT *c)
@@ -21,36 +23,21 @@ bool _pc_get_player_craft(const PC_DRIVE_SCENE *scene, const PC_POSE *pose,
     return scene->world.sails;
 }
 
-/* The sailing van's strips without memory: ripples, or its line of foam. */
-void _pc_draw_hull(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
-                   _PC_LAYER layer, const float eye[2],
-                   const _PC_SCOPE *scope, bool collar)
+/* The ripples or the foam of one, z from the land. */
+static void draw_strips(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                        const PC_HULL *hull, const PC_CRAFT *c, float z,
+                        const float eye[2], bool collar)
 {
-    const float z = scene->world.car_z;
     PC_QUAD pieces[2 * PC_OUTLINE];
-    int count = 2 * PC_OUTLINE;
-    PC_CRAFT c;
+    const int count = collar ? PC_OUTLINE : 2 * PC_OUTLINE;
     _PC_BUFFER buffer;
     int i;
 
-    if (!_pc_get_player_craft(scene, &scope->car, &c) ||
-        _pc_is_low(z, false) != (layer == _PC_LAYER_LOW)) {
+    if (!collar) {
+        pc_get_ripples(hull, c, scene->tracks.step, pieces);
+    } else if (pc_get_collar(&scene->world, hull, c, scene->tracks.step,
+                             pieces) <= 0.0f) {
         return;
-    }
-    if (collar) {
-        count = PC_OUTLINE;
-        if (pc_get_collar(&scene->world, &c, scene->tracks.step, pieces) <=
-            0.0f) {
-            return;
-        }
-    } else {
-        /* Standing, its middle on the water. */
-        if (hypotf(c.f, c.r) >= 1.2f || !scene->tracks.wheels[0].wet ||
-            fabsf(pc_get_height(&scene->world.heights, c.at[0], c.at[1]) -
-                  z) >= 4.0f) {
-            return;
-        }
-        pc_get_ripples(&c, scene->tracks.step, pieces);
     }
     buffer.quads = 0;
     for (i = 0; i < count; i++) {
@@ -58,4 +45,58 @@ void _pc_draw_hull(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         _pc_add_piece(g, scene->tracks_texture, &buffer, &pieces[i], eye);
     }
     _pc_flush(g, scene->tracks_texture, &buffer);
+}
+
+/* The sailing van's strips without memory: ripples, or its line of foam. */
+void _pc_draw_hull(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                   _PC_LAYER layer, const float eye[2],
+                   const _PC_SCOPE *scope, bool collar)
+{
+    const float z = scene->world.car_z;
+    PC_CRAFT c;
+
+    if (!_pc_get_player_craft(scene, &scope->car, &c) ||
+        _pc_is_low(z, false) != (layer == _PC_LAYER_LOW)) {
+        return;
+    }
+    /* Ripples standing, its middle on the water. */
+    if (!collar &&
+        (hypotf(c.f, c.r) >= 1.2f || !scene->tracks.wheels[0].wet ||
+         fabsf(pc_get_height(&scene->world.heights, c.at[0], c.at[1]) - z) >=
+             4.0f)) {
+        return;
+    }
+    draw_strips(g, scene, &pc_van_hull, &c, z, eye, collar);
+}
+
+/*
+ * The foam of the boats that leave a wake, and the ripples of a few that lie
+ * still: on the CPU renderer the first of those alone.
+ */
+void _pc_draw_boat_foam(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                        const float eye[2], const _PC_SCOPE *scope,
+                        bool software)
+{
+    const PC_BOATS *boats = &scene->world.boats;
+    const float z = -scene->world.heights.drop;
+    int i, left = software ? 0 : MAX_RIPPLED;
+
+    for (i = 0; i < boats->count; i++) {
+        const PC_BOAT *b = &boats->items[i];
+        const bool under_way = scene->tracks.boats[0].boat == i + 1 ||
+                               (!software &&
+                                scene->tracks.boats[1].boat == i + 1);
+        PC_CRAFT c;
+        PC_POSE pose;
+
+        if ((!under_way && (b->state != PC_BOAT_MOORED || left == 0)) ||
+            !_pc_get_boat_pose(b, eye, 0.0f, scope, &pose)) {
+            continue;
+        }
+        pc_get_boat_craft(b, &c);
+        c.at[0] = pose.position[0]; /* not lowered yet: the strips are */
+        c.at[1] = pose.position[1];
+        left -= !under_way;
+        draw_strips(g, scene, &pc_boat_hulls[b->kind], &c, z, eye, under_way);
+    }
 }

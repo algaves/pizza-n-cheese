@@ -68,6 +68,7 @@ void _pc_draw_shadows(PC_GRAPHICS *g, const PC_STAGE *s,
 
     _pc_draw_light_shadows(g, scene, scope);
     _pc_draw_tree_shadows(g, scene, scope);
+    _pc_draw_cranes(g, scene, true, scope);
     for (i = PC_WORLD_CONE; i < PC_WORLD_BODY_COUNT; i++) {
         if (_pc_get_visible_pose(pc_get_node(nodes, scene->bodies[i]), scope,
                                  &pose)) {
@@ -102,7 +103,7 @@ void _pc_draw_shadows(PC_GRAPHICS *g, const PC_STAGE *s,
                     pc_get_sink_progress(&scene->tracks.sinking[0])));
             pc_set_graphics_view(g, &scope->view);
         } else if (_pc_get_player_craft(scene, &scope->car, &craft) &&
-                   (wet = pc_get_collar(&scene->world, &craft,
+                   (wet = pc_get_collar(&scene->world, &pc_van_hull, &craft,
                                         scene->tracks.step, collar)) > 0.0f) {
             /* On water it barely shows, and lies nearer. */
             pose.position[0] -= 2.0f * wet;

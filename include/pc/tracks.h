@@ -23,7 +23,7 @@
 #define PC_DIRTY_FOR 180.0f /* and a dirty one */
 #define PC_MAX_WAVES 192    /* pieces of bow wave, in a ring */
 #define PC_WAVE_PIECE 14.0f /* px, the length of one */
-#define PC_OUTLINE 16       /* points around a sailing van */
+#define PC_OUTLINE 16       /* points around what sails */
 
 /* The rows of tracks.png. */
 typedef enum PC_TRACK_ROW {
@@ -129,6 +129,9 @@ typedef struct PC_HULL {
 /* The delivery vans', under the water power-up. */
 extern const PC_HULL pc_van_hull;
 
+/* The boats', by PC_BOAT_KIND. */
+extern const PC_HULL pc_boat_hulls[PC_BOAT_KINDS];
+
 /* A point of a bow wave: it drifts from where it was born. */
 typedef struct PC_WAVE_POINT {
     PC_VEC2 at, velocity; /* px, px/s */
@@ -154,6 +157,14 @@ typedef struct PC_WAKE {
     uint8_t column[2];
     bool side, flip, lake;
 } PC_WAKE;
+
+/* The boats that leave a wake at once: the nearest that sail. */
+#define PC_WAKED_BOATS 2
+
+typedef struct PC_BOAT_WAKE {
+    PC_WAKE wake;
+    int boat; /* of PC_WORLD.boats, + 1; 0: nobody's */
+} PC_BOAT_WAKE;
 
 /* A vehicle's way down, as the picture counts it. */
 typedef struct PC_SINKING {
@@ -184,6 +195,7 @@ typedef struct PC_TRACKS {
     PC_WAVE waves[PC_MAX_WAVES];
     uint32_t wave_count;
     PC_WAKE wake; /* the player's, while it sails */
+    PC_BOAT_WAKE boats[PC_WAKED_BOATS];
 } PC_TRACKS;
 
 void pc_init_tracks(PC_TRACKS *t);
@@ -213,15 +225,18 @@ void pc_step_wake(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
 bool pc_get_wave(const PC_TRACKS *t, int index, PC_QUAD *out);
 
 /*
- * The line of foam where a van's body meets the water, PC_OUTLINE pieces, and
+ * The line of foam where a hull meets the water, PC_OUTLINE pieces, and
  * how much of its outline is over water, 0 to 1. No memory.
  */
-float pc_get_collar(const PC_WORLD *w, const PC_CRAFT *c, uint32_t step,
-                    PC_QUAD out[PC_OUTLINE]);
+float pc_get_collar(const PC_WORLD *w, const PC_HULL *hull, const PC_CRAFT *c,
+                    uint32_t step, PC_QUAD out[PC_OUTLINE]);
 
-/* The two outlines that spread from a van that stands, 2 * PC_OUTLINE. */
-void pc_get_ripples(const PC_CRAFT *c, uint32_t step,
+/* The two outlines that spread from one that stands, 2 * PC_OUTLINE. */
+void pc_get_ripples(const PC_HULL *hull, const PC_CRAFT *c, uint32_t step,
                     PC_QUAD out[2 * PC_OUTLINE]);
+
+/* A boat of the world as the water sees it. */
+void pc_get_boat_craft(const PC_BOAT *b, PC_CRAFT *c);
 
 /* How far down it is: 0 afloat or ashore, 1 when the game takes it away. */
 float pc_get_sink_progress(const PC_SINKING *s);

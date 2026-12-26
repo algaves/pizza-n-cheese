@@ -6,6 +6,7 @@
 #include "pc/ground.h"
 #include "pc/timestep.h"
 
+#include "boat_internal.h"
 #include "people_internal.h"
 #include "world_internal.h"
 
@@ -57,6 +58,7 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
     w->fuel = fmaxf(w->fuel - fabsf(controls.throttle) * dt / TANK_SECONDS, 0.0f);
     _pc_drive_traffic(w, &map, dt);
     _pc_step_bodies(w, &map, dt);
+    _pc_step_boats(w, dt); /* it adds to the bodies' hits */
     _pc_step_water(w, &map); /* before the sensor follows the car */
 
     moved[0] += car->center[0];

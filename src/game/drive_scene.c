@@ -97,6 +97,10 @@ static bool init_scene(PC_STAGE *s)
         fprintf(stderr, "The level: %d trees or lamps stand on a road, and are left out\n",
                 scene->world.props.on_road);
     }
+    if (scene->world.boats.ashore > 0) {
+        fprintf(stderr, "The level: %d boats are not on water, and are left out\n",
+                scene->world.boats.ashore);
+    }
     scene->previous_view = scene->world.view;
     pc_init_smoke(&scene->smoke);
     pc_init_tracks(&scene->tracks);

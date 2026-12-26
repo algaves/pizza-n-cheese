@@ -13,8 +13,8 @@ most of those do not exist. The format and the reasons are in docs/plans/map.md.
 Needs only Python 3.8 and takes about half a minute.
 
 What to edit: coasts.py (land; plots.py only to move buildings), streets.py
-(roads), places.py (grounds, piers, ramps, landmarks, stages), and the tables at
-the tops of buildings.py and props.py.
+(roads), places.py (grounds, piers, ramps, landmarks, stages), sea_routes.py (the
+boats' ways), and the tables at the tops of buildings.py and props.py.
 Never the files it writes. It ends with status 1 if check_level.py finds
 something wrong; then run the game's traffic tests on the result as well.
 """
@@ -35,6 +35,7 @@ from places import AREAS, CUTS, PARKED, PATHS, STAGES
 from plots import PLOTS
 from props import DRAWN, place_props
 from ramps import check_ramps, get_ramps
+from sea_routes import ROUTES, check_routes
 from settle import settle
 from streets import STREETS
 
@@ -121,6 +122,11 @@ def write_level(stage, lands, roads, buildings, props, ground, ramps):
     if ramps:
         out += ["", "# Ramps and mounds of sand down to the beaches"]
         out += map(str, ramps)
+    out += ["", "# Boats that sail: which, how many, and their way"]
+    for boat, count, points in ROUTES:
+        out.append("route %s %d" % (boat, count))
+        _write_points(out, points)
+        out.append("close")
     text = "\n".join(out) + "\n"
     outlines = [c.points for c in coasts] + [a[1] for a in areas]
     counts = {"roads": len(roads), "islands": len(coasts),
@@ -206,7 +212,8 @@ def main():
                       *check_props(props, here, standing, ground),
                       *check_forecourts(standing, here, props, PARKED),
                       *check_ramps(ramps, ground, here.values(), standing,
-                                   props))]
+                                   props),
+                      *check_routes(ground, here.values(), ramps, props))]
         path = os.path.join(options.out_dir,
                             "stage_%d_%s.txt" % (number, name))
         with open(path, "w", encoding="ascii", newline="\n") as file:

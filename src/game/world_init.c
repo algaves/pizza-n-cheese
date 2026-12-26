@@ -75,6 +75,7 @@ void pc_init_world(PC_WORLD *w)
     memset(&w->traffic, 0, sizeof(w->traffic));
     memset(&w->people, 0, sizeof(w->people));
     memset(&w->events, 0, sizeof(w->events));
+    memset(&w->boats, 0, sizeof(w->boats));
     pc_index_world(w);
     memset(w->traffic_damage, 0, sizeof(w->traffic_damage));
     w->patrol = 1.0f;

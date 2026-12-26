@@ -1,0 +1,128 @@
+/* How a boat moves: its propeller, the water's drag, and what it runs into. */
+#include <math.h>
+
+#include "boat_internal.h"
+
+#define DEGREES 57.2957795f
+#define ASTERN 0.5f    /* of its push, going back */
+#define COASTING 0.08f /* 1/s, what the water takes at any speed */
+#define HELD 0.8f      /* 1/s more with the handbrake: the engine astern */
+#define GRIP 4.0f      /* 1/s: how soon it stops slipping sideways */
+#define HEELING 8.0f   /* m/s^2 sideways, at most, in a turn */
+#define RUDDER 4.0f    /* 1/s: how soon it turns as told */
+#define WASH 1.0f      /* m/s: its propeller pushes the stern standing */
+#define APART 20.0f    /* px, between two points of its side that are looked at */
+#define FLOAT 0.5f     /* px over the sea that are still water */
+
+void _pc_get_boat_handling(PC_HANDLING *h, PC_BOAT_KIND kind)
+{
+    const PC_BOAT_LOOK *look = &pc_boats[kind];
+    const float length = look->length / _PC_BOAT_PPM;
+    const float width = look->width / _PC_BOAT_PPM;
+
+    pc_init_handling(h);
+    h->mass = look->mass;
+    h->inertia = look->mass * (length * length + width * width) / 12.0f;
+}
+
+float _pc_get_boat_turn(const PC_BOAT_LOOK *look, float f, float throttle)
+{
+    const float way = f + WASH * throttle;
+    const float most = HEELING / fmaxf(fabsf(f), 1.0f);
+
+    return fmaxf(fminf(way * _PC_BOAT_PPM / look->bend, most), -most);
+}
+
+void _pc_drive_boat(PC_VEHICLE *v, PC_BOAT_KIND kind,
+                    const PC_CONTROLS *controls, float dt)
+{
+    const PC_BOAT_LOOK *look = &pc_boats[kind];
+    const float units = _PC_BOAT_PPM / v->ppu; /* world units a metre */
+    const float push = look->push * controls->throttle *
+                       (controls->throttle < 0.0f ? ASTERN : 1.0f);
+    float f = v->velocity[0] / units, r = v->velocity[1] / units;
+    float yaw = (float)v->angular_velocity, turn, c, s, along;
+    PC_VEC2 position;
+
+    f += (push - look->push * f * fabsf(f) / (look->top * look->top)) * dt;
+    f *= 1.0f - (COASTING + (controls->handbrake ? HELD : 0.0f)) * dt;
+    r *= 1.0f - GRIP * dt;
+    yaw += (controls->steering *
+                _pc_get_boat_turn(look, f, controls->throttle) -
+            yaw) * RUDDER * dt;
+
+    /* It turns, and what it had of speed keeps its way in the world. */
+    turn = yaw * dt;
+    c = cosf(turn);
+    s = sinf(turn);
+    along = f * c + r * s;
+    r = r * c - f * s;
+    f = along;
+    v->velocity[0] = f * units;
+    v->velocity[1] = r * units;
+    v->angular_velocity = yaw;
+    v->chassis.angle -= turn * DEGREES; /* it grows to the left */
+    v->knock = fmaxf(v->knock - dt, 0.0f);
+
+    c = cosf((float)v->chassis.angle / DEGREES);
+    s = -sinf((float)v->chassis.angle / DEGREES);
+    v->chassis.position[0] += (c * v->velocity[0] - s * v->velocity[1]) * dt;
+    v->chassis.position[1] += (s * v->velocity[0] + c * v->velocity[1]) * dt;
+    position[0] = v->chassis.position[0] * v->ppu;
+    position[1] = v->chassis.position[1] * v->ppu;
+    pc_set_polygon_angle(&v->collider, (float)-v->chassis.angle);
+    pc_set_polygon_position(&v->collider, position);
+}
+
+/*
+ * Not water: the shore, or a deck. What a slipway paves past its foot is at the
+ * sea's height, and still water.
+ */
+static bool is_blocked(const PC_WORLD *w, const PC_TERRAIN_MAP *map, float x,
+                       float y)
+{
+    const PC_TERRAIN_TYPE under = pc_get_terrain_at(map, x, y);
+
+    return under != PC_TERRAIN_WATER && under != PC_TERRAIN_SEA &&
+           pc_get_height(&w->heights, x, y) > FLOAT - w->heights.drop;
+}
+
+void _pc_keep_afloat(const PC_WORLD *w, PC_VEHICLE *v,
+                     const PC_VEHICLE *before)
+{
+    const PC_TERRAIN_MAP map = pc_get_world_map(w);
+    const PC_POLYGON *p = &v->collider, *old = &before->collider;
+    int i, k;
+
+    for (i = 0; i < p->count; i++) {
+        const int j = (i + 1) % p->count;
+        const float dx = p->x[j] - p->x[i], dy = p->y[j] - p->y[i];
+        const int parts = 1 + (int)(hypotf(dx, dy) / APART);
+
+        for (k = 0; k < parts; k++) {
+            const float t = (float)k / (float)parts;
+
+            /* Only what was free before: so it can always leave. */
+            if (is_blocked(w, &map, p->x[i] + t * dx, p->y[i] + t * dy) &&
+                !is_blocked(w, &map,
+                            old->x[i] + t * (old->x[j] - old->x[i]),
+                            old->y[i] + t * (old->y[j] - old->y[i]))) {
+                v->chassis = before->chassis;
+                v->collider = before->collider;
+                v->velocity[0] = -0.2f * before->velocity[0];
+                v->velocity[1] = -0.2f * before->velocity[1];
+                v->angular_velocity = 0.0;
+                return;
+            }
+        }
+    }
+}
+
+void pc_get_boat_velocity(const PC_VEHICLE *v, PC_VEC2 out)
+{
+    const float angle = v->collider.angle / DEGREES;
+    const float c = cosf(angle), s = sinf(angle);
+
+    out[0] = (c * v->velocity[0] - s * v->velocity[1]) * v->ppu;
+    out[1] = (s * v->velocity[0] + c * v->velocity[1]) * v->ppu;
+}

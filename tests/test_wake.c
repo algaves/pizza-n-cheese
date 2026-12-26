@@ -88,23 +88,23 @@ static void test_shore(void)
     int i, dry = 0;
 
     load();
-    CHECK(pc_get_collar(&world, &c, 0, quads) == 0.0f);
+    CHECK(pc_get_collar(&world, &pc_van_hull, &c, 0, quads) == 0.0f);
     c.at[0] = 1600.0f;
-    CHECK(pc_get_collar(&world, &c, 0, quads) == 0.0f); /* in the air */
+    CHECK(pc_get_collar(&world, &pc_van_hull, &c, 0, quads) == 0.0f); /* in the air */
     world.car_z = -world.heights.drop;
-    CLOSE(pc_get_collar(&world, &c, 0, quads), 1.0, 1e-5);
+    CLOSE(pc_get_collar(&world, &pc_van_hull, &c, 0, quads), 1.0, 1e-5);
     /* half in, across the coast */
     for (c.at[0] = 1100.0f; c.at[0] < 1500.0f &&
-                            pc_get_collar(&world, &c, 0, quads) < 0.2f;
+                            pc_get_collar(&world, &pc_van_hull, &c, 0, quads) < 0.2f;
          c.at[0] += 2.0f) {
     }
-    CHECK(pc_get_collar(&world, &c, 0, quads) > 0.2f);
+    CHECK(pc_get_collar(&world, &pc_van_hull, &c, 0, quads) > 0.2f);
     for (i = 0; i < PC_OUTLINE; i++) {
         dry += quads[i].strength[0] == 0.0f;
     }
     CHECK(dry > 0 && dry < PC_OUTLINE);
     world.car_z = 0.0f; /* up on a wall or a pier, past its edge */
-    CHECK(pc_get_collar(&world, &c, 0, quads) == 0.0f);
+    CHECK(pc_get_collar(&world, &pc_van_hull, &c, 0, quads) == 0.0f);
 }
 
 /* Sailing it neither sinks nor loses its controls; ending it at sea does. */

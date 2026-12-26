@@ -263,6 +263,7 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
             if (car != NULL) {
                 _pc_draw_canopies(g, scene, pose.position, &scope);
             }
+            _pc_draw_cranes(g, scene, false, &scope);
             _pc_draw_lights(g, scene, &scope); /* no tree hides a lamp */
         } else if (node->kind == _PC_DRIVE_BUILDINGS) {
             /* Walls lean away from where the car is drawn: never over it. */

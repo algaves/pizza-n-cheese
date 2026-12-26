@@ -132,7 +132,8 @@ static void add_on_grass(PC_WORLD *w, _PC_SITE *site, const PC_ZONE *z)
 }
 
 /*
- * The level's own, but for the kinds without a picture, and for those on a road,
+ * The level's own, but for the port's (boat_place.c) and those without a
+ * picture, and for those on a road,
  * where they would stop the traffic: only a median has room.
  */
 static void copy_props(PC_WORLD *w, const PC_LEVEL *level,

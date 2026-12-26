@@ -39,6 +39,7 @@ of its own.
 - Tyre tracks by ground, wet and dirty tyres, and what wheels throw up: smoke, sand,
   earth, grass, stones and splashes.
 - Moving water: a rolling open sea, glints on shallows and lakes, foam lapping the coasts.
+- Boats that sail around the islands or lie at the piers, solid, with their wakes.
 - A van that can sail (the B key, to try): foam, ripples and a wake.
 - Sound placed in space around the listener.
 - Scenes, nodes and events in plain C, with a fixed 120 Hz step.
