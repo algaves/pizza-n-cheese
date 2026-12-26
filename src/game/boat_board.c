@@ -14,10 +14,10 @@
 #define SLOW 3.0f         /* m/s, his, */
 #define APART 5.0f        /* and between the two */
 #define FIRST_RING 24.0f  /* px from the boat's middle, where land is sought */
-#define NEXT_RING 8.0f
+#define NEXT_RING 6.0f
 #define PAST_HULL 90.0f   /* px, beyond half its length */
-#define WAYS 16           /* from the boat, */
-#define HEADINGS 8        /* and of the van there */
+#define ALONG_RING 4.0f   /* px: a pier is only some 10 wider than the van, */
+#define HEADINGS 24       /* and it must stand nearly along it */
 #define TRAFFIC_ROOM 100.0f /* px, middle to middle: it has to brake */
 #define LEVEL 4.0f        /* px that the ground under it may differ */
 
@@ -115,6 +115,7 @@ static bool has_room(const PC_WORLD *w, const PC_VEC2 at, const PC_VEC2 way)
 /* The nearest place for the van, in rings around the boat. */
 static bool find_land(const PC_WORLD *w, PC_VEC2 at, PC_VEC2 way)
 {
+    const PC_TERRAIN_MAP map = pc_get_world_map(w);
     const PC_BOAT *b = &w->boats.items[w->boats.aboard - 1];
     const float *middle = w->car.collider.center;
     const float last = pc_boats[b->kind].length / 2.0f + PAST_HULL;
@@ -123,11 +124,16 @@ static bool find_land(const PC_WORLD *w, PC_VEC2 at, PC_VEC2 way)
     int i, k;
 
     for (ring = FIRST_RING; ring <= last; ring += NEXT_RING) {
-        for (i = 0; i < WAYS; i++) {
-            const float to = bow + 6.2831853f * (float)i / WAYS;
+        const int ways = (int)(6.2831853f * ring / ALONG_RING);
+
+        for (i = 0; i < ways; i++) {
+            const float to = bow + 6.2831853f * (float)i / (float)ways;
 
             at[0] = middle[0] + cosf(to) * ring;
             at[1] = middle[1] + sinf(to) * ring;
+            if (!_pc_is_ashore(w, &map, at[0], at[1])) {
+                continue; /* cheaply: most are */
+            }
             for (k = 0; k < HEADINGS; k++) {
                 const float angle = bow + 3.1415927f * (float)k / HEADINGS;
 

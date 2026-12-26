@@ -3379,7 +3379,6 @@ prop lamp 3496 -3440 271
 prop lamp 3645 -3516 353
 prop lamp 45 -3445 3
 prop lamp 453 -3507 179
-prop lamp 596 -3411 350
 prop lamp 994 -3558 182
 prop lamp 1121 -3439
 prop lamp 1533 -3585 189
@@ -3976,7 +3975,6 @@ prop fir 4017 -3580
 prop basil 3977 -3526
 prop fir 4080 -3506
 prop fir 3170 -3393
-prop basil 3962 -3368
 prop basil 3000 -3214
 prop basil 2765 -2775
 prop fir 2963 -2802
@@ -4018,7 +4016,6 @@ prop basil -1599 -2382
 prop basil -1361 -2365
 prop basil -973 -2347
 prop basil 1288 -2254
-prop basil 1295 -2186
 prop basil 903 -2089
 prop basil -1370 -2051
 prop basil -1083 -2029
@@ -4026,7 +4023,6 @@ prop basil -990 -2050
 prop basil -647 -2032
 prop basil 95 -2010
 prop basil 880 -2015
-prop basil 1222 -2048
 prop basil -1248 -1923
 prop basil -190 -1921
 prop basil -712 -1799
@@ -4255,10 +4251,6 @@ prop parasol 1159 1356
 prop parasol 1156 1294
 prop parasol 1052 1379
 prop parasol 842 1399
-prop parasol 791 1403
-prop parasol 777 1326
-prop parasol 768 1285
-prop parasol 743 1416
 prop parasol 508 1400
 prop parasol 495 1360
 prop parasol 473 1499
@@ -4391,7 +4383,6 @@ prop parasol 2435 2581
 prop parasol 2457 2625
 prop parasol 2476 2572
 prop parasol 2647 2567
-prop parasol 4101 -3289
 prop parasol 4077 -3258
 prop parasol 4046 -3266
 prop parasol 4054 -3227
@@ -4406,7 +4397,6 @@ prop parasol 3938 -3188
 prop parasol 3917 -3219
 prop parasol 3926 -3098
 prop parasol 3642 -3047
-prop parasol 3406 -2976
 prop parasol 3372 -3001
 prop parasol 3399 -3031
 prop parasol 3356 -3026

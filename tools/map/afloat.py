@@ -12,6 +12,7 @@ ROOM = 4         # pixels of water around it
 WANDER = 9       # as far as the sand may stray out, in src/game/shore_find.c
 SAMPLE = 1.5     # what the samples of a coast cut off its bends
 RAIL = 6         # past a bridge's edge
+APPROACH = 100   # inland of a pier: a van and its way to line up with it
 CELL = 200
 
 
@@ -31,6 +32,15 @@ def _get_pier(pier):
     _, width, (a, b) = pier
     return make_box((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, math.dist(a, b),
                     width, math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])))
+
+
+def get_entrances():
+    """The way onto each pier: the pier and what is straight before it, past
+    both ends, as one of them is on land."""
+    return [make_box((a[0] + b[0]) / 2, (a[1] + b[1]) / 2,
+                     math.dist(a, b) + 2 * APPROACH, width,
+                     math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])))
+            for _, width, (a, b) in PIERS]
 
 
 class Harbour:

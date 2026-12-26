@@ -128,6 +128,7 @@ and Caper Key; the north of Shallot Key; the north, east and west of Pearl Key.
 All these ramps are 160 px long and 90 wide. A ramp starts on ground that a car reaches from a
 street, ends on sand, and has nothing solid, no pier and no lamp in its way. All piers are
 wood, and planks are laid only as piers: the promenade behind the Crescent's wall is paved.
+No tree, lamp or parasol stands on a pier or in the 100 px straight before it (`props.py`).
 
 **Mounds of sand** (`ramp ... sand`) are open ways up where the wall stops: near the ends of the
 beaches and beside piers, often two side by side. Each beach has one to four by its length, the

@@ -12,6 +12,8 @@
 #define RUDDER 4.0f    /* 1/s: how soon it turns as told */
 #define WASH 1.0f      /* m/s: its propeller pushes the stern standing */
 #define APART 20.0f    /* px, between two points of its side that are looked at */
+#define FENDER 7.0f    /* px it stops short of a quay, for the bow to show */
+#define BOW 4          /* its corner of the hull, as boat_place.c makes it */
 #define FLOAT 0.5f     /* px over the sea that are still water */
 
 void _pc_get_boat_handling(PC_HANDLING *h, PC_BOAT_KIND kind)
@@ -87,6 +89,19 @@ bool _pc_is_ashore(const PC_WORLD *w, const PC_TERRAIN_MAP *map, float x,
            pc_get_height(&w->heights, x, y) > FLOAT - w->heights.drop;
 }
 
+/* Whether a point of a boat's side, or one that far out from it, is ashore. */
+static bool is_aground(const PC_WORLD *w, const PC_TERRAIN_MAP *map,
+                       const PC_POLYGON *p, int i, float t, float out)
+{
+    const int j = (i + 1) % p->count;
+    const float x = p->x[i] + t * (p->x[j] - p->x[i]);
+    const float y = p->y[i] + t * (p->y[j] - p->y[i]);
+    const float dx = x - p->center[0], dy = y - p->center[1];
+    const float more = out / fmaxf(hypotf(dx, dy), 1.0f);
+
+    return _pc_is_ashore(w, map, x + dx * more, y + dy * more);
+}
+
 void _pc_keep_afloat(const PC_WORLD *w, PC_VEHICLE *v,
                      const PC_VEHICLE *before)
 {
@@ -101,12 +116,18 @@ void _pc_keep_afloat(const PC_WORLD *w, PC_VEHICLE *v,
 
         for (k = 0; k < parts; k++) {
             const float t = (float)k / (float)parts;
+            const bool fended = i == BOW && k == 0 && v->velocity[0] > 0.0;
+            const float out = fended ? FENDER : 0.0f;
 
-            /* Only what was free before: so it can always leave. */
-            if (_pc_is_ashore(w, &map, p->x[i] + t * dx, p->y[i] + t * dy) &&
-                !_pc_is_ashore(w, &map,
-                               old->x[i] + t * (old->x[j] - old->x[i]),
-                               old->y[i] + t * (old->y[j] - old->y[i]))) {
+            /*
+             * Only what was free before: so it can always leave. The bow itself
+             * too, for one that lies nearer than its fender. Going astern it
+             * has none, or in a narrow berth it could not turn out.
+             */
+            if ((is_aground(w, &map, p, i, t, out) &&
+                 !is_aground(w, &map, old, i, t, out)) ||
+                (fended && is_aground(w, &map, p, i, t, 0.0f) &&
+                 !is_aground(w, &map, old, i, t, 0.0f))) {
                 v->chassis = before->chassis;
                 v->collider = before->collider;
                 v->velocity[0] = -0.2f * before->velocity[0];

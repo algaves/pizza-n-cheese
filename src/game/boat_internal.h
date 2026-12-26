@@ -33,7 +33,7 @@ bool _pc_is_ashore(const PC_WORLD *w, const PC_TERRAIN_MAP *map, float x,
                    float y);
 /*
  * Puts it back as it was before the step, bouncing off softly, if a side came
- * against the shore, a pier or a bridge.
+ * near the shore, a pier or a bridge.
  */
 void _pc_keep_afloat(const PC_WORLD *w, PC_VEHICLE *v,
                      const PC_VEHICLE *before);
