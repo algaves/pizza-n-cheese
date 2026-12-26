@@ -197,14 +197,10 @@ Level line `events on` (absent: none, so old tests do not change).
   from 450 px, for every turn but those from its own lane. After 4 s standing nobody waits for it, so that what
   blocks it can move. It meets the player at any junction 6 to 20 s ahead of him, the one where both arrive most
   nearly at once (within 2 s, and 1 s more after each failed try). Who stands gets one over the nearest junction. The
-  lights are `<name>_lights_a.png` and `_b.png`, atlases as the body's, not `beacon.png`. The fire engine's cell is
-  72 * 36 px until its art says otherwise. The per-car temper and the horn for people were left out.
-- **Art needed:** `police.png` and `fire_engine.png` with `_shadow`, `_dented`, `_wrecked`, rows in
-  `pc_fleet` (`PC_FLEET_POLICE`, `PC_FLEET_FIRE_ENGINE`; the engine at most 62 px long, or
-  `HALF_LENGTH` and the 45 px turns must be re-tested). Beacons: one small `beacon.png` (red, blue,
-  amber x 2 flashes, fade in the atlas) drawn at offsets added to `pc_fleet`, over the vehicles; on
-  the CPU an upright part. A kind without pictures looks like the player's van, so code can land
-  first, tested with the ambulance.
+  lights are `<name>_lights_a.png` and `_b.png`, atlases as the body's, not `beacon.png`. Police cars of one chase blink by
+  turns. The per-car temper and the horn for people were left out.
+- **Art:** in `assets/sprites/` (`police*`, `fire_engine*`; format in `DESIGN.md`, "Vehicles"), with their rows in
+  `pc_fleet`. Only one cell of a lights atlas is loaded; none are drawn on a wreck, or on a dented ambulance.
 - **Audio needed:** seamless loops `siren_ambulance.ogg`, `siren_fire.ogg`, `siren_police.ogg` and
   `horn_fire.ogg`, from `art/audio/make_sounds.sh`; at most 2 of the 24 voices (`siren_sound.c`).
 
