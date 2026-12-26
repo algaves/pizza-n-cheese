@@ -67,9 +67,12 @@ static inline _PC_WEATHER _pc_mix_weather(const _PC_WEATHER *a,
     return w;
 }
 
-/* Four slabs of any paving's picture. */
-void _pc_sample_paving(float color[3], const PC_SOURCE *source, int gx,
-                       int gy);
+/* A paving's picture at a texel. */
+void _pc_sample_paving(float color[3], const PC_GROUND_ART *art,
+                       PC_PICTURE picture, int gx, int gy);
+/* As _pc_sample_ground, with the paving of the spot's walk or island. */
+void _pc_sample_spot(float color[3], const PC_GROUND_ART *art,
+                     const PC_SPOT *spot, int gx, int gy);
 
 /* A surface's own colour, before paint, wear and detail. */
 void _pc_sample_ground(float color[3], const PC_GROUND_ART *art,

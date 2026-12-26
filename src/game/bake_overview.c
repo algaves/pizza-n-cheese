@@ -66,7 +66,7 @@ static void bake_texel(uint8_t *out, const PC_NEARBY *nearby,
     if (spot.building != NULL) {
         _pc_paint_roof(color, flat, &spot, gx, gy);
     } else {
-        _pc_sample_ground(color, flat, spot.surface, gx, gy);
+        _pc_sample_spot(color, flat, &spot, gx, gy);
         _pc_paint_shore(color, flat, &spot, gx, gy);
     }
     for (i = 0; i < 3; i++) {

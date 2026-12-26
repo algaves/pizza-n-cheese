@@ -177,6 +177,16 @@ static PC_PICTURE choose_paving(const PC_GROUND_ART *art,
     return art->pictures[chosen].pixels != NULL ? chosen : PC_PICTURE_PAVING;
 }
 
+void _pc_sample_spot(float color[3], const PC_GROUND_ART *art,
+                     const PC_SPOT *spot, int gx, int gy)
+{
+    if (pc_surfaces[spot->surface].picture == PC_PICTURE_PAVING) {
+        _pc_sample_paving(color, art, choose_paving(art, spot), gx, gy);
+    } else {
+        _pc_sample_ground(color, art, spot->surface, gx, gy);
+    }
+}
+
 float _pc_paint_ground(float color[3], const PC_GROUND_ART *art,
                        const PC_SPOT *spot, bool plain, float wear, int gx,
                        int gy)
@@ -185,12 +195,7 @@ float _pc_paint_ground(float color[3], const PC_GROUND_ART *art,
 
     color[0] = color[1] = color[2] = 0.0f;
     if (spot->shore > -FILM) { /* else none of the land shows */
-        if (pc_surfaces[spot->surface].picture == PC_PICTURE_PAVING) {
-            _pc_sample_paving(color, &art->pictures[choose_paving(art, spot)],
-                              gx, gy);
-        } else {
-            _pc_sample_ground(color, art, spot->surface, gx, gy);
-        }
+        _pc_sample_spot(color, art, spot, gx, gy);
         if (!plain && !spot->bridge && pc_surfaces[spot->surface].painted) {
             _pc_paint_surface(color, art, spot, wear, gx, gy);
         }

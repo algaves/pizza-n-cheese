@@ -93,18 +93,24 @@ static void sample_cast(float color[3], const PC_SOURCE *source, int gx,
 }
 
 /*
- * Four slabs of the paving. Each has a shade of its own, and one in 32 is of a
- * warmer stone. Marked pieces are rare, or they would show the repetition.
+ * Four slabs of a paving, or one of the large stone's. Each has a shade of its
+ * own, and one in 32 is of a warmer stone, but for brick and stone, where that
+ * showed as orange squares. Marked pieces are rare, or they would show the
+ * repetition.
  */
-void _pc_sample_paving(float color[3], const PC_SOURCE *source, int gx,
-                       int gy)
+void _pc_sample_paving(float color[3], const PC_GROUND_ART *art,
+                       PC_PICTURE picture, int gx, int gy)
 {
+    const PC_SOURCE *source = &art->pictures[picture];
+    const int side = picture == PC_PICTURE_PAVING_STONE ? PC_PIECE_SIDE : SLAB;
     const uint32_t h = _pc_hash_cell(get_cell(gx), get_cell(gy), 0x50u);
     const uint32_t slab =
-        _pc_hash_cell((gx - (gx & (SLAB - 1))) / SLAB,
-                  (gy - (gy & (SLAB - 1))) / SLAB, 0x53u);
+        _pc_hash_cell((gx - (gx & (side - 1))) / side,
+                      (gy - (gy & (side - 1))) / side, 0x53u);
     const float tone = 0.955f + 0.07f * (float)(slab & 255) / 255.0f;
-    const float warm = (slab >> 8 & 31) == 0 ? 0.035f : 0.0f;
+    const bool warmed = picture != PC_PICTURE_PAVING_STONE &&
+                        picture != PC_PICTURE_PAVING_BRICK;
+    const float warm = warmed && (slab >> 8 & 31) == 0 ? 0.035f : 0.0f;
     const int piece = (h >> 4 & 7) < 2 ? (int)(h & 3) : 0;
     const uint8_t *p =
         source->pixels + (gy & (PC_PIECE_SIDE - 1)) * source->pitch +
@@ -126,7 +132,7 @@ void _pc_sample_ground(float color[3], const PC_GROUND_ART *art,
     int piece;
 
     if (picture == PC_PICTURE_PAVING) {
-        _pc_sample_paving(color, source, gx, gy);
+        _pc_sample_paving(color, art, picture, gx, gy);
         return;
     }
     if (picture < PC_NATURAL_PICTURES) {

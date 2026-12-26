@@ -42,6 +42,8 @@ MEANS = {
     "sea": (36, 92, 122), "shallows": (96, 178, 176),
     "ice": (194, 219, 231), "wheat": (201, 168, 102), "crop": (84, 124, 62),
     "planks": (166, 124, 86),
+    "paving_promenade": (205, 195, 174), "paving_brick": (178, 149, 129),
+    "paving_stone": (166, 169, 170),
 }
 # Contrast kept about the mean, for grounds made of many small things.
 CALM = {"wheat": .55, "gravel": .72, "crop": .72, "meadow": .7, "grass": .85}
@@ -679,6 +681,66 @@ def quay():
     return join([quay_piece(v) for v in range(4)])
 
 
+# The other sidewalks have no marked pieces, only other clouds: there is nothing
+# in them to know again. The bake gives each 20 px cell a shade of its own (each
+# 40 px one for the stone), so there is always a joint between two cells.
+
+def promenade_piece(variant):
+    """Pale slabs of 20 px with a small round stone where four meet."""
+    s = Scene(PIECE, 64)
+    s.plane(flat(PIECE, "b3a68c", .9), 0)
+    top = soft(PIECE, "d2c8b3", "cec3ad", 11, .5, 17 * variant)
+    rim, inset = flat(PIECE, "b3a68c", .9), flat(PIECE, "bcc0b0", .5)
+    for j in (-1, 0, 1, 2):
+        for i in (-1, 0, 1, 2):
+            s.rounded(top, i * 20 + .6, j * 20 + .6, 18.8, 18.8, 1.0, 2.6, .8)
+            s.rounded(rim, i * 20 - 3.6, j * 20 - 3.6, 7.2, 7.2, 1.02, 3.6, .1)
+            s.rounded(inset, i * 20 - 2.6, j * 20 - 2.6, 5.2, 5.2, 1.3, 2.6, .7)
+    return s.render()
+
+
+def brick_piece(variant):
+    """Bricks of 10 * 5 px in pairs, each pair across the next."""
+    s = Scene(PIECE, 64)
+    s.plane(flat(PIECE, "a1836f", .95), 0)
+    tones = [soft(PIECE, *c, 9, .55, 7 * n + 19 * variant) for n, c in enumerate(
+        (("b89582", "b5917e"), ("b4907d", "b18c79"), ("bc9a87", "b99683")))]
+    rng = random.Random(f"brick {variant}")
+    kinds = [rng.randrange(3) for _ in range(32)]
+    for j in range(-1, 5):
+        for i in range(-1, 5):
+            for k in range(2):
+                tone = tones[kinds[(j % 4 * 4 + i % 4) * 2 + k]]
+                x, y, wide, high = ((i * 10, j * 10 + 5 * k, 10, 5) if (i + j) % 2
+                                    else (i * 10 + 5 * k, j * 10, 5, 10))
+                s.rounded(tone, x + .45, y + .45, wide - .9, high - .9, 1.0, 1.1,
+                          .6)
+    return s.render()
+
+
+def stone_piece(variant):
+    """One large slab of 40 px with a broad soft edge."""
+    s = Scene(PIECE, 64)
+    s.plane(flat(PIECE, "7d8081", .95), 0)
+    top = soft(PIECE, "b0b3b4", "acafb0", 15, .5, 29 * variant)
+    for j in (-1, 0, 1):
+        for i in (-1, 0, 1):
+            s.rounded(top, i * 40 + .7, j * 40 + .7, 38.6, 38.6, 1.2, 4.0, 1.2)
+    return s.render()
+
+
+def paving_promenade():
+    return join([promenade_piece(v) for v in range(4)])
+
+
+def paving_brick():
+    return join([brick_piece(v) for v in range(4)])
+
+
+def paving_stone():
+    return join([stone_piece(v) for v in range(4)])
+
+
 def detail():
     """Grey of mean 128, almost flat: it only keeps wide tones from banding."""
     n, cell = 256, 8
@@ -910,7 +972,8 @@ def main(out, names):
     makers["sea"] = lambda: natural(sea, 320.0, 512)
     makers.update({f.__name__: f for f in (
         asphalt_wang, paving, detail, foam, quay, planks, joint, railing,
-        railing_side, runway_marks)})
+        railing_side, runway_marks, paving_promenade, paving_brick,
+        paving_stone)})
     for name in names or makers:
         rows = makers[name]()
         if name in MEANS:
