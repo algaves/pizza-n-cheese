@@ -191,6 +191,7 @@ static void test_climbs(void)
     int i, k, failed = 0;
 
     world.traffic.count = world.props.count = world.parked_count = 0;
+    world.item_count = 0;
     pc_index_world(&world);
     for (i = 0; i < world.heights.ramp_count; i++) {
         const PC_RAMP *r = &world.heights.ramps[i];
@@ -210,6 +211,7 @@ static void test_climbs(void)
         v->velocity[0] = v->velocity[1] = v->angular_velocity = 0.0f;
         world.car_z = pc_get_height(&world.heights, at[0], at[1]);
         world.car_vz = 0.0f;
+        world.fuel = 1.0f;
         for (k = 0; k < 900 && down > -5.0f; k++) {
             pc_step_world(&world, &go);
             down = (v->collider.center[0] - r->top[0]) * r->axis[0] +

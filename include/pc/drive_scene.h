@@ -107,6 +107,12 @@ typedef struct PC_TREE_ART {
     PC_TREE_PICTURE faded; /* the canopy over the car, on the CPU renderer */
 } PC_TREE_ART;
 
+/* A filling station's canopy, DESIGN.md. Each may be NULL. */
+typedef struct PC_CANOPY_ART {
+    PC_TEXTURE *roof, *base, *shadow;
+    PC_TEXTURE *faded; /* the roof over the car, on the CPU renderer */
+} PC_CANOPY_ART;
+
 /* Copies of a building's pictures, each half of the one before. */
 #define PC_BUILDING_LEVELS 3
 /* A wall's, half as high alone: near the car it is seen almost edge on. */
@@ -145,8 +151,6 @@ typedef struct PC_POST {
     bool stands;   /* else only the beam is there: too near the land */
 } PC_POST;
 
-#define PC_MAX_MARKERS 16
-
 /* The instrument in the corner, sized for the window. */
 typedef struct PC_INSTRUMENT {
     PC_IMAGE *sources[PC_HUDS];  /* all NULL without one of them */
@@ -157,7 +161,7 @@ typedef struct PC_INSTRUMENT {
     struct {
         PC_VEC2 at;
         PC_HUD picture;
-    } markers[PC_MAX_MARKERS];
+    } markers[PC_MAX_SERVICES];
     int marker_count;
 } PC_INSTRUMENT;
 
@@ -206,6 +210,8 @@ typedef struct PC_DRIVE_SCENE {
     PC_POST_ART signal, lamps[2]; /* for the curb, for medians */
     PC_TEXTURE *lens_texture;     /* the signal's lit lamps, or NULL */
     PC_TREE_ART trees[PC_TREE_KINDS];
+    PC_CANOPY_ART canopy;
+    PC_TEXTURE *item_art[PC_ITEM_KINDS], *item_shadows[PC_ITEM_KINDS];
     /* By quarters turned clockwise, those that the level uses. */
     PC_BUILDING_ART buildings[PC_DRAWN_LOOKS][4];
     PC_LEVEL level; /* no zones or roads until loaded */

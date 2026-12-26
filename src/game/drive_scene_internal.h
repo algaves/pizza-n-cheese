@@ -83,6 +83,27 @@ void _pc_draw_tree_bases(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 void _pc_draw_canopies(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                        const PC_VEC2 car, const _PC_SCOPE *scope);
 
+/* The filling stations' canopies, as the trees. */
+bool _pc_load_station(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
+void _pc_unload_station(PC_DRIVE_SCENE *scene);
+/* Shadows and islands, under the vehicles. */
+void _pc_draw_pumps(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                    const _PC_SCOPE *scope);
+/* Posts and roofs, leaning away from the car, see-through over it. */
+void _pc_draw_station_roofs(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                            const PC_VEC2 car, const _PC_SCOPE *scope);
+/* The items on the ground. */
+bool _pc_load_items(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
+void _pc_unload_items(PC_DRIVE_SCENE *scene);
+void _pc_draw_items(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                    const _PC_SCOPE *scope);
+/*
+ * A picture by its path in assets/, at 1 / reduction of its size and with so
+ * much of its alpha. NULL if it is not there; *broken if it cannot be used.
+ */
+PC_TEXTURE *_pc_load_picture(PC_GRAPHICS *g, const char *path, int reduction,
+                             float opacity, bool *broken);
+
 /*
  * Screen pixels per world pixel, and in radius the world pixels in sight
  * around the camera, for any rotation. 0 if nothing can be seen.
@@ -175,6 +196,9 @@ void _pc_step_smoke(PC_DRIVE_SCENE *scene);
 /* The engines' smoke, or the exhaust. */
 void _pc_draw_smoke(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, bool engine,
                     float alpha);
+
+/* Multiplies its alpha. */
+void _pc_fade_image(PC_IMAGE *image, float opacity);
 
 /* The pictures of the level's cast; false if one is broken. */
 bool _pc_load_people(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
@@ -269,6 +293,9 @@ void _pc_unload_instrument(PC_DRIVE_SCENE *scene);
 /* Makes the pictures again if the window's size has changed. */
 void _pc_fit_instrument(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
 
+/* The van's health and how long it still sails, on the glass at x, y. */
+void _pc_draw_gauges(PC_GRAPHICS *g, const PC_WORLD *w, float x, float y,
+                     float scale);
 /*
  * In the window's corner: at is the car's place, heading its angle and angle
  * the camera's, in degrees.

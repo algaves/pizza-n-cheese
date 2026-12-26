@@ -14,7 +14,7 @@ Needs only Python 3.8 and takes about half a minute.
 
 What to edit: coasts.py (land; plots.py only to move buildings), streets.py
 (roads), places.py (grounds, piers, ramps, landmarks, stages), and the tables at
-the tops of buildings.py and props.py.
+the tops of buildings.py, props.py and items.py.
 Never the files it writes. It ends with status 1 if check_level.py finds
 something wrong; then run the game's traffic tests on the result as well.
 """
@@ -29,6 +29,7 @@ from check_level import (check_buildings, check_counts,
                          check_sides, find_beaches)
 from curves import Road, find_crossings, trace
 from ground import Ground, find_bridges, get_lands
+from items import place_items
 from pictures import (check_sets, use_pictures, wish_pictures,
                       write_sets)
 from places import AREAS, CUTS, PARKED, PATHS, STAGES
@@ -75,7 +76,7 @@ def _write_points(out, points):
     out += [" ".join("%g" % round(v, 1) for v in p) for p in points]
 
 
-def write_level(stage, lands, roads, buildings, props, ground, ramps):
+def write_level(stage, lands, roads, buildings, props, ground, ramps, items):
     """The text of a level, and how much there is of everything."""
     def is_here(points, closed):
         return any(ground.get_land(x, y) in lands
@@ -121,6 +122,9 @@ def write_level(stage, lands, roads, buildings, props, ground, ramps):
     if ramps:
         out += ["", "# Ramps and mounds of sand down to the beaches"]
         out += map(str, ramps)
+    if items:
+        out += ["", "# Items for the player to take"]
+        out += ["item %s %d %d" % i for i in items]
     text = "\n".join(out) + "\n"
     outlines = [c.points for c in coasts] + [a[1] for a in areas]
     counts = {"roads": len(roads), "islands": len(coasts),
@@ -129,6 +133,7 @@ def write_level(stage, lands, roads, buildings, props, ground, ramps):
               "points in an outline": max(map(len, outlines)),
               "crossings": len(find_crossings(roads.values())),
               "buildings": len(buildings), "props": len(props),
+              "items": len(items),
               "bytes": len(text)}
     return text, counts
 
@@ -198,9 +203,12 @@ def main():
         props = ([] if options.no_props
                  else place_props(ground, here, standing, taken, lands,
                                   ramps))
+        items = ([] if options.no_props
+                 else place_items(ground, here, standing, props, crossings,
+                                  ramps))
         text, counts = write_level(
             "Stage %d, %s" % (number, name.replace("_", " ")), lands, here,
-            standing, props, ground, ramps)
+            standing, props, ground, ramps, items)
         problems += ["stage %d: %s" % (number, p) for p in
                      (*check_roads(here, crossings), *check_counts(counts),
                       *check_props(props, here, standing, ground),

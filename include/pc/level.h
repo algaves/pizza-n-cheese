@@ -34,6 +34,9 @@
  *       lamp_double, whose degrees are the way of the lane beside it; or
  *       parasol, boat, ship or crane, not drawn yet. Whole degrees, 0 to 359.
  *       A level with any of these gets no trees or lamps by rules.
+ *   item <fuel|wrench|helm> <x> <y>
+ *       Something for the player to drive over and take, by its middle
+ *       (pc/item.h). On the land, clear of what is solid.
  *   parked <delivery_a|delivery_b|delivery_c|hatchback|familiar|
  *           wagon|suv|minivan|ambulance> <x> <y> <degrees>
  *       A vehicle left standing, which can be pushed. The angle is clockwise
@@ -86,6 +89,7 @@
 
 #include "pc/building.h"
 #include "pc/fleet.h"
+#include "pc/item.h"
 #include "pc/prop.h"
 #include "pc/terrain.h"
 #include "pc/types.h"
@@ -281,6 +285,8 @@ typedef struct PC_LEVEL {
     PC_SHAPE islands[PC_MAX_ISLANDS];
     PC_SHAPE covers[PC_MAX_COVERS]; /* areas and paths, in order */
     PC_PROP props[PC_MAX_PROPS];    /* of every kind, also those not drawn */
+    int item_count;
+    PC_ITEM items[PC_MAX_ITEMS];
 } PC_LEVEL;
 
 /* A road's centerline as a polyline along a Catmull-Rom curve. */

@@ -849,7 +849,7 @@ a street on another side: a set of its own, called `<name>_E`, `_N` or `_W`.
 ### The filling station's canopy
 
 It stands apart from `gas_station`, before its door: vehicles pass under it.
-The engine does not draw it yet. `art/render_canopy.py` makes its pictures, as
+`draw_station.c` draws it. `art/render_canopy.py` makes its pictures, as
 the trees': straight alpha, seen from straight above, already at the density
 they are drawn at. One cell each, not square and not turned.
 
@@ -1505,7 +1505,8 @@ person's row. The usual round shadow suits 14 and 15; leave it out in 10 to 13.
 ## Icons
 
 `assets/icons/`, made by `art/render_icons.py` (`helm` by `art/render_helm_icon.py`). Straight alpha, the pivot at the
-middle of each picture. Nothing in the game draws them yet.
+middle of each picture. `draw_instrument.c` draws the markers and `draw_items.c`
+the items; the CPU renderer leaves out their shadows.
 
 | Picture | Size | Drawn at | What |
 |---|---|---|---|
@@ -1553,6 +1554,7 @@ back to the front:
 | Order | Picture `hud/` | Texels | Px | Middle | Turned by |
 |---|---|---|---|---|---|
 | 1 | the map, a textured fan | - | radius 53.5 | (0, 0) | see below |
+| - | the health, an arc | - | radius 48 to 51 | from 220 to 140 degrees | see below |
 | 2 | `../icons/map_wrench.png`, `../icons/map_fuel.png` | 64 * 64 | 15 * 15 | its place, at most 43 from the centre | 0 |
 | 3 | `player.png` | 56 * 72 | 14 * 18 | (0, 14) | `camera.angle + 90 - chassis.angle` |
 | 4 | `north.png` | 56 * 56 | 14 * 14 | 44.5 from the centre, at `camera.angle` | 0 |
@@ -1586,6 +1588,13 @@ back to the front:
 - **Engine:** `100 - 200 * car_damage.engine`. The dial turns amber at 0.3 and
   red at 0.7, as the engine weakens and smokes. **Fuel:** `-100 + 200 * fuel`,
   red below about an eighth.
+- **Health:** an arc along the lower edge of the glass, over the map and under
+  the markers, full from left to right with `pc_get_player_health`: green
+  `#3AC757`, amber `#F5B324` from 0.6 and red `#E83932` from 0.3 down, on a
+  band of `#2B262C` that goes 0.8 px past it.
+- **Time left to sail:** while the water power-up lasts, the same arc along the
+  upper edge of the glass, from -40 to 40 degrees, in `#5FC8D8`; it empties
+  toward the left and blinks in the last ten seconds.
 - **The van's sides:** `zones.png` holds three vans of 14 * 26 px side by side,
   sound, dented and wrecked (`pc_get_zone_look`): add 14 px to the left for each
   step.

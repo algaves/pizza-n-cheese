@@ -66,6 +66,18 @@ static void fill_world(void)
         world.traffic.map.lights[i].foot[1] = get_random(-5000, 5000);
     }
     world.traffic.map.light_count = PC_MAX_LIGHTS;
+    for (i = 0; i < PC_MAX_SERVICES; i++) {
+        const float turn = get_random(0, 359) / 57.29578f;
+        PC_SERVICE *s = &world.services[i];
+
+        s->kind = i % 4 == 0 ? PC_SERVICE_REPAIR : PC_SERVICE_FUEL;
+        s->middle[0] = get_random(-700, 700);
+        s->middle[1] = get_random(-700, 700);
+        s->right[0] = s->front[1] = cosf(turn);
+        s->right[1] = sinf(turn);
+        s->front[0] = -s->right[1];
+    }
+    world.service_count = PC_MAX_SERVICES;
 }
 
 /* What _pc_find_obstacles has to find, looking at them all. */
@@ -124,6 +136,16 @@ static int find_all(const PC_VEC2 point, float reach, PC_HIT_REF *out)
             out[count++] = (PC_HIT_REF){PC_HIT_LIGHT, (int16_t)i};
         }
     }
+    for (i = 0; i < world.service_count; i++) {
+        PC_VEC2 at;
+
+        pc_get_service_offset(&world.services[i], point, at);
+        if (world.services[i].kind == PC_SERVICE_FUEL &&
+            fabsf(at[0] - 100.0f) < 9.5f + reach &&
+            fabsf(at[1]) < 50.0f + reach) {
+            out[count++] = (PC_HIT_REF){PC_HIT_PUMPS, (int16_t)i};
+        }
+    }
     return count;
 }
 
@@ -131,7 +153,7 @@ static void test_index(void)
 {
     enum {
         MOST = PC_MAX_BUILDINGS + 2 * PC_MAX_PROPS + PC_MAX_RAILS +
-               PC_MAX_LIGHTS
+               PC_MAX_LIGHTS + PC_MAX_SERVICES
     };
     static PC_HIT_REF all[MOST], found[MOST];
     int i, k, total = 0;

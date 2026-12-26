@@ -14,7 +14,8 @@
 #define _PC_BOULDER_LANE 200.0f /* y it patrols along */
 
 void _pc_add_parked_bodies(PC_WORLD *w, const PC_LEVEL *level);
-void _pc_add_buildings(PC_WORLD *w, const PC_LEVEL *level);
+/* Also the garages and filling stations. What did not fit, or NULL. */
+const char *_pc_add_buildings(PC_WORLD *w, const PC_LEVEL *level);
 /*
  * Trees and street lamps: the level's own, or by rules if it has none. Call it
  * once everything else is placed and indexed. Returns what is wrong, or NULL.
@@ -33,7 +34,7 @@ float _pc_get_rail_way(const PC_RAIL *rail, PC_VEC2 way);
 void _pc_get_rail_place(const PC_RAIL *rail, const PC_VEC2 point,
                         PC_VEC2 place);
 
-/* --- Static obstacles: the buildings, trees, rails and posts --- */
+/* --- Static obstacles: the buildings, trees, rails, posts and pumps --- */
 
 /* A rail is thicker than it looks, over the water: nothing gets through. */
 #define _PC_RAIL_BACK 16.0f
@@ -127,6 +128,24 @@ bool _pc_is_airborne(const PC_WORLD *w);
 void _pc_step_fall(PC_WORLD *w, const PC_HANDLING *handling, float dt,
                    const PC_VEHICLE *before);
 void _pc_step_water(PC_WORLD *w, const PC_TERRAIN_MAP *map);
+/* world_services.c. With an empty tank the engine only drives at a crawl. */
+void _pc_limit_empty(const PC_WORLD *w, PC_CONTROLS *controls);
+/* The nearest place of a lane with nothing on it, or where the game starts. */
+void _pc_find_road(const PC_WORLD *w, PC_VEC2 at, PC_VEC2 way);
+/* Stands the player's car there, and the view with it: a cut. */
+void _pc_put_player(PC_WORLD *w, const PC_VEC2 at, const PC_VEC2 way);
+/* To the nearest garage with room, or else to a road, repaired. */
+void _pc_tow_player(PC_WORLD *w);
+/* Takes so much off the damage of each zone and of the engine. */
+void _pc_repair_player(PC_WORLD *w, float amount);
+/*
+ * Fills the tank of the player who stands before a filling station, repairs
+ * him before a garage, and tows him there if he has no health left.
+ */
+void _pc_step_services(PC_WORLD *w, float dt);
+void _pc_add_items(PC_WORLD *w, const PC_LEVEL *level);
+/* Gives the player those that he is over, and counts the others back. */
+void _pc_step_items(PC_WORLD *w);
 /* Thinks for each vehicle and moves it, before the bodies' step. */
 void _pc_drive_traffic(PC_WORLD *w, const PC_TERRAIN_MAP *ground, float dt);
 

@@ -17,7 +17,7 @@ LEAST_LANE = 41  # PC_LEAST_LANE in pc/traffic.h
 LONGEST = 14000  # pixels; a road has 2048 samples of 7 px or more
 MOST = {"roads": 128, "points in a road": 128, "crossings": 384,
         "islands": 16, "areas": 64, "paths": 96, "points in an outline": 64,
-        "buildings": 768, "props": 4096, "bytes": 262144}
+        "buildings": 768, "props": 4096, "items": 64, "bytes": 262144}
 
 
 def check_roads(roads, crossings):
