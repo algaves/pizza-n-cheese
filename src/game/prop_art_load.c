@@ -5,7 +5,7 @@
 
 #include "drive_scene_internal.h"
 
-static void fade(PC_IMAGE *image, float opacity)
+void _pc_fade_image(PC_IMAGE *image, float opacity)
 {
     int pitch, x, y;
     uint8_t *pixels = pc_get_image_pixels(image, &pitch);
@@ -114,7 +114,7 @@ static void load_tree(PC_TREE_PICTURE *art, PC_GRAPHICS *g, const char *name,
 
     if (image != NULL) {
         find_box(art, image);
-        fade(image, opacity);
+        _pc_fade_image(image, opacity);
     }
     art->texture = take_image(g, image, broken);
 }

@@ -261,6 +261,7 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
                            alpha);
         } else if (node->kind == _PC_DRIVE_LIGHTS) {
             if (car != NULL) {
+                _pc_draw_station_roofs(g, scene, pose.position, &scope);
                 _pc_draw_canopies(g, scene, pose.position, &scope);
             }
             _pc_draw_lights(g, scene, &scope); /* no tree hides a lamp */

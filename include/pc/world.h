@@ -16,6 +16,7 @@
 #include "pc/level.h"
 #include "pc/people.h"
 #include "pc/prop.h"
+#include "pc/service.h"
 #include "pc/terrain.h"
 #include "pc/traffic.h"
 #include "pc/vehicle.h"
@@ -60,6 +61,9 @@ typedef struct PC_WORLD {
     /* Static; only those near something that moves reach the solver. */
     int building_count;
     PC_BODY buildings[PC_MAX_BUILDINGS];
+    /* The garages and filling stations among them; the pumps are solid. */
+    int service_count;
+    PC_SERVICE services[PC_MAX_SERVICES];
     PC_PROPS props; /* the trees and the lamps' posts are solid */
     int rail_count;
     PC_RAIL rails[PC_MAX_RAILS]; /* solid */

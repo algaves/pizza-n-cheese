@@ -104,7 +104,7 @@ static void sound_hit(PC_SOUND_MIX *m, const PC_WORLD *w, const PC_HIT *h)
     } else if (other.type == PC_HIT_TREE) {
         base -= 6.0f;
         layer = PC_SOUND_THUD_TREE;
-    } else { /* masonry, rails, the boulder and the heavy crate */
+    } else { /* masonry, rails, pumps, the boulder and the heavy crate */
         base -= 4.0f;
         glass = c == 2;
     }

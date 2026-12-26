@@ -849,7 +849,7 @@ a street on another side: a set of its own, called `<name>_E`, `_N` or `_W`.
 ### The filling station's canopy
 
 It stands apart from `gas_station`, before its door: vehicles pass under it.
-The engine does not draw it yet. `art/render_canopy.py` makes its pictures, as
+`draw_station.c` draws it. `art/render_canopy.py` makes its pictures, as
 the trees': straight alpha, seen from straight above, already at the density
 they are drawn at. One cell each, not square and not turned.
 

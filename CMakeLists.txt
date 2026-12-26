@@ -257,7 +257,7 @@ add_library(pc_game STATIC
     src/game/traffic_yield.c
     src/game/world_level.c
     src/game/world_bodies.c
-    src/game/world_buildings.c
+    src/game/world_buildings.c src/game/service.c
     src/game/world_cells.c
     src/game/world_obstacles.c
     src/game/world_parked.c
@@ -333,6 +333,7 @@ add_library(pc_demo STATIC
     src/game/drive_scene_ground.c
     src/game/drive_scene_sound.c
     src/game/prop_art_load.c
+    src/game/station_art_load.c src/game/draw_station.c
     src/game/person_art_load.c src/game/draw_people.c
     src/game/draw_people_shadows.c src/game/draw_beacons.c
 )
@@ -399,9 +400,10 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
 
     foreach(name physics trace controls terrain bodies contacts ground
                  vehicle_body buildings damage smoke ground_cache shore water
-                 bridges heights sink tracks wake water_sprites)
+                 bridges heights sink tracks wake water_sprites services)
         add_project_test(${name} pc_game)
     endforeach()
+    target_include_directories(test_services PRIVATE src/game)
     foreach(name node event stage)
         add_project_test(${name} pc_entity)
     endforeach()

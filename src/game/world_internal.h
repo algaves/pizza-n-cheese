@@ -14,7 +14,8 @@
 #define _PC_BOULDER_LANE 200.0f /* y it patrols along */
 
 void _pc_add_parked_bodies(PC_WORLD *w, const PC_LEVEL *level);
-void _pc_add_buildings(PC_WORLD *w, const PC_LEVEL *level);
+/* Also the garages and filling stations. What did not fit, or NULL. */
+const char *_pc_add_buildings(PC_WORLD *w, const PC_LEVEL *level);
 /*
  * Trees and street lamps: the level's own, or by rules if it has none. Call it
  * once everything else is placed and indexed. Returns what is wrong, or NULL.
@@ -33,7 +34,7 @@ float _pc_get_rail_way(const PC_RAIL *rail, PC_VEC2 way);
 void _pc_get_rail_place(const PC_RAIL *rail, const PC_VEC2 point,
                         PC_VEC2 place);
 
-/* --- Static obstacles: the buildings, trees, rails and posts --- */
+/* --- Static obstacles: the buildings, trees, rails, posts and pumps --- */
 
 /* A rail is thicker than it looks, over the water: nothing gets through. */
 #define _PC_RAIL_BACK 16.0f
