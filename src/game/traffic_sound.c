@@ -137,7 +137,7 @@ static void step_voice(PC_SOUND_MIX *m, const PC_WORLD *w, int k)
     damage = v.damage->engine;
     pc_step_engine_sound(&t->engine, f, v.throttle,
                          _pc_get_rear_grip(w, v.shape), damage, false);
-    gain = _pc_gain(-4.0f) *
+    gain = _pc_gain(-9.0f) *
            _pc_mix(0.5f, 1.0f, pc_get_engine_load(&t->engine)) *
            pc_get_engine_misfire(&t->engine) *
            _pc_get_distance_gain(w, v.shape->center);

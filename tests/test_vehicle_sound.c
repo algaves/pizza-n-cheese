@@ -363,6 +363,56 @@ static void test_crashes(void)
     CHECK(mix.shots[3].voice == mix.shots[0].voice);
 }
 
+/* The player's own crash is neither placed nor faded; another's is both. */
+static void test_crash_place(void)
+{
+    int player;
+
+    load(ISLAND);
+    put(0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+    for (player = 0; player < 2; player++) {
+        restart();
+        world.hit_count = 0;
+        add_hit(PC_HIT_PARKED, 0, 2.4f);
+        world.hits[0].point[0] += 300.0f;
+        if (!player) {
+            world.hits[0].a.type = PC_HIT_TRAFFIC;
+        }
+        pc_step_sound_mix(&mix, &world, &tracks, &none);
+        CHECK(mix.shot_count == 1);
+        CHECK(mix.shots[0].placed == !player);
+        if (player) { /* light: -13 to -7 dB, whole */
+            CHECK(mix.shots[0].gain > 0.22f && mix.shots[0].gain < 0.45f);
+        } else {
+            CHECK(mix.shots[0].gain < 0.15f);
+        }
+    }
+    world.hit_count = 0;
+}
+
+/* f from 12 to -12 m/s with no throttle, as the car turns round in a spin. */
+static void test_engine_spin(void)
+{
+    PC_ENGINE_SOUND e;
+    float f = 12.0f;
+    int i;
+
+    pc_init_engine_sound(&e, 1);
+    for (i = 0; i < 600; i++) {
+        pc_step_engine_sound(&e, f, 0.0f, 1.0f, 0.0f, false);
+    }
+    for (i = 0; i < 600; i++) {
+        f = fmaxf(f - 0.2f, -12.0f);
+        pc_step_engine_sound(&e, f, 0.0f, 1.0f, 0.0f, false);
+    }
+    CLOSE(e.rpm, 850.0, 1.0);
+    for (i = 0; i < 600; i++) { /* asked for, it reverses */
+        pc_step_engine_sound(&e, -5.0f, -1.0f, 1.0f, 0.0f, false);
+    }
+    CHECK(e.gear == -1);
+    CLOSE(e.rpm, 2400.0, 1.0);
+}
+
 static void test_traffic_engines(void)
 {
     int i, k;
@@ -588,6 +638,28 @@ static void test_sail(void)
     CHECK(mix.loops[PC_LOOP_SEA_OPEN].gain > 0.05f);
 }
 
+/* The wake's level with the van on water at a speed, forward and aside. */
+static float get_wake(float forward, float aside)
+{
+    int i;
+
+    load(ISLAND);
+    put(1900.0f, 0.0f, -PC_SEA_DROP, 0.0f, forward * _PC_PPM);
+    world.car.velocity[1] = aside * _PC_PPM / world.car.ppu;
+    world.sails = true;
+    tracks.wheels[0].wet = true;
+    for (i = 0; i < 240; i++) {
+        listen(&none);
+    }
+    return mix.loops[PC_LOOP_WATER].gain;
+}
+
+static void test_wake_speed(void)
+{
+    CLOSE(get_wake(8.0f, 0.0f), _pc_gain(-6.0f), 0.01);
+    CLOSE(get_wake(0.0f, 8.0f), _pc_gain(-6.0f), 0.01);
+}
+
 static void test_shore(void)
 {
     int i;
@@ -636,10 +708,12 @@ int main(void)
     test_files();
     test_engine_rest();
     test_engine_run();
+    test_engine_spin();
     test_drive();
     test_damaged_and_sunk();
     test_tyres();
     test_crashes();
+    test_crash_place();
     test_traffic_engines();
     test_horn();
     test_traffic_horn();
@@ -649,6 +723,7 @@ int main(void)
     test_down_ramp();
     test_drive_into_sea();
     test_sail();
+    test_wake_speed();
     test_shore();
     test_scrape();
     return report();

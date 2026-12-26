@@ -15,7 +15,7 @@
 static int get_class(float s, float *db)
 {
     static const float least[4] = {LIGHTEST, MEDIUM, HEAVY, HEAVIEST};
-    static const float level[3] = {-12.0f, -6.0f, 0.0f};
+    static const float level[3] = {-7.0f, -6.0f, 0.0f};
     const int c = s >= HEAVY ? 2 : s >= MEDIUM ? 1 : 0;
 
     *db = level[c] + _pc_mix(-6.0f, 0.0f,
@@ -58,8 +58,13 @@ static void play(PC_SOUND_MIX *m, PC_SOUND sample, float gain,
     const float pitch =
         _pc_mix(0.92f, 1.08f, _pc_get_sound_random(&m->random));
 
-    _pc_play_shot(m, sample, gain * _pc_get_distance_gain(w, h->point), pitch,
-                  h->point, is_players(h));
+    const bool player = is_players(h);
+
+    /* The player's own are not placed nor fade with distance: the engine,
+     * which does neither, would hide them. */
+    _pc_play_shot(m, sample,
+                  player ? gain : gain * _pc_get_distance_gain(w, h->point),
+                  pitch, player ? NULL : h->point, player);
 }
 
 /* The one-shots of one crash: a base, and what the other side adds. */
@@ -110,8 +115,6 @@ static void sound_hit(PC_SOUND_MIX *m, const PC_WORLD *w, const PC_HIT *h)
 
 static void check_zones(PC_SOUND_MIX *m, const PC_WORLD *w)
 {
-    const PC_VEC2 at = {w->car.collider.center[0],
-                        w->car.collider.center[1]};
     bool broke = false;
     int i;
 
@@ -128,8 +131,7 @@ static void check_zones(PC_SOUND_MIX *m, const PC_WORLD *w)
     }
     if (broke) {
         _pc_play_shot(m, _pc_pick_variant(m, PC_SOUND_GLASS, 2),
-                      _pc_gain(-8.0f) * _pc_get_distance_gain(w, at), 1.0f,
-                      at, true);
+                      _pc_gain(-8.0f), 1.0f, NULL, true);
     }
 }
 
