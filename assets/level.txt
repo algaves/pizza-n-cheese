@@ -2,6 +2,7 @@
 # The format is in docs/plans/map.md. y down, 9 px = 1 m.
 
 traffic 48
+people 192
 sea
 
 # Land: x, y, beach
