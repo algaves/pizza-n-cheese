@@ -11,7 +11,8 @@ bool _pc_is_statement(const char *word)
 {
     static const char *const words[] = {
         "zone", "building", "parked", "traffic", "road",
-        "sea",  "island",   "area",   "path",    "prop"};
+        "sea",  "island",   "area",   "path",    "prop",
+        "ramp"};
     int i;
 
     for (i = 0; i < (int)(sizeof(words) / sizeof(words[0])); i++) {
@@ -63,6 +64,9 @@ static const char *parse_line(_PC_PARSER *p, char *line, int number)
     }
     if (strcmp(words[0], "parked") == 0) {
         return _pc_add_parked(p->level, words, count);
+    }
+    if (strcmp(words[0], "ramp") == 0) {
+        return _pc_add_ramp(p->level, words, count);
     }
     if (strcmp(words[0], "traffic") == 0) {
         return _pc_set_traffic(p->level, words, count);

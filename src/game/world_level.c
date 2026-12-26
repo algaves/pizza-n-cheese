@@ -107,6 +107,37 @@ static void set_tiles(PC_WORLD *w, const PC_LEVEL *level,
     }
 }
 
+#define PAST_FOOT 60.0f /* pixels: the rear axle of a car there */
+
+/*
+ * A ramp grips as a road, not as the sand or water under it, and so does what
+ * is just past its foot, or a car there could not pull away uphill.
+ */
+static void pave_ramps(PC_WORLD *w)
+{
+    const PC_TERRAIN_MAP map = pc_get_world_map(w);
+    int column, row, i;
+
+    for (row = 0; row < map.rows; row++) {
+        for (column = 0; column < map.columns; column++) {
+            const float x = map.origin_x + (column + 0.5f) * map.tile_size;
+            const float y = map.origin_y + (row + 0.5f) * map.tile_size;
+
+            for (i = 0; i < w->heights.ramp_count; i++) {
+                const PC_RAMP *r = &w->heights.ramps[i];
+                const float dx = x - r->top[0], dy = y - r->top[1];
+                const float down = dx * r->axis[0] + dy * r->axis[1];
+                const float across = dy * r->axis[0] - dx * r->axis[1];
+
+                if (down >= 0.0f && down <= r->length + PAST_FOOT &&
+                    fabsf(across) <= r->half_width) {
+                    w->tiles[row * map.columns + column] = PC_TERRAIN_ASPHALT;
+                }
+            }
+        }
+    }
+}
+
 const char *pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
                            const PC_ROAD_NETWORK *network)
 {
@@ -120,6 +151,12 @@ const char *pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
     full = _pc_add_rails(w, network);
     problem = problem == NULL ? full : problem;
     set_tiles(w, level, network);
+    w->heights.drop = level->sea ? PC_SEA_DROP : 0.0f;
+    if (level->sea) {
+        pc_fill_heights(&w->heights, level, network);
+        pave_ramps(w);
+    }
+    w->car_z = w->car_vz = 0.0f;
     w->outside = level->sea ? PC_TERRAIN_SEA : PC_TERRAIN_ASPHALT;
     w->props.count = 0;
     pc_index_world(w); /* the next two look for buildings and rails */

@@ -139,6 +139,7 @@ void _pc_find_shore(PC_SPOT *spot, const PC_ROAD_NETWORK *network, float x,
             ((pc_get_noise(x / 46.0f, y / 46.0f) - 0.5f) * 13.0f +
              (pc_get_noise(x / 11.0f + 40.0f, y / 11.0f) - 0.5f) * 4.0f);
     }
+    spot->beach = spot->seawall ? 0.0f : beach;
     if (!spot->seawall && beach > 0.0f && spot->shore < beach) {
         spot->surface = PC_SURFACE_SAND;
         spot->wet = fminf(beach * SAND_WET_PART, SAND_WET);

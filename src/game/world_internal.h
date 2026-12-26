@@ -114,6 +114,10 @@ bool _pc_is_place_open(const PC_WORLD *w, int index, const PC_VEC2 place,
 void _pc_stand_vehicle(PC_VEHICLE *v, PC_FLEET_KIND kind, const PC_VEC2 at,
                        const PC_VEC2 way);
 /* Counts the steps in the sea, and takes the player's car out of it. */
+/* world_fall.c. before: the car as it was at the start of the step. */
+bool _pc_is_airborne(const PC_WORLD *w);
+void _pc_step_fall(PC_WORLD *w, const PC_HANDLING *handling, float dt,
+                   const PC_VEHICLE *before);
 void _pc_step_water(PC_WORLD *w, const PC_TERRAIN_MAP *map);
 /* Thinks for each vehicle and moves it, before the bodies' step. */
 void _pc_drive_traffic(PC_WORLD *w, const PC_TERRAIN_MAP *ground, float dt);

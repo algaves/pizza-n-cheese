@@ -240,6 +240,7 @@ add_library(pc_game STATIC
     src/game/world_map.c
     src/game/world_step.c
     src/game/world_traffic.c src/game/world_water.c
+    src/game/world_fall.c src/game/heights.c
     src/game/world_vehicle.c
 )
 target_link_libraries(pc_game PUBLIC pc_physics pc_controls)
@@ -279,6 +280,9 @@ add_library(pc_demo STATIC
     src/game/instrument_art.c
     src/game/draw_solid.c
     src/game/draw_terrain.c
+    src/game/draw_relief.c
+    src/game/relief_light.c
+    src/game/draw_ramps.c
     src/game/draw_trees.c
     src/game/draw_walls.c
     src/game/draw_world.c
@@ -351,7 +355,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
 
     foreach(name physics trace controls terrain bodies contacts ground
                  vehicle_body buildings damage smoke ground_cache shore water
-                 bridges)
+                 bridges heights)
         add_project_test(${name} pc_game)
     endforeach()
     foreach(name node event stage)

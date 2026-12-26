@@ -4,6 +4,7 @@
 
 #include <stdint.h>
 
+#include "pc/heights.h"
 #include "pc/body.h"
 #include "pc/camera.h"
 #include "pc/cells.h"
@@ -70,6 +71,9 @@ typedef struct PC_WORLD {
     float throttle; /* the player's, in the last step */
     float fuel; /* 0 empty to 1 full; an empty tank does nothing yet */
     PC_DAMAGE car_damage;
+    /* Prototype: see pc/heights.h. The player's car alone falls. */
+    PC_HEIGHTS heights;
+    float car_z, car_vz;
     PC_DAMAGE parked_damage[PC_MAX_PARKED];
     PC_DAMAGE traffic_damage[PC_MAX_TRAFFIC];
     /*

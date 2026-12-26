@@ -122,6 +122,10 @@ typedef struct PC_INSTRUMENT {
 } PC_INSTRUMENT;
 
 /* The scene's state. Zero it once before loading (static storage is enough). */
+/* The light on the walls of the coast, every 8 px, to the heights' far edge. */
+#define PC_WALL_LIGHT_STEPS 5 /* to a cell of the heights */
+#define PC_WALL_LIGHT_SIDE (PC_HEIGHT_SIDE * PC_WALL_LIGHT_STEPS + 1)
+
 typedef struct PC_DRIVE_SCENE {
     PC_WORLD world;
     PC_CAMERA previous_view; /* world.view one step ago */
@@ -147,6 +151,8 @@ typedef struct PC_DRIVE_SCENE {
     PC_ROAD_NETWORK roads;
     PC_GROUND_PICTURE ground;
     PC_INSTRUMENT instrument;
+    /* 255 in full light; what the buildings' shadows leave of it */
+    uint8_t wall_light[PC_WALL_LIGHT_SIDE * PC_WALL_LIGHT_SIDE];
     PC_TEXTURE *body_textures[PC_DRIVE_PICTURES];
     PC_SPRITE body_sprites[PC_DRIVE_PICTURES];
     PC_AUDIO *audio; /* not owned; it and the next two may be NULL */

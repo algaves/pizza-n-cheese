@@ -92,10 +92,13 @@ void _pc_drop_chunk(PC_GROUND_PICTURE *ground, int slot);
 void _pc_step_ground(PC_DRIVE_SCENE *scene);
 /* Bakes at once all that is in sight. */
 void _pc_fill_ground(PC_DRIVE_SCENE *scene);
-/* The part of the world within radius of (cx, cy) that view puts on screen. */
+/*
+ * The part of the world within radius of (cx, cy) that view puts on screen,
+ * its heights seen from above eye.
+ */
 void _pc_draw_terrain(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                       const PC_TRANSFORM *view, float cx, float cy,
-                      float radius);
+                      float radius, const float eye[2]);
 
 /*
  * Into how many parts each way a side this long on screen is cut: past some

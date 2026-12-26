@@ -5,6 +5,7 @@
 #include <stdio.h>
 
 #include "drive_scene_internal.h"
+#include "relief_internal.h"
 
 /* Full volume within this distance, then falling as its inverse. */
 #define PIXELS_PER_UNIT 80.0f
@@ -96,6 +97,7 @@ static bool init_scene(PC_STAGE *s)
     }
     scene->previous_view = scene->world.view;
     pc_init_smoke(&scene->smoke);
+    _pc_fill_wall_light(scene);
 
     add_node(s, _PC_DRIVE_TERRAIN, 0);
     add_node(s, _PC_DRIVE_SHADOWS, 0);

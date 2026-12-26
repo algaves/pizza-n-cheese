@@ -28,7 +28,14 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
 
     pc_apply_damage(&handling, &w->handling, &w->car_damage);
     pc_sample_ground(&ground, &w->car, &handling, &map);
-    pc_drive_vehicle_on(&w->car, &handling, &ground, input, dt);
+    {
+        const PC_VEHICLE before = w->car;
+
+        if (!_pc_is_airborne(w)) {
+            pc_drive_vehicle_on(&w->car, &handling, &ground, input, dt);
+        }
+        _pc_step_fall(w, &handling, dt, &before);
+    }
     w->throttle = input->throttle;
     w->fuel = fmaxf(w->fuel - fabsf(input->throttle) * dt / TANK_SECONDS, 0.0f);
     _pc_drive_traffic(w, &map, dt);

@@ -38,6 +38,9 @@
  *           wagon|suv|minivan|ambulance> <x> <y> <degrees>
  *       A vehicle left standing, which can be pushed. The angle is clockwise
  *       on screen from east.
+ *   ramp <x> <y> <degrees> <length> <width>
+ *       A slipway from the land down to what is at its lower end, the sand or
+ *       the sea, from the middle of its upper end, running toward degrees.
  *   traffic <count>
  *       How many vehicles drive around, 0 to 48; without it, none. They need
  *       roads that cross and lead from one to another: a closed ring around
@@ -89,6 +92,7 @@
 #define PC_MAX_SHAPE_SAMPLES 12288 /* of all their curves; whole runs */
 #define PC_SHAPE_SAMPLE_STEP 16.0f
 #define PC_MAX_PARKED 16
+#define PC_MAX_RAMPS 16
 #define PC_MAX_TRAFFIC 48
 #define PC_ROAD_RUN 32 /* segments that share a bounding box */
 #define PC_SHADOW 12.0f /* pixels a building's shadow reaches */
@@ -239,6 +243,13 @@ typedef struct PC_ROAD {
     bool oneway;
 } PC_ROAD;
 
+/* A slipway down to the sea or the sand, as "ramp" says. */
+typedef struct PC_RAMP_LINE {
+    float x, y;          /* the middle of its upper end */
+    float angle;         /* downhill, degrees clockwise on screen from east */
+    float length, width;
+} PC_RAMP_LINE;
+
 /* Big (about 330 KiB), as the next ones: keep them in static storage. */
 typedef struct PC_LEVEL {
     int zone_count, road_count;
@@ -247,6 +258,8 @@ typedef struct PC_LEVEL {
     PC_BUILDING buildings[PC_MAX_BUILDINGS];
     int parked_count;
     PC_PARKED parked[PC_MAX_PARKED];
+    int ramp_count;
+    PC_RAMP_LINE ramps[PC_MAX_RAMPS];
     int traffic_count;
     PC_ROAD roads[PC_MAX_ROADS];
     bool sea;
@@ -351,6 +364,7 @@ typedef struct PC_SPOT {
     float shore;
     float wet;   /* how far from the water the sand is wet */
     bool seawall;      /* there is no beach: a built edge over the water */
+    float beach;       /* how deep the sand of that coast is, or 0 */
     float shore_along; /* pixels along that coast, for its stones */
     int district;      /* which island's coast is nearest, from 0 */
     PC_STRIP strip;
