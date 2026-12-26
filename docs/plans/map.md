@@ -134,7 +134,7 @@ No tree, lamp or parasol stands on a pier or in the 100 px straight before it (`
 beaches and beside piers, often two side by side. Each beach has one to four by its length, the
 Crescent five. A piece of wall stays beside a ramp of concrete where there is room. The same
 rules hold; a mound may end nearer to a pier, but its crest keeps out of the cells of the height
-field that the pier touches. Ramps and mounds are 46 of the 48 that `PC_MAX_RAMPS` allows.
+field that the pier touches. Ramps and mounds are 47 of the 48 that `PC_MAX_RAMPS` allows.
 
 | Beach | Mounds: x, y, degrees, length, width | Nearest streets |
 |---|---|---|
@@ -147,7 +147,7 @@ field that the pier touches. Ramps and mounds are 46 of the 48 that `PC_MAX_RAMP
 | Farms west | -3982, 1656, 140, 131, 120; -4015, 1539, 194, 137, 121; -4011, 852, 187, 138, 138; -4080, 206, 199, 136, 122 | Basil Drive |
 | Olive Links | -1437, -3196, 84, 133, 119; -1719, -3164, 77, 129, 116; -2413, -3099, 88, 128, 116; -2850, -2980, 126, 124, 117 | Saltine Causeway, Rosemary Road |
 | Wafer Field | 2458, 2748, 221, 133, 123 | Air Loop |
-| Caraway | 3675, -3193, 65, 122, 117; 3513, -3118, 86, 126, 131 | Net Loop |
+| Caraway | 3675, -3193, 65, 122, 117; 3513, -3118, 86, 126, 131; 3306, -3116, 50, 121, 80 | Net Loop |
 | Shallot Key | -57, 2337, 200, 121, 96 | Key Link |
 | Pearl Key | 1185, 2256, 94, 123, 115 | Shallot Way |
 
@@ -425,7 +425,7 @@ Drive flat out across today's city, at 640 x 480.
 | Islands, areas, paths | none | 12, 32, 59 | 16, 64, 96 |
 | Samples of all their curves, 16 px apart, one pool | none | 8100 | 12,288 |
 | Points in one outline (`PC_MAX_SHAPE_POINTS`) | none | 64, Old Crust | 64 |
-| Ramps and mounds | none | 46 | 48 |
+| Ramps and mounds | none | 47 | 48 |
 | `PC_MAX_BUILDINGS` | 64 | 682 | 768 |
 | `PC_MAX_PROPS` | 1024 | 1407 | 2048 |
 | `PC_MAX_JUNCTIONS` | 64 | 221 | 320 |

@@ -62,7 +62,8 @@ void _pc_draw_water(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
             column == 0) {
             continue;
         }
-        z = -scene->world.heights.drop; /* also under a bridge */
+        /* The sea's also under a bridge. */
+        z = pc_is_on_lake(&s->place) ? 0.0f : -scene->world.heights.drop;
         if (_pc_is_low(z, false) != (layer == _PC_LAYER_LOW)) {
             continue;
         }

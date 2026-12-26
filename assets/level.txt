@@ -200,6 +200,7 @@ island grass
 3920 -3773
 4147 -3573
 4123 -3400
+4140 -3305
 4156 -3240 155
 4039 -3113 180
 3882 -3044 195
@@ -4383,12 +4384,13 @@ prop parasol 2435 2581
 prop parasol 2457 2625
 prop parasol 2476 2572
 prop parasol 2647 2567
-prop parasol 4077 -3258
-prop parasol 4046 -3266
-prop parasol 4054 -3227
-prop parasol 4051 -3164
-prop parasol 4022 -3194
-prop parasol 4001 -3229
+prop parasol 4080 -3263
+prop parasol 4048 -3272
+prop parasol 4054 -3230
+prop parasol 4024 -3264
+prop parasol 4050 -3164
+prop parasol 4021 -3194
+prop parasol 3999 -3228
 prop parasol 4008 -3144
 prop parasol 3984 -3188
 prop parasol 3973 -3112
@@ -4397,10 +4399,6 @@ prop parasol 3938 -3188
 prop parasol 3917 -3219
 prop parasol 3926 -3098
 prop parasol 3642 -3047
-prop parasol 3372 -3001
-prop parasol 3399 -3031
-prop parasol 3356 -3026
-prop parasol 3345 -3065
 prop parasol -198 2306
 prop parasol -153 2279
 prop parasol -156 2235
@@ -4530,9 +4528,9 @@ prop boat -392 2289 187
 prop boat -304 2300 187
 prop boat -397 2333 187
 prop boat -310 2344 187
-prop boat 4187 -3313 108
+prop boat 4176 -3316 108
 prop boat 4180 -3226 108
-prop boat 4210 -3305 108
+prop boat 4199 -3309 108
 prop boat 4207 -3218 108
 prop boat 4233 -3298 108
 prop boat 4249 -3204 108
@@ -4601,6 +4599,7 @@ ramp 3513 -3118 86 126 131 sand
 ramp 1185 2256 94 123 115 sand
 ramp 327 1362 73 168 117 sand
 ramp -95 2349 152 121 96 sand
+ramp 3306 -3116 50 121 80 sand
 
 # Boats that sail: which, how many, and their way
 route boat_patrol 1

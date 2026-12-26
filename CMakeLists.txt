@@ -244,6 +244,7 @@ add_library(pc_game STATIC
     src/game/wake.c
     src/game/wake_wave.c
     src/game/wake_hull.c src/game/boat_wakes.c
+    src/game/water_bank.c
     src/game/water_places.c
     src/game/water_life.c
     src/game/traffic_conflict.c

@@ -145,8 +145,11 @@ rest from a hash of the place and of the turn.
   ones a third smaller and up to 0.3 s later. The engine moves them along the
   shore's normal, which makes the lap whatever its direction. By a beach from 15
   px out to 2 px and half way back; by a sea wall from 13 px to 8 px, and never
-  nearer than 0.45 of the clot's size, or it climbs the wall. A lap returns every
-  3.4 to 5 s; one in five is left out.
+  nearer than 0.45 of the clot's size, or it climbs the wall. By a lake, which is
+  calmer, a quarter smaller and from 9 px out to 3 px. A lap returns every 3.4 to
+  5 s; one in five is left out.
+- **Height:** a lake's sprites lie at the land's height and are drawn over it, the
+  sea's at the water's, below it.
 - **Limit:** 60 sprites alive at 640 * 480 (0.3 to 0.5 ms on the CPU renderer),
   30 where they are drawn over 40 screen px. Past it no new one starts; one that
   has started always runs to its last column, or it would pop.
