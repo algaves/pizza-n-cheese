@@ -140,6 +140,22 @@ typedef struct PC_WORLD_VEHICLE {
 bool pc_get_world_vehicle(const PC_WORLD *w, PC_HIT_REF ref,
                           PC_WORLD_VEHICLE *out);
 
+/*
+ * True while the player drives a boat: then PC_WORLD.car is the boat, at the
+ * sea's height, and PC_WORLD.handling its. car_damage stays the van's, which
+ * goes with him. Set boats.asked to get on or off.
+ */
+static inline bool pc_is_aboard(const PC_WORLD *w)
+{
+    return w->boats.aboard > 0;
+}
+
+/* True if water carries what the player drives. */
+static inline bool pc_is_afloat(const PC_WORLD *w)
+{
+    return w->sails || pc_is_aboard(w);
+}
+
 /* The player's, in km/h. */
 float pc_get_player_speed(const PC_WORLD *w);
 /* 0 to 1, from the damage: the engine counts as two of the four zones. */

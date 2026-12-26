@@ -10,10 +10,10 @@
 #define SECOND 120 /* steps */
 #define DT (1.0f / 120.0f)
 
-/* An island in the west, and a ring of a route in the open sea. */
+/* An island in the west, its coast straight at x -400 from y -300 to 300, and a ring of a route in the open sea. */
 #define ISLAND                                                                \
-    "sea\nisland grass\n-1200 -600 0\n-400 -600 0\n-400 600 0\n-1200 600 0\n" \
-    "close\n"
+    "sea\nisland grass\n-1200 -600 0\n-400 -600 0\n-400 -300 0\n"           \
+    "-400 300 0\n-400 600 0\n-1200 600 0\nclose\n"
 #define RING                                                                  \
     "300 0\n388 -212\n600 -300\n812 -212\n900 0\n812 212\n600 300\n388 212\n" \
     "close\n"
@@ -95,7 +95,7 @@ static void test_shipped_level(void)
     CHECK(sailing >= 10 && world.boats.count > sailing + 80);
     for (step = 0; step < 360 * SECOND; step++) {
         world.hit_count = 0;
-        _pc_step_boats(&world, DT);
+        _pc_step_boats(&world, &world.car, DT);
         CHECK(world.hit_count == 0);
         for (i = 0; i < sailing; i++) {
             const PC_BOAT *b = &world.boats.items[i];
@@ -136,7 +136,7 @@ static void test_obstacle(void)
     before = b->vehicle.collider.angle;
     for (step = 0; step < 120 * SECOND; step++) {
         world.hit_count = 0;
-        _pc_step_boats(&world, DT);
+        _pc_step_boats(&world, &world.car, DT);
         CHECK(world.hit_count == 0);
         turned += fabsf(b->vehicle.collider.angle - before);
         before = b->vehicle.collider.angle;
@@ -153,8 +153,8 @@ static void test_twins(void)
           NULL);
     twin = world;
     for (step = 0; step < 60 * SECOND; step++) {
-        _pc_step_boats(&world, DT);
-        _pc_step_boats(&twin, DT);
+        _pc_step_boats(&world, &world.car, DT);
+        _pc_step_boats(&twin, &twin.car, DT);
     }
     CHECK(memcmp(&world, &twin, sizeof(world)) == 0);
 }
@@ -254,7 +254,7 @@ static void test_wakes(void)
     world.view.position[0] = 600.0f;
     world.view.position[1] = 0.0f;
     for (i = 0; i < 4 * SECOND; i++) {
-        _pc_step_boats(&world, DT);
+        _pc_step_boats(&world, &world.car, DT);
         pc_step_tracks(&tracks, &world, &level, &network, &idle);
     }
     CHECK(tracks.boats[0].boat > 0 && tracks.boats[1].boat > 0);
@@ -266,6 +266,89 @@ static void test_wakes(void)
     CHECK(tracks.boats[0].boat == 0 && tracks.boats[1].boat == 0);
 }
 
+/* Puts the van at a place, standing, east. */
+static void put_van(float x, float y)
+{
+    pc_init_world(&world);
+    CHECK(pc_apply_level(&world, &level, &network) == NULL);
+    world.car.chassis.position[0] = x / world.car.ppu;
+    world.car.chassis.position[1] = y / world.car.ppu;
+    pc_set_polygon_position(&world.car.collider, (PC_VEC2){x, y});
+}
+
+static void ask(void)
+{
+    static const PC_CONTROLS idle;
+
+    world.boats.asked = true;
+    pc_step_world(&world, &idle);
+    CHECK(!world.boats.asked);
+}
+
+/* On a boat from the quay, out to sea, and back on land with the van. */
+static void test_boarding(void)
+{
+    static const PC_CONTROLS idle;
+    PC_CONTROLS astern = {-1.0f, 0.0f, false, 0.0f, false};
+    float mass, fuel, left;
+    int i;
+
+    CHECK(load(ISLAND "prop boat -370 0 180\nprop ship -340 300 90\n") ==
+          NULL);
+    put_van(-900.0f, 0.0f); /* far from it */
+    ask();
+    CHECK(!pc_is_aboard(&world));
+    put_van(-430.0f, 300.0f); /* a ship is not for him */
+    ask();
+    CHECK(!pc_is_aboard(&world));
+
+    put_van(-430.0f, 0.0f);
+    mass = world.handling.mass;
+    world.car_damage.engine = 0.5f;
+    fuel = world.fuel;
+    ask();
+    CHECK(pc_is_aboard(&world) && pc_is_afloat(&world));
+    CHECK(world.boats.items[0].state == PC_BOAT_BOARDED);
+    CLOSE(world.car.collider.center[0], -370.0, 2.0);
+    CLOSE(world.car_z, -world.heights.drop, 1e-4);
+    for (i = 0; i < 20 * SECOND; i++) {
+        pc_step_world(&world, &astern);
+        CHECK(world.sea_steps == 0 && !world.sunk);
+    }
+    CHECK(world.car.collider.center[0] > -300.0f);
+    CLOSE(world.car.collider.center[0],
+          world.boats.items[0].vehicle.collider.center[0], 1e-3);
+    CHECK(world.fuel == fuel && world.car_damage.engine == 0.5f);
+
+    /* Far from land, and too fast near it, he stays aboard. */
+    ask();
+    CHECK(pc_is_aboard(&world));
+    astern.throttle = 1.0f;
+    for (i = 0; i < 60 * SECOND && world.car.collider.center[0] > -345.0f;
+         i++) {
+        pc_step_world(&world, &astern);
+    }
+    CHECK(world.car.collider.center[0] <= -345.0f);
+    for (i = 0; i < 40 * SECOND && pc_get_player_speed(&world) > 1.0f; i++) {
+        pc_step_world(&world, &idle);
+    }
+    left = world.car.collider.center[0];
+    ask();
+    CHECK(!pc_is_aboard(&world));
+    CHECK(world.boats.items[0].state == PC_BOAT_MOORED);
+    CLOSE(world.boats.items[0].vehicle.collider.center[0], left, 2.0);
+    CHECK(world.car.collider.count == 4 && world.handling.mass == mass);
+    CHECK(world.car.collider.center[0] < -400.0f && world.car_z == 0.0f);
+    for (i = 0; i < SECOND; i++) {
+        pc_step_world(&world, &idle);
+    }
+    CHECK(world.car_z == 0.0f && world.sea_steps == 0);
+
+    /* The same boat can be taken again. */
+    ask();
+    CHECK(pc_is_aboard(&world));
+}
+
 int main(void)
 {
     test_level();
@@ -274,6 +357,7 @@ int main(void)
     test_obstacle();
     test_twins();
     test_player();
+    test_boarding();
     test_wakes();
     test_shipped_level();
 

@@ -106,7 +106,7 @@ _PC_BOAT_SIGHT _pc_look_from_boat(const PC_WORLD *w, int index, float *limit)
                 worst, look_at(&l, &boats->items[i].vehicle, limit));
         }
     }
-    if (_pc_is_player_low(w)) {
+    if (_pc_is_player_low(w) && !pc_is_aboard(w)) { /* else it is a boat */
         worst = get_worst(worst, look_at(&l, &w->car, limit));
     }
     return worst;

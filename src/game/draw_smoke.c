@@ -110,7 +110,7 @@ void _pc_step_smoke(PC_DRIVE_SCENE *scene)
     PC_WORLD_VEHICLE vehicle;
 
     pc_step_smoke(&scene->smoke);
-    if (scene->tracks.sinking[0].count == 0 &&
+    if (scene->tracks.sinking[0].count == 0 && !pc_is_aboard(&scene->world) &&
         pc_get_world_vehicle(&scene->world, car, &vehicle)) {
         pc_emit_exhaust(&scene->smoke, 0, &vehicle);
         pc_emit_engine_smoke(&scene->smoke, 0, &vehicle);

@@ -52,6 +52,16 @@ static void step_player(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
     if (!pc_get_world_vehicle(w, car, &v)) {
         return;
     }
+    if (pc_is_aboard(w)) {
+        const PC_BOAT *b = &w->boats.items[w->boats.aboard - 1];
+
+        lift(g);
+        g->wet = true;
+        pc_get_boat_craft(b, &c);
+        _pc_step_wake(t, &t->wake, w, level, network, &c,
+                      &pc_boat_hulls[b->kind], w->throttle);
+        return;
+    }
     if (w->sunk || (w->heights.drop > 0.0f &&
                     w->car_z > pc_get_height(&w->heights, v.shape->center[0],
                                              v.shape->center[1]) + 2.0f)) {

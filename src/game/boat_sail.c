@@ -138,7 +138,7 @@ static void put_back(PC_WORLD *w, int index)
     _pc_launch_boat(&w->boats, b, b->along);
 }
 
-void _pc_step_boats(PC_WORLD *w, float dt)
+void _pc_step_boats(PC_WORLD *w, const PC_VEHICLE *player, float dt)
 {
     PC_BOATS *boats = &w->boats;
     PC_VEHICLE before[PC_MAX_SEA_ROUTES * PC_MAX_ROUTE_BOATS];
@@ -172,5 +172,9 @@ void _pc_step_boats(PC_WORLD *w, float dt)
         if (boats->items[i].state == PC_BOAT_SAILING) {
             _pc_keep_afloat(w, &boats->items[i].vehicle, &before[i]);
         }
+    }
+    if (pc_is_aboard(w)) { /* the others see it there */
+        _pc_keep_afloat(w, &w->car, player);
+        boats->items[boats->aboard - 1].vehicle = w->car;
     }
 }

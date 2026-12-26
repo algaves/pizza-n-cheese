@@ -134,6 +134,9 @@ void _pc_draw_boats(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
             PC_POSE pose;
 
             if (_pc_get_boat_pose(&boats->items[i], eye, z, scope, &pose)) {
+                if (boats->aboard == i + 1) { /* right under the eye */
+                    pose = scope->car;
+                }
                 _pc_set_height_view(g, &scope->view, pose.position, z);
                 _pc_draw_boat(g, scene, &boats->items[i], &pose, scope->zoom,
                               pass == 0);

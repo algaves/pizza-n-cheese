@@ -9,6 +9,7 @@
 #include <stdint.h>
 
 #include "pc/controls.h"
+#include "pc/handling.h"
 #include "pc/types.h"
 #include "pc/vehicle.h"
 
@@ -57,7 +58,8 @@ void pc_get_boat_velocity(const PC_VEHICLE *v, PC_VEC2 out);
 
 typedef enum PC_BOAT_STATE {
     PC_BOAT_MOORED, /* nothing moves it */
-    PC_BOAT_SAILING
+    PC_BOAT_SAILING,
+    PC_BOAT_BOARDED /* by the player: PC_WORLD.car moves it */
 } PC_BOAT_STATE;
 
 typedef struct PC_BOAT {
@@ -89,6 +91,9 @@ typedef struct PC_BOATS {
     PC_SEA_ROUTE routes[PC_MAX_SEA_ROUTES];
     int ashore; /* of the level's, left out because they are not on water */
     uint32_t step;
+    int aboard;      /* the boat that the player drives, + 1; 0: none */
+    bool asked;      /* he wants to get on or off: the next step tries */
+    PC_HANDLING van; /* PC_WORLD.handling, while he is aboard */
     /* Only a picture: x along the pier it stands on. */
     int crane_count;
     struct {

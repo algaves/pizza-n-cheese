@@ -18,7 +18,7 @@ void _pc_step_water_loop(PC_SOUND_MIX *m, const PC_WORLD *w,
     float gain = 0.0f, pitch = m->loops[PC_LOOP_WATER].pitch;
     PC_WORLD_VEHICLE v;
 
-    if (w->sails && t->wheels[0].wet && pc_get_world_vehicle(w, car, &v)) {
+    if (pc_is_afloat(w) && t->wheels[0].wet && pc_get_world_vehicle(w, car, &v)) {
         float f, r, speed, turn;
 
         _pc_get_motion(&v, &f, &r);

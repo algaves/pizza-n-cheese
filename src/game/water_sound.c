@@ -97,7 +97,7 @@ static void step_plunge(PC_SOUND_MIX *m, const PC_WORLD *w,
     const bool wet = t->wheels[0].wet;
     const float speed = pc_get_player_speed(w) / 3.6f;
     const bool shore =
-        (w->sails ? wet != m->wet
+        (pc_is_afloat(w) ? wet != m->wet
                   : wet && !m->wet && get_under(w) == PC_TERRAIN_WATER) &&
         speed > 1.0f;
     const bool deep = t->sinking[0].count > 0 && m->sinking == 0;
@@ -108,7 +108,7 @@ static void step_plunge(PC_SOUND_MIX *m, const PC_WORLD *w,
         m->soaked = false;
     }
     /* Through the shallows to the deep is one entry, not two. */
-    if ((shore || deep) && !m->aloft && (w->sails || !m->soaked)) {
+    if ((shore || deep) && !m->aloft && (pc_is_afloat(w) || !m->soaked)) {
         const bool heavy = speed >= HEAVY_PLUNGE;
 
         splash(m, heavy,

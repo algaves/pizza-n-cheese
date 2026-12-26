@@ -58,7 +58,7 @@ void _pc_step_water(PC_WORLD *w, const PC_TERRAIN_MAP *map)
             is_in_sea(map, &car->vehicle) ? car->sea_steps + 1 : 0;
     }
     /* One that falls sinks only once it is down. */
-    w->sea_steps = is_in_sea(map, &w->car) && !w->sails && !_pc_is_airborne(w)
+    w->sea_steps = is_in_sea(map, &w->car) && !pc_is_afloat(w) && !_pc_is_airborne(w)
                        ? w->sea_steps + 1
                        : 0;
     w->sunk = w->sea_steps >= PC_SINK_STEPS;

@@ -185,6 +185,8 @@ static void handle_event(PC_STAGE *s, const PC_EVENT *event)
         pc_repair_world(&scene->world);
     } else if (event->type == PC_EVENT_KEY_DOWN && event->code == 'b') {
         scene->world.sails = !scene->world.sails;
+    } else if (event->type == PC_EVENT_KEY_DOWN && event->code == 'f') {
+        scene->world.boats.asked = true;
     } else if (event->type == PC_EVENT_ZOOM) {
         pc_zoom_camera(&scene->world.view, event->value);
     }

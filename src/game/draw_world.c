@@ -129,6 +129,9 @@ static void draw_node(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         _pc_draw_beacons(g, scene, node->link, &pose);
         break;
     case _PC_DRIVE_SPRITE:
+        if (pc_is_aboard(&scene->world)) { /* drawn with the boats */
+            break;
+        }
         if (scene->tracks.sinking[0].count > 0) {
             _pc_draw_sinking_vehicle(
                 g, scene, PC_PLAYER_KIND, 0, &scene->world.car_damage, &pose,

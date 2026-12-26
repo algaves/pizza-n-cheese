@@ -58,9 +58,20 @@ typedef enum _PC_BOAT_SIGHT {
  */
 _PC_BOAT_SIGHT _pc_look_from_boat(const PC_WORLD *w, int index, float *limit);
 
+/* What the player asked for, at the start of a step: on a boat, or off it. */
+void _pc_use_boat(PC_WORLD *w);
+/*
+ * Leaves the boat where it is, if he is aboard, with the van's handling back.
+ * The caller must then put PC_WORLD.car and car_z somewhere.
+ */
+void _pc_drop_boat(PC_WORLD *w);
+
 /* The boats against each other and the player, with their hits. */
 void _pc_collide_boats(PC_WORLD *w);
-/* All of the above, after the bodies' step, which starts the hits. */
-void _pc_step_boats(PC_WORLD *w, float dt);
+/*
+ * All of the above, after the bodies' step, which starts the hits. player is
+ * PC_WORLD.car before the step.
+ */
+void _pc_step_boats(PC_WORLD *w, const PC_VEHICLE *player, float dt);
 
 #endif

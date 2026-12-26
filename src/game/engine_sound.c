@@ -145,7 +145,8 @@ void _pc_step_player_engine(PC_SOUND_MIX *m, const PC_WORLD *w, float quiet)
         [PC_FLEET_AMBULANCE] = 0.88f,  [PC_FLEET_POLICE] = 1.05f,
         [PC_FLEET_FIRE_ENGINE] = 0.80f};
     const PC_HIT_REF car = {PC_HIT_CAR, 0};
-    const float damage = w->car_damage.engine;
+    /* A boat's is another: sound, and lower. */
+    const float damage = pc_is_aboard(w) ? 0.0f : w->car_damage.engine;
     PC_ENGINE_SOUND *e = &m->engine;
     PC_WORLD_VEHICLE v;
     float gains[PC_VAN_LOOPS], f, r, detune, level, rattle;
@@ -158,7 +159,8 @@ void _pc_step_player_engine(PC_SOUND_MIX *m, const PC_WORLD *w, float quiet)
     pc_step_engine_sound(e, f, v.throttle, _pc_get_rear_grip(w, v.shape),
                          damage, _pc_is_airborne(w));
     pc_get_engine_gains(e, gains);
-    detune = pc_get_engine_detune(e, damage) * trims[v.kind];
+    detune = pc_get_engine_detune(e, damage) * trims[v.kind] *
+             (pc_is_aboard(w) ? 0.8f : 1.0f);
     level = quiet * pc_get_engine_misfire(e);
     for (i = 0; i < PC_VAN_LOOPS; i++) {
         _pc_set_loop(m, PC_LOOP_ENGINE + i, PC_SOUND_ENGINE_IDLE + i,

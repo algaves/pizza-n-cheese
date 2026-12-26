@@ -25,6 +25,8 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
     PC_VEC2 moved, move;
     int i, count;
     PC_CONTROLS controls = *input; /* what the car is driven with */
+    PC_DAMAGE kept;                /* the van's, while it is on a boat */
+    PC_VEHICLE before;
 
     /* Half sunk it cannot drive out; the zoom is the camera's. */
     if (w->sea_steps >= PC_SEA_CONTROL_STEPS) {
@@ -33,6 +35,9 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
     }
     moved[0] = -car->center[0];
     moved[1] = -car->center[1];
+    _pc_use_boat(w);
+    kept = w->car_damage;
+    before = w->car;
 
     pc_apply_damage(&handling, &w->handling, &w->car_damage);
     pc_sample_ground(&ground, &w->car, &handling, &map);
@@ -46,19 +51,27 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
                              {t->rolling, t->rolling},
                              t->drag};
     }
-    {
-        const PC_VEHICLE before = w->car;
+    if (pc_is_aboard(w)) {
+        const int kind = w->boats.items[w->boats.aboard - 1].kind;
 
+        _pc_drive_boat(&w->car, (PC_BOAT_KIND)kind, &controls, dt);
+    } else {
         if (!_pc_is_airborne(w)) {
             pc_drive_vehicle_on(&w->car, &handling, &ground, &controls, dt);
         }
         _pc_step_fall(w, &handling, dt, &before);
     }
     w->throttle = controls.throttle;
-    w->fuel = fmaxf(w->fuel - fabsf(controls.throttle) * dt / TANK_SECONDS, 0.0f);
+    if (!pc_is_aboard(w)) { /* a boat has its own */
+        w->fuel = fmaxf(w->fuel - fabsf(controls.throttle) * dt / TANK_SECONDS,
+                        0.0f);
+    }
     _pc_drive_traffic(w, &map, dt);
     _pc_step_bodies(w, &map, dt);
-    _pc_step_boats(w, dt); /* it adds to the bodies' hits */
+    _pc_step_boats(w, &before, dt); /* it adds to the bodies' hits */
+    if (pc_is_aboard(w)) {
+        w->car_damage = kept;
+    }
     _pc_step_water(w, &map); /* before the sensor follows the car */
 
     moved[0] += car->center[0];

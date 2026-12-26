@@ -83,7 +83,8 @@ void _pc_draw_shadows(PC_GRAPHICS *g, const PC_STAGE *s,
         }
     }
     draw_traffic(g, s, scope);
-    if (_pc_get_visible_pose(pc_get_node(nodes, scene->sprite), scope,
+    if (!pc_is_aboard(&scene->world) &&
+        _pc_get_visible_pose(pc_get_node(nodes, scene->sprite), scope,
                              &pose)) {
         /* In the air the shadow stays on what is below. */
         const float high = fmaxf(

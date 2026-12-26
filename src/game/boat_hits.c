@@ -30,7 +30,10 @@ static int find_near(const PC_WORLD *w, bool near[CAR + 1])
         const float *at = car ? w->car.collider.center
                               : boats->items[i].vehicle.collider.center;
         const float length =
-            car ? 41.0f : pc_boats[boats->items[i].kind].length;
+            car ? (pc_is_aboard(w)
+                       ? pc_boats[boats->items[boats->aboard - 1].kind].length
+                       : pc_fleet[PC_PLAYER_KIND].length)
+                : pc_boats[boats->items[i].kind].length;
 
         if (car ? !low : !is_moving(w, i)) {
             continue;
@@ -40,7 +43,7 @@ static int find_near(const PC_WORLD *w, bool near[CAR + 1])
             const float reach =
                 (length + pc_boats[boats->items[k].kind].length) / 2.0f;
 
-            if (k != i &&
+            if (k != i && k != boats->aboard - 1 &&
                 fabsf(at[0] - other[0]) < reach &&
                 fabsf(at[1] - other[1]) < reach) {
                 near[car ? CAR : i] = near[k] = true;

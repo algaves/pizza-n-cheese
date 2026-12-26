@@ -20,7 +20,7 @@ bool _pc_get_player_craft(const PC_DRIVE_SCENE *scene, const PC_POSE *pose,
     c->yaw = (float)car->angular_velocity;
     c->length = pc_fleet[PC_PLAYER_KIND].length;
     c->width = pc_fleet[PC_PLAYER_KIND].width;
-    return scene->world.sails;
+    return scene->world.sails && !pc_is_aboard(&scene->world);
 }
 
 /* The ripples or the foam of one, z from the land. */
@@ -71,7 +71,7 @@ void _pc_draw_hull(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 
 /*
  * The foam of the boats that leave a wake, and the ripples of a few that lie
- * still: on the CPU renderer the first of those alone.
+ * still: on the CPU renderer the player's or the nearest under way alone.
  */
 void _pc_draw_boat_foam(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                         const float eye[2], const _PC_SCOPE *scope,
@@ -83,9 +83,11 @@ void _pc_draw_boat_foam(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 
     for (i = 0; i < boats->count; i++) {
         const PC_BOAT *b = &boats->items[i];
-        const bool under_way = scene->tracks.boats[0].boat == i + 1 ||
-                               (!software &&
-                                scene->tracks.boats[1].boat == i + 1);
+        const bool under_way =
+            boats->aboard == i + 1 ||
+            (scene->tracks.boats[0].boat == i + 1 &&
+             !(software && boats->aboard > 0)) ||
+            (scene->tracks.boats[1].boat == i + 1 && !software);
         PC_CRAFT c;
         PC_POSE pose;
 
@@ -96,6 +98,10 @@ void _pc_draw_boat_foam(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         pc_get_boat_craft(b, &c);
         c.at[0] = pose.position[0]; /* not lowered yet: the strips are */
         c.at[1] = pose.position[1];
+        if (boats->aboard == i + 1) {
+            c.at[0] = scope->car.position[0];
+            c.at[1] = scope->car.position[1];
+        }
         left -= !under_way;
         draw_strips(g, scene, &pc_boat_hulls[b->kind], &c, z, eye, under_way);
     }

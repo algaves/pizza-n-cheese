@@ -51,6 +51,15 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event)
                            : event->wheel.y;
         pc_push_event(&_pc_program.stage.events, &pushed);
     }
+    /* The top face button is the F key: what is done once, not held. */
+    if (event->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN &&
+        event->gbutton.button == SDL_GAMEPAD_BUTTON_NORTH) {
+        PC_EVENT pushed = {0};
+
+        pushed.type = PC_EVENT_KEY_DOWN;
+        pushed.code = 'f';
+        pc_push_event(&_pc_program.stage.events, &pushed);
+    }
     if (event->type == SDL_EVENT_KEY_DOWN || event->type == SDL_EVENT_KEY_UP) {
         const SDL_Keycode key = event->key.key;
 

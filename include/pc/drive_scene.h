@@ -237,8 +237,8 @@ typedef struct PC_DRIVE_SCENE {
 } PC_DRIVE_SCENE;
 
 /*
- * The M key mutes, R repairs every vehicle and B turns the water power-up on and off. PC_EVENT_SENSOR is pushed
- * when world.sensor_hit changes.
+ * The M key mutes, R repairs every vehicle and B turns the water power-up on and
+ * off, and F gets on a boat and off it. PC_EVENT_SENSOR is pushed when world.sensor_hit changes.
  */
 extern const PC_SCENE pc_drive_scene;
 
