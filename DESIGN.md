@@ -1139,6 +1139,79 @@ left to right) by 4 tones (rows): exhaust `#C2C2C4` peak alpha 35%, thin
 every texel, transparent ones too. No light direction: puffs stay upright on
 the screen. See `docs/plans/effects.md`.
 
+## People
+
+Pedestrians: glossy vinyl toys with big heads and fat limbs, each told from
+above by one bold thing. Modelled in Sculta (`art/people/<name>.sculta`, evaluated after
+`common.sculta` in an empty scene, exported to `<name>.obj`), posed and rendered
+by `art/render_people.py` with the vehicles' sky and a softer sun. They are
+larger than life, about 12 px across for 1.7 m of person; a true one would not
+read.
+
+    blender -b --factory-startup -P art/render_people.py -- [NAME ...]
+
+| `sprites/person_<name>.png` | Who | Where |
+|---|---|---|
+| `student` | teenager, hair in two puffs, yellow hoodie, red backpack | Old Quarter, North Town, Downtown, Cumin Hill |
+| `sunhat` | woman, coral sun hat, turquoise dress | the Crescent and its beach, the keys, Olive Links |
+| `swimmer` | man, red and white swim ring, orange shirt, goggles | beaches, boardwalk and piers only |
+| `grower` | farmer, dotted orange headscarf, crate of tomatoes | Farms, Hills, the market, Caraway |
+| `parasol` | old lady, pink and cream parasol, lavender dress | the Crescent, Old Quarter, parks, the keys |
+| `kid` | child, blue cap with a red propeller, striped shirt | parks, Cumin Hill, Dough Point, the beach |
+| `shopper` | stout old man, bald, white moustache, two full bags | Old Quarter, East Side, Market Street |
+| `scarf` | woman, emerald headscarf, coral coat, mustard bag | Downtown, North Town, East Side |
+
+**Atlas**, the same for all: 1024 * 1024, 16 * 16 cells of 64 * 64 texels, 24 *
+24 px (2.67 texels per px: do not reduce it at load). Straight alpha, RGBA, no
+ground shadow. The pivot, between the feet, is the middle of the cell.
+
+- **Rows, heading:** row `i` is a person heading `i * 22.5` degrees clockwise on
+  screen from east, as a vehicle's frames are counted: row 0 faces right, row 4
+  down. Unlike a vehicle, the figure itself is turned in the cell, and the sun
+  is at the cell's top left in all of them.
+- **GPU renderer:** take the row from the heading *in the world*, `round(heading
+  / 22.5) mod 16`, and draw the cell as a quad in world axes, as a tree. The sun
+  is right, and people turn smoothly with the ground when the camera does.
+- **CPU renderer:** `pc_draw_upright_part`, 24 px, one copy each, never turned.
+  Take the row from the heading *on the screen*, after the view transform. The
+  cost: the sun stays with the screen, and people turn in steps of 22.5 degrees
+  while the camera does.
+
+**Columns, frames:**
+
+| Column | Frame | Shown for | Moves along the heading |
+|---|---|---|---|
+| 0 to 7 | walk, a closed loop | by distance | 20 px a loop, 2.5 a frame (`kid` 16.4 and 2.05) |
+| 8 | stand | 2 to 5 s, at random | 0 |
+| 9 | stand, looking to the left with a hand out | 0.8 s | 0 |
+| 10 | leap: pushing off | 0.08 s | 3 px |
+| 11 | leap: in the air | 0.24 s | 13 px |
+| 12 | crouch: landed, or getting up | 0.15 s | 2 px, 0 when getting up |
+| 13 | tumble: tripped | 0.12 s | 6 px |
+| 14 | tumble: on the back, legs up | 0.5 s | 8 px, slowing down |
+| 15 | tumble: sitting, dizzy | 0.7 s | 0 |
+
+- **Walk:** choose the column from the distance walked, `floor(distance /
+  advance) mod 8`, with an advance of 2.5 px, or 2.05 for `kid`: the planted foot
+  then keeps its place at any speed, to within one advance. Usual speeds: 16
+  px/s (6.4 frames a second), `kid` 18, `parasol` and `shopper` 12.
+- **Leap:** 10, 11, 12, then 8. Turn the person to where it leaps first: across
+  the car's path, to the nearer side.
+- **Tumble:** 13, 14, 15, 12, then 8. Turn the person to where it was pushed. It
+  is a toy's somersault: nobody is hurt and what they carry stays with them.
+
+**Shadow:** `sprites/person_shadow.png`, shared, 32 * 32 texels for 16 * 16 px: a
+soft round spot, black, alpha up to 46%, the same from every side. Centred (2.5, 2.5) px south east of the feet *in the world*, turned
+with the camera. In frame 11 at (6, 6). GPU renderer only: the CPU
+one leaves it out, as it would double the copies.
+
+- **Collider:** a circle of radius 4 px at the feet, 3 for `kid`. A sensor: people
+  do not push vehicles.
+- **Order:** over the ground and the vehicles' shadows, all the people's shadows
+  and then all the people; under the vehicles, tree canopies, lamps and buildings.
+- **Memory:** 4 MB each once loaded, 34 MB for the eight. Load only those the
+  level uses.
+
 ## Icons
 
 `assets/icons/`, made by `art/render_icons.py`. Straight alpha, the pivot at the

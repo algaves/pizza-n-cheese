@@ -1,0 +1,28 @@
+# Evaluate this file and then one person, in the same Sculta call, in an empty
+# scene. 1 unit is 1 m at 9 px, already exaggerated; the person stands on z = 0,
+# faces +x and has +y on the left. Everybody is built on the same skeleton,
+# which art/render_people.py poses, so a part's name starts with what it moves
+# with: body, head, arml, armr, legl, legr, shoel, shoer or prop. The rest of
+# the name is the material, from the person's row in that script.
+# Joints: shoulders (0, +-0.31, 0.88), hips (0, +-0.15, 0.46), ankles
+# (0, +-0.15, 0.12), neck (0, 0, 1.0). Head: radius HR round (0, 0, HZ).
+HR = 0.29
+HZ = 1.24
+AY = 0.31
+LY = 0.15
+def ball(a,b,c,x,y,z)=sphere(1, segs=32) | scale(a,b,c) | move(x,y,z)
+# A point on the head, r out from its middle: turned a degrees left, up e.
+def face_at(r,a,e)=(r*cos(e*pi/180)*cos(a*pi/180), r*cos(e*pi/180)*sin(a*pi/180), HZ+r*sin(e*pi/180))
+def skull(f)=union([ball(HR,HR*f,HR,0,0,HZ), ball(0.065,0.07,0.06,HR,0,HZ+0.06), ball(0.06,0.05,0.08,0,HR*f,HZ-0.02), ball(0.06,0.05,0.08,0,-HR*f,HZ-0.02)]) | smooth(60)
+def eyes(e)=union([sphere(0.052, segs=20, at=face_at(HR-0.005,sd*24,e)) for sd in [-1,1]]) | smooth(60)
+def glints(e)=union([sphere(0.018, segs=12, at=face_at(HR+0.042,sd*24+5,e+6)) for sd in [-1,1]]) | smooth(60)
+def cheeks(e)=union([sphere(0.06, segs=16, at=face_at(HR-0.03,sd*43,e)) for sd in [-1,1]]) | smooth(60)
+def smile(e)=tube([face_at(HR+0.004,18*(k/3),e+7*(k/3)*(k/3)) for k in range(-3,4)], r=0.018) | smooth(60)
+def trunk(a,b)=union([ball(a,b,0.33,0,0,0.7), ball(a*0.85,b*1.05,0.16,0,0,0.88)]) | smooth(60)
+def pants(a,b)=ball(a,b,0.2,0,0,0.48) | smooth(60)
+# An arm hangs from the shoulder: a sleeve down to z, and what shows below it.
+def sleeve(y,z)=union([sphere(0.14, segs=24, at=(0,y,0.88)), tube([(0,y,0.88),(0,y,z)], r=0.12), sphere(0.127, segs=24, at=(0,y,z))]) | smooth(60)
+def hand(y)=union([tube([(0,y,0.8),(0,y,0.52)], r=0.09), ball(0.12,0.1,0.13,0,y,0.47), sphere(0.05, segs=16, at=(0.1,y*0.93,0.52))]) | smooth(60)
+def leg(y,r,z)=union([sphere(r*1.05, segs=24, at=(0,y,0.46)), tube([(0,y,0.46),(0,y,z)], r=r), sphere(r, segs=24, at=(0,y,z))]) | smooth(60)
+def shoe(y)=union([ball(0.215,0.135,0.11,0.085,y,0.11), ball(0.12,0.115,0.12,-0.02,y,0.13)]) | smooth(60)
+def sole(y)=ball(0.235,0.15,0.05,0.085,y,0.05) | smooth(60)

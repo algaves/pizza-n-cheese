@@ -1,0 +1,26 @@
+# An old lady under a pink and cream parasol: white bun, lavender dress. The
+# parasol and its stick are the prop.
+CX = -0.04
+CY = -0.07
+def rim(u)=0.47*(1-0.09*(1-sin(pi*u)))
+def gore(g)=sheet([[(CX+t*rim(m/4)*cos((g+m/4)*pi/4), CY+t*rim(m/4)*sin((g+m/4)*pi/4), 1.98-0.27*t*t+0.03*t*sin(pi*m/4)) for m in range(5)] for t in [0.03,0.25,0.5,0.75,0.9,1]], t=0.02)
+prop_pink = union([gore(g) for g in range(8) if g%2==0]) | smooth(50)
+prop_cream = union([gore(g) for g in range(8) if g%2==1]) | smooth(50)
+prop_yellow = union([sphere(0.055, segs=20, at=(CX,CY,2.0)), tube([(CX,CY,1.95),(0.36,-0.33,0.72)], r=0.022)]) | smooth(60)
+head_skin = skull(1)
+head_black = eyes(24)
+head_shine = glints(24)
+head_blush = cheeks(4)
+head_mouth = smile(-6)
+head_hair = union([ball(0.29,0.31,0.28,-0.055,0,HZ+0.04), sphere(0.15, segs=24, at=(-0.24,0,HZ+0.22))]) | smooth(60)
+body_lavender = union([trunk(0.24,0.29), ball(0.32,0.35,0.3,0,0,0.5)]) | smooth(60)
+body_white = union([ball(0.24,0.3,0.09,0.0,0,1.0)]) | smooth(60)
+arml_lavender = sleeve(AY,0.62)
+armr_lavender = sleeve(-AY,0.62)
+arml_skin = hand(AY)
+armr_skin = hand(-AY)
+holdl_pink = union([ball(0.15,0.1,0.12,0,AY+0.08,0.27), arc_tube(center=(0,AY+0.05,0.35), rx=0.085, rz=0.1, start=0, end=180, r=0.018)]) | smooth(60)
+legl_white = leg(LY,0.095,0.17)
+legr_white = leg(-LY,0.095,0.17)
+shoel_plum = shoe(LY)
+shoer_plum = shoe(-LY)
