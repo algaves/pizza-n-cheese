@@ -1,8 +1,8 @@
 # Sound of the vehicles
 
 What is heard of the engines, the tyres, the bodywork, the horns and the water, and how the game plays it
-(issue #31). The 56 files in `assets/sounds/` are done, made by `art/audio/make_sounds.sh`; the code is written
-(`pc/vehicle_sound.h`).
+(issue #31). The 60 files in `assets/sounds/` are done, made by `art/audio/make_sounds.sh`; the code is written
+(`pc/vehicle_sound.h`), but for the sirens' (issue #46).
 The user chose their character by ear, from three, in a mixed demo: do not retune it while integrating.
 "Measured" says how; "expected" is a judgement. Code is cited by name, checked on 2026-12-26.
 
@@ -24,7 +24,7 @@ comes and goes with each contact, over 1 kHz it falls by some 4 to 6 dB an octav
 | `diesel` | low, knocking, slow | SUV 1.05, MINIVAN 1.00, AMBULANCE 0.88 |
 
 Families go by kind, as every kind weighs the same (`pc_fleet`, `level_parked.c`). Parked vehicles have no
-engine. No siren: the ambulance drives as any traffic, so it would lie.
+engine. An ambulance that is not on duty has no siren: it drives as any traffic, so it would lie.
 
 ## Files
 OGG Vorbis, mono, 32 kHz. Loops are at -20 LUFS, one-shots peak near -2 dBFS and start 2 ms in. A loop
@@ -60,10 +60,14 @@ joins without a gap when it is repeated whole. "Made at" is the speed at which i
 | `horn_van_1`, `_2`, `_3` | loops: friendly pair of trumpets; small and nasal; old, round and deep | 1.2 s | 392 + 494, 554 + 659, 294 + 370 Hz |
 | `horn_car`, `horn_diesel` | loops: ordinary cars; the big ones, deeper | 1.2 s | 420 + 500, 277 + 330 Hz |
 | `horn_boat` | loop: low and short | 1.2 s | 165 + 208 Hz |
+| `horn_fire` | loop: the fire engine's air horn, long and brassy | 1.2 s | 208 + 311 Hz |
+| `siren_police` | loop: a wail, quickly up and slowly down | 4.0 s | 560 to 1120 Hz |
+| `siren_ambulance` | loop: two trumpets by turns, 0.5 s each | 2.0 s | 466, 622 Hz |
+| `siren_fire` | loop: a drum that a motor turns, low and breathy, winding up and running down | 5.0 s | 230 to 440 Hz |
 | `sea_open`, `sea_shore` | loops: open sea; small waves on a shore | 8.7, 11.3 s | - |
 
-**Size:** 869 kB in all; the limit is 900 kB, as the web page preloads them (`cmake/web-assets.cmake` packs
-the directory with no change). Decoded, 100 s: at most 12.8 MB.
+**Size:** 941 kB in all; the limit is 950 kB, as the web page preloads them (`cmake/web-assets.cmake` packs
+the directory with no change). Decoded, 112 s: at most 14.4 MB.
 
 ## Virtual engine
 The world has no engine speed nor gear. This is a model for the sound only, one per vehicle that is heard;
@@ -242,6 +246,31 @@ route[0] is a lane (< map.lane_count) with _pc_get_lane_lamp not PC_LAMP_RED, or
 - One traffic horn at a time and 3 s between two of them, whoever they are. -12 dB, placed as any traffic sound.
 - Vehicles behind it do not join in: the player is not what stops them.
 
+## Sirens
+For the emergency events (`docs/plans/pedestrians.md`, 7), in `siren_sound.c`: it reads the world and changes nothing.
+
+| Vehicle on duty | File | Gain |
+|---|---|---|
+| ambulance (RESPONDER) | `siren_ambulance` | 0 dB |
+| fire engine (RESPONDER) | `siren_fire`; `horn_fire` over it | +2 dB; +2 dB |
+| police (PURSUER) | `siren_police`; the second car's at pitch 0.96, so that they do not beat as one | 0 dB; -3 dB |
+
+- **When:** from the start of the event until its vehicle is given back. It goes on while it queues; it stops when the
+  vehicle is `PC_TRAFFIC_STUCK` or in the sea, and when the police stand behind a stuck fugitive (the beacons stay on).
+- **Two voices**, loops as the traffic's engines: two police cars, or the fire engine and its horn. An event begins
+  1000 to 1600 px away, where a siren may already be heard: fade it in over 1.5 s, and out over 0.5 s. The fire
+  engine's may run down instead: pitch to 0.4 in 2 s as it fades.
+- **Distance** from the camera, instead of the traffic's rule, for a siren must warn:
+  `(250 / max(250, px))^0.7 * smooth(1700, 1100, px)`; the horn too. Placed as any traffic sound, which costs 3 dB.
+- **Pitch** by its approach, `1 + closing speed / 340` (m/s), held in 0.9 to 1.1: it falls as it passes. Optional.
+- **The air horn** is a horn (15 ms in and out, no one-pole): two blasts of 0.35 s, 0.25 s apart, when it asks for a
+  junction or something stands in its way, and one of 1.2 s if it still does 4 s later. Never within 4 s of the last.
+
+Measured from the files, with these gains, as the best third of an octave over the player's engine, at rest and
+pulling: at 250 px 20 to 22 and 14 to 17 dB, at 800 px 13 to 15 and 7 to 10, at 1300 px 7 to 10 and 2 to 4. Near, a
+siren's level is 5 to 7 dB over the engine at rest, and 2 to 4 dB over it at full throttle. Expected, not heard: that
+this warns without tiring.
+
 ## Falls and landings
 Only the player's car falls. `_pc_step_fall` reports nothing, but `car_vz` tells it, so the world needs no change.
 Kept by the sound: `aloft`, `vz` (the last step's `car_vz`) and `low`, steps since it was last airborne.
@@ -398,6 +427,7 @@ and copies to `assets/sounds/` only if every check passes. It takes a minute or 
 | `noise.h` | what those are made of: contacts, handfuls of them, bubbles, swells, the wheel arch |
 | `crash.c` | blows on sheet metal, torn noise, thud, falling pieces, glass, wood, landings. Table of the blows |
 | `water.c` | sea, shore, wake, bubbles, and what falls into the water |
+| `siren.c` | one note that goes up and down, by turns or with the drum's speed. Table of the sirens |
 | `horn.c` | two notes at once, each a buzz coloured by its trumpet. Table of the horns |
 | `synth.h` | filters, pipes, ringing modes, slow curves, levels, WAV |
 | `check.c` | the measures and their limits |
@@ -415,7 +445,8 @@ and copies to `assets/sounds/` only if every check passes. It takes a minute or 
 - `tyres <file> gravel|dirt <s> A|B|C` makes the three steps, `_1` to `_3`. The user approved them all: he heard
   them and the present grass, rolling, scrape and water in one recording, with the engine and alone.
 - The horns: both notes within 1% of the table, a level within 3 dB, 12 to 75% of the energy over 1 kHz. The sea and
-  the shore: no repeat of the level inside the loop. The script fails over 900 kB.
+  the shore: no repeat of the level inside the loop. The script fails over 950 kB.
+- The sirens: their lowest and highest notes within 4% of the table, and at most 20% of the energy from 2 to 5 kHz.
 - **Checks** (all pass, on the decoded OGG): peak, clipping, DC, loudness, the join against the 99.9% worst
   place of the same loop, firing frequency within 2%, repeats in the level, tone of the squeal, onset and decay
   of the crashes, ringing like a bell, energy above 150 Hz for small speakers, difference between variants, and
@@ -434,4 +465,5 @@ and copies to `assets/sounds/` only if every check passes. It takes a minute or 
    the world must say so, as with `touch`.
 5. Joining was tested with the mixer's decoder and the demo's own mixing, not with SDL_mixer running.
 6. **The horns, the falls and the water** were heard by the user alone and in a mix made by a script, not in the game.
-   Their levels and distances are expected, not tried. 900 kB leaves some 30 kB for more.
+   Their levels and distances are expected, not tried. 950 kB leaves some 9 kB for more.
+7. **The sirens and the air horn** were heard by nobody when they were made, and their events are not written yet.

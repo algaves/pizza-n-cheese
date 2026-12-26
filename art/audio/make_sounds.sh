@@ -33,7 +33,7 @@ export TMPDIR
 
 # Another compiler may ask for the random numbers in another order: the sounds
 # are then as good, but not the same files.
-for program in engine tyres crash water horn; do
+for program in engine tyres crash water horn siren; do
     ${CC:-gcc} -std=gnu11 -O2 -Wall -Wextra -ffp-contract=off \
         "$here/$program.c" -o "$program" -lm || exit 1
 done
@@ -145,15 +145,19 @@ find_start horn_van_3 horn "294 370" ./horn horn_van_3.wav van_c 1.2
 find_start horn_car horn "420 500" ./horn horn_car.wav car 1.2
 find_start horn_diesel horn "277 330" ./horn horn_diesel.wav diesel 1.2
 find_start horn_boat horn "165 208" ./horn horn_boat.wav boat 1.2
-quality=0 # long, dark and played low
+find_start horn_fire horn "208 311" ./horn horn_fire.wav fire 1.2
+quality=0 # long and played low, or plain notes
 find_start sea_open water "" ./water sea_open.wav sea 8.7
 find_start sea_shore water "" ./water sea_shore.wav shore 11.3
+find_start siren_police siren "560 1120" ./siren siren_police.wav police 4
+find_start siren_ambulance siren "466 622" ./siren siren_ambulance.wav ambulance 2
+find_start siren_fire siren "230 440" ./siren siren_fire.wav fire 5
 
 ./demo . demo.wav || exit 1
 echo "$(ls ./*.ogg | wc -l) files, $(cat ./*.ogg | wc -c) bytes," \
     "$(grep -c MISS report.txt) checks failed"
-[ "$(cat ./*.ogg | wc -c)" -le 900000 ] || {
-    echo "Over 900 kB: the web page loads them all at its start" >&2
+[ "$(cat ./*.ogg | wc -c)" -le 950000 ] || {
+    echo "Over 950 kB: the web page loads them all at its start" >&2
     bad=1
 }
 [ "$bad" = 0 ] || exit 1

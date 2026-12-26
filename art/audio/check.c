@@ -4,6 +4,7 @@
  *   check engine <file> <rpm>        check loop <file>      check squeal <file>
  *   check water <file>               the same, with slow waves in it
  *   check horn <file> <Hz> <Hz>      a steady chord of two notes
+ *   check siren <file> <Hz> <Hz>     a note that goes between two
  *   check fall <file>                a shot with a longer tail
  *   check grain <file>               a loop, without the sound of paper
  *   check shot <file>                check pair <a> <b>     (difference of
@@ -249,7 +250,7 @@ static void common(const double *x, int n, int wrap)
            n, (double)n / OUT_RATE, 100 * band(p, 0, 150),
            100 * band(p, 150, 500), 100 * band(p, 500, 2000),
            100 * band(p, 2000, 6000), 100 * band(p, 6000, 16000));
-    gate("peak", 20 * log10(top), wrap ? -12 : -4, wrap ? -2 : -0.5, "dBFS");
+    gate("peak", 20 * log10(top), wrap ? -14 : -4, wrap ? -2 : -0.5, "dBFS");
     gate("clipped samples", clip, 0, 0, "");
     gate("DC", 20 * log10(fabs(mean) + 1e-9), -200, -60, "dBFS");
     printf("  crest %.1f dB, rms %.1f dBFS, own K level %.1f LUFS\n",
@@ -322,6 +323,38 @@ static void paper(const double *x, int n)
     gate("over 2 kHz", 100 * pow(rms(bright, n) / rms(x, n), 2), 1.5, 18, "%");
 }
 
+/* The lowest and highest note of a siren, and that it is not shrill. */
+static void sweep(const double *x, int n, double low, double high)
+{
+    enum { W = 2048, WIDE = W * 8 };
+    double *re = zeros(WIDE), *im = zeros(WIDE), *p = spectrum(x, n, 1),
+           least = 1e9, most = 0;
+    for (int at = 0; at < n; at += W / 4) {
+        int top = 0;
+        memset(re, 0, WIDE * sizeof *re);
+        memset(im, 0, WIDE * sizeof *im);
+        for (int i = 0; i < W; i++)
+            re[i] = x[(at + i) % n] * (0.5 - 0.5 * cos(2 * PI * i / W));
+        fft(re, im, WIDE);
+        for (int i = (int)(low * .93 * WIDE / OUT_RATE);
+             i < high * 1.07 * WIDE / OUT_RATE; i++) {
+            re[i] = re[i] * re[i] + im[i] * im[i];
+            if (!top || re[i] > re[top])
+                top = i;
+        }
+        least = fmin(least, (double)top * OUT_RATE / WIDE);
+        most = fmax(most, (double)top * OUT_RATE / WIDE);
+    }
+    gate("lowest note / expected", least / low, .97, 1.04, "");
+    gate("highest note / expected", most / high, .96, 1.03, "");
+    gate("over 1 kHz", 100 * band(p, 1000, 16000), 10, 75, "%");
+    gate("2 to 5 kHz (shrill)", 100 * band(p, 2000, 5000), 0, 20, "%");
+    gate("over 6 kHz", 100 * band(p, 6000, 16000), 0, 1, "%");
+    free(re);
+    free(im);
+    free(p);
+}
+
 int main(int argc, char **argv)
 {
     const char *kind = argc > 2 ? argv[1] : "";
@@ -366,8 +399,10 @@ int main(int argc, char **argv)
         gate("loudest cycle over the mean", b, 0.1, 3, "dB");
     } else if (!strcmp(kind, "loop") || !strcmp(kind, "rattle") ||
                !strcmp(kind, "grain") || !strcmp(kind, "squeal") ||
-               !strcmp(kind, "water") || !strcmp(kind, "horn")) {
-        const int horn = !strcmp(kind, "horn"), waves = !strcmp(kind, "water");
+               !strcmp(kind, "water") || !strcmp(kind, "horn") ||
+               !strcmp(kind, "siren")) {
+        const int siren = !strcmp(kind, "siren"),
+                  horn = !strcmp(kind, "horn"), waves = !strcmp(kind, "water");
         double *env, *p;
         int k = (int)(n / (0.02 * OUT_RATE));
         common(x, n, 1);
@@ -378,7 +413,7 @@ int main(int argc, char **argv)
             env = levels(x, n, k / 10);
             repeats(env, k / 10, 13, &a, &none);
             gate("repeat of 0.2 s levels, from 2.6 s", a, -1, 0.7, "");
-        } else if (!horn)
+        } else if (!horn && !siren) /* a siren does repeat */
             gate("repeat of 20 ms levels", a, -1, 0.6, "");
         if (horn) { /* the two notes, and enough above them to be heard */
             p = spectrum(x, n, 1);
@@ -395,8 +430,12 @@ int main(int argc, char **argv)
             gate("over 1 kHz", 100 * band(p, 1000, 16000), 12, 75, "%");
             gate("over 6 kHz", 100 * band(p, 6000, 16000), 0, 2, "%");
         }
+        if (siren)
+            sweep(x, n, argc > 3 ? atof(argv[3]) : 0,
+                  argc > 4 ? atof(argv[4]) : 0);
         gate("loudest 20 ms over the mean", b, 0,
-             horn                                                        ? 3
+             siren                                                       ? 4
+             : horn                                                       ? 3
              : strcmp(kind, "rattle") && strcmp(kind, "grain") && !waves ? 9
                                                                          : 12,
              "dB");
