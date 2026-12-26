@@ -127,7 +127,7 @@ static void clear_spot(PC_SPOT *spot)
     spot->terrain = PC_TERRAIN_ASPHALT;
     spot->surface = PC_SURFACE_ASPHALT;
     spot->paved = false;
-    spot->median = spot->bridge = false;
+    spot->median = spot->bridge = spot->sidewalk = false;
     spot->border = NO_BORDER;
     spot->shadow = false;
     spot->shore = NO_BORDER;
@@ -208,6 +208,23 @@ void _pc_get_coast(PC_SPOT *spot, const PC_ROAD_NETWORK *network, float x,
     _pc_find_shore(spot, network, x, y);
 }
 
+/*
+ * Out of the city a road has no pavement of its own: what is green beside it is
+ * paved, so that nobody walks on the verge or on the road.
+ */
+static void lay_sidewalk(PC_SPOT *spot)
+{
+    if (spot->road.edge >= PC_SIDEWALK ||
+        (spot->surface != PC_SURFACE_GRASS &&
+         spot->surface != PC_SURFACE_MEADOW)) {
+        return;
+    }
+    spot->sidewalk = true;
+    spot->surface = PC_SURFACE_PAVING;
+    spot->terrain = pc_surfaces[PC_SURFACE_PAVING].terrain;
+    spot->border = NO_BORDER; /* no stone of a square */
+}
+
 /* What is at the point, bridges and piers too. */
 static void find_spot(PC_SPOT *spot, const PC_LEVEL *level,
                       const PC_ROAD_NETWORK *network, float x, float y)
@@ -250,6 +267,7 @@ static void find_spot(PC_SPOT *spot, const PC_LEVEL *level,
         return;
     }
     find_ground(spot, level, network, x, y, true);
+    lay_sidewalk(spot);
     finish_ground(spot, level, network, x, y);
 }
 

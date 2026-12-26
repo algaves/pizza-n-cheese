@@ -6,6 +6,8 @@
 
 /* World pixels the curb reaches outside a road, and a border inside a zone. */
 #define _PC_CURB_REACH 5.0f
+/* The darker edging of a sidewalk, where the grass begins. */
+#define _PC_TRIM 2.0f
 
 #define _PC_SHADE 0.62f /* what a building's shadow leaves of the light */
 

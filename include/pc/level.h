@@ -126,6 +126,12 @@
 #define PC_ROAD_SAMPLE_STEP 8.0f /* longest distance between two samples */
 
 #define PC_MEDIAN_HALF 16.0f   /* a boulevard's median, from its centerline */
+/*
+ * The pavement beside a road that runs through grass or meadow, from the road's
+ * edge: some 3 m. Under the reach at which roads are sought, so that a bake
+ * culls them as before.
+ */
+#define PC_SIDEWALK 24.0f
 #define PC_PARKING_DEPTH 22.0f /* a parking bay, from the road's edge */
 #define PC_PARKING_LEFT 1
 #define PC_PARKING_RIGHT 2
@@ -405,6 +411,7 @@ typedef struct PC_SPOT {
     bool paved;              /* paving slabs, not asphalt */
     bool median;             /* a boulevard's grass median */
     bool bridge;             /* on a bridge's deck, or on its rail */
+    bool sidewalk;           /* paved, by a road through grass or meadow */
     float border; /* inside a square terrain, to its edge; else large */
     PC_VEC2 inward; /* the way border grows; 0, 0 where not known */
     PC_ROAD_HIT road;
