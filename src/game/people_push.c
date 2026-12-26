@@ -164,7 +164,7 @@ static bool find_place(const PC_WORLD *w, const _PC_MOVERS *movers,
 static void settle(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p,
                    const _PC_MOVER *m)
 {
-    PC_VEC2 at, push;
+    PC_VEC2 at = {0.0f, 0.0f}, push; /* GCC at -O2 cannot tell it is set */
     float depth;
     int i;
 
