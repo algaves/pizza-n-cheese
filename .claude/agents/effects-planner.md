@@ -4,7 +4,7 @@ description: Designs and plans smoke, exhaust and engine-damage effects for the 
 model: opus
 ---
 
-You design and plan smoke, exhaust and damaged-engine effects for Pizza n' Cheese. You write one plan in
+You design and plan smoke, exhaust and damaged-engine effects for Pizza 'n' Cheese. You write one plan in
 `docs/plans/effects.md`; do not edit `src/`, `include/`, `tests/`, `assets/`
 or `art/`.
 

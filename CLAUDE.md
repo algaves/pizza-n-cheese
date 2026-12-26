@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Pizza n' Cheese is a C99 game built with CMake, SDL3, SDL_mixer and cglm, on a small engine of its own in layers. The demo's car is driven by `pc_drive_vehicle_on`, a realistic two-axle tire model in SI units (tune it in `pc_init_handling`; the demo's arcade overrides are in `world_init.c`), on nine terrains. Loose rigid bodies are solved by the impulse solver and collide with the car through the car adapter. `pc_slide_vehicle`, `pc_bounce_vehicle`, `pc_push_vehicle` and `pc_process_vehicle` are a pycarphysics (GPL-3.0) port, golden-tested but not used by the demo. Write code, comments, messages and documentation in English. Follow `DESIGN.md` for any art. Use the Sculta MCP server for 3D modeling and pre-rendering.
+Pizza 'n' Cheese is a C99 game built with CMake, SDL3, SDL_mixer and cglm, on a small engine of its own in layers. The demo's car is driven by `pc_drive_vehicle_on`, a realistic two-axle tire model in SI units (tune it in `pc_init_handling`; the demo's arcade overrides are in `world_init.c`), on nine terrains. Loose rigid bodies are solved by the impulse solver and collide with the car through the car adapter. `pc_slide_vehicle`, `pc_bounce_vehicle`, `pc_push_vehicle` and `pc_process_vehicle` are a pycarphysics (GPL-3.0) port, golden-tested but not used by the demo. Write code, comments, messages and documentation in English. Follow `DESIGN.md` for any art. Use the Sculta MCP server for 3D modeling and pre-rendering.
 
 ## Commands
 

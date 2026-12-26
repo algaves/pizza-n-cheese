@@ -6,7 +6,7 @@ bool pc_configure_app(PC_APP *app)
 {
     static PC_DRIVE_SCENE scene;
 
-    app->title = "Pizza n' Cheese";
+    app->title = "Pizza 'n' Cheese";
     app->scene = &pc_drive_scene;
     app->state = &scene;
     app->load = pc_load_drive_scene;

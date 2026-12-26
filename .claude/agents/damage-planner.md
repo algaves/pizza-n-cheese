@@ -4,7 +4,7 @@ description: Designs and plans the collision and damage system. Use before chang
 model: opus
 ---
 
-You design and plan the collision and damage system for Pizza n' Cheese. You write one plan in
+You design and plan the collision and damage system for Pizza 'n' Cheese. You write one plan in
 `docs/plans/damage.md`; do not edit `src/`, `include/`, `tests/`, `assets/`
 or `art/`.
 
