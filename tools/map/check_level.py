@@ -11,6 +11,7 @@ from places import AREAS, PATHS
 SAND = 12        # under this the game builds a sea wall
 BEACH = 150      # how deep a beach is, but for its ends
 TAPER = 220
+LAND = 50        # from the edges of a junction to the water, pavement included
 STOP = 24        # a lane ends this far before the crossing road's edge
 LEAST_LANE = 41  # PC_LEAST_LANE in pc/traffic.h
 LONGEST = 14000  # pixels; a road has 2048 samples of 7 px or more
@@ -51,6 +52,24 @@ def check_roads(roads, crossings):
                     road.name, b - a - u - v - 2 * STOP)
         if lengths[-1] > LONGEST:
             yield "%s is %.0f px long" % (road.name, lengths[-1])
+
+
+def check_crossings(crossings, ground):
+    """Junctions too near the water: a bridge begins after them."""
+    for c in crossings:
+        (a, b), (x, y) = c["roads"], c["place"]
+        i = max(0, min(int(c["at"][0]), len(a.curve) - 2))
+        p, q = a.curve[i], a.curve[i + 1]
+        length = math.dist(p, q)
+        dx, dy = (q[0] - p[0]) / length, (q[1] - p[1]) / length
+        room = min((max(abs((u - x) * dx + (v - y) * dy) - b.width / 2,
+                        abs((v - y) * dx - (u - x) * dy) - a.width / 2)
+                    for coast in ground.coasts.values()
+                    for u, v in coast.curve
+                    if abs(u - x) < 400 and abs(v - y) < 400), default=LAND)
+        if ground.get_land(x, y) is None or room < LAND:
+            yield "%s and %s meet %.0f px from the water at %.0f %.0f" % (
+                a.name, b.name, room, x, y)
 
 
 def check_buildings(buildings, roads):

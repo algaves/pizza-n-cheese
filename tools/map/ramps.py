@@ -1,28 +1,34 @@
 """
-Ramps from the land down to the beaches (docs/plans/elevation.md): the sand is
-below a wall, and these are the only way back up. Their places are RAMPS in
-places.py.
+The ways between the land and the beaches (docs/plans/elevation.md), which are
+below a wall: ramps of concrete and mounds of sand heaped against it. Their
+places are RAMPS and MOUNDS in places.py.
 """
 import math
 
+from buildings import overlap
 from clearance import get_distance_to_box
 from curves import is_inside, make_box, trace
-from places import AREAS, PARKED, PATHS, RAMPS
+from places import AREAS, MOUNDS, PARKED, PATHS, PIERS, RAMPS
 
-LEAST_LENGTH = 160  # pixels, for the car to climb back
-MOST = 16           # PC_MAX_RAMPS
+LEAST_LENGTH = 160  # pixels, for the car to climb back,
+LEAST_MOUND = 120   # and up a mound
+MOST = 48           # PC_MAX_RAMPS, both together
 DRY = 20            # pixels of sand between its lower end and the water
 ABOVE = 60          # before its upper end nothing stands,
 BELOW = 50          # nor past its lower one,
 BESIDE = 14         # nor so near its sides
+SPREAD = 1.25       # how much wider a mound is at its foot
 PIER = 60           # a pier's cells stay at the land's height
+CURB = 9            # at a ramp's sides, in src/game/draw_ramps.c
+CELL = 40           # PC_HEIGHT_CELL
 CAR = 13            # half a car's width, and some room
 
 
 class Ramp:
-    def __init__(self, x, y, degrees, length, width):
+    def __init__(self, x, y, degrees, length, width, sand=False):
         self.x, self.y, self.degrees = x, y, degrees
-        self.length, self.width = length, width
+        self.length, self.width, self.sand = length, width, sand
+        self.spread = width * SPREAD if sand else width
         a = math.radians(degrees)
         self.dx, self.dy = math.cos(a), math.sin(a)  # downhill
 
@@ -31,17 +37,32 @@ class Ramp:
                 self.y + self.dy * down + self.dx * right)
 
     def get_box(self, above=ABOVE, below=BELOW, beside=BESIDE):
+        if self.sand:  # soft, and it needs no run
+            above, below, beside = min(above, 26), min(below, 20), 4
         middle = self.get_place((self.length + below - above) / 2)
         return make_box(*middle, self.length + above + below,
-                        self.width + 2 * beside, self.degrees)
+                        self.spread + 2 * beside, self.degrees)
+
+    def get_foot(self, room):
+        """What it raises, and some room around it."""
+        return make_box(*self.get_place(self.length / 2),
+                        self.length + 2 * room, self.width + 2 * room,
+                        self.degrees)
+
+    def get_crest(self):
+        """Points where a mound is highest."""
+        return [self.get_place(self.length * i / 12, self.width * j / 12)
+                for i in range(13) for j in range(-3, 4)]
 
     def __str__(self):
-        return "ramp %d %d %d %d %d" % (self.x, self.y, self.degrees,
-                                        self.length, self.width)
+        return "ramp %d %d %d %d %d%s" % (
+            self.x, self.y, self.degrees, self.length, self.width,
+            " sand" if self.sand else "")
 
 
 def get_ramps(lands, ground):
-    ramps = [Ramp(*r) for r in RAMPS]
+    ramps = ([Ramp(*r) for r in RAMPS]
+             + [Ramp(*m, sand=True) for m in MOUNDS])
     return [r for r in ramps if ground.get_land(r.x, r.y) in lands]
 
 
@@ -96,22 +117,42 @@ def find_way(ramp, ground, roads, buildings, props):
     return None
 
 
+def _get_deck_cells():
+    """Those cells of the game's heights (src/game/heights.c) that a pier
+    touches: all of each stays at the land's height."""
+    cells = set()
+    for surface, width, (a, b) in PIERS:
+        length = math.dist(a, b)
+        dx, dy = (b[0] - a[0]) / length, (b[1] - a[1]) / length
+        for i in range(int(length // 4) + 1):
+            for j in range(-int(width // 8), int(width // 8) + 1):
+                cells.add(((a[0] + dx * i * 4 - dy * j * 4) // CELL,
+                           (a[1] + dy * i * 4 + dx * j * 4) // CELL))
+    return cells
+
+
 def check_ramps(ramps, ground, roads, buildings, props):
     """What is wrong with their places."""
     if len(ramps) > MOST:
         yield "%d ramps: more than %d" % (len(ramps), MOST)
-    for r in ramps:
+    decks = _get_deck_cells()
+    for i, r in enumerate(ramps):
         box = r.get_box()
-        if r.length < LEAST_LENGTH:
+        # A mound slopes off to its sides: only its crest meets the land.
+        top = r.width / (4 if r.sand else 2)
+        if any(overlap(r.get_foot(0), other.get_foot(CURB))
+               for other in ramps[:i]):
+            yield "%s is too near another" % r
+        if r.length < (LEAST_MOUND if r.sand else LEAST_LENGTH):
             yield "%s is too short to climb" % r
         if ground.get_land(r.x, r.y) is None or any(
-                ground.is_low(*r.get_place(-15, s * r.width / 2))
+                ground.is_low(*r.get_place(-15, s * top))
                 for s in (-1, 0, 1)):
             yield "%s does not start on the land" % r
         if not ground.is_low(*r.get_place(25)):
             yield "%s starts too far from the wall" % r
         for s in (-1, 0, 1):
-            depth = ground.get_shore(*r.get_place(r.length, s * r.width / 2))
+            depth = ground.get_shore(*r.get_place(r.length, s * r.spread / 2))
             if depth < DRY:
                 yield "%s ends %.0f px from the water" % (r, depth)
         for b in buildings:
@@ -122,8 +163,11 @@ def check_ramps(ramps, ground, roads, buildings, props):
         for kind, x, y, _ in (*props, *PARKED):
             if get_distance_to_box((x, y), box) == 0:
                 yield "%s at %d %d is in the way of %s" % (kind, x, y, r)
+        if r.sand and any(
+                (x // CELL, y // CELL) in decks for x, y in r.get_crest()):
+            yield "%s is under a pier" % r
         for surface, width, points in PATHS:
-            if surface == "planks" and any(
+            if not r.sand and surface == "planks" and any(
                     get_distance_to_box(p, box) < width / 2 + PIER
                     for p in trace(points, False)):
                 yield "a pier is too near %s" % r

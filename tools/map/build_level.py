@@ -23,7 +23,8 @@ import os
 import sys
 
 from buildings import FORECOURTS, PAD, place_buildings, thin
-from check_level import (check_buildings, check_counts, check_forecourts,
+from check_level import (check_buildings, check_counts,
+                         check_crossings, check_forecourts,
                          check_props, check_roads, check_shores,
                          find_beaches)
 from curves import Road, find_crossings, trace
@@ -116,7 +117,7 @@ def write_level(stage, lands, roads, buildings, props, ground, ramps):
         out += ["prop %s %d %d" % p[:3] + (" %d" % p[3] if p[3] else "")
                 for p in props]
     if ramps:
-        out += ["", "# Ramps down to the beaches"]
+        out += ["", "# Ramps and mounds of sand down to the beaches"]
         out += map(str, ramps)
     text = "\n".join(out) + "\n"
     outlines = [c.points for c in coasts] + [a[1] for a in areas]
@@ -179,6 +180,7 @@ def main():
         wish_pictures(buildings, options.texels)
     os.makedirs(options.out_dir, exist_ok=True)
     problems = list(check_buildings(buildings, roads))
+    problems += check_crossings(ground.crossings, ground)
     problems += check_shores(ground, roads, buildings)
     if options.texels == 4:
         problems += check_sets(buildings)

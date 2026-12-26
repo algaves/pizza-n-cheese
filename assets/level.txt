@@ -74,9 +74,9 @@ island paving
 close
 # Basil Heights
 island meadow
--3467 -2080
--3107 -1960
--2787 -1667
+-3467 -2130
+-3115 -2100
+-2815 -1820
 -2693 -1347
 -2867 -1053
 -2773 -693
@@ -105,7 +105,7 @@ island meadow
 80 2693
 440 2760
 827 3027
-920 3360
+940 3372
 800 3720
 373 3893
 -80 3800
@@ -205,8 +205,8 @@ island grass
 3636 -2981 165
 3445 -2917 180
 3322 -2987 155
-3289 -3113
-3184 -3164
+3285 -3103
+3172 -3143
 2907 -3187
 close
 # Crouton
@@ -223,8 +223,9 @@ island grass
 -253 2331 190
 -166 2192 170
 75 2236
-173 2187
-440 2133
+150 2085
+290 1995
+450 2030
 627 2267
 600 2467
 387 2547
@@ -3350,7 +3351,6 @@ prop lamp 3275 -3955 175
 prop lamp 3638 -3767 37
 prop lamp 3840 -3430 280
 prop lamp 3687 -3357 130
-prop lamp 3634 -3192 338
 prop lamp 3061 -3440 243
 prop lamp 2855 100 266
 prop lamp 2819 -442 263
@@ -3360,6 +3360,7 @@ prop lamp 2607 -1374 90
 prop lamp 2777 -2045 274
 prop lamp 2689 -2463 97
 prop lamp 2824 -2570 283
+prop lamp 3114 -3154 129
 prop lamp 2914 -1970 92
 prop lamp 2932 -1695 87
 prop lamp 3045 -1028 265
@@ -3658,6 +3659,8 @@ prop basil 3307 -92
 prop basil 3301 -308
 prop basil -3473 -2043
 prop basil -3425 -2046
+prop fir -3325 -2045
+prop fir -3170 -2026
 prop fir -3655 -1977
 prop fir -3475 -1950
 prop fir -3366 -1988
@@ -3668,6 +3671,7 @@ prop fir -3692 -1780
 prop fir -3324 -1762
 prop fir -3202 -1819
 prop fir -3008 -1825
+prop basil -2910 -1832
 prop basil -3867 -1693
 prop basil -3723 -1692
 prop basil -3191 -1709
@@ -3813,7 +3817,6 @@ prop basil -3102 2847
 prop fir -2965 2921
 prop basil -2889 2921
 prop basil -564 2910
-prop basil -462 2904
 prop fir 40 2927
 prop basil 171 2904
 prop basil 442 2839
@@ -3949,7 +3952,6 @@ prop fir -3310 -3140
 prop fir -2952 -3118
 prop basil -2857 -3176
 prop basil -2516 -3125
-prop basil -1784 -3129
 prop basil -1070 -3105
 prop basil -961 -3197
 prop basil -3128 -3069
@@ -3957,7 +3959,6 @@ prop fir -3087 -3048
 prop basil -2977 -3060
 prop basil -2853 -3040
 prop fir -2606 -3056
-prop basil -2483 -3089
 prop fir -2037 -3086
 prop basil -1951 -3078
 prop fir 3326 -4075
@@ -3979,6 +3980,9 @@ prop basil 2765 -2775
 prop fir 2963 -2802
 prop fir -2436 -2382
 prop fir -2288 -2406
+prop palm 399 2108
+prop palm 456 2120
+prop palm 130 2213
 prop palm 607 2332
 prop palm 459 2445
 prop palm 46 2488
@@ -4008,7 +4012,6 @@ prop basil 1000 -2543
 prop basil -737 -2463
 prop basil 657 -2466
 prop basil 1167 -2454
-prop basil -1599 -2382
 prop basil -1361 -2365
 prop basil -973 -2347
 prop basil 1288 -2254
@@ -4171,24 +4174,7 @@ prop basil 239 -53
 prop parasol -1838 -2121
 prop parasol -1895 -2226
 prop parasol -1915 -2256
-prop parasol -1875 -2271
-prop parasol -1835 -2270
-prop parasol -1887 -2307
-prop parasol -1875 -2348
-prop parasol -1803 -2310
-prop parasol -1774 -2293
 prop parasol -1845 -2399
-prop parasol -1817 -2368
-prop parasol -1751 -2318
-prop parasol -1810 -2432
-prop parasol -1723 -2354
-prop parasol -1778 -2478
-prop parasol -1752 -2440
-prop parasol -1724 -2412
-prop parasol -1738 -2495
-prop parasol -1710 -2468
-prop parasol -1683 -2444
-prop parasol -1659 -2406
 prop parasol -1574 -2579
 prop parasol -1564 -2623
 prop parasol -1559 -2547
@@ -4198,22 +4184,7 @@ prop parasol 3849 -236
 prop parasol 3875 -151
 prop parasol 3833 -127
 prop parasol 3879 -113
-prop parasol 3836 69
-prop parasol 3795 60
-prop parasol 3752 53
 prop parasol 3865 118
-prop parasol 3818 106
-prop parasol 3783 93
-prop parasol 3800 149
-prop parasol 3738 139
-prop parasol 3837 211
-prop parasol 3803 217
-prop parasol 3730 187
-prop parasol 3817 273
-prop parasol 3786 255
-prop parasol 3748 247
-prop parasol 3730 303
-prop parasol 3793 381
 prop parasol 3724 357
 prop parasol 3774 440
 prop parasol 3742 423
@@ -4221,17 +4192,9 @@ prop parasol 3707 412
 prop parasol 3717 479
 prop parasol 3679 467
 prop parasol 3741 540
-prop parasol 3705 532
-prop parasol 3659 498
-prop parasol 3682 566
-prop parasol 3652 546
-prop parasol 3627 578
-prop parasol 3688 653
-prop parasol 3646 627
-prop parasol 3624 614
-prop parasol 3658 674
-prop parasol 3630 649
+prop parasol 3645 688
 prop parasol 3615 702
+prop parasol 3612 663
 prop parasol 3512 694
 prop parasol 2376 1755
 prop parasol 2341 1705
@@ -4239,11 +4202,6 @@ prop parasol 2385 1642
 prop parasol 2300 1687
 prop parasol 2325 1651
 prop parasol 2263 1667
-prop parasol 2282 1620
-prop parasol 2320 1570
-prop parasol 2220 1632
-prop parasol 2240 1599
-prop parasol 2275 1542
 prop parasol 2180 1604
 prop parasol 2193 1581
 prop parasol 2207 1544
@@ -4285,43 +4243,16 @@ prop parasol 1211 1318
 prop parasol 1210 1260
 prop parasol 1159 1356
 prop parasol 1156 1294
-prop parasol 1106 1358
-prop parasol 1103 1327
-prop parasol 1100 1292
 prop parasol 1052 1379
-prop parasol 1045 1309
-prop parasol 1041 1268
-prop parasol 995 1347
-prop parasol 985 1267
-prop parasol 944 1372
-prop parasol 931 1270
-prop parasol 893 1387
-prop parasol 882 1327
 prop parasol 842 1399
-prop parasol 834 1349
 prop parasol 791 1403
 prop parasol 777 1326
 prop parasol 768 1285
 prop parasol 743 1416
-prop parasol 735 1382
-prop parasol 728 1353
-prop parasol 719 1310
-prop parasol 690 1395
-prop parasol 679 1345
 prop parasol 508 1400
 prop parasol 495 1360
 prop parasol 473 1499
 prop parasol 447 1423
-prop parasol 422 1504
-prop parasol 407 1477
-prop parasol 390 1433
-prop parasol 377 1398
-prop parasol 372 1518
-prop parasol 356 1492
-prop parasol 324 1427
-prop parasol 317 1516
-prop parasol 302 1494
-prop parasol 278 1443
 prop parasol 299 1581
 prop parasol 276 1547
 prop parasol 253 1510
@@ -4330,171 +4261,71 @@ prop parasol 250 1593
 prop parasol 229 1563
 prop parasol 218 1628
 prop parasol -2111 720
-prop parasol -2144 686
-prop parasol -2113 669
-prop parasol -2175 689
-prop parasol -2177 661
-prop parasol -2140 648
-prop parasol -2190 613
-prop parasol -2141 604
-prop parasol -2106 611
-prop parasol -2186 565
-prop parasol -2152 567
-prop parasol -2114 560
-prop parasol -2181 517
-prop parasol -2139 520
-prop parasol -2138 459
 prop parasol -2127 399
-prop parasol -2155 353
-prop parasol -2129 360
-prop parasol -2082 352
-prop parasol -2161 304
-prop parasol -2121 301
-prop parasol -2089 318
-prop parasol -2150 256
-prop parasol -2120 254
-prop parasol -2072 258
-prop parasol -2040 264
-prop parasol -2154 202
-prop parasol -2109 205
-prop parasol -2067 219
-prop parasol -2027 222
 prop parasol -2094 172
 prop parasol -2082 -7
 prop parasol -2055 6
 prop parasol -2064 -61
 prop parasol -2035 -118
-prop parasol -2580 188
-prop parasol -2547 278
-prop parasol -2589 301
-prop parasol -2547 306
-prop parasol -2548 345
-prop parasol -2575 336
-prop parasol -2625 311
-prop parasol -2562 408
-prop parasol -2635 400
-prop parasol -2568 449
-prop parasol -2609 465
-prop parasol -2638 457
-prop parasol -2551 503
-prop parasol -2589 511
-prop parasol -2637 516
-prop parasol -2538 555
-prop parasol -2577 571
-prop parasol -2623 586
-prop parasol -2530 611
-prop parasol -2579 625
-prop parasol -2514 663
-prop parasol -2553 680
-prop parasol -2498 712
-prop parasol -2532 741
-prop parasol -2569 744
-prop parasol -2477 752
-prop parasol -2511 764
-prop parasol -2556 780
-prop parasol -2470 792
-prop parasol -2565 944
-prop parasol -2590 919
-prop parasol -2551 987
-prop parasol -2575 980
-prop parasol -2601 954
-prop parasol -2580 1020
-prop parasol -2620 1070
-prop parasol -574 2747
-prop parasol -527 2749
-prop parasol -498 2739
-prop parasol -501 2771
-prop parasol -502 2801
-prop parasol -458 2743
-prop parasol -472 2779
-prop parasol -424 2798
-prop parasol -354 2758
-prop parasol -355 2811
-prop parasol -204 2747
-prop parasol -200 2787
-prop parasol -196 2834
-prop parasol -160 2789
-prop parasol -161 2835
-prop parasol -114 2756
-prop parasol -61 2773
-prop parasol -4013 1766
-prop parasol -4054 1770
-prop parasol -4078 1758
-prop parasol -4041 1723
-prop parasol -4095 1724
-prop parasol -4028 1685
-prop parasol -4117 1684
-prop parasol -4081 1673
-prop parasol -4047 1666
-prop parasol -4103 1633
-prop parasol -4052 1619
-prop parasol -4141 1604
-prop parasol -4097 1604
-prop parasol -4156 1555
-prop parasol -4119 1561
-prop parasol -4158 1505
-prop parasol -4125 1513
-prop parasol -4080 1504
-prop parasol -4095 1441
-prop parasol -4183 1412
-prop parasol -4108 1387
-prop parasol -4197 1349
-prop parasol -4161 1344
-prop parasol -4120 1326
-prop parasol -4205 1301
-prop parasol -4171 1295
-prop parasol -4195 1248
-prop parasol -4230 1095
-prop parasol -4171 1071
-prop parasol -4188 1011
-prop parasol -4163 1020
-prop parasol -4124 1029
-prop parasol -4135 980
-prop parasol -4107 976
-prop parasol -4125 915
-prop parasol -4087 934
-prop parasol -4145 869
-prop parasol -4100 876
-prop parasol -4094 818
-prop parasol -4066 824
-prop parasol -4136 752
-prop parasol -4092 759
-prop parasol -4141 695
-prop parasol -4116 685
-prop parasol -4066 667
-prop parasol -4172 648
-prop parasol -4100 612
-prop parasol -4133 568
-prop parasol -4090 557
-prop parasol -4180 553
-prop parasol -4150 537
-prop parasol -4250 390
-prop parasol -4213 389
-prop parasol -4177 379
-prop parasol -4255 339
-prop parasol -4212 335
-prop parasol -4246 291
-prop parasol -4242 236
-prop parasol -4158 265
-prop parasol -4218 202
-prop parasol -4187 211
-prop parasol -4200 155
-prop parasol -4131 163
-prop parasol -4131 106
+prop parasol -2580 219
+prop parasol -2559 431
+prop parasol -2599 440
+prop parasol -2577 616
+prop parasol -2616 614
+prop parasol -2474 794
+prop parasol -2502 796
+prop parasol -2522 942
+prop parasol -2550 941
+prop parasol -2537 990
+prop parasol -2570 968
+prop parasol -2600 946
+prop parasol -2560 1019
+prop parasol -590 2768
+prop parasol -173 2762
+prop parasol -172 2797
+prop parasol -171 2833
+prop parasol -131 2758
+prop parasol -136 2795
+prop parasol -3985 1777
+prop parasol -4132 1661
+prop parasol -4139 1623
+prop parasol -4106 1629
+prop parasol -4162 1425
+prop parasol -4151 1366
+prop parasol -4121 1361
+prop parasol -4211 1336
+prop parasol -4170 1324
+prop parasol -4128 1309
+prop parasol -4218 1279
+prop parasol -4184 1266
+prop parasol -4145 1253
+prop parasol -4184 1100
+prop parasol -4157 1098
+prop parasol -4169 1039
+prop parasol -4133 1063
+prop parasol -4182 990
+prop parasol -4138 1002
+prop parasol -4128 948
+prop parasol -4101 958
+prop parasol -4066 706
+prop parasol -4124 655
+prop parasol -4096 635
+prop parasol -4184 633
+prop parasol -4144 606
+prop parasol -4114 585
+prop parasol -4213 592
+prop parasol -4168 574
+prop parasol -4227 541
+prop parasol -4187 532
+prop parasol -4250 404
+prop parasol -4258 354
+prop parasol -4172 364
+prop parasol -4245 322
+prop parasol -4212 326
+prop parasol -4236 271
+prop parasol -4047 94
 prop parasol -1288 -3093
 prop parasol -1336 -3073
-prop parasol -1379 -3059
-prop parasol -1391 -3107
-prop parasol -1414 -3058
-prop parasol -1456 -3074
-prop parasol -1447 -3096
-prop parasol -1437 -3146
-prop parasol -1506 -3116
-prop parasol -1499 -3160
-prop parasol -1643 -3088
-prop parasol -1678 -3023
-prop parasol -1692 -3048
-prop parasol -1745 -3030
 prop parasol -1794 -3002
 prop parasol -1812 -3037
 prop parasol -1809 -2948
@@ -4517,11 +4348,6 @@ prop parasol -2109 -3009
 prop parasol -2176 -2981
 prop parasol -2161 -3022
 prop parasol -2216 -3040
-prop parasol -2353 -3031
-prop parasol -2371 -3059
-prop parasol -2390 -2970
-prop parasol -2408 -2996
-prop parasol -2424 -3023
 prop parasol -2474 -2907
 prop parasol -2498 -2928
 prop parasol -2533 -2888
@@ -4542,27 +4368,11 @@ prop parasol -2712 -2899
 prop parasol -2782 -2847
 prop parasol -2770 -2877
 prop parasol -2832 -2849
-prop parasol -2824 -2891
-prop parasol -2884 -2853
-prop parasol -2871 -2900
-prop parasol -2862 -2939
-prop parasol -2926 -2859
-prop parasol -2898 -2929
-prop parasol -2948 -2897
-prop parasol -2932 -2917
-prop parasol -2936 -2945
 prop parasol -2997 -2965
 prop parasol 2264 2724
-prop parasol 2330 2717
 prop parasol 2315 2670
-prop parasol 2371 2726
-prop parasol 2351 2640
-prop parasol 2390 2707
-prop parasol 2416 2636
-prop parasol 2462 2701
 prop parasol 2435 2581
 prop parasol 2457 2625
-prop parasol 2501 2678
 prop parasol 2476 2572
 prop parasol 2647 2567
 prop parasol 4101 -3289
@@ -4579,62 +4389,29 @@ prop parasol 3949 -3161
 prop parasol 3938 -3188
 prop parasol 3917 -3219
 prop parasol 3926 -3098
-prop parasol 3728 -3111
-prop parasol 3688 -3065
-prop parasol 3666 -3096
-prop parasol 3652 -3132
 prop parasol 3642 -3047
-prop parasol 3604 -3013
-prop parasol 3592 -3037
-prop parasol 3571 -3090
-prop parasol 3560 -2985
-prop parasol 3529 -3051
-prop parasol 3512 -2985
-prop parasol 3497 -3012
-prop parasol 3487 -3049
-prop parasol 3474 -2963
-prop parasol 3467 -2999
-prop parasol 3458 -3051
-prop parasol 3443 -2961
-prop parasol 3405 -2975
-prop parasol 3428 -3019
-prop parasol 3372 -3000
+prop parasol 3406 -2976
+prop parasol 3372 -3001
 prop parasol 3399 -3031
-prop parasol 3357 -3025
-prop parasol 3347 -3063
-prop parasol -198 2306
-prop parasol -162 2315
-prop parasol -90 2349
-prop parasol -153 2279
-prop parasol -112 2312
-prop parasol -156 2235
-prop parasol -55 2266
-prop parasol 4 2275
-prop parasol 64 2560
-prop parasol 29 2603
-prop parasol 2 2607
-prop parasol -14 2567
-prop parasol 0 2524
-prop parasol -49 2586
-prop parasol -90 2581
-prop parasol -65 2543
-prop parasol -197 2422
-prop parasol -159 2398
-prop parasol -176 2365
+prop parasol 3356 -3026
+prop parasol 3345 -3065
+prop parasol -141 2227
+prop parasol 9 2283
+prop parasol 50 2562
+prop parasol 20 2614
+prop parasol -2 2573
+prop parasol -14 2538
+prop parasol -29 2614
+prop parasol -58 2579
+prop parasol -35 2558
+prop parasol -102 2567
+prop parasol -165 2383
 prop parasol 1352 2373
 prop parasol 1352 2305
 prop parasol 1299 2387
 prop parasol 1298 2354
 prop parasol 1297 2311
-prop parasol 1246 2385
-prop parasol 1198 2402
-prop parasol 1193 2351
-prop parasol 1157 2398
-prop parasol 1158 2358
 prop parasol 1117 2402
-prop parasol 1126 2352
-prop parasol 1133 2319
-prop parasol 1141 2282
 prop parasol 1071 2377
 prop parasol 1085 2336
 prop parasol 1048 2337
@@ -4768,7 +4545,7 @@ prop boat 1978 1670 176
 prop boat 2062 1852 218
 prop boat 484 1760 277
 
-# Ramps down to the beaches
+# Ramps and mounds of sand down to the beaches
 ramp -1561 -2443 231 160 90
 ramp 3750 -58 16 160 90
 ramp 2147 1401 112 160 90
@@ -4785,3 +4562,33 @@ ramp 2582 2679 259 160 90
 ramp 3846 -3235 89 160 90
 ramp -25 2420 146 160 90
 ramp 1403 2229 70 160 90
+ramp 689 1253 92 130 110 sand
+ramp 872 1220 86 150 138 sand
+ramp 1026 1198 92 136 122 sand
+ramp -1750 -2267 220 125 135 sand
+ramp -1649 -2362 229 162 110 sand
+ramp 3712 67 15 121 115 sand
+ramp 3681 225 26 145 140 sand
+ramp 3599 529 44 137 109 sand
+ramp 2307 1483 94 138 117 sand
+ramp -2052 650 191 137 109 sand
+ramp -2045 522 197 138 120 sand
+ramp -2007 264 172 142 123 sand
+ramp -2679 315 357 136 111 sand
+ramp -2692 524 1 130 112 sand
+ramp -2644 705 355 127 115 sand
+ramp -452 2882 264 129 130 sand
+ramp -3982 1656 140 131 120 sand
+ramp -4015 1539 194 137 121 sand
+ramp -4011 852 187 138 138 sand
+ramp -4080 206 199 136 122 sand
+ramp -1437 -3196 84 133 119 sand
+ramp -1719 -3164 77 129 116 sand
+ramp -2413 -3099 88 128 116 sand
+ramp -2850 -2980 126 124 117 sand
+ramp 2458 2748 221 133 123 sand
+ramp 3675 -3193 65 122 117 sand
+ramp 3513 -3118 86 126 131 sand
+ramp 1185 2256 94 123 115 sand
+ramp 327 1362 73 168 117 sand
+ramp -57 2337 200 121 96 sand
