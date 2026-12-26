@@ -253,6 +253,9 @@ bool _pc_is_siren_coming(const PC_WORLD *w, int crossing);
 
 /* Its route again, as the event planned it. */
 void _pc_keep_way(PC_WORLD *w, int index);
+/* From here on it goes where its route does. */
+void _pc_leave_way(PC_WORLD *w, int index);
+#define _PC_DUTY_SPEED 170.0f /* pixels/s at most: to stop within _PC_SIGHT */
 /* As fast as it may go now; also sets the line that it takes. */
 float _pc_choose_duty_speed(PC_WORLD *w, int index);
 /* A step toward PC_TRAFFIC_CAR.aim. */

@@ -83,6 +83,27 @@ static bool find_track(const PC_TRAFFIC_MAP *map, PC_TRAFFIC_CAR *car)
     return true;
 }
 
+/*
+ * True if one that drives has stood where it is in the way: on a turn, or
+ * passing others when one came against it. Who is on duty is also given turns
+ * that the player blocks, so what it holds does not count.
+ */
+static bool must_back_away(const PC_WORLD *w, int index)
+{
+    const PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
+    const bool turning = car->route[0] >= w->traffic.map.lane_count;
+
+    if (_pc_is_halted(w, index)) {
+        return false;
+    }
+    if (car->stood > FACED && (fabsf(car->aside) > PASSING ||
+                               (turning && car->duty != PC_DUTY_NONE))) {
+        return true;
+    }
+    return turning && car->held_count == 0 &&
+           car->still > FACED + index % 2 * FACED;
+}
+
 void _pc_update_state(PC_WORLD *w, int index, float offset, float turned)
 {
     PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
@@ -110,13 +131,7 @@ void _pc_update_state(PC_WORLD *w, int index, float offset, float turned)
         if (v->knock > 0.0f || fabsf(offset) > SHOVED ||
             fabsf(turned) > SPUN) {
             change_state(car, PC_TRAFFIC_KNOCKED);
-        } else if (car->route[0] >= w->traffic.map.lane_count &&
-                   car->held_count == 0 &&
-                   car->still > FACED + index % 2 * FACED) {
-            change_state(car, PC_TRAFFIC_REJOINING);
-            car->reversing = REVERSE;
-        } else if (fabsf(car->aside) > PASSING && car->still > FACED) {
-            /* It was passing others, and one came against it. */
+        } else if (must_back_away(w, index)) {
             change_state(car, PC_TRAFFIC_REJOINING);
             car->reversing = REVERSE;
         }
@@ -226,7 +241,7 @@ void _pc_rejoin(PC_WORLD *w, int index, float offset, PC_CONTROLS *controls)
     }
     if (car->reversing > 0) {
         if (--car->reversing == 0) {
-            car->still = 0; /* time to try forward again */
+            car->still = car->stood = 0; /* time to try forward again */
         }
         controls->steering = controls->steering > 0.0f ? -1.0f : 1.0f;
         car->target_speed =

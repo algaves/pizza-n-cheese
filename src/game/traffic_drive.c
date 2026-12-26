@@ -107,7 +107,12 @@ static void think(PC_WORLD *w, int index)
 {
     PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
 
-    if (car->duty != PC_DUTY_NONE) {
+    if (_pc_is_halted(w, index)) { /* for good: others may pass */
+        car->arrived = 0;
+        if (car->stood > 0) { /* still rolling, it may be on its turn */
+            _pc_release_all(car);
+        }
+    } else if (car->duty != PC_DUTY_NONE) {
         const float yielding = _pc_yield(w, index);
 
         car->target_speed = fminf(yielding, _pc_choose_duty_speed(w, index));
@@ -140,7 +145,7 @@ static void drive_car(PC_WORLD *w, int index, const PC_HANDLING *h,
     } else {
         car->target_speed = 0.0f;
     }
-    if (car->duty != PC_DUTY_NONE && _pc_is_halted(w, index)) {
+    if (_pc_is_halted(w, index)) {
         car->target_speed = 0.0f;
     }
     press_pedals(car, controls);
@@ -167,9 +172,12 @@ void _pc_drive_traffic(PC_WORLD *w, const PC_TERRAIN_MAP *ground, float dt)
         }
         _pc_release_passed(&t->map, car);
         _pc_update_state(w, i, offset - car->aside, turned);
-        car->still = fabsf(car->vehicle.velocity[0]) * car->vehicle.ppu < CREEP
-                         ? car->still + 1
-                         : 0;
+        if (fabsf(car->vehicle.velocity[0]) * car->vehicle.ppu < CREEP) {
+            car->still++;
+            car->stood++;
+        } else {
+            car->still = car->stood = 0;
+        }
         _pc_get_traffic_handling(&handling, car->kind);
         pc_apply_damage(&left, &handling, &w->traffic_damage[i]);
         car->controls = none;

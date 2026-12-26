@@ -114,7 +114,7 @@ bool _pc_is_lane_awaited(const PC_TRAFFIC *t, int lane);
 #define _PC_PLAYER -2 /* as an index of the traffic, the player's car */
 /*
  * True if a vehicle may be put there: the traffic but for index is farther
- * than room pixels, and nothing else is near.
+ * than room pixels, and nothing else is near. With -1 it is the longest.
  */
 bool _pc_is_place_open(const PC_WORLD *w, int index, const PC_VEC2 place,
                        const PC_VEC2 way, float room);
@@ -145,6 +145,9 @@ void _pc_release_all(PC_TRAFFIC_CAR *car);
 
 /* What its light shows, or green without one. */
 PC_LAMP _pc_get_lane_lamp(const PC_TRAFFIC *t, int lane);
+
+/* The shortest lane where one waits clear of both junctions, as PC_LEAST_LANE. */
+float _pc_get_least_lane(PC_FLEET_KIND kind);
 
 /* What a vehicle asks for at its next stop line. */
 typedef struct _PC_REQUEST {

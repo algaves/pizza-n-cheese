@@ -5,8 +5,9 @@
 #include "world_internal.h"
 
 #define GAP 10.0f      /* pixels between two that wait */
-#define TAKEN 52.0f    /* pixels of a lane that each vehicle takes */
-#define PAST 40.0f     /* pixels after the turn that must be free too */
+#define TAKEN 52.0f    /* pixels of a lane that each vehicle takes, at least */
+#define BETWEEN 8.0f   /* and what a long one takes besides its length */
+#define OVER 3.0f      /* pixels longer than its lane: its tail may stick out */
 #define SIDE_ROOM 2.0f
 
 static bool is_held(const PC_TRAFFIC_CAR *car, int turn)
@@ -19,6 +20,11 @@ static bool is_held(const PC_TRAFFIC_CAR *car, int turn)
         }
     }
     return false;
+}
+
+float _pc_get_least_lane(PC_FLEET_KIND kind)
+{
+    return fmaxf(PC_LEAST_LANE, pc_fleet[kind].length - OVER);
 }
 
 bool _pc_get_request(const PC_TRAFFIC_MAP *map, const PC_TRAFFIC_CAR *car,
@@ -64,7 +70,8 @@ static bool is_beside(const PC_TRAFFIC_MAP *map, const PC_TRAFFIC_CAR *car)
 static float get_exit_room(const PC_TRAFFIC *t, int index, int exit)
 {
     float room = t->map.tracks[exit].length;
-    int i, k, coming = 0;
+    float coming = 0.0f;
+    int i, k;
 
     for (i = 0; i < t->count; i++) {
         const PC_TRAFFIC_CAR *car = &t->cars[i];
@@ -83,10 +90,23 @@ static float get_exit_room(const PC_TRAFFIC *t, int index, int exit)
             continue;
         }
         for (k = 0; k < car->held_count; k++) {
-            coming += t->map.tracks[car->held[k]].next == exit;
+            if (t->map.tracks[car->held[k]].next == exit) {
+                coming += fmaxf(TAKEN, pc_fleet[car->kind].length + BETWEEN);
+            }
         }
     }
-    return room - (float)coming * TAKEN;
+    return room - coming;
+}
+
+/*
+ * True if it fits in the exit. A lane too short for it will do when empty: it
+ * keeps its turn until its tail is in.
+ */
+static bool has_exit_room(const PC_TRAFFIC *t, int index, int exit)
+{
+    return get_exit_room(t, index, exit) >=
+           fminf(_pc_get_least_lane(t->cars[index].kind) - 1.0f,
+                 t->map.tracks[exit].length);
 }
 
 /* True if people are on a crossing of the turn, whoever waits. */
@@ -117,7 +137,8 @@ bool _pc_is_way_obstructed(const PC_WORLD *w, int index, const _PC_REQUEST *r)
     const float from = size->length / 2.0f;
     _PC_PIECE pieces[_PC_MAX_PIECES];
     const _PC_PIECE *hit = NULL;
-    const int count = _pc_get_path(&t->map, car, r->reach + PAST, pieces);
+    const int count = _pc_get_path(
+        &t->map, car, r->reach + _pc_get_least_lane(car->kind) - 1.0f, pieces);
     int i;
 
     /* One on duty does not wait at its line for the player: it dodges him. */
@@ -159,7 +180,7 @@ bool _pc_is_way_open(const PC_WORLD *w, int index, const _PC_REQUEST *r)
     if (rushing) { /* it may pass who stands in the exit */
         return !is_walked(w, &t->map.tracks[r->turn]) &&
                (_pc_get_pass(&t->map, r->exit, -1) != 0.0f ||
-                get_exit_room(t, index, r->exit) >= PC_LEAST_LANE - 1.0f) &&
+                has_exit_room(t, index, r->exit)) &&
                !_pc_is_way_obstructed(w, index, r);
     }
     /*
@@ -170,7 +191,7 @@ bool _pc_is_way_open(const PC_WORLD *w, int index, const _PC_REQUEST *r)
                                            t->map.tracks[r->turn].turn)) {
         return false;
     }
-    return get_exit_room(t, index, r->exit) >= PC_LEAST_LANE - 1.0f &&
+    return has_exit_room(t, index, r->exit) &&
            !_pc_is_way_obstructed(w, index, r);
 }
 
