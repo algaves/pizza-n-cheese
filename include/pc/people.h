@@ -190,6 +190,8 @@ typedef struct PC_WALK_MAP {
     PC_VEC2 points[PC_MAX_WALK_POINTS];
     /* Pixels beside each point that are clear too, left and right of the way. */
     uint8_t room[PC_MAX_WALK_POINTS][2];
+    /* How many people each point draws, in percent of a city's pavement. */
+    uint8_t weight[PC_MAX_WALK_POINTS];
     PC_CORNER corners[PC_MAX_CORNERS];
     PC_CROSSING crossings[PC_MAX_CROSSINGS]; /* by junction */
     uint16_t junction_first[PC_MAX_JUNCTIONS + 1];
@@ -218,6 +220,7 @@ typedef struct PC_PEOPLE {
     int kitchen_count;
     PC_VEC2 kitchens[PC_MAX_KITCHENS];
     int wanted, count, cast_count;
+    int target, recount; /* walkers that where the camera is calls for */
     int walker_count;          /* the first so many of the cast walk, */
     uint8_t cast[PC_MAX_CAST]; /* PC_PERSON_KIND; the others are bathers */
     PC_PERSON all[PC_MAX_PEOPLE];

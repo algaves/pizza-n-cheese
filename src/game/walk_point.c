@@ -10,6 +10,8 @@
 
 #define CLEAR 4.0f     /* px from what stands: a person's radius */
 #define MAX_TRACE 1024 /* points of one walk */
+#define SIDEWALK_WEIGHT 20 /* percent of a city's people */
+#define GREEN_WEIGHT 10
 
 /*
  * Lamps and traffic lights stand at 5 px: 14 is behind them. Tree pots at 13:
@@ -54,6 +56,17 @@ bool _pc_is_walk_ground(const _PC_WALKER *b, float x, float y)
     return spot.road.roads == 0 && spot.building == NULL && !spot.bridge &&
            spot.road.bridge == NULL && (!b->level->sea || spot.shore > 0.0f) &&
            spot.terrain != PC_TERRAIN_WATER && spot.terrain != PC_TERRAIN_SEA;
+}
+
+uint8_t _pc_weigh_walk(const _PC_WALKER *b, float x, float y)
+{
+    PC_SPOT spot;
+
+    pc_get_level_spot(&spot, b->level, b->network, x, y);
+
+    return spot.sidewalk ? SIDEWALK_WEIGHT
+           : spot.paved  ? 100
+                         : GREEN_WEIGHT;
 }
 
 bool _pc_is_walk_clear(const _PC_WALKER *b, float x, float y)

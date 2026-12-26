@@ -30,6 +30,12 @@ typedef struct _PC_WALKER {
 bool _pc_fill_walk_map(_PC_WALKER *b, const char *what);
 /* True if the point is pavement, or a yard. */
 bool _pc_is_walk_ground(const _PC_WALKER *b, float x, float y);
+
+/*
+ * How many people a place of a walk draws, in percent: all on a city's
+ * pavement, few on a sidewalk out of it, fewer where there is none.
+ */
+uint8_t _pc_weigh_walk(const _PC_WALKER *b, float x, float y);
 /* The same, and a person fits there beside what stands. */
 bool _pc_is_walk_clear(const _PC_WALKER *b, float x, float y);
 
