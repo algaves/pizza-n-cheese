@@ -220,9 +220,13 @@ static void test_frames(void)
     p.distance = 3.8f * 2.5f;
     f = pc_get_person_frame(&p);
     CHECK(f.atlas == PC_ATLAS_RUN && f.column == 2);
-    p.kind = PC_PERSON_MEDIC_MAN;
+    p.kind = PC_PERSON_MEDIC_MAN; /* he has a run of his own */
     f = pc_get_person_frame(&p);
-    CHECK(f.atlas == PC_ATLAS_WALK && f.column == 3);
+    CHECK(f.atlas == PC_ATLAS_RUN && f.column == 2);
+    p.kind = PC_PERSON_KID; /* who has nothing of the beach stands */
+    p.move = PC_MOVE_SIT;
+    f = pc_get_person_frame(&p);
+    CHECK(f.atlas == PC_ATLAS_WALK && f.column == 8);
     p.move = PC_MOVE_LEAP;
     p.steps = 0;
     CHECK(pc_get_person_frame(&p).column == 10);

@@ -20,7 +20,8 @@
 #define REFUSED 600    /* of vehicles kept waiting, then it closes */
 #define REFUSED_LIT 480 /* as much as one green */
 #define CLOSED 240     /* for a vehicle to pass, once it is empty */
-#define CLOSED_LIT 2000 /* the whole cycle: until that green comes back */
+#define CLOSED_LIT 3920 /* two whole cycles: that green comes back twice, for
+                           who faces the vehicle may take the first */
 #define BLOCKED 120    /* standing on its turn: it does not start now */
 /*
  * Of a green that the last on the crossing may still be on it: a red is 9 s,

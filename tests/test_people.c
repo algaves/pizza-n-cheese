@@ -41,6 +41,18 @@ static bool is_off(const PC_PERSON *p)
 }
 
 /*
+ * True if a point is on a road and not in line with a boulevard's median: the
+ * grass stops short of the zebra, but people wait half way over it there.
+ */
+static bool is_among_lanes(const PC_SPOT *spot)
+{
+    return spot->road.roads > 1 ||
+           (spot->road.roads == 1 &&
+            !(spot->road.type == PC_ROAD_BOULEVARD &&
+              spot->road.offset < PC_MEDIAN_HALF));
+}
+
+/*
  * A minute among the traffic, the player driving part of it: who is calm is
  * off the road, nobody appears or goes in sight, and nobody is
  * counted on a crossing for ever.
@@ -91,7 +103,7 @@ static void test_minute(void)
                 pc_get_level_spot(&spot, &level, &network, p->place[0],
                                   p->place[1]);
                 calm++;
-                on_road += spot.road.roads != 0;
+                on_road += is_among_lanes(&spot);
             }
         }
         CHECK(count == world.people.count);

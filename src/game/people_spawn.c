@@ -53,7 +53,7 @@ static bool place_person(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p,
 {
     PC_PEOPLE *people = &w->people;
     const PC_WALK_MAP *map = &people->map;
-    const _PC_MOVER *player = &movers->all[0];
+    PC_VEC2 travel; /* the player's, also on a boat, which is no mover */
     const float *at = map->points[point];
     const float dx = at[0] - w->view.position[0];
     const float dy = at[1] - w->view.position[1];
@@ -63,9 +63,10 @@ static bool place_person(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p,
     float depth, along = 0.0f;
     int walk, i;
 
+    pc_get_boat_velocity(&w->car, travel);
     if (away < nearest || away > farthest ||
-        (nearest > 0.0f && player->speed > TRAVELLING &&
-         dx * player->velocity[0] + dy * player->velocity[1] < 0.0f)) {
+        (nearest > 0.0f && hypotf(travel[0], travel[1]) > TRAVELLING &&
+         dx * travel[0] + dy * travel[1] < 0.0f)) {
         return false;
     }
     walk = find_walk(map, point);

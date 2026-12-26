@@ -10,12 +10,14 @@
 
 #define SECOND 120 /* steps */
 
-/* A street along x 1000 with a wall behind its east pavement, and another
- * street, so that there is a junction. One person; no trees or lamps. */
+/* A street along x 1000 with a wall behind its east pavement, between two
+ * others: pavements go from junction to junction. One person; no trees or
+ * lamps. */
 static const char text[] = "people 1 student\n"
                            "prop fir 3000 3000\n"
                            "building 1090 -300 80 300\n"
                            "road 100 street\n1000 -1000\n1000 1000\nend\n"
+                           "road 100 street\n400 -950\n1600 -950\nend\n"
                            "road 100 street\n400 600\n1600 600\nend\n";
 
 static const PC_CONTROLS idle;
@@ -135,6 +137,7 @@ static void hunt(const PC_PERSON *p, float speed)
     controls.throttle = speed < 0.0f ? -1.0f : 1.0f;
     controls.steering = fminf(fmaxf(left / 15.0f, -1.0f), 1.0f) *
                         controls.throttle;
+    world.car_damage = (PC_DAMAGE){0}; /* a wreck would be towed away */
     if (fabsf(v->velocity[0]) * v->ppu < fabsf(speed)) {
         v->velocity[0] = speed / v->ppu;
     }
@@ -156,6 +159,14 @@ static void check_recovery(const PC_PERSON *p)
     CHECK(i < 20 * SECOND);
 }
 
+/* At p from so far, along a heading; backwards if speed is negative. */
+static void aim_car(const PC_PERSON *p, float away, float heading, float speed)
+{
+    put_car(p->place[0] - away * cosf(heading / _PC_DEGREES),
+            p->place[1] - away * sinf(heading / _PC_DEGREES),
+            heading + (speed < 0.0f ? 180.0f : 0.0f), speed);
+}
+
 static void test_hunted(void)
 {
     static const float speeds[] = {8.0f,   30.0f,  100.0f, 250.0f,
@@ -168,10 +179,14 @@ static void test_hunted(void)
             const float away = fmaxf(fabsf(speeds[s]), 80.0f);
             PC_PERSON *p = start(1060.0f, -600.0f);
 
-            put_car(p->place[0] - away * cosf(heading / _PC_DEGREES),
-                    p->place[1] - away * sinf(heading / _PC_DEGREES),
-                    heading + (speeds[s] < 0.0f ? 180.0f : 0.0f), speeds[s]);
+            aim_car(p, away, heading, speeds[s]);
             for (i = 0; i < 6 * SECOND; i++) {
+                /* It missed: at them again, before they are left behind. */
+                if (hypotf(p->place[0] - world.car.collider.center[0],
+                           p->place[1] - world.car.collider.center[1]) >
+                    away + 200.0f) {
+                    aim_car(p, away, heading, speeds[s]);
+                }
                 hunt(p, speeds[s]);
                 over += is_run_over(p);
                 falls += world.people.bump_count;
