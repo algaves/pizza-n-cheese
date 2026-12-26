@@ -10,6 +10,7 @@ CELL = 10
 SIDE = 2 * SIZE // CELL
 KERB = 10     # free ground beside a road
 SHORE = 26    # and between the walls and the water
+SEAWALL = 12  # a beach not so deep is none
 
 
 class Mask:
@@ -150,6 +151,18 @@ class Ground:
             for coast in self.coasts.values():
                 self.low.stroke(coast.curve, lambda i: coast.beach[i] - 3)
         return self.low.get(x, y)
+
+    def is_below(self, x, y):
+        """is_low, but as the game has it where a beach ends: from the nearest
+        place of the coast, and shallower there (src/game/shore_find.c)."""
+        if not self.is_low(x, y):
+            return False
+        found = self.get_coast(x, y)
+        if found is None:
+            return True
+        _, shore, beach = found
+        return (beach >= SEAWALL
+                and shore < min(beach, 2 * (beach - SEAWALL)))
 
 
 def get_lands(road, ground):
