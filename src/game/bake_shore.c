@@ -58,6 +58,43 @@ static void paint_foam(float color[3], const PC_GROUND_ART *art, float d,
                       ramp(0.55f, 0.95f, lace * 0.62f + wave * 0.42f));
 }
 
+/*
+ * A coast with no beach: a stone coping, the face of the wall below it and its
+ * shade on the water. The face is on the land's side of the waterline, so that
+ * what is seen to be water is what grips as water.
+ */
+static void paint_seawall(float color[3], const PC_SPOT *spot)
+{
+    static const float stone[3] = {216.0f, 205.0f, 182.0f};
+    static const float lit[3] = {240.0f, 233.0f, 214.0f};
+    static const float face[3] = {128.0f, 117.0f, 104.0f};
+    static const float foot[3] = {66.0f, 68.0f, 74.0f};
+    static const float joint[3] = {84.0f, 82.0f, 84.0f};
+    static const float shade[3] = {10.0f, 34.0f, 58.0f};
+    const float d = spot->shore;
+    const float cut =
+        spot->shore_along -
+        COPING_STONE * roundf(spot->shore_along / COPING_STONE);
+    const float gap = _pc_fill(fabsf(cut) - 0.6f);
+
+    if (d < 0.0f) {
+        _pc_mix_color(color, shade, 0.55f * ramp(-16.0f, 0.0f, d));
+    }
+    _pc_mix_color(color, face, _pc_cover(d, 0.0f, _PC_SEAWALL_FACE));
+    _pc_mix_color(color, foot, ramp(4.0f, 1.0f, d) * _pc_cover(d, 0.0f, 4.0f));
+    _pc_mix_color(color, joint,
+                  0.5f * gap * _pc_cover(d, 0.0f, _PC_SEAWALL_FACE));
+    _pc_mix_color(color, stone,
+                  _pc_cover(d, _PC_SEAWALL_FACE, _PC_SEAWALL_IN - 1.0f));
+    _pc_mix_color(color, lit,
+                  _pc_cover(d, _PC_SEAWALL_FACE, _PC_SEAWALL_FACE + 2.0f));
+    _pc_mix_color(color, joint,
+                  0.45f * gap *
+                      _pc_cover(d, _PC_SEAWALL_FACE, _PC_SEAWALL_IN - 1.0f));
+    _pc_mix_color(color, joint,
+                  0.7f * _pc_cover(d, _PC_SEAWALL_IN - 1.0f, _PC_SEAWALL_IN));
+}
+
 float _pc_paint_shore(float color[3], const PC_GROUND_ART *art,
                       const PC_SPOT *spot, int gx, int gy)
 {
@@ -65,7 +102,7 @@ float _pc_paint_shore(float color[3], const PC_GROUND_ART *art,
     /* About where vehicles start to sink */
     const float deep = ramp(-PC_SHALLOWS + 5.0f, -_PC_OPEN_SEA, d);
 
-    if (d > fmaxf(wet + 5.0f, _PC_FOAM)) {
+    if (d > (spot->seawall ? _PC_SEAWALL_IN : fmaxf(wet + 5.0f, _PC_FOAM))) {
         return 0.0f;
     }
     if (wet > 0.0f && d > -FILM) {
@@ -86,6 +123,9 @@ float _pc_paint_shore(float color[3], const PC_GROUND_ART *art,
         _pc_mix_color(color, under, deep);
     }
     paint_foam(color, art, d, gx, gy);
+    if (spot->seawall) {
+        paint_seawall(color, spot);
+    }
 
     return d < 0.0f ? 0.35f + 0.65f * deep : 0.0f;
 }

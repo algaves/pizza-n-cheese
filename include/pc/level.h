@@ -347,6 +347,8 @@ typedef struct PC_SPOT {
     /* To the waterline, > 0 on land, where nothing is over it; else large. */
     float shore;
     float wet;   /* how far from the water the sand is wet */
+    bool seawall;      /* there is no beach: a built edge over the water */
+    float shore_along; /* pixels along that coast, for its stones */
     PC_STRIP strip;
     float wall;  /* to a quay's edge over water, > 0 on it; else < -1000 */
     float wall_along;

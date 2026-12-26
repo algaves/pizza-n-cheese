@@ -12,7 +12,8 @@ static bool is_alike(const PC_SPOT *a, const PC_SPOT *b)
 {
     return a->surface == b->surface && a->strip.path == b->strip.path &&
            a->median == b->median && a->shadow == b->shadow &&
-           a->building == b->building && a->bridge == b->bridge;
+           a->building == b->building && a->bridge == b->bridge &&
+           a->seawall == b->seawall;
 }
 
 /* True if the corner is inside the same single road, on the same side. */
@@ -29,7 +30,10 @@ static bool is_same_lane(const PC_ROAD_HIT *a, const PC_ROAD_HIT *b,
 /* Nothing of the shore, or of a quay's wall, comes near. */
 static bool is_dry(const PC_SPOT *s, float reach)
 {
-    return s->shore > fmaxf(s->wet + 5.0f, _PC_FOAM) + reach ||
+    const float land =
+        s->seawall ? _PC_SEAWALL_IN : fmaxf(s->wet + 5.0f, _PC_FOAM);
+
+    return s->shore > land + reach ||
            s->shore < -_PC_OPEN_SEA - reach;
 }
 
@@ -65,7 +69,11 @@ _PC_BLOCK _pc_classify_block(const PC_SPOT corners[4], float reach)
         open = open && s->road.edge >= OUTSIDE + reach &&
                s->border >= _PC_CURB_REACH + reach && s->building == NULL;
         plain = plain && is_dry(s, reach);
+        /* Not across the seam of a wall's stones, where their count ends. */
         smooth = smooth && !is_walled(s, reach) &&
+                 (!s->seawall || is_dry(s, reach) ||
+                  fabsf(s->shore_along - corners[0].shore_along) <
+                      2.0f * reach + 2.0f) &&
                  is_same_stretch(&corners[0].strip, &s->strip, reach);
     }
     if (!alike) {
@@ -95,6 +103,7 @@ void _pc_mix_shore(PC_SPOT *spot, const PC_SPOT corners[4], float tx,
                        corners[2].member, corners[3].member, tx, ty)
     MIX(shore);
     MIX(wet);
+    MIX(shore_along);
     if (spot->strip.path != NULL) {
         MIX(strip.along);
         MIX(strip.across);

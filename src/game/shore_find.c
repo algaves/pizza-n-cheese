@@ -9,6 +9,7 @@
 
 #define SAND_WET 28.0f      /* pixels, on a wide beach */
 #define SAND_WET_PART 0.15f /* of a narrow one: about 10 at a cove */
+#define LEAST_BEACH 12.0f   /* under it the coast is a sea wall */
 
 static _PC_POLYLINE get_line(const PC_ROAD_NETWORK *network,
                              const PC_SHAPE_CURVE *c)
@@ -84,7 +85,7 @@ bool _pc_is_inside(const PC_ROAD_NETWORK *network, const PC_SHAPE_CURVE *c,
 /* How far inland the point is, without the wandering, and the beach there. */
 static float get_inland(const PC_ROAD_NETWORK *network,
                         const PC_SHAPE_CURVE *island, float x, float y,
-                        float *beach)
+                        float *beach, float *along)
 {
     const float side =
         _pc_is_inside(network, island, x, y) ? 1.0f : -1.0f;
@@ -93,7 +94,7 @@ static float get_inland(const PC_ROAD_NETWORK *network,
     const float *beaches;
     float length;
 
-    *beach = 0.0f;
+    *beach = *along = 0.0f;
     if (!_pc_find_side(&best, network, island, x, y, island->reach)) {
         return side * _PC_FAR;
     }
@@ -103,34 +104,41 @@ static float get_inland(const PC_ROAD_NETWORK *network,
     *beach = beaches[0] + (beaches[1] - beaches[0]) *
                               (best.along - s->distance) / length;
 
+    *along = best.along;
+
     return side * best.offset;
 }
 
 void _pc_find_shore(PC_SPOT *spot, const PC_ROAD_NETWORK *network, float x,
                     float y)
 {
-    float beach = 0.0f;
+    float beach = 0.0f, straight;
     int i;
 
     spot->shore = -_PC_FAR;
     spot->surface = PC_SURFACE_SAND;
     for (i = 0; i < network->island_count; i++) {
-        float here;
+        float here, along;
         const float inland =
-            get_inland(network, &network->islands[i], x, y, &here);
+            get_inland(network, &network->islands[i], x, y, &here, &along);
 
         if (inland > spot->shore) {
             spot->shore = inland;
             spot->surface = network->islands[i].surface;
             beach = here;
+            spot->shore_along = along;
         }
     }
+    /* A beach's line strays; a wall is built straight. */
+    straight = fminf(beach / LEAST_BEACH, 1.0f);
     if (fabsf(spot->shore) < _PC_FAR) {
+        spot->seawall = beach < LEAST_BEACH;
         spot->shore +=
-            (pc_get_noise(x / 46.0f, y / 46.0f) - 0.5f) * 13.0f +
-            (pc_get_noise(x / 11.0f + 40.0f, y / 11.0f) - 0.5f) * 4.0f;
+            straight *
+            ((pc_get_noise(x / 46.0f, y / 46.0f) - 0.5f) * 13.0f +
+             (pc_get_noise(x / 11.0f + 40.0f, y / 11.0f) - 0.5f) * 4.0f);
     }
-    if (beach > 0.0f && spot->shore < beach) {
+    if (!spot->seawall && beach > 0.0f && spot->shore < beach) {
         spot->surface = PC_SURFACE_SAND;
         spot->wet = fminf(beach * SAND_WET_PART, SAND_WET);
     }

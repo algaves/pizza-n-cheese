@@ -162,6 +162,11 @@ static void test_distance(void)
         wrong += d > -80.0f && fabsf(s.shore) < 1000.0f &&
                  fabsf(s.wet - (big > small && s.shore < 150.0f ? 22.5f
                                                                 : 0.0f)) > 0.01f;
+        /* Without a beach it is a sea wall, built straight. */
+        if (fabsf(d) < 60.0f) {
+            wrong += s.seawall != (small > big);
+            wrong += s.seawall && fabsf(s.shore - d) > 3.0f;
+        }
     }
     CHECK(wrong == 0 && straying > 100);
     CHECK(bands == (1 << PC_TERRAIN_GRAVEL | 1 << PC_TERRAIN_GRASS |

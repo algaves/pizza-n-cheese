@@ -12,6 +12,8 @@
 #define _PC_OPEN_SEA 67.0f    /* from the shore: only the sea's picture on */
 #define _PC_SHORE_WANDER 8.5f /* pixels the shore strays, at most */
 #define _PC_FOAM 3.0f         /* how far on land the foam comes */
+#define _PC_SEAWALL_FACE 8.0f /* seen of a sea wall, from the water inland, */
+#define _PC_SEAWALL_IN 19.0f  /* and as far as its coping's joint */
 #define _PC_WALL_IN 9.0f      /* what is painted on a quay's edge, */
 #define _PC_WALL_OUT 7.5f     /* and below it */
 

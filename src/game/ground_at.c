@@ -130,6 +130,8 @@ static void clear_spot(PC_SPOT *spot)
     spot->shadow = false;
     spot->shore = NO_BORDER;
     spot->wet = 0.0f;
+    spot->seawall = false;
+    spot->shore_along = 0.0f;
     spot->strip.path = NULL;
     spot->wall = -NO_BORDER;
 }
