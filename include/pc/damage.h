@@ -85,6 +85,7 @@ typedef enum PC_HIT_CLASS {
     PC_HIT_RAIL,    /* PC_WORLD.rails */
     PC_HIT_LAMP,    /* PC_WORLD.props */
     PC_HIT_LIGHT,   /* PC_WORLD.traffic.map.lights */
+    PC_HIT_BOAT,    /* PC_WORLD.boats.items */
     PC_HIT_PUMPS    /* PC_WORLD.services: a filling station's island */
 } PC_HIT_CLASS;
 

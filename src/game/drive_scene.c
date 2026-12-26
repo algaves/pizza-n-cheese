@@ -97,6 +97,10 @@ static bool init_scene(PC_STAGE *s)
         fprintf(stderr, "The level: %d trees or lamps stand on a road, and are left out\n",
                 scene->world.props.on_road);
     }
+    if (scene->world.boats.ashore > 0) {
+        fprintf(stderr, "The level: %d boats are not on water, and are left out\n",
+                scene->world.boats.ashore);
+    }
     scene->previous_view = scene->world.view;
     pc_init_smoke(&scene->smoke);
     pc_init_tracks(&scene->tracks);
@@ -182,6 +186,8 @@ static void handle_event(PC_STAGE *s, const PC_EVENT *event)
     } else if (event->type == PC_EVENT_KEY_DOWN && event->code == 'b') {
         scene->world.sails = !scene->world.sails;
         scene->world.sail_steps = 0; /* to try, without an end */
+    } else if (event->type == PC_EVENT_KEY_DOWN && event->code == 'f') {
+        scene->world.boats.asked = true;
     } else if (event->type == PC_EVENT_ZOOM) {
         pc_zoom_camera(&scene->world.view, event->value);
     }

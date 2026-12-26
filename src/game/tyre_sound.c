@@ -65,7 +65,7 @@ static void step_player(PC_SOUND_MIX *m, const PC_WORLD *w,
     /* Off its wheels the voices fade as they were pitched. */
     voice.slip_pitch = m->loops[PC_LOOP_SLIP].pitch;
     voice.roll_pitch = m->loops[PC_LOOP_ROLL].pitch;
-    if (!(w->sails && g->wet) && pc_get_world_vehicle(w, car, &v)) {
+    if (!(pc_is_afloat(w) && g->wet) && pc_get_world_vehicle(w, car, &v)) {
         get_motion(w, &v, &w->car,
                    input->handbrake && w->sea_steps < PC_SEA_CONTROL_STEPS,
                    &motion);

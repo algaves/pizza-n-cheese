@@ -6,9 +6,11 @@ from clearance import Clearance, get_distance_to_box
 from curves import get_box, is_inside, trace
 from ground import SIZE
 from places import AREAS, PATHS, PIERS, get_district
+from sea_routes import BESIDE, get_ways
 
 # Those there are pictures of; the others await art.
-DRAWN = ("basil", "fir", "palm", "lamp", "lamp_double")
+DRAWN = ("basil", "fir", "palm", "lamp", "lamp_double", "boat", "ship",
+         "crane")
 
 WOODS = {  # pixels between trees, how many of the places, and which trees
     "Hills": (88, 0.6, ("fir", "fir", "basil")),
@@ -236,7 +238,7 @@ def _furnish_piers(planter):
             for s in (0.3, 0.72):
                 planter.add("crane", a[0] + dx * length * s,
                             a[1] + dy * length * s, degrees, 20, True)
-    for i in range(40):  # sailing in Crescent Bay
+    for i in range(40):  # at anchor in Crescent Bay
         x, y = 1333 + (_hash(i, 10) - 0.5) * 1800, 1600 + _hash(i, 11) * 300
         if (not any(get_land(x + u, y + v)
                     for u in (-70, 0, 70) for v in (-70, 0, 70))
@@ -274,6 +276,8 @@ def place_props(ground, roads, buildings, taken, lands, ramps):
     planter = _Planter(ground, taken, lands, [r.get_box() for r in ramps],
                        Clearance(roads.values(), buildings))
     planter.harbour = Harbour(ground, roads.values())
+    for way in get_ways():
+        planter.harbour.keep_clear(way, BESIDE)
     planter.roads = [_Finder(r) for r in roads.values()]
     planter.taken_by_wall = lambda x, y: any(
         math.dist((x, y), p) < r.width / 2 + 12

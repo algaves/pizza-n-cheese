@@ -17,7 +17,10 @@ typedef enum PC_PROP_KIND {
     PC_PROP_LAMP,        /* on a curb */
     PC_PROP_LAMP_DOUBLE, /* on a median */
     PC_PROP_KINDS,
-    /* A level may have these too; without a picture yet, no world does. */
+    /*
+     * A level may have these too, but PC_WORLD.props does not: the port's are
+     * in PC_WORLD.boats, and parasols have no picture yet.
+     */
     PC_PROP_PARASOL = PC_PROP_KINDS,
     PC_PROP_BOAT,
     PC_PROP_SHIP,

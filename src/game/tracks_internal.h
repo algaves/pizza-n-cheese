@@ -98,6 +98,15 @@ void _pc_step_vehicles(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
                        const PC_ROAD_NETWORK *network,
                        const PC_CONTROLS *input);
 
+/* As pc_step_wake, for a boat with that memory. */
+void _pc_step_wake(PC_TRACKS *t, PC_WAKE *wake, const PC_WORLD *w,
+                   const PC_LEVEL *level, const PC_ROAD_NETWORK *network,
+                   const PC_CRAFT *c, const PC_HULL *hull, float throttle);
+/* The wakes of the nearest boats that sail. */
+void _pc_step_boat_wakes(PC_TRACKS *t, const PC_WORLD *w,
+                         const PC_LEVEL *level,
+                         const PC_ROAD_NETWORK *network);
+
 /* Waves do not climb ashore: an eighth looks in each step. */
 void _pc_keep_waves_wet(PC_TRACKS *t, const PC_WORLD *w);
 

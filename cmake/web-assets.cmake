@@ -122,12 +122,11 @@ function(list_web_assets out assets looks)
     foreach(entry IN LISTS entries)
         get_filename_component(name ${entry} NAME)
         if(name STREQUAL "sprites" OR name STREQUAL "icons")
-            # One by one: the boats, the ships and the crane are
-            # left out until the game draws them.
+            # One by one: the people are chosen below.
             file(GLOB pictures_of CONFIGURE_DEPENDS ${entry}/*)
             foreach(picture IN LISTS pictures_of)
                 get_filename_component(file ${picture} NAME)
-                if(NOT file MATCHES "^(boat_|ship_|crane|person_)")
+                if(NOT file MATCHES "^person_")
                     list(APPEND files
                         "SHELL:--preload-file ${picture}@/assets/${name}/${file}")
                 endif()

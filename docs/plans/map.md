@@ -228,8 +228,8 @@ their tiling, colours and light are in `DESIGN.md`.
 | `basil`, `fir`, `palm` | `tree_<kind>*.png` | pot, octagon of 7 px radius | base and shadow under the vehicles, canopy over them |
 | `lamp`, `lamp_double` | `street_lamp*.png` | post, 3 px radius | over the vehicles, as signals |
 | `parasol` | awaiting art | no | in the bake |
-| `boat`, `ship` | awaiting art | no | in the bake |
-| `crane` | awaiting art | its legs | as a lamp |
+| `boat`, `ship` | by place: `boat_*.png`, `ship_*.png` | against what sails (`PC_WORLD.boats`) | on the sea, under the walls and decks |
+| `crane` | `crane.png` | no | with the canopies |
 
 A kind that awaits art is read and not drawn.
 
@@ -540,6 +540,7 @@ Needs only Python 3.8, and takes half a minute to some minutes. Edit the sketch,
 | `pictures.py` | the building pictures that are used, their budget and its list |
 | `clearance.py` | the room that trees, posts and cranes need from roads, corners and walls |
 | `afloat.py` | open water around every boat and ship, and the cranes' feet on their piers |
+| `sea_routes.py` | the ways of the boats that sail, and their checks: room, bends, apart from each other and from what is moored |
 | `settle.py` | bends the streets until every crossing is square |
 | `ground.py`, `curves.py` | what is land and free; the game's curve |
 | `check_level.py` | crossings, short lanes, dead ends, overlaps, solid props in the way, forecourts, the depth and the sand of every beach, counts |

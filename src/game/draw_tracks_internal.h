@@ -40,6 +40,11 @@ void _pc_draw_hull(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                    _PC_LAYER layer, const float eye[2],
                    const _PC_SCOPE *scope, bool collar);
 
+/* The same of the boats, on the sea. */
+void _pc_draw_boat_foam(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                        const float eye[2], const _PC_SCOPE *scope,
+                        bool software);
+
 /* The marks, bow waves, ripples and foam of a layer. */
 void _pc_draw_strips(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                      _PC_LAYER layer, const float eye[2],

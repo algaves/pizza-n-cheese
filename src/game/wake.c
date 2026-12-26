@@ -3,7 +3,6 @@
 
 #include "tracks_internal.h"
 
-
 const PC_HULL pc_van_hull = {20.5f, -20.5f, -23.0f, 16.0f,
                              14.0f, 8.0f,   5.0f,   true};
 
@@ -31,10 +30,10 @@ static PC_SPRAY_PUFF *emit(PC_TRACKS *t, const PC_WORLD *w,
 }
 
 /* A point a side every PC_WAVE_PIECE, drifting outwards: that makes the V. */
-static void step_bow(PC_TRACKS *t, const PC_WORLD *w, const PC_CRAFT *c,
-                     const PC_HULL *hull, const WAY *way, int i)
+static void step_bow(PC_TRACKS *t, PC_WAKE *wake, const PC_WORLD *w,
+                     const PC_CRAFT *c, const PC_HULL *hull, const WAY *way,
+                     int i)
 {
-    PC_WAKE *wake = &t->wake;
     const float side = i ? 1.0f : -1.0f;
     const float v = way->v;
     const float out = fminf(0.36f * v, 2.3f) * _PC_PPM;
@@ -85,10 +84,10 @@ static void step_bow(PC_TRACKS *t, const PC_WORLD *w, const PC_CRAFT *c,
     wake->begun[i] = true;
 }
 
-static void step_churn(PC_TRACKS *t, const PC_WORLD *w, const PC_CRAFT *c,
-                       const PC_HULL *hull, const WAY *way, float throttle)
+static void step_churn(PC_TRACKS *t, PC_WAKE *wake, const PC_WORLD *w,
+                       const PC_CRAFT *c, const PC_HULL *hull,
+                       const WAY *way, float throttle)
 {
-    PC_WAKE *wake = &t->wake;
     const float s = _pc_smooth(0.8f, 6.0f, way->v);
     const float beam = hull->beam;
     float x, y, vx, vy, from, to, side;
@@ -137,10 +136,10 @@ static void step_churn(PC_TRACKS *t, const PC_WORLD *w, const PC_CRAFT *c,
 }
 
 /* At the shoulders when planing, and from the stern that skids. */
-static void step_spray(PC_TRACKS *t, const PC_WORLD *w, const PC_CRAFT *c,
-                       const PC_HULL *hull, const WAY *way)
+static void step_spray(PC_TRACKS *t, PC_WAKE *wake, const PC_WORLD *w,
+                       const PC_CRAFT *c, const PC_HULL *hull,
+                       const WAY *way)
 {
-    PC_WAKE *wake = &t->wake;
     const float turn = fabsf(way->turn);
     const bool skids = turn > 0.35f;
     float x, y, out, side;
@@ -168,10 +167,25 @@ static void step_spray(PC_TRACKS *t, const PC_WORLD *w, const PC_CRAFT *c,
          side * out, 6.0f, wide ? 17.0f : 13.0f, 0.45f);
 }
 
-void pc_step_wake(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
-                  const PC_ROAD_NETWORK *network, const PC_CRAFT *c,
-                  const PC_HULL *hull, float throttle)
+/* A boat's is at the sea's height, also under a pier's cells. */
+static void lower(PC_TRACKS *t, const PC_WORLD *w, int puff, uint32_t wave)
 {
+    for (; puff != t->next_puff; puff = (puff + 1) % PC_MAX_SPRAY) {
+        t->puffs[puff].z = -w->heights.drop;
+        t->puffs[puff].top = false;
+    }
+    for (; wave != t->wave_count; wave++) {
+        t->waves[wave % PC_MAX_WAVES].z = -w->heights.drop;
+        t->waves[wave % PC_MAX_WAVES].top = false;
+    }
+}
+
+void _pc_step_wake(PC_TRACKS *t, PC_WAKE *wake, const PC_WORLD *w,
+                   const PC_LEVEL *level, const PC_ROAD_NETWORK *network,
+                   const PC_CRAFT *c, const PC_HULL *hull, float throttle)
+{
+    const int puff = t->next_puff;
+    const uint32_t wave = t->wave_count;
     const PC_TERRAIN_MAP map = pc_get_world_map(w);
     WAY way;
     int i;
@@ -180,18 +194,28 @@ void pc_step_wake(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
         PC_SPOT spot;
 
         pc_get_level_spot(&spot, level, network, c->at[0], c->at[1]);
-        t->wake.lake = spot.surface == PC_SURFACE_WATER;
+        wake->lake = spot.surface == PC_SURFACE_WATER;
     }
     way.v = fabsf(c->f);
     way.planing = _pc_smooth(5.0f, 9.0f, way.v);
     way.turn = _pc_clamp(c->yaw * way.v / 6.0f, -1.0f, 1.0f);
-    way.shallow = !t->wake.lake && pc_get_terrain_at(&map, c->at[0],
+    way.shallow = !wake->lake && pc_get_terrain_at(&map, c->at[0],
                                                      c->at[1]) ==
                                        PC_TERRAIN_WATER;
-    way.lasts = t->wake.lake ? 0.6f : way.shallow ? 0.7f : 1.0f;
+    way.lasts = wake->lake ? 0.6f : way.shallow ? 0.7f : 1.0f;
     for (i = 0; i < 2; i++) {
-        step_bow(t, w, c, hull, &way, i);
+        step_bow(t, wake, w, c, hull, &way, i);
     }
-    step_churn(t, w, c, hull, &way, throttle);
-    step_spray(t, w, c, hull, &way);
+    step_churn(t, wake, w, c, hull, &way, throttle);
+    step_spray(t, wake, w, c, hull, &way);
+    if (!hull->van) {
+        lower(t, w, puff, wave);
+    }
+}
+
+void pc_step_wake(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
+                  const PC_ROAD_NETWORK *network, const PC_CRAFT *c,
+                  const PC_HULL *hull, float throttle)
+{
+    _pc_step_wake(t, &t->wake, w, level, network, c, hull, throttle);
 }

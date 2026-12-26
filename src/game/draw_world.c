@@ -129,6 +129,9 @@ static void draw_node(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         _pc_draw_beacons(g, scene, node->link, &pose);
         break;
     case _PC_DRIVE_SPRITE:
+        if (pc_is_aboard(&scene->world)) { /* drawn with the boats */
+            break;
+        }
         if (scene->tracks.sinking[0].count > 0) {
             _pc_draw_sinking_vehicle(
                 g, scene, PC_PLAYER_KIND, 0, &scene->world.car_damage, &pose,
@@ -265,6 +268,7 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
                 _pc_draw_station_roofs(g, scene, pose.position, &scope);
                 _pc_draw_canopies(g, scene, pose.position, &scope);
             }
+            _pc_draw_cranes(g, scene, false, &scope);
             _pc_draw_lights(g, scene, &scope); /* no tree hides a lamp */
         } else if (node->kind == _PC_DRIVE_BUILDINGS) {
             /* Walls lean away from where the car is drawn: never over it. */

@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "pc/heights.h"
+#include "pc/boats.h"
 #include "pc/item.h"
 #include "pc/body.h"
 #include "pc/camera.h"
@@ -77,6 +78,7 @@ typedef struct PC_WORLD {
     PC_TRAFFIC traffic;
     PC_PEOPLE people;
     PC_EVENTS events;
+    PC_BOATS boats;
     float patrol;      /* the boulder's direction along x, 1 or -1 */
     PC_POLYGON sensor; /* follows the car and detects what is ahead */
     bool sensor_hit;
@@ -121,7 +123,8 @@ void pc_init_world(PC_WORLD *w);
 /*
  * Replaces the terrain with the level's: each tile gets what
  * pc_get_level_spot gives at its center, and adds its buildings, its
- * bridges' rails, its parked vehicles, its traffic, the props that pc/prop.h places and its people's pavements. Returns
+ * bridges' rails, its parked vehicles, its traffic, its
+ * boats, the props that pc/prop.h places and its people's pavements. Returns
  * NULL, or what of the level did not fit: then the world lacks some of it.
  */
 const char *pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
@@ -148,6 +151,22 @@ typedef struct PC_WORLD_VEHICLE {
 /* False, and *out unchanged, if ref is not a vehicle. */
 bool pc_get_world_vehicle(const PC_WORLD *w, PC_HIT_REF ref,
                           PC_WORLD_VEHICLE *out);
+
+/*
+ * True while the player drives a boat: then PC_WORLD.car is the boat, at the
+ * sea's height, and PC_WORLD.handling its. car_damage stays the van's, which
+ * goes with him. Set boats.asked to get on or off.
+ */
+static inline bool pc_is_aboard(const PC_WORLD *w)
+{
+    return w->boats.aboard > 0;
+}
+
+/* True if water carries what the player drives. */
+static inline bool pc_is_afloat(const PC_WORLD *w)
+{
+    return w->sails || pc_is_aboard(w);
+}
 
 /* The player's, in km/h. */
 float pc_get_player_speed(const PC_WORLD *w);

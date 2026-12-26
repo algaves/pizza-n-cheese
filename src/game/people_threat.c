@@ -56,7 +56,9 @@ void _pc_find_movers(const PC_WORLD *w, _PC_MOVERS *out)
     int i;
 
     out->count = 0;
-    add_vehicle(out, PC_HIT_CAR, 0, &w->car);
+    if (!pc_is_aboard(w)) { /* below the piers they walk on */
+        add_vehicle(out, PC_HIT_CAR, 0, &w->car);
+    }
     for (i = 0; i < w->traffic.count; i++) {
         const PC_TRAFFIC_CAR *car = &w->traffic.cars[i];
 

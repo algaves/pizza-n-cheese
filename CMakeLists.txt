@@ -240,7 +240,7 @@ add_library(pc_game STATIC
     src/game/tracks_vehicles.c
     src/game/wake.c
     src/game/wake_wave.c
-    src/game/wake_hull.c
+    src/game/wake_hull.c src/game/boat_wakes.c
     src/game/water_places.c
     src/game/water_life.c
     src/game/traffic_conflict.c
@@ -255,6 +255,11 @@ add_library(pc_game STATIC
     src/game/traffic_turn.c
     src/game/traffic_way.c
     src/game/traffic_yield.c
+    src/game/boat_table.c src/game/boat_place.c src/game/boat_route.c
+    src/game/boat_drive.c
+    src/game/boat_sail.c src/game/boat_sense.c src/game/boat_hits.c
+    src/game/boat_board.c
+    src/game/level_routes.c
     src/game/world_level.c
     src/game/world_bodies.c
     src/game/world_buildings.c src/game/service.c
@@ -311,6 +316,7 @@ add_library(pc_demo STATIC
     src/game/draw_smoke.c
     src/game/draw_tracks.c
     src/game/draw_hull.c
+    src/game/draw_boats.c src/game/boat_art_load.c
     src/game/draw_strips.c
     src/game/draw_water.c
     src/game/draw_instrument.c src/game/draw_gauges.c
@@ -444,6 +450,10 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     # The others above keep a small city to test on; this one, what ships.
     add_project_test(map pc_game)
     target_compile_definitions(test_map PRIVATE
+        PC_MAP_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
+    add_project_test(boats pc_game)
+    target_include_directories(test_boats PRIVATE src/game)
+    target_compile_definitions(test_boats PRIVATE
         PC_MAP_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
     add_project_test(relief pc_game)
     target_include_directories(test_relief PRIVATE src/game)

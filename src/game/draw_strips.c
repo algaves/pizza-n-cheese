@@ -177,4 +177,7 @@ void _pc_draw_strips(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     draw_marks(g, scene, layer, eye, scope,
                !software ? PC_MAX_MARKS : near ? CPU_MARKS / 2 : CPU_MARKS);
     _pc_draw_hull(g, scene, layer, eye, scope, true);
+    if (layer == _PC_LAYER_LOW) {
+        _pc_draw_boat_foam(g, scene, eye, scope, software);
+    }
 }

@@ -231,7 +231,7 @@ water**, so a wheel never splashes there.
 **How many:** on the CPU renderer one full wake, the player's boat or else the nearest that moves, and bow
 waves only for the next one; the others none. On the GPU full wakes for the player and the two nearest,
 none for boats farther away. The rings are filled alike on both, for the player and the two
-nearest; the renderer only chooses what it draws, so keep the boat's number in each wave and puff. The
+nearest; the renderer only chooses what it draws, by its limits of puffs and waves (no boat's number is kept). The
 standing ripples do not use the rings.
 
 ### The van that sails: the water power-up

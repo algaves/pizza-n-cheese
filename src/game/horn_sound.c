@@ -23,8 +23,12 @@ void _pc_step_horn(PC_SOUND_MIX *m, const PC_WORLD *w,
 {
     PC_SOUND_SLOT *slot = &m->loops[PC_LOOP_HORN];
     float pitch;
-    const PC_SOUND sound = pc_get_horn(w->car_damage.kind, &pitch);
+    PC_SOUND sound = pc_get_horn(w->car_damage.kind, &pitch);
 
+    if (pc_is_aboard(w)) {
+        sound = PC_SOUND_HORN_BOAT;
+        pitch = 1.0f;
+    }
     if (input->horn && !m->horn_down) {
         m->horn_hold = SHORTEST;
     }

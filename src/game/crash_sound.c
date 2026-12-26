@@ -29,7 +29,7 @@ static int get_class(float s, float *db)
 static bool is_vehicle(PC_HIT_REF ref)
 {
     return ref.type == PC_HIT_CAR || ref.type == PC_HIT_PARKED ||
-           ref.type == PC_HIT_TRAFFIC;
+           ref.type == PC_HIT_TRAFFIC || ref.type == PC_HIT_BOAT;
 }
 
 /* The larger severity of the sides that are vehicles. */

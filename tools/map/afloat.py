@@ -49,6 +49,11 @@ class Harbour:
         self.cells.setdefault((p[0] // CELL, p[1] // CELL), []).append(
             (p, reach, name))
 
+    def keep_clear(self, way, reach):
+        """Of the boats that sail along it."""
+        for p in way:
+            self._add(p, reach, "the way of a boat")
+
     def find_fault(self, kind, x, y, degrees):
         """What a boat or a ship there touches, or None."""
         box = get_outline(kind, x, y, degrees, ROOM)

@@ -31,9 +31,15 @@
  *       close. No street, and it does show over the sea: that is a pier.
  *   prop <kind> <x> <y> [<degrees>]
  *       By its foot: basil, fir or palm, which have no degrees; lamp or
- *       lamp_double, whose degrees are the way of the lane beside it; or
- *       parasol, boat, ship or crane, not drawn yet. Whole degrees, 0 to 359.
+ *       lamp_double, whose degrees are the way of the lane beside it; boat or
+ *       ship, moored with its bow that way, of a kind that its place chooses;
+ *       crane, whose degrees are its pier's; or parasol, not drawn yet. Whole
+ *       degrees, 0 to 359. The three of the port need a sea.
  *       A level with any of these gets no trees or lamps by rules.
+ *   route <boat> <count>
+ *       So many boats, 1 to 8, of one of pc_boats that sails, going round a
+ *       closed curve: 3 to 128 points, one per line, and close. Keep it as far
+ *       from the land and the bridges as tools/map/sea_routes.py says.
  *   item <fuel|wrench|helm> <x> <y>
  *       Something for the player to drive over and take, by its middle
  *       (pc/item.h). On the land, clear of what is solid.
@@ -87,6 +93,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "pc/boats.h"
 #include "pc/building.h"
 #include "pc/fleet.h"
 #include "pc/item.h"
@@ -104,6 +111,7 @@
 #define PC_MAX_SHAPE_SAMPLES 12288 /* of all their curves; whole runs */
 #define PC_SHAPE_SAMPLE_STEP 16.0f
 #define PC_MAX_PARKED 16
+#define PC_MAX_ROUTE_BOATS 8 /* of one route */
 #define PC_MAX_RAMPS 48
 #define PC_MAX_TRAFFIC 48
 #define PC_MAX_PEOPLE 192 /* alive at once, around the camera */
@@ -265,7 +273,14 @@ typedef struct PC_RAMP_LINE {
     bool sand; /* a mound of sand, not of concrete */
 } PC_RAMP_LINE;
 
-/* Big (about 330 KiB), as the next ones: keep them in static storage. */
+/* A closed way over the water, and what sails along it. */
+typedef struct PC_LEVEL_ROUTE {
+    PC_BOAT_KIND boat;
+    int boats, count;
+    PC_VEC2 points[PC_MAX_SEA_ROUTE_POINTS];
+} PC_LEVEL_ROUTE;
+
+/* Big (about 350 KiB), as the next ones: keep them in static storage. */
 typedef struct PC_LEVEL {
     int zone_count, road_count;
     PC_ZONE zones[PC_MAX_ZONES];
@@ -285,6 +300,8 @@ typedef struct PC_LEVEL {
     PC_SHAPE islands[PC_MAX_ISLANDS];
     PC_SHAPE covers[PC_MAX_COVERS]; /* areas and paths, in order */
     PC_PROP props[PC_MAX_PROPS];    /* of every kind, also those not drawn */
+    int route_count;
+    PC_LEVEL_ROUTE routes[PC_MAX_SEA_ROUTES];
     int item_count;
     PC_ITEM items[PC_MAX_ITEMS];
 } PC_LEVEL;

@@ -12,6 +12,7 @@ typedef struct _PC_PARSER {
     PC_LEVEL *level;
     PC_ROAD *road;   /* the one still open, or NULL; */
     PC_SHAPE *shape; /* or the island, area or path */
+    PC_LEVEL_ROUTE *route; /* or the boats' */
     int open_line;   /* where it started */
 } _PC_PARSER;
 
@@ -166,6 +167,10 @@ const char *_pc_continue_road(_PC_PARSER *p, char *const *words, int count);
 const char *_pc_start_shape(_PC_PARSER *p, char *const *words, int count,
                             int line);
 const char *_pc_continue_shape(_PC_PARSER *p, char *const *words, int count);
+/* The same for the boats' ways. */
+const char *_pc_start_sea_route(_PC_PARSER *p, char *const *words, int count,
+                            int line);
+const char *_pc_continue_sea_route(_PC_PARSER *p, char *const *words, int count);
 /* PC_SURFACES if there is no such word. */
 PC_SURFACE _pc_find_surface(const char *word);
 /* True for the first word of a statement. */
