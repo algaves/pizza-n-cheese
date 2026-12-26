@@ -208,6 +208,42 @@ static void test_jump(void)
     CHECK(highest < 2.0f); /* the tyres hold up to 2 px off the ground */
 }
 
+/* What a driver would feel as a jerk, a launch or a lift. */
+static void test_no_jerks(void)
+{
+    static const PC_CONTROLS none = {0.0f, 0.0f, false, 0.0f};
+    float highest = -PC_SEA_DROP, was[2];
+    int i;
+
+    /* Fast down a ramp: no step carries it twice as far. */
+    load(ISLAND "ramp 1395 0 0 150 100\n");
+    put(1360.0f, 0.0f, 0.0f, 0.0f, 200.0f);
+    for (i = 0; i < 120; i++) {
+        was[0] = world.car.collider.center[0];
+        was[1] = world.car.collider.center[1];
+        pc_step_world(&world, &none);
+        CHECK(hypotf(world.car.collider.center[0] - was[0],
+                     world.car.collider.center[1] - was[1]) < 2.5f);
+    }
+
+    /* Across a mound: it is not thrown sky high. */
+    load(ISLAND "ramp 1395 0 0 150 100 sand\n");
+    put(1410.0f, 130.0f, pc_get_height(&world.heights, 1410.0f, 130.0f),
+        270.0f, 130.0f);
+    for (i = 0; i < 360; i++) {
+        pc_step_world(&world, &none);
+        highest = fmaxf(highest, world.car_z);
+    }
+    CHECK(highest < 20.0f);
+
+    /* Beside it the wall is a wall. */
+    put(1470.0f, 60.0f, -PC_SEA_DROP, 180.0f, 120.0f);
+    for (i = 0; i < 360; i++) {
+        pc_step_world(&world, &none);
+        CHECK(world.car_z < -8.0f);
+    }
+}
+
 static void test_mound(void)
 {
     static const PC_CONTROLS go = {1.0f, 0.0f, false, 0.0f};
@@ -235,6 +271,7 @@ int main(void)
 {
     test_mound();
     test_jump();
+    test_no_jerks();
     test_slow_drop();
     test_pier();
     test_climb();

@@ -13,6 +13,7 @@
 
 #define GRAVITY 88.0f /* pixels/s2: 9 pixels are a metre */
 #define STEP_UP 2.0f  /* more than this above the car is a wall */
+#define STEEPEST 0.3f /* the most of its speed a climb turns upward */
 #define DEGREES 57.2957795f /* in a radian */
 
 /* True while the car is off the ground: nothing then pushes its tyres. */
@@ -23,8 +24,15 @@ bool _pc_is_airborne(const PC_WORLD *w)
                                     w->car.collider.center[1]) + STEP_UP;
 }
 
+/* A mound is no wall, from any side. */
 static bool is_higher(const PC_WORLD *w, float x, float y)
 {
+    float along;
+    const PC_RAMP *r = pc_find_ramp(&w->heights, x, y, &along);
+
+    if (r != NULL && r->sand) {
+        return false;
+    }
     return pc_get_height(&w->heights, x, y) > w->car_z + STEP_UP + 2.0f;
 }
 
@@ -72,11 +80,25 @@ static bool is_at_ramp(const PC_WORLD *w)
         const float across = dy * r->axis[0] - dx * r->axis[1];
 
         if (down >= 0.0f && down <= r->length + reach &&
-            fabsf(across) <= r->half_width + (r->sand ? reach : 0.0f)) {
+            fabsf(across) <= r->half_width) {
             return true;
         }
     }
     return false;
+}
+
+/*
+ * Whether the car's middle came in through the side of a built ramp, from
+ * below it: that side is a wall too.
+ */
+static bool enters_side(const PC_WORLD *w, const PC_VEHICLE *before)
+{
+    const float *at = w->car.collider.center, *was = before->collider.center;
+    float along;
+    const PC_RAMP *r = pc_find_ramp(&w->heights, at[0], at[1], &along);
+
+    return r != NULL && !r->sand && is_higher(w, at[0], at[1]) &&
+           pc_find_ramp(&w->heights, was[0], was[1], &along) != r;
 }
 
 /* Back where it was, turned as it was, bouncing off softly. */
@@ -110,9 +132,14 @@ static void step_height(PC_WORLD *w, const PC_HANDLING *handling, float dt)
         pc_load_vehicle_body(&body, &w->car, handling);
         pc_get_slope(&w->heights, at[0], at[1], downhill);
         w->car_z = ground;
-        /* From the slope, not the last step: a wall's edge would throw it. */
-        w->car_vz = -(downhill[0] * body.velocity[0] +
-                      downhill[1] * body.velocity[1]);
+        /*
+         * From the slope, not the last step: a wall's edge would throw it. No
+         * steeper than a ramp: a mound's side would throw it sky high.
+         */
+        w->car_vz = fminf(-(downhill[0] * body.velocity[0] +
+                            downhill[1] * body.velocity[1]),
+                          STEEPEST * hypotf(body.velocity[0],
+                                            body.velocity[1]));
     }
 }
 
@@ -120,7 +147,13 @@ void _pc_step_fall(PC_WORLD *w, const PC_HANDLING *handling, float dt,
                    const PC_VEHICLE *before)
 {
     const float *at = w->car.collider.center;
-    const bool airborne = _pc_is_airborne(w);
+    /*
+     * As world_step saw it, from before the drive: else what the drive carried
+     * off the ground would move a second time.
+     */
+    const bool airborne =
+        w->car_z > pc_get_height(&w->heights, before->collider.center[0],
+                                 before->collider.center[1]) + STEP_UP;
     PC_BODY loaded, body;
 
     if (w->heights.drop <= 0.0f) {
@@ -135,7 +168,7 @@ void _pc_step_fall(PC_WORLD *w, const PC_HANDLING *handling, float dt,
         pc_set_polygon_angle(&body.shape,
                              body.shape.angle +
                                  body.angular_velocity * DEGREES * dt);
-    } else {
+    } else if (w->car_z < 0.0f) { /* the land is flat */
         PC_VEC2 downhill;
 
         pc_get_slope(&w->heights, at[0], at[1], downhill);
@@ -145,7 +178,8 @@ void _pc_step_fall(PC_WORLD *w, const PC_HANDLING *handling, float dt,
     pc_store_vehicle_body(&body, &loaded, &w->car, handling);
 
     /* Below the land it may not drive into a wall. */
-    if (w->car_z < -STEP_UP && !is_at_ramp(w) && hits_wall(w, before)) {
+    if (w->car_z < -STEP_UP &&
+        ((!is_at_ramp(w) && hits_wall(w, before)) || enters_side(w, before))) {
         put_back(w, before);
     }
     step_height(w, handling, dt);
