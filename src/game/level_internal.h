@@ -185,4 +185,14 @@ PC_SURFACE _pc_find_surface(const char *word);
 bool _pc_is_statement(const char *word);
 const char *_pc_add_item(PC_LEVEL *level, char *const *words, int count);
 
+/* On a lake's water, and not on the shallows of the sea. */
+bool _pc_is_lake(const PC_SPOT *s);
+bool _pc_has_lake(const PC_LEVEL *level, const PC_ROAD_NETWORK *network);
+/* Moves at along the unit vector way to a lake's edge; false if none is in reach. */
+bool _pc_cross_bank(const PC_LEVEL *level, const PC_ROAD_NETWORK *network,
+                    PC_VEC2 at, const PC_VEC2 way, float reach);
+/* Moves at to the nearest edge of a lake; land gets the unit vector out of it. */
+bool _pc_find_bank(const PC_LEVEL *level, const PC_ROAD_NETWORK *network,
+                   PC_VEC2 at, PC_VEC2 land, float reach);
+
 #endif

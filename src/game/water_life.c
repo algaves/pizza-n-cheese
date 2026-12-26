@@ -16,7 +16,7 @@ static uint32_t mix(uint32_t a, uint32_t b)
 
 static bool is_lap(const PC_WATER_PLACE *p)
 {
-    return p->kind == PC_LAP_BEACH || p->kind == PC_LAP_WALL;
+    return p->kind >= PC_LAP_BEACH;
 }
 
 /* The outer two clots of each side. */
@@ -84,10 +84,16 @@ bool pc_get_water_sprite(const PC_WATER_SPRITE *s, float age, PC_VEC2 at,
     if (is_outer(p)) {
         *size *= 2.0f / 3.0f;
     }
+    if (p->kind == PC_LAP_LAKE) {
+        *size *= 0.75f;
+    }
     if (is_lap(p)) {
-        /* In to the shore and half way back. */
+        /* In to the shore and half way back; a lake is calmer. */
         const bool wall = p->kind == PC_LAP_WALL;
-        const float from = wall ? 13.0f : 15.0f, to = wall ? 8.0f : 2.0f;
+        const float from = wall                      ? 13.0f
+                           : p->kind == PC_LAP_BEACH ? 15.0f
+                                                     : 9.0f;
+        const float to = wall ? 8.0f : p->kind == PC_LAP_BEACH ? 2.0f : 3.0f;
         const float u = age / (float)LIFE_STEPS;
         float t = u < 0.65f ? u / 0.65f : 1.0f - (u - 0.65f) / 0.7f;
         float out;

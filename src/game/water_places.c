@@ -1,11 +1,13 @@
 /* Where the water's sprites live: looked for in the level, a chunk at a time. */
 #include <math.h>
 
+#include "level_internal.h"
 #include "pc/water.h"
 
 #define GLINT_GRID 24.0f /* a place in each square */
 #define LAP_GRID 48.0f   /* a lap for each square that the coast crosses */
 #define CLOT 7.0f        /* px between two of a lap */
+#define STRAYS 14.0f     /* px that a lake's edge does within a lap */
 #define EDGE 10.0f       /* px a lake's glint keeps from its edge */
 
 static uint32_t hash(int x, int y, uint32_t salt)
@@ -136,11 +138,47 @@ static void pick_lap(PC_WATER_CHUNK *out, const FIELD *f, int column, int row)
     }
 }
 
+/* The same by a lake, where the land's edge is all there is to go by. */
+static void pick_lake_lap(PC_WATER_CHUNK *out, const FIELD *f, int column,
+                          int row)
+{
+    PC_VEC2 at = {((float)column + 0.5f) * LAP_GRID,
+                  ((float)row + 0.5f) * LAP_GRID};
+    const uint32_t h = hash(column, row, 78u);
+    PC_VEC2 land;
+    int i;
+
+    if (!_pc_find_bank(f->level, f->network, at, land, 34.0f) ||
+        floorf(at[0] / LAP_GRID) != (float)column ||
+        floorf(at[1] / LAP_GRID) != (float)row) {
+        return;
+    }
+    for (i = 0; i < 7; i++) {
+        const float along = CLOT * (float)(i - 3);
+        PC_VEC2 q = {at[0] - land[1] * along - land[0] * STRAYS,
+                     at[1] + land[0] * along - land[1] * STRAYS};
+        PC_SPOT lake, bank;
+
+        look(f, &lake, q[0], q[1]);
+        if (!_pc_is_lake(&lake) ||
+            !_pc_cross_bank(f->level, f->network, q, land, 2.0f * STRAYS)) {
+            continue;
+        }
+        look(f, &lake, q[0] - land[0] * 8.0f, q[1] - land[1] * 8.0f);
+        look(f, &bank, q[0] + land[0] * 2.0f, q[1] + land[1] * 2.0f);
+        if (_pc_is_lake(&lake) && is_bare(&lake) && !bank.bridge &&
+            bank.surface != PC_SURFACE_PLANKS) {
+            add(out, q[0], q[1], land[0], land[1], h, PC_LAP_LAKE, i);
+        }
+    }
+}
+
 void pc_pick_water(PC_WATER_CHUNK *out, const PC_LEVEL *level,
                    const PC_ROAD_NETWORK *network, float left, float top,
                    float side)
 {
     const FIELD f = {level, network};
+    const bool lake = _pc_has_lake(level, network);
     int column, row;
 
     out->count = 0;
@@ -149,6 +187,9 @@ void pc_pick_water(PC_WATER_CHUNK *out, const PC_LEVEL *level,
         for (column = (int)ceilf(left / LAP_GRID);
              (float)column * LAP_GRID < left + side; column++) {
             pick_lap(out, &f, column, row);
+            if (lake) {
+                pick_lake_lap(out, &f, column, row);
+            }
         }
     }
     for (row = (int)ceilf(top / GLINT_GRID);
