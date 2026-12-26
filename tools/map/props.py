@@ -1,7 +1,8 @@
 """Trees, lamps and the things that lie on beaches and piers, by rule."""
 import math
 
-from clearance import Clearance
+from afloat import FEET, ROOM, SIZES, Harbour
+from clearance import Clearance, get_distance_to_box
 from curves import get_box, is_inside, trace
 from ground import SIZE
 from places import AREAS, PATHS, PIERS, get_district
@@ -48,25 +49,36 @@ def _hash(*numbers):
 
 
 class _Planter:
-    def __init__(self, ground, taken, lands, clearance):
+    def __init__(self, ground, taken, lands, ramps, clearance):
         self.ground, self.taken, self.lands = ground, taken, lands
-        self.clearance = clearance
+        self.clearance, self.ramps = clearance, ramps
         self.props = []
         self.cells = {}
 
     def add(self, kind, x, y, degrees=0, apart=APART, afloat=False):
+        """Whether there was room for it."""
         if not afloat and self.ground.get_land(x, y) not in self.lands:
-            return
+            return False
         if self.clearance.find_fault(kind, round(x), round(y)):
-            return
+            return False
+        if any(get_distance_to_box((x, y), r) < 6 for r in self.ramps):
+            return False
+        place = round(x), round(y), round(degrees) % 360
+        if kind in SIZES and self.harbour.find_fault(kind, *place):
+            return False
+        if self.is_crowded(x, y, apart):
+            return False
+        self.cells.setdefault((int(x // 40), int(y // 40)), []).append((x, y))
+        self.props.append((kind, *place))
+        if kind in SIZES:
+            self.harbour.moor(kind, *place)
+        return True
+
+    def is_crowded(self, x, y, apart):
         cx, cy = int(x // 40), int(y // 40)
-        for dx in (-1, 0, 1):
-            for dy in (-1, 0, 1):
-                for p in self.cells.get((cx + dx, cy + dy), ()):
-                    if math.dist(p, (x, y)) < apart:
-                        return
-        self.cells.setdefault((cx, cy), []).append((x, y))
-        self.props.append((kind, round(x), round(y), round(degrees) % 360))
+        return any(math.dist(p, (x, y)) < apart
+                   for dx in (-1, 0, 1) for dy in (-1, 0, 1)
+                   for p in self.cells.get((cx + dx, cy + dy), ()))
 
     def is_near_crossing(self, road, x, y, room):
         for c in self.ground.crossings:
@@ -203,18 +215,23 @@ def _furnish_piers(planter):
         cargo = width > 100
         small = width < 70
         step = 44 if small else 210 if cargo else 120
-        off = width / 2 + (24 if small else 36)
+        off = width / 2 + (SIZES["boat"][0] / 2 + ROOM + 1 if small else 36)
+        last = length - (0 if small else FEET[0])
         for i in range(int(length // step)):
-            s = (i + 0.6) * step
             for side in (off, -off):
+                s = (i + 0.6) * step
                 x = a[0] + dx * s - dy * side
                 y = a[1] + dy * s + dx * side
                 reach = (0,) if small else (-110, -50, 0, 50, 110)
-                if not any(get_land(x + dx * u, y + dy * u) for u in reach):
-                    if small:
-                        planter.add("boat", x, y, degrees + 90, 20, True)
-                    else:
-                        planter.add("ship", x, y, degrees, 60, True)
+                if any(get_land(x + dx * u, y + dy * u) for u in reach):
+                    continue
+                for more in range(0, step, 4):  # there, or farther out
+                    if s + more > last or planter.add(
+                            "boat" if small else "ship",
+                            x + dx * more, y + dy * more,
+                            degrees + (90 if small else 0),
+                            20 if small else 60, True):
+                        break
         if cargo:
             for s in (0.3, 0.72):
                 planter.add("crane", a[0] + dx * length * s,
@@ -224,8 +241,13 @@ def _furnish_piers(planter):
         if (not any(get_land(x + u, y + v)
                     for u in (-70, 0, 70) for v in (-70, 0, 70))
                 and all(math.dist((x, y), p) > 120 for r in planter.roads
-                        for p in r.near(x, y, 160))):
-            planter.add("boat", x, y, _hash(i, 12) * 360, 110, True)
+                        for p in r.near(x, y, 160))
+                and not planter.is_crowded(x, y, 110)):
+            for k in range(40):  # there, or beside it
+                u = x + 4 * k * math.cos(2.4 * k)
+                v = y + 4 * k * math.sin(2.4 * k)
+                if planter.add("boat", u, v, _hash(i, 12) * 360, 110, True):
+                    break
 
 
 class _Finder:
@@ -247,10 +269,11 @@ class _Finder:
                 yield from self.cells.get((u, v), ())
 
 
-def place_props(ground, roads, buildings, taken, lands):
+def place_props(ground, roads, buildings, taken, lands, ramps):
     """Returns kind, x, y and degrees of each on these lands."""
-    planter = _Planter(ground, taken, lands,
+    planter = _Planter(ground, taken, lands, [r.get_box() for r in ramps],
                        Clearance(roads.values(), buildings))
+    planter.harbour = Harbour(ground, roads.values())
     planter.roads = [_Finder(r) for r in roads.values()]
     planter.taken_by_wall = lambda x, y: any(
         math.dist((x, y), p) < r.width / 2 + 12

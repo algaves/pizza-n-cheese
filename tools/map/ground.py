@@ -98,13 +98,14 @@ class Coast:
 
 
 class Ground:
-    def __init__(self, roads):
-        self.coasts = {n: Coast(n, *c) for n, c in COASTS.items()}
+    def __init__(self, roads, coasts=COASTS):
+        self.coasts = {n: Coast(n, *c) for n, c in coasts.items()}
         self.names = [None] + list(self.coasts)
         self.land = Mask()
         for i, coast in enumerate(self.coasts.values()):
             self.land.fill(coast.curve[:-1], i + 1)
         self.crossings = find_crossings(roads.values())
+        self.low = None
         self.taken = Mask()
         self.taken.cells = bytearray(not v for v in self.land.cells)
         for coast in self.coasts.values():
@@ -123,6 +124,32 @@ class Ground:
             return None
         cell = (int((y + SIZE) / CELL) * SIDE + int((x + SIZE) / CELL))
         return self.names[self.land.cells[cell]]
+
+
+    def get_coast(self, x, y):
+        """The coast around a point, how far the water is, and how deep the
+        beach there; None in the sea."""
+        land = self.get_land(x, y)
+        if land is None:
+            return None
+        coast = self.coasts[land]
+        i = min(range(len(coast.curve)),
+                key=lambda i: math.dist(coast.curve[i], (x, y)))
+        return coast, math.dist(coast.curve[i], (x, y)), coast.beach[i]
+
+    def get_shore(self, x, y):
+        """From the water, 0 in it."""
+        found = self.get_coast(x, y)
+        return found[1] if found else 0
+
+    def is_low(self, x, y):
+        """Whether it is sand or water."""
+        if self.low is None:
+            self.low = Mask()
+            self.low.cells = bytearray(not v for v in self.land.cells)
+            for coast in self.coasts.values():
+                self.low.stroke(coast.curve, lambda i: coast.beach[i] - 3)
+        return self.low.get(x, y)
 
 
 def get_lands(road, ground):

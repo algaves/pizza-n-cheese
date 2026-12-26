@@ -1,11 +1,16 @@
 """What the game's own tests would refuse, or would not notice."""
 import math
 
+from afloat import SIZES, Harbour, is_on_pier
 from buildings import TYPES, overlap
 from clearance import SOLID, Clearance, get_distance_to_box
-from curves import get_lengths
-from ground import KERB
+from curves import get_box, get_lengths, is_inside, trace
+from ground import KERB, find_bridges
+from places import AREAS, PATHS
 
+SAND = 12        # under this the game builds a sea wall
+BEACH = 150      # how deep a beach is, but for its ends
+TAPER = 220
 STOP = 24        # a lane ends this far before the crossing road's edge
 LEAST_LANE = 41  # PC_LEAST_LANE in pc/traffic.h
 LONGEST = 14000  # pixels; a road has 2048 samples of 7 px or more
@@ -85,13 +90,109 @@ def check_forecourts(buildings, roads, props, parked):
             yield "the road is %.0f px from the ground %s" % (edge, where)
 
 
-def check_props(props, roads, buildings):
-    """Solid props on a road, too near a junction or in a building."""
+def find_beaches(ground):
+    """Each stretch of sand: its land, the middle of its waterline, its length
+    and its least depth, from the land's edge to the nearest water, but for
+    TAPER along that edge at both ends."""
+    for coast in ground.coasts.values():
+        q, count = coast.curve, len(coast.curve) - 1
+        sand = [b >= SAND for b in coast.beach[:-1]]
+        if True not in sand or all(sand):
+            continue
+        start, run = sand.index(False), []
+        for i in range(start, start + count + 1):
+            if sand[i % count]:
+                run.append(i % count)
+                continue
+            if run:
+                edge = [e for e in (_get_edge(coast, k) for k in run) if e]
+                far = get_lengths([p for p, _ in edge])
+                yield (coast.name, q[run[len(run) // 2]],
+                       get_lengths([q[k] for k in run])[-1],
+                       min((w for (_, w), d in zip(edge, far)
+                            if TAPER < d < far[-1] - TAPER), default=0))
+            run = []
+
+
+def _get_edge(coast, k):
+    """The land's edge behind a sample of the waterline, and how far the water
+    is from there; None where another part of the coast is nearer."""
+    q, count = coast.curve, len(coast.curve) - 1
+    a, b = q[(k - 3) % count], q[(k + 3) % count]
+    length = math.dist(a, b)
+    nx, ny = (a[1] - b[1]) / length, (b[0] - a[0]) / length
+    if not coast.contains(q[k][0] + nx * 9, q[k][1] + ny * 9):
+        nx, ny = -nx, -ny
+    deep = coast.beach[k]
+    p = q[k][0] + nx * deep, q[k][1] + ny * deep
+    width = min(math.dist(q[(k + i) % count], p) for i in range(-45, 46))
+    return (p, width) if width > deep - 5 else None
+
+
+def check_shores(ground, roads, buildings):
+    """Thin beaches, bridges that land on sand, and buildings on it."""
+    for land, (x, y), _, width in find_beaches(ground):
+        if width < BEACH:
+            yield "the beach of %s at %.0f %.0f is only %.0f px deep" % (
+                land, x, y, width)
+    for road in roads.values():
+        for a, b, run in find_bridges(road, ground):
+            for land, (x, y) in ((a, run[0]), (b, run[-1])):
+                coast = ground.coasts[land]
+                if any(coast.beach[i] >= SAND
+                       and math.dist(p, (x, y)) < road.width / 2 + 10
+                       for i, p in enumerate(coast.curve)):
+                    yield "%s lands on the sand of %s" % (road.name, land)
+    yield from _check_sand(ground)
+    for b in buildings:
+        if any(ground.is_low(*p) for p in b.get_corners(4)):
+            yield "%s at %d %d is on the sand" % (b.name, b.x, b.y)
+
+
+def _check_sand(ground):
+    """Another ground laid over a beach: only planks and concrete may be."""
+    grounds = [(s, trace(p, True)) for s, p in AREAS]
+    walks = [(s, w, trace(p, False)) for s, w, p in PATHS
+             if s not in ("planks", "concrete")]
+    boxes = [get_box(p) for _, p in grounds]
+    for coast in ground.coasts.values():
+        found = {}
+        for k in range(0, len(coast.curve) - 1, 3):
+            edge = coast.beach[k] >= SAND and _get_edge(coast, k)
+            if not edge:
+                continue
+            (x, y), (u, v) = edge[0], coast.curve[k]
+            for i in range(10):  # from the water to near the edge
+                at = u + (x - u) * i / 10, v + (y - v) * i / 10
+                for (s, line), (left, top, right, bottom) in zip(grounds,
+                                                                 boxes):
+                    if (left < at[0] < right and top < at[1] < bottom
+                            and is_inside(line, *at)):
+                        found.setdefault(s, []).append(at)
+                for s, w, line in walks:
+                    if any(math.dist(p, at) < w / 2 for p in line):
+                        found.setdefault(s, []).append(at)
+        for s, places in found.items():
+            yield "%s lies on the sand of %s, from %.0f %.0f to %.0f %.0f" % (
+                s, coast.name, *places[0], *places[-1])
+
+
+def check_props(props, roads, buildings, ground):
+    """Solid props on a road, too near a junction or in a building; boats that
+    touch anything but water, and cranes with a foot off their pier."""
     clearance = Clearance(roads.values(), buildings)
-    for kind, x, y, _ in props:
+    harbour = Harbour(ground, roads.values())
+    for kind, x, y, degrees in props:
         fault = clearance.find_fault(kind, x, y)
         if fault:
             yield "%s at %d %d is in the way of %s" % (kind, x, y, fault)
+        if kind == "crane" and not is_on_pier(x, y, degrees):
+            yield "crane at %d %d is not on a pier" % (x, y)
+        if kind in SIZES:
+            fault = harbour.find_fault(kind, x, y, degrees)
+            if fault:
+                yield "%s at %d %d touches %s" % (kind, x, y, fault)
+            harbour.moor(kind, x, y, degrees)
 
 
 def check_counts(counts):

@@ -7,7 +7,8 @@ against commit dac0c01. "Measured" means run with the repository's own code, lim
 
 ![Plan of the map](map.png)
 
-The dashed square is today's whole map. North is up, y down, 9 px = 1 m.
+The dashed square is the first city's whole map. White arrows are the ramps to the beaches, pointing
+down. North is up, y down, 9 px = 1 m.
 
 ## Decisions (from the user)
 
@@ -42,7 +43,7 @@ beach, 15 s to the docks, 19 s to the suburb, 45 s from corner to corner.
 | **Old Crust** (paving) | Old Quarter | small tilted blocks, alleys | Dough Square, the start |
 | | Downtown | offices of 4 floors, apartments of 3 | the 8 lanes of Provolone Avenue |
 | | North Town | terraces cut by a diagonal | Basil Green, a wood with a pond |
-| | The Crescent | hotels, ice cream, flats, 215 px of sand | the boardwalk, Breadstick Pier |
+| | The Crescent | hotels, ice cream, flats, 200 px of sand | the boardwalk, Breadstick Pier |
 | | East Side | flats and shops | the palm drive over the sea |
 | | Brine Docks | docks and stacked containers | container piers with cranes |
 | | Dough Point | homes on a headland | view of the keys |
@@ -57,7 +58,8 @@ beach, 15 s to the docks, 19 s to the suburb, 45 s from corner to corner.
 | **Crouton** (meadow) | | one stop between two bridges | |
 | **Sage Rock, Pepper Rock** (gravel) | | no road | the lighthouse |
 
-The ground is flat everywhere: the hills are only bends, firs and darker grass.
+The land is flat everywhere: the hills are only bends, firs and darker grass. The sea and the sand
+lie lower (`elevation.md`).
 
 ## 3. Roads and bridges
 
@@ -83,23 +85,55 @@ A bridge is any road over the sea. All are flat: none passes over another road.
 | 4 | Ferry Road | Old Crust, Saltine Bar | 516, -2607 | 803, -3210 | 672 | 104 |
 | 5 | Saltine Causeway | Saltine Bar, Caraway | 2077, -3499 | 2709, -3562 | 637 | 104 |
 | 6 | Saltine Causeway | Olive Links, Saltine Bar | -687, -3464 | -97, -3512 | 598 | 104 |
-| 7 | Calzone Avenue | Basil Heights, Old Crust | -2707, -383 | -2143, -289 | 580 | 176 |
-| 8 | Rosemary Road | Old Crust, Olive Links | -1259, -2516 | -1137, -3058 | 560 | 104 |
-| 9 | Shallot Way | Old Crust, Shallot Key | 95, 1806 | 291, 2139 | 397 | 104 |
-| 10 | Spoon Road | Old Crust, Basil Heights | -744, 2262 | -788, 2653 | 395 | 110 |
-| 11 | Cape Road | Old Crust, Wafer Field | 2978, 2297 | 2975, 2678 | 381 | 104 |
-| 12 | Shallot Way | Caper Key, Old Crust | 2208, 2191 | 2495, 1948 | 377 | 104 |
-| 13 | Shallot Way | Shallot Key, Pearl Key | 607, 2223 | 855, 2079 | 288 | 104 |
+| 7 | Calzone Avenue | Basil Heights, Old Crust | -2707, -383 | -2135, -290 | 589 | 176 |
+| 8 | Rosemary Road | Old Crust, Olive Links | -1262, -2508 | -1137, -3049 | 559 | 104 |
+| 9 | Spoon Road | Old Crust, Basil Heights | -744, 2262 | -788, 2662 | 403 | 110 |
+| 10 | Cape Road | Old Crust, Wafer Field | 2978, 2297 | 2975, 2687 | 390 | 104 |
+| 11 | Shallot Way | Old Crust, Shallot Key | 102, 1829 | 299, 2144 | 382 | 104 |
+| 12 | Shallot Way | Caper Key, Old Crust | 2208, 2191 | 2476, 1964 | 352 | 104 |
+| 13 | Shallot Way | Shallot Key, Pearl Key | 607, 2223 | 870, 2071 | 305 | 104 |
 | 14 | Caraway Road | Crouton, Caraway | 2986, -2953 | 3182, -3154 | 282 | 104 |
 | 15 | Shallot Way | Pearl Key, Caper Key | 1637, 2093 | 1784, 2188 | 175 | 104 |
-| 16 | Key Link | Shallot Key, Basil Heights | 232, 2551 | 255, 2697 | 148 | 98 |
+| 16 | Key Link | Shallot Key, Basil Heights | 231, 2534 | 257, 2705 | 173 | 98 |
 | 17 | Caraway Road | Old Crust, Crouton | 2761, -2550 | 2796, -2677 | 132 | 104 |
+
+Every bridge lands on a wall, never on sand.
+
+### Beaches and ramps
+
+Every sandy coast is at least 150 px deep, from the land's edge to the water, except its last 220 px
+at each end, where it narrows to a sea wall. The beaches grew into the sea: no street or building
+moved. Where a channel or a bridge has no room for that, the coast is a wall.
+
+| Beach, its middle | Length | Least depth before, now | Ramps: x, y, degrees; nearest street |
+|---|---|---|---|
+| Old Crust north west, -1783, -2522 | 1029 | wall, 183 | -1561, -2443, 231; Crust West |
+| Old Crust east, 3860, 291 | 1313 | 70, 165 | 3750, -58, 16; Crust East |
+| The Crescent, 1328, 1409 | 2317 | 124, 192 | 2147, 1401, 112; 1438, 1197, 98; 548, 1281, 76; Crust East |
+| Old Quarter west, -2210, 380 | 1098 | 60, 153 | -1972, 131, 194; Crust West |
+| Farms east, -2472, 660 | 1060 | 60, 165 | -2624, 831, 18; Rosemary Road |
+| Bay of Yeast, -328, 2725 | 634 | 70, 164 | -262, 2917, 265; Rosemary Road |
+| Farms west, -4208, 924 | 2176 | 80, 160 | -4092, 447, 169; -4084, 1179, 179; Basil Drive |
+| Olive Links, -2202, -2950 | 2044 | 70, 160 | -2297, -3147, 84; -1600, -3222, 80; Rosemary Road |
+| Wafer Field, 2475, 2510 | 745 | 50, 177 | 2582, 2679, 259; Air Loop |
+| Caraway, 3766, -3044 | 1224 | 80, 165 | 3846, -3235, 89; Net Loop |
+| Shallot Key, -229, 2439 | 1025 | 35, 172 | -25, 2420, 146; Key Link |
+| Pearl Key, 1267, 2431 | 994 | 35, 170 | 1403, 2229, 70; Shallot Way |
+
+Walls now, sand before: both ends of The Crescent, by Shallot Way; Basil Heights at Barley Road and
+south of it, and around Key Link; Olive Links between bridges 6 and 8 and at its west end; the west
+end of Wafer Field's beach and the coast by Cape Road; Caraway where bridge 14 lands; all of Crouton
+and Caper Key; the north of Shallot Key; the north, east and west of Pearl Key.
+
+All ramps are 160 px long and 90 wide, and there may be 16 (`PC_MAX_RAMPS`). A ramp starts on ground
+that a car reaches from a street, ends on sand, and has nothing solid, no pier and no lamp in its
+way. The boardwalk is cut at each one. All piers are wood.
 
 ## 4. Level format
 
 **This section is the contract** between `tools/map/`, which writes the files, and the parser. What
 exists today keeps working: `zone`, `road`, `parked`, `traffic` and the old `building` line. A file
-without `sea` reads exactly as now. Six statements are new:
+without `sea` reads exactly as now. Seven statements are new:
 
 ```
 sea
@@ -125,6 +159,9 @@ building <name> <x> <y> [angle <degrees>]
     (bakery_cafe), and gives the size and the floors.
 prop <kind> <x> <y> [<degrees>]
     By its foot.
+ramp <x> <y> <degrees> <length> <width>
+    From the land down to the sand. x, y is the middle of its upper end;
+    degrees point downhill, clockwise from east.
 ```
 
 - **Degrees** are whole, 0 to 359, clockwise on screen. A building at 0 faces south, at 90 west, at
@@ -133,7 +170,8 @@ prop <kind> <x> <y> [<degrees>]
   the travel of the lane beside it, 0 for east. Trees have none.
 - **Old and new `building`** differ in the first word: a number is the old one.
 - **What is on top** at a point: building, road, then the last of `zone`, `area` and `path` in the
-  file that covers it, island (sand within its beach), sea.
+  file that covers it, island (sand within its beach), sea. So an `area` that reaches over a beach
+  hides its sand: keep every one behind the land's edge. `check_level.py` looks for it.
 - **Longest statement** today is 9 words and 128 characters: enough.
 
 ### Surfaces
@@ -182,7 +220,7 @@ From the signed distance to the waterline, positive on land:
 | Distance | Terrain | Look |
 |---|---|---|
 | over `beach` | the island's | |
-| 0 to `beach` | sand | wet within 28 px, 10 px at a small cove |
+| 0 to `beach` | sand, below the land's wall | wet within 28 px |
 | 0 to -60 px | water, shallow, as today's fords | shallows; foam at the line and a thinner wave at -21 |
 | beyond -60 px | **sea**, new, a ninth `PC_TERRAIN_TYPE` | deep |
 
@@ -355,14 +393,16 @@ Drive flat out across today's city, at 640 x 480.
 | Constant | Now | The map uses | Set to |
 |---|---|---|---|
 | `PC_MAP_SIDE` | 224 | 896 | 896 (803 KB) |
-| Level text, the scene's and the tests' | 16,384 | 91,379 | 262,144 |
+| Level text, the scene's and the tests' | 16,384 | 96,708 | 262,144 |
 | `PC_MAX_ROADS` | 24 | 75 | 128 |
 | `PC_MAX_ROAD_POINTS` | 64 | 105 | 128 |
 | `PC_MAX_ZONES` | 64 | 0 | 64 |
-| Islands, areas, paths | none | 12, 32, 60 | 16, 64, 96 |
+| Islands, areas, paths | none | 12, 32, 63 | 16, 64, 96 |
 | Samples of all their curves, 16 px apart, one pool | none | 8100 | 12,288 |
+| Points in one outline (`PC_MAX_SHAPE_POINTS`) | none | 64, Old Crust | 64 |
+| Ramps | none | 16 | 16 |
 | `PC_MAX_BUILDINGS` | 64 | 682 | 768 |
-| `PC_MAX_PROPS` | 1024 | 1463 | 2048 |
+| `PC_MAX_PROPS` | 1024 | 1614 | 2048 |
 | `PC_MAX_JUNCTIONS` | 64 | 221 | 320 |
 | `PC_MAX_TRACKS` | 512 | 2867 | 4096 |
 | `PC_MAX_TRACK_POINTS` | 8192 | 37,600 | 65,535, so `uint16_t` stays |
@@ -425,9 +465,9 @@ in a stage once every land it touches is, so no stage has a dead end.
 | Level | Adds | Roads, junctions | Buildings | Bridges | Needs |
 |---|---|---|---|---|---|
 | L1 `stage_1_old_crust` | the main island, its beach and boardwalk | 37, 134 | 448 | 0 | E1 to E7 |
-| L2 `stage_2_keys` | the three keys, both rocks | 39, 141 | 454 | 9, 12, 13, 15 | E8 |
-| L3 `stage_3_wafer_field` | the airfield | 43, 147 | 477 | 11 | |
-| L4 `stage_4_basil_heights` | hills, farms, suburb, golf | 69, 210 | 637 | 1, 2, 3, 7, 8, 10, 16 | |
+| L2 `stage_2_keys` | the three keys, both rocks | 39, 141 | 454 | 11, 12, 13, 15 | E8 |
+| L3 `stage_3_wafer_field` | the airfield | 43, 147 | 477 | 10 | |
+| L4 `stage_4_basil_heights` | hills, farms, suburb, golf | 69, 210 | 637 | 1, 2, 3, 7, 8, 9, 16 | |
 | L5 `stage_5_north` | Saltine Bar, Crouton, Caraway | 75, 221 | 682 | the last five | |
 
 The files name every prop from L1 on. Until E9 the parser may skip `prop`, or write the levels with
@@ -469,13 +509,16 @@ Needs only Python 3.8, and takes half a minute to some minutes. Edit the sketch,
 
 | File | Has |
 |---|---|
-| `coasts.py`, `streets.py`, `places.py` | the drawing: land, roads, grounds, piers, landmarks, stages |
+| `coasts.py`, `streets.py`, `places.py` | the drawing: land, roads, grounds, piers, ramps, landmarks, stages |
+| `plots.py` | the first coasts: rows of buildings are laid out on them, so that a new coast moves none |
+| `ramps.py` | the ramps' checks, and the cuts in the boardwalk |
 | `buildings.py`, `props.py` | types, sizes and forecourts, the mix of each district, rules for trees and lamps |
 | `pictures.py` | the building pictures that are used, their budget and its list |
 | `clearance.py` | the room that trees, posts and cranes need from roads, corners and walls |
+| `afloat.py` | open water around every boat and ship, and the cranes' feet on their piers |
 | `settle.py` | bends the streets until every crossing is square |
 | `ground.py`, `curves.py` | what is land and free; the game's curve |
-| `check_level.py` | crossings, short lanes, dead ends, overlaps, solid props in the way, forecourts, counts |
+| `check_level.py` | crossings, short lanes, dead ends, overlaps, solid props in the way, forecourts, the depth and the sand of every beach, counts |
 
 It ends with status 1 if a check fails. The game's `traffic_map` and `junctions` tests are still the
 judges: run them on every new level.
@@ -507,6 +550,10 @@ The game's own tests, in a copy of commit 94887ca with the limits raised and tur
   standing. `traffic_map` gives the tracks above and fails only its two fixed counts of
   `tests/city.txt` (27 junctions, 152 lanes). Every forecourt is free of buildings, props, signals and
   parked vehicles, and touches its road.
+- **With the wider beaches and the ramps**, on the engine with real heights (72b2093): all its
+  tests pass on L5; `map`, `junctions` and `water` pass on all five, 0 hits, at most 25 s standing;
+  `traffic_map` as above. `map`, `water`, `level`, `scene`, `bridges`, `limits` and `recover` pass
+  again on d1f09d8. There the car drives down and back up each of the 16 ramps, from a standstill.
 - **Not checked** in the first copy: anything on screen, on either renderer or the web; ground on demand; `sea`,
   `island`, `area`, `path` and `prop`, which the copy leaves out; props and rails as obstacles; the
   relocation of section 7, which the copy only imitates.

@@ -293,7 +293,7 @@ def place_buildings(ground, roads):
     _choose_variants(planner.buildings)
     _weigh(planner.buildings)
     _serve(planner)
-    return planner.buildings, planner.taken
+    return planner.buildings
 
 
 def thin(buildings, most):

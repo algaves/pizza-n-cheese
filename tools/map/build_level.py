@@ -12,8 +12,9 @@ planning: it uses the sets that would fit if roofs had 2 texels per pixel, and
 most of those do not exist. The format and the reasons are in docs/plans/map.md.
 Needs only Python 3.8 and takes about half a minute.
 
-What to edit: coasts.py (land), streets.py (roads), places.py (grounds, piers,
-landmarks, stages), and the tables at the tops of buildings.py and props.py.
+What to edit: coasts.py (land; plots.py only to move buildings), streets.py
+(roads), places.py (grounds, piers, ramps, landmarks, stages), and the tables at
+the tops of buildings.py and props.py.
 Never the files it writes. It ends with status 1 if check_level.py finds
 something wrong; then run the game's traffic tests on the result as well.
 """
@@ -21,15 +22,18 @@ import argparse
 import os
 import sys
 
-from buildings import FORECOURTS, place_buildings, thin
+from buildings import FORECOURTS, PAD, place_buildings, thin
 from check_level import (check_buildings, check_counts, check_forecourts,
-                         check_props, check_roads)
+                         check_props, check_roads, check_shores,
+                         find_beaches)
 from curves import Road, find_crossings, trace
 from ground import Ground, find_bridges, get_lands
 from pictures import (check_sets, use_pictures, wish_pictures,
                       write_sets)
 from places import AREAS, CUTS, PARKED, PATHS, STAGES
+from plots import PLOTS
 from props import DRAWN, place_props
+from ramps import check_ramps, cut_path, get_ramps
 from settle import settle
 from streets import STREETS
 
@@ -69,7 +73,7 @@ def _write_points(out, points):
     out += [" ".join("%g" % round(v, 1) for v in p) for p in points]
 
 
-def write_level(stage, lands, roads, buildings, props, ground):
+def write_level(stage, lands, roads, buildings, props, ground, ramps):
     """The text of a level, and how much there is of everything."""
     def is_here(points, closed):
         return any(ground.get_land(x, y) in lands
@@ -77,7 +81,8 @@ def write_level(stage, lands, roads, buildings, props, ground):
 
     coasts = [c for n, c in ground.coasts.items() if n in lands]
     areas = [a for a in AREAS if is_here(a[1], True)]
-    paths = [p for p in PATHS if is_here(p[2], False)]
+    paths = [q for p in PATHS if is_here(p[2], False)
+             for q in cut_path(p, ramps)]
     paths += [("concrete", *b.get_apron()) for b in buildings
               if b.kind in FORECOURTS]
     out = ["# %s. Written by tools/map/build_level.py: do not edit." % stage,
@@ -111,6 +116,9 @@ def write_level(stage, lands, roads, buildings, props, ground):
         out += ["", "# Props"]
         out += ["prop %s %d %d" % p[:3] + (" %d" % p[3] if p[3] else "")
                 for p in props]
+    if ramps:
+        out += ["", "# Ramps down to the beaches"]
+        out += map(str, ramps)
     text = "\n".join(out) + "\n"
     outlines = [c.points for c in coasts] + [a[1] for a in areas]
     counts = {"roads": len(roads), "islands": len(coasts),
@@ -137,6 +145,9 @@ def report(roads, buildings, props, ground):
     print("props:", count(p[0] for p in props))
     print("props awaiting art:", count(p[0] for p in props
                                        if p[0] not in DRAWN))
+    for land, (x, y), length, width in find_beaches(ground):
+        print("beach: %s, middle %.0f %.0f, %.0f px long, at least %.0f "
+              "deep" % (land, x, y, length, width))
     for road in roads.values():
         for a, b, run in find_bridges(road, ground):
             length = sum(abs(complex(q[0] - p[0], q[1] - p[1]))
@@ -156,7 +167,12 @@ def main():
 
     roads = settle(STREETS)
     ground = Ground(roads)
-    buildings, taken = place_buildings(ground, roads)
+    buildings = place_buildings(Ground(roads, PLOTS), roads)
+    taken = ground.taken
+    for b in buildings:
+        taken.fill(b.get_corners(PAD))
+        if b.get_forecourt():
+            taken.fill(b.get_forecourt())
     buildings = thin(buildings, options.buildings)
     if options.texels == 4:
         use_pictures(buildings)
@@ -164,6 +180,7 @@ def main():
         wish_pictures(buildings, options.texels)
     os.makedirs(options.out_dir, exist_ok=True)
     problems = list(check_buildings(buildings, roads))
+    problems += check_shores(ground, roads, buildings)
     if options.texels == 4:
         problems += check_sets(buildings)
     lands, stages = set(), []
@@ -171,17 +188,21 @@ def main():
         lands |= set(more)
         stages.append(set(lands))
         here = choose_roads(roads, lands, ground)
+        ramps = get_ramps(lands, ground)
         crossings = ground.crossings = find_crossings(here.values())
         standing = [b for b in buildings if b.land in lands]
         props = ([] if options.no_props
-                 else place_props(ground, here, standing, taken, lands))
+                 else place_props(ground, here, standing, taken, lands,
+                                  ramps))
         text, counts = write_level(
             "Stage %d, %s" % (number, name.replace("_", " ")), lands, here,
-            standing, props, ground)
+            standing, props, ground, ramps)
         problems += ["stage %d: %s" % (number, p) for p in
                      (*check_roads(here, crossings), *check_counts(counts),
-                      *check_props(props, here, standing),
-                      *check_forecourts(standing, here, props, PARKED))]
+                      *check_props(props, here, standing, ground),
+                      *check_forecourts(standing, here, props, PARKED),
+                      *check_ramps(ramps, ground, here.values(), standing,
+                                   props))]
         path = os.path.join(options.out_dir,
                             "stage_%d_%s.txt" % (number, name))
         with open(path, "w", encoding="ascii", newline="\n") as file:
