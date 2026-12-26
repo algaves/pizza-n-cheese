@@ -14,7 +14,7 @@ cmake --build build -j
 ./build/pizza-n-cheese [fps] [--renderer=cpu|gpu] [--fullscreen]   # fps 10..1000, else 60; Esc quits
 ctest --test-dir build --output-on-failure
 cmake -S . -B build-scalar -DPC_SIMD=OFF && cmake --build build-scalar -j
-emcmake cmake -S . -B build-web && cmake --build build-web   # WASM, needs emsdk (~/emsdk/emsdk_env.sh)
+emcmake cmake -S . -B build-web -DCMAKE_BUILD_TYPE=Release && cmake --build build-web   # WASM, needs emsdk (~/emsdk/emsdk_env.sh); Debug trips an SDL_mixer assertion
 ```
 
 - Release build: add `-DCMAKE_BUILD_TYPE=Release` when configuring (default is Debug).
