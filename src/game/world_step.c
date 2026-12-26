@@ -22,7 +22,13 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
     PC_HIT_REF refs[_PC_MAX_OBSTACLES];
     PC_VEC2 moved, move;
     int i, count;
+    PC_CONTROLS controls = *input; /* what the car is driven with */
 
+    /* Half sunk it cannot drive out; the zoom is the camera's. */
+    if (w->sea_steps >= PC_SEA_CONTROL_STEPS) {
+        controls.throttle = controls.steering = 0.0f;
+        controls.handbrake = false;
+    }
     moved[0] = -car->center[0];
     moved[1] = -car->center[1];
 
@@ -32,12 +38,12 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
         const PC_VEHICLE before = w->car;
 
         if (!_pc_is_airborne(w)) {
-            pc_drive_vehicle_on(&w->car, &handling, &ground, input, dt);
+            pc_drive_vehicle_on(&w->car, &handling, &ground, &controls, dt);
         }
         _pc_step_fall(w, &handling, dt, &before);
     }
-    w->throttle = input->throttle;
-    w->fuel = fmaxf(w->fuel - fabsf(input->throttle) * dt / TANK_SECONDS, 0.0f);
+    w->throttle = controls.throttle;
+    w->fuel = fmaxf(w->fuel - fabsf(controls.throttle) * dt / TANK_SECONDS, 0.0f);
     _pc_drive_traffic(w, &map, dt);
     _pc_step_bodies(w, &map, dt);
     _pc_step_water(w, &map); /* before the sensor follows the car */

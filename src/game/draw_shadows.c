@@ -6,6 +6,12 @@
 
 static const PC_COLOR shade = {0, 0, 0, 80};
 
+/* A sinking vehicle's shadow fades away first. */
+static float get_sink_shade(float p)
+{
+    return fmaxf(1.0f - p / 0.12f, 0.0f);
+}
+
 /* An outline cast to the south east. */
 static void draw_plain(PC_GRAPHICS *g, const PC_POLYGON *shape, PC_POSE pose)
 {
@@ -31,7 +37,17 @@ static void draw_traffic(PC_GRAPHICS *g, const PC_STAGE *s,
                 &pose)) {
             continue;
         }
-        if (plain) {
+        if (scene->tracks.sinking[1 + i].count > 0) {
+            const float sunk =
+                pc_get_sink_progress(&scene->tracks.sinking[1 + i]);
+            const float z = pc_get_height(&scene->world.heights,
+                                          pose.position[0], pose.position[1]);
+
+            _pc_set_height_view(g, &scope->view, pose.position, z);
+            _pc_draw_faded_shadow(g, scene, car->kind, &pose,
+                                  get_sink_shade(sunk));
+            pc_set_graphics_view(g, &scope->view);
+        } else if (plain) {
             draw_plain(g, &car->vehicle.collider, pose);
         } else {
             _pc_draw_vehicle_shadow(g, scene, car->kind, &pose);
@@ -74,7 +90,17 @@ void _pc_draw_shadows(PC_GRAPHICS *g, const PC_STAGE *s,
 
         pose.position[0] += 0.7f * high;
         pose.position[1] += 0.7f * high;
-        _pc_draw_vehicle_shadow(g, scene, PC_PLAYER_KIND, &pose);
+        if (scene->tracks.sinking[0].count > 0) {
+            _pc_set_height_view(g, &scope->view, pose.position,
+                                scene->world.car_z);
+            _pc_draw_faded_shadow(
+                g, scene, PC_PLAYER_KIND, &pose,
+                get_sink_shade(
+                    pc_get_sink_progress(&scene->tracks.sinking[0])));
+            pc_set_graphics_view(g, &scope->view);
+        } else {
+            _pc_draw_vehicle_shadow(g, scene, PC_PLAYER_KIND, &pose);
+        }
     }
     _pc_draw_tree_bases(g, scene, scope);
 }

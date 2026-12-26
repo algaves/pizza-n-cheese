@@ -19,6 +19,7 @@
 #include "pc/sprite.h"
 #include "pc/stage.h"
 #include "pc/texture.h"
+#include "pc/tracks.h"
 #include "pc/world.h"
 
 /* The loose bodies' pictures. */
@@ -130,6 +131,7 @@ typedef struct PC_DRIVE_SCENE {
     PC_WORLD world;
     PC_CAMERA previous_view; /* world.view one step ago */
     PC_SMOKE smoke;
+    PC_TRACKS tracks;
     PC_NODE_ID bodies[PC_WORLD_BODY_COUNT];
     PC_NODE_ID parked[PC_MAX_PARKED];
     PC_NODE_ID traffic[PC_MAX_TRAFFIC];
@@ -142,6 +144,7 @@ typedef struct PC_DRIVE_SCENE {
     /* Each kind's other colours, without the shadow. */
     PC_VEHICLE_ART paints[PC_FLEET_KINDS][PC_PAINTS - 1];
     PC_TEXTURE *smoke_texture; /* or NULL */
+    PC_TEXTURE *spray_texture; /* or NULL */
     PC_POST_ART signal, lamps[2]; /* for the curb, for medians */
     PC_TEXTURE *lens_texture;     /* the signal's lit lamps, or NULL */
     PC_TREE_ART trees[PC_TREE_KINDS];

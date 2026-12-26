@@ -20,7 +20,9 @@
 
 #define PC_MAP_SIDE 896       /* tiles per row and per column */
 #define PC_TILE_SIZE 10.0f    /* pixels */
-#define PC_SINK_STEPS 180     /* 1.5 s */
+#define PC_SINK_STEPS 360     /* 3 s */
+/* Steps in the sea after which the player's controls are ignored. */
+#define PC_SEA_CONTROL_STEPS 60
 
 /* Indices into PC_WORLD.bodies. The car is not one of them. */
 typedef enum PC_WORLD_BODY {

@@ -4,6 +4,7 @@
  * it heads i steps clockwise of east. Reduced copies stand in for mipmaps.
  */
 #include <limits.h>
+#include <math.h>
 #include <string.h>
 
 #include "drive_scene_internal.h"
@@ -50,6 +51,48 @@ static void draw_cell(PC_GRAPHICS *g, const PC_TEXTURE *atlas, float width,
         (float)(frame / _PC_ATLAS_COLUMNS + 1) / _PC_ATLAS_COLUMNS - v);
 }
 
+/*
+ * A cell drawn as strips across, from the tail to the nose, each corner with
+ * its cut's colour.
+ */
+static void draw_strips(PC_GRAPHICS *g, const PC_TEXTURE *atlas, float width,
+                        float height, const PC_POSE *pose,
+                        const PC_SINK_CUT *cuts, int count)
+{
+    const int frame = pc_get_heading_frame(pose->angle);
+    const float angle = pose->angle * 3.14159265358979323846f / 180.0f;
+    const float c = cosf(angle), s = sinf(angle);
+    const float inset_u = 0.5f / (float)pc_get_texture_width(atlas);
+    const float inset_v = 0.5f / (float)pc_get_texture_height(atlas);
+    const float cell = 1.0f / _PC_ATLAS_COLUMNS;
+    const float left = (float)(frame % _PC_ATLAS_COLUMNS) * cell;
+    const float top = (float)(frame / _PC_ATLAS_COLUMNS) * cell;
+    static const int indices[6] = {0, 1, 2, 0, 2, 3};
+    int i, k;
+
+    for (i = 0; i + 1 < count; i++) {
+        PC_VERTEX v[4];
+
+        for (k = 0; k < 4; k++) {
+            const PC_SINK_CUT *cut = &cuts[i + (k == 1 || k == 2)];
+            const float side = k >= 2 ? 0.5f : -0.5f;
+            const float x = cut->x * width;
+            const float y = side * height * cut->width;
+
+            v[k].x = pose->position[0] + c * x - s * y;
+            v[k].y = pose->position[1] + s * x + c * y;
+            v[k].u = left + fminf(fmaxf((cut->along + 0.5f) * cell, inset_u),
+                                  cell - inset_u);
+            v[k].v = top + (k >= 2 ? cell - inset_v : inset_v);
+            v[k].color = (PC_COLOR){(uint8_t)(cut->red * 255.0f),
+                                    (uint8_t)(cut->green * 255.0f),
+                                    (uint8_t)(cut->blue * 255.0f),
+                                    (uint8_t)(cut->alpha * 255.0f)};
+        }
+        pc_draw_geometry(g, atlas, v, 4, indices, 6);
+    }
+}
+
 /* A kind without a picture of its own looks like the player's. */
 static PC_FLEET_KIND get_drawn_kind(const PC_DRIVE_SCENE *scene,
                                     PC_FLEET_KIND kind)
@@ -65,6 +108,21 @@ void _pc_draw_vehicle_shadow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 
     if (art->shadow != NULL) {
         draw_cell(g, art->shadow, art->shadow_width, art->shadow_height, pose);
+    }
+}
+
+void _pc_draw_faded_shadow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                           PC_FLEET_KIND kind, const PC_POSE *pose,
+                           float alpha)
+{
+    const PC_VEHICLE_ART *art = &scene->fleet[get_drawn_kind(scene, kind)];
+    const PC_SINK_CUT whole[2] = {
+        {-0.5f, -0.5f, 1.0f, 1.0f, 1.0f, 1.0f, alpha},
+        {0.5f, 0.5f, 1.0f, 1.0f, 1.0f, 1.0f, alpha}};
+
+    if (art->shadow != NULL && alpha > 0.0f) {
+        draw_strips(g, art->shadow, art->shadow_width, art->shadow_height,
+                    pose, whole, 2);
     }
 }
 
@@ -144,4 +202,39 @@ void _pc_draw_vehicle(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                                ? pc_get_texture_width(levels[1])
                                : INT_MAX),
               size->cell_width, size->cell_height, pose);
+}
+
+void _pc_draw_sinking_vehicle(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                              PC_FLEET_KIND kind, int paint,
+                              const PC_DAMAGE *damage, const PC_POSE *pose,
+                              float zoom, float p)
+{
+    const PC_FLEET_KIND drawn = get_drawn_kind(scene, kind);
+    const bool painted =
+        paint > 0 && drawn == kind &&
+        scene->paints[kind][paint - 1].levels[PC_INTACT][0] != NULL;
+    const PC_VEHICLE_ART *art =
+        painted ? &scene->paints[kind][paint - 1] : &scene->fleet[drawn];
+    const PC_FLEET_VEHICLE *size = &pc_fleet[drawn];
+    PC_DAMAGE_LOOK worst = PC_INTACT;
+    PC_SINK_CUT cuts[PC_SINK_CUTS];
+    int i;
+
+    if (art->levels[PC_INTACT][0] == NULL || p >= PC_SINK_GONE) {
+        return;
+    }
+    for (i = 0; i < PC_DAMAGE_ZONES; i++) {
+        const PC_DAMAGE_LOOK look = get_shown_look(art, damage, i);
+
+        worst = look > worst ? look : worst;
+    }
+    for (i = 0; i < PC_SINK_CUTS; i++) {
+        pc_get_sink_cut(p, i, &cuts[i]);
+    }
+    draw_strips(g,
+                choose_level(art->levels[worst], size->cell_width * zoom,
+                             size->cell_width * zoom > MAX_SHARP
+                                 ? pc_get_texture_width(art->levels[worst][1])
+                                 : INT_MAX),
+                size->cell_width, size->cell_height, pose, cuts, PC_SINK_CUTS);
 }

@@ -442,7 +442,8 @@ static void draw_pass(const VIEW *v, const PC_DRIVE_SCENE *scene, PASS pass,
 
 void _pc_draw_terrain(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                       const PC_TRANSFORM *view, float cx, float cy,
-                      float radius, const float eye[2])
+                      float radius, const float eye[2],
+                      const _PC_SCOPE *scope)
 {
     VIEW v = {g,         &scene->world.heights, scene->wall_light,
               *view,     *view,
@@ -466,6 +467,8 @@ void _pc_draw_terrain(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         draw_pass(&v, scene, PASS_SEA, &v.low, cx, cy, radius / v.k);
         pc_set_graphics_view(g, view);
         draw_pass(&v, scene, PASS_SAND, view, cx, cy, radius);
+        /* What is on the water or the beach: the walls hide it. */
+        _pc_draw_effects(g, scene, _PC_LAYER_LOW, eye, scope);
         draw_pass(&v, scene, PASS_WALLS, view, cx, cy, radius);
         for (i = 0; i < v.h->ramp_count; i++) {
             const PC_RAMP *r = &v.h->ramps[i];

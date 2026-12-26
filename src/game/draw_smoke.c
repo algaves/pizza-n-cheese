@@ -40,6 +40,10 @@ static PC_HIT_REF get_ref(const PC_WORLD *w, int index)
 /* Its engine smokes, or it drives and shows its exhaust. */
 static bool is_smoking(const PC_WORLD *w, PC_HIT_REF ref, bool engine)
 {
+    if (ref.type == PC_HIT_TRAFFIC &&
+        w->traffic.cars[ref.index].sea_steps > 0) {
+        return false; /* drowned */
+    }
     if (engine) {
         return (ref.type == PC_HIT_PARKED
                     ? w->parked_damage[ref.index].engine
@@ -106,7 +110,8 @@ void _pc_step_smoke(PC_DRIVE_SCENE *scene)
     PC_WORLD_VEHICLE vehicle;
 
     pc_step_smoke(&scene->smoke);
-    if (pc_get_world_vehicle(&scene->world, car, &vehicle)) {
+    if (scene->tracks.sinking[0].count == 0 &&
+        pc_get_world_vehicle(&scene->world, car, &vehicle)) {
         pc_emit_exhaust(&scene->smoke, 0, &vehicle);
         pc_emit_engine_smoke(&scene->smoke, 0, &vehicle);
     }

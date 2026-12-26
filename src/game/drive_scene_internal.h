@@ -11,12 +11,14 @@ enum {
     _PC_DRIVE_TERRAIN,
     _PC_DRIVE_SHADOWS, /* all of them, under everything that casts one */
     _PC_DRIVE_EXHAUST, /* on the ground, under every vehicle */
+    _PC_DRIVE_SPRAY,   /* what flies and foams, on the ground too */
     _PC_DRIVE_BODY,    /* link: index into PC_WORLD.bodies */
     _PC_DRIVE_PARKED,  /* link: index into PC_WORLD.parked */
     _PC_DRIVE_TRAFFIC, /* link: index into PC_WORLD.traffic.cars */
     _PC_DRIVE_CAR,
     _PC_DRIVE_SENSOR,
     _PC_DRIVE_SPRITE, /* the car's picture, over the sensor's near end */
+    _PC_DRIVE_SPRAY_OVER, /* what water shuts over a vehicle */
     _PC_DRIVE_ENGINE_SMOKE,
     _PC_DRIVE_LIGHTS,
     _PC_DRIVE_BUILDINGS /* over everything: they are tall */
@@ -50,6 +52,9 @@ void _pc_draw_posed_polygon(PC_GRAPHICS *g, const PC_POLYGON *shape,
                             const PC_POSE *pose, PC_COLOR color);
 void _pc_draw_shadows(PC_GRAPHICS *g, const PC_STAGE *s,
                       const _PC_SCOPE *scope);
+/* Sets the view so that what is z from the land, at at, is drawn there. */
+void _pc_set_height_view(PC_GRAPHICS *g, const PC_TRANSFORM *view,
+                         const PC_VEC2 at, float z);
 
 /*
  * The traffic lights and the street lamps. A missing picture is not drawn;
@@ -98,7 +103,8 @@ void _pc_fill_ground(PC_DRIVE_SCENE *scene);
  */
 void _pc_draw_terrain(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                       const PC_TRANSFORM *view, float cx, float cy,
-                      float radius, const float eye[2]);
+                      float radius, const float eye[2],
+                      const _PC_SCOPE *scope);
 
 /*
  * Into how many parts each way a side this long on screen is cut: past some
@@ -163,6 +169,33 @@ void _pc_step_smoke(PC_DRIVE_SCENE *scene);
 /* The engines' smoke, or the exhaust. */
 void _pc_draw_smoke(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, bool engine,
                     float alpha);
+
+/* The layers of the effects. */
+typedef enum _PC_LAYER {
+    _PC_LAYER_LOW, /* below the land: between the sand and the walls */
+    _PC_LAYER_AIR, /* puffs under the vehicles */
+    _PC_LAYER_OVER /* puffs over them */
+} _PC_LAYER;
+
+/* Without its picture a part is not drawn; false if one is broken. */
+bool _pc_load_tracks(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
+void _pc_unload_tracks(PC_DRIVE_SCENE *scene);
+/* One layer, the heights seen from above eye. */
+void _pc_draw_effects(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                      _PC_LAYER layer, const float eye[2],
+                      const _PC_SCOPE *scope);
+
+/*
+ * A vehicle that goes down, p 0 to 1, drawn with its worst look; and its
+ * shadow at alpha, 0 to 1.
+ */
+void _pc_draw_sinking_vehicle(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                              PC_FLEET_KIND kind, int paint,
+                              const PC_DAMAGE *damage, const PC_POSE *pose,
+                              float zoom, float p);
+void _pc_draw_faded_shadow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                           PC_FLEET_KIND kind, const PC_POSE *pose,
+                           float alpha);
 
 /* The scene's draw callback; context is the PC_GRAPHICS. */
 void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context);
