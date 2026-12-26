@@ -203,7 +203,7 @@ static void test_streets(void)
 /* A building is a roof in the picture and a wall to the car. */
 static void test_buildings(void)
 {
-    const PC_CONTROLS throttle = {1.0f, 0.0f, false, 0};
+    const PC_CONTROLS throttle = {1.0f, 0.0f, false, 0, false};
     char error[128];
     PC_SPOT spot;
     float farthest = 0.0f;
@@ -308,7 +308,7 @@ static void test_parked(void)
     static const char *const bad[] = {
         "parked", "parked tank 0 0 0", "parked wagon 0 0",
         "parked wagon 0 0 north", "road 80\n0 0\nparked wagon 0 0 0"};
-    PC_CONTROLS input = {0.0f, 0.0f, false, 0};
+    PC_CONTROLS input = {0.0f, 0.0f, false, 0, false};
     char error[128];
     PC_BODY *body;
     size_t k;

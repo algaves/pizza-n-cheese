@@ -3,6 +3,8 @@
 Review of `damage.md`, `traffic.md` and `effects.md` against commit 8e1a3f6. Where they disagree
 with this file, this file is the proposal. "Estimate" marks this review's arithmetic.
 
+The sound of the vehicles has its own plan, `audio.md` (issues #31 and #39), which is in the game.
+
 The big map with sea, islands and bridges has its own plan, `map.md`, with its stages, limits and
 level format. It comes after the steps done below, and changes three things said here: see "The big
 map".

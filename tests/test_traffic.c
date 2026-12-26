@@ -189,7 +189,7 @@ static void test_stopping(void)
 /* The world is its state and nothing else: two runs, and a copy, agree. */
 static void test_repeating(void)
 {
-    const PC_CONTROLS drive = {0.6f, 0.1f, false, 0.0f};
+    const PC_CONTROLS drive = {0.6f, 0.1f, false, 0.0f, false};
     static PC_WORLD copy;
     int i;
 
@@ -262,7 +262,7 @@ static int count_near(const PC_WORLD *w, float ahead, float reach)
  */
 static void test_moving_camera(void)
 {
-    const PC_CONTROLS drive = {1.0f, 0.0f, false, 0.0f};
+    const PC_CONTROLS drive = {1.0f, 0.0f, false, 0.0f, false};
     int i, k, moved = 0, ahead = 0, hits = 0;
 
     read_grid();

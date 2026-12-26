@@ -127,7 +127,7 @@ software. The program prints which one it got. Change the default with
 
 ## Controls
 
-Keyboard: W throttle, S brake/reverse, A/D steer, Space handbrake, Q/E or the mouse wheel zoom, R repair, B to try sailing on water, M mute, F11 or
+Keyboard: W throttle, S brake/reverse, A/D steer, Space handbrake, Q/E or the mouse wheel zoom, H horn, R repair, B to try sailing on water, M mute, F11 or
 Alt+Enter fullscreen, Esc quit. The top left shows the frames per second and
 the milliseconds each frame takes to make. WASD and Space are read by position, so they stay in place on any layout.
 
@@ -135,15 +135,17 @@ The window can be resized: the view scales with it, so the same area is seen,
 larger, and a wider window sees more to the sides. In a browser the game
 fills the tab and F11 is the browser's own fullscreen (Alt+Enter does nothing there).
 
-The only sound is a hum from the patrolling boulder, placed where the boulder is
-on screen.
+What is heard: the engines of the van and of the nearest traffic, the tyres on
+each ground, crashes and scrapes, falls and splashes, the sea, and the horns,
+also of a vehicle that is kept waiting. The patrolling boulder hums, placed where
+it is on screen. The sounds are in `assets/sounds/`.
 
 Gamepad: left stick steers, right trigger accelerates, left trigger brakes and
 reverses, the bottom face button (A) or the right shoulder button is the
-handbrake, and the right stick zooms. The keyboard and the gamepad are combined: on each axis the larger
-input wins, and either handbrake counts. The first gamepad is used; without one,
-the first joystick, read raw: axis 0 steers, buttons 0, 1 and 2 accelerate,
-brake and handbrake, and the hat zooms. No gamepad has been tested with this version on real
+handbrake, pressing the left stick sounds the horn, and the right stick zooms. The keyboard and the gamepad are combined: on each axis the larger
+input wins, and either handbrake or horn counts. The first gamepad is used; without one,
+the first joystick, read raw: axis 0 steers, buttons 0 to 3 accelerate,
+brake, handbrake and horn, and the hat zooms. No gamepad has been tested with this version on real
 hardware.
 
 ### Gamepad mappings

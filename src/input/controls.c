@@ -37,6 +37,7 @@ void pc_combine_controls(PC_CONTROLS *out, const PC_CONTROLS *a,
                                                                  : b->steering;
     combined.handbrake = a->handbrake || b->handbrake;
     combined.zoom = fabsf(a->zoom) >= fabsf(b->zoom) ? a->zoom : b->zoom;
+    combined.horn = a->horn || b->horn;
     *out = combined;
 }
 
@@ -61,4 +62,5 @@ void pc_map_gamepad(PC_CONTROLS *out, const PC_GAMEPAD_STATE *pad)
     out->steering = steering;
     out->handbrake = handbrake;
     out->zoom = zoom;
+    out->horn = pad->horn;
 }

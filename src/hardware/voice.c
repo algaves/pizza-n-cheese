@@ -6,6 +6,8 @@
 
 #include "audio_internal.h"
 
+#define FADE_MS 15
+
 PC_VOICE *pc_create_voice(PC_AUDIO *audio)
 {
     PC_VOICE *voice;
@@ -50,6 +52,9 @@ bool pc_play_voice(PC_VOICE *voice, PC_SAMPLE *sample, bool loop)
         options != 0 &&
         SDL_SetNumberProperty(options, MIX_PROP_PLAY_LOOPS_NUMBER,
                               loop ? -1 : 0) &&
+        SDL_SetNumberProperty(options,
+                              MIX_PROP_PLAY_FADE_IN_MILLISECONDS_NUMBER,
+                              loop ? FADE_MS : 0) &&
         MIX_SetTrackAudio(voice->track, sample->audio) &&
         MIX_PlayTrack(voice->track, options);
     if (!playing) {
@@ -63,8 +68,23 @@ bool pc_play_voice(PC_VOICE *voice, PC_SAMPLE *sample, bool loop)
 void pc_stop_voice(PC_VOICE *voice)
 {
     if (voice != NULL) {
-        MIX_StopTrack(voice->track, 0);
+        const Sint64 frames = MIX_TrackMSToFrames(voice->track, FADE_MS);
+
+        MIX_StopTrack(voice->track, frames > 0 ? frames : 0);
     }
+}
+
+void pc_set_voice_pitch(PC_VOICE *voice, float ratio)
+{
+    if (voice != NULL) {
+        MIX_SetTrackFrequencyRatio(voice->track,
+                                   SDL_clamp(ratio, 0.25f, 4.0f));
+    }
+}
+
+bool pc_is_voice_playing(const PC_VOICE *voice)
+{
+    return voice != NULL && MIX_TrackPlaying(voice->track);
 }
 
 void pc_set_voice_gain(PC_VOICE *voice, float gain)
@@ -76,7 +96,12 @@ void pc_set_voice_gain(PC_VOICE *voice, float gain)
 
 void pc_set_voice_position(PC_VOICE *voice, const float position[3])
 {
-    if (voice != NULL) {
+    if (voice == NULL) {
+        return;
+    }
+    if (position == NULL) {
+        MIX_SetTrack3DPosition(voice->track, NULL);
+    } else {
         const MIX_Point3D point = {position[0], position[1], position[2]};
 
         MIX_SetTrack3DPosition(voice->track, &point);

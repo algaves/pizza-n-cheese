@@ -1,7 +1,8 @@
 # Sound of the vehicles
 
 What is heard of the engines, the tyres, the bodywork, the horns and the water, and how the game plays it
-(issue #31). The 56 files in `assets/sounds/` are done, made by `art/audio/make_sounds.sh`; the code is not written.
+(issue #31). The 56 files in `assets/sounds/` are done, made by `art/audio/make_sounds.sh`; the code is written
+(`pc/vehicle_sound.h`).
 The user chose their character by ear, from three, in a mixed demo: do not retune it while integrating.
 "Measured" says how; "expected" is a judgement. Code is cited by name, checked on 2026-12-26.
 
@@ -353,7 +354,14 @@ not in `PC_WORLD`: sound is a picture of the world.
 | `src/game/sound_mix.c` | `pc_game` | who gets a voice, smoothing, ducking, distance |
 | `src/game/drive_scene_sound.c` | `pc_demo` | loads samples and voices, sends the mix to them, unloads |
 
-Only the last includes `pc/audio.h`. The numbers to tune are at the top of each file. In `step_scene` the order
+Also in `pc_game`, split from those for their length: `traffic_sound.c` (the traffic's engines), `tyre_voice.c`
+(the table of grounds and the variants), `scrape_sound.c`, `sea_sound.c` (wake, bubbles, sea and shore),
+`sound_pairs.c`, `sound_shots.c` (variants and crash voices) and `sound_table.c` (names, lengths, horns).
+
+Where the rules above left something open: shallows and then the deep are one entry into the water; a heavy hit
+is loudest from 14 m/s; `knock_prop` below 0.5 m/s plays at -18 dB.
+
+Only `drive_scene_sound.c` includes `pc/audio.h`. The numbers to tune are at the top of each file. In `step_scene` the order
 is `pc_step_world`, `pc_step_tracks`, then the sound. A device reset loads again in the middle of a scene:
 load must start the loops, as it does the boulder's.
 

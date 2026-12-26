@@ -84,6 +84,9 @@ typedef struct PC_WORLD {
      */
     int hit_count;
     PC_HIT hits[PC_MAX_CONTACTS];
+    /* What the player's car touches, however lightly. */
+    bool touching; /* in the last step */
+    PC_HIT touch;  /* the contact along which it moves fastest; as measured */
     int crowded; /* steps with more contacts, or things near, than fit */
     PC_TERRAIN_TYPE outside; /* past the tiles */
     /*

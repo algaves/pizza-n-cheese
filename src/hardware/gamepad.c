@@ -14,7 +14,8 @@
 enum {
     FALLBACK_ACCELERATE,
     FALLBACK_BRAKE,
-    FALLBACK_HANDBRAKE
+    FALLBACK_HANDBRAKE,
+    FALLBACK_HORN
 };
 
 /* At most one of them is open. */
@@ -114,6 +115,8 @@ void _pc_read_gamepad(PC_GAMEPAD_STATE *pad)
         pad->handbrake =
             SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_SOUTH) ||
             SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
+        pad->horn =
+            SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_LEFT_STICK);
     } else if (joystick != NULL) {
         /*
          * shortcut: only axis 0, buttons and the hat (zoom), as the rest position of other
@@ -125,6 +128,7 @@ void _pc_read_gamepad(PC_GAMEPAD_STATE *pad)
         pad->brake =
             SDL_GetJoystickButton(joystick, FALLBACK_BRAKE) ? 1.0f : 0.0f;
         pad->handbrake = SDL_GetJoystickButton(joystick, FALLBACK_HANDBRAKE);
+        pad->horn = SDL_GetJoystickButton(joystick, FALLBACK_HORN);
         {
             const Uint8 hat = SDL_GetJoystickHat(joystick, 0);
 

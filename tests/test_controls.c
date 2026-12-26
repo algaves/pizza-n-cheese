@@ -43,8 +43,8 @@ static void test_response_curve(void)
 
 static void test_combine(void)
 {
-    PC_CONTROLS a = {0.3f, -0.8f, false, 0};
-    PC_CONTROLS b = {-0.6f, 0.2f, true, 0};
+    PC_CONTROLS a = {0.3f, -0.8f, false, 0, false};
+    PC_CONTROLS b = {-0.6f, 0.2f, true, 0, false};
     PC_CONTROLS out;
 
     /* Larger magnitude wins per axis, either sign; handbrake is OR. */
@@ -77,7 +77,7 @@ static void test_combine(void)
 
 static void test_gamepad(void)
 {
-    PC_GAMEPAD_STATE pad = {0.0f, 0.0f, 0.0f, false, 0};
+    PC_GAMEPAD_STATE pad = {0.0f, 0.0f, 0.0f, false, 0, false};
     PC_CONTROLS out;
 
     /* Both triggers pressed fully cancel out. */
@@ -134,8 +134,8 @@ static void test_gamepad(void)
 /* The zoom axis has the stick's dead zone and joins like the others. */
 static void test_zoom(void)
 {
-    PC_GAMEPAD_STATE pad = {0.0f, 0.0f, 0.0f, false, 0.1f};
-    PC_CONTROLS keys = {0.0f, 0.0f, false, -1.0f};
+    PC_GAMEPAD_STATE pad = {0.0f, 0.0f, 0.0f, false, 0.1f, false};
+    PC_CONTROLS keys = {0.0f, 0.0f, false, -1.0f, false};
     PC_CONTROLS out;
 
     pc_map_gamepad(&out, &pad);
@@ -149,8 +149,24 @@ static void test_zoom(void)
     CHECK(out.zoom == -1.0f);
 }
 
+/* Either device's horn counts, and the gamepad's is copied. */
+static void test_horn(void)
+{
+    PC_GAMEPAD_STATE pad = {0};
+    PC_CONTROLS keys = {0}, out;
+
+    pc_map_gamepad(&out, &pad);
+    CHECK(!out.horn);
+    pad.horn = true;
+    pc_map_gamepad(&out, &pad);
+    CHECK(out.horn);
+    pc_combine_controls(&out, &keys, &out);
+    CHECK(out.horn);
+}
+
 int main(void)
 {
+    test_horn();
     test_zoom();
     test_dead_zone();
     test_response_curve();

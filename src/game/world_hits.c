@@ -1,5 +1,6 @@
 /* The solved contacts as hits between things of the world, and their damage. */
 #include <math.h>
+#include <string.h>
 
 #include "world_internal.h"
 
@@ -73,14 +74,40 @@ static void step_damage(PC_WORLD *w, float dt)
     }
 }
 
+/* Keeps the player's contact that he slides along fastest. */
+static void note_touch(PC_WORLD *w, const _PC_SCRATCH *s,
+                       const PC_CONTACT *c, float a, float b,
+                       float *fastest)
+{
+    const PC_BODY *first = &s->bodies[c->a], *second = &s->bodies[c->b];
+    const float along = fabsf(
+        (first->velocity[0] - second->velocity[0]) * c->normal[1] -
+        (first->velocity[1] - second->velocity[1]) * c->normal[0]);
+    PC_HIT hit;
+
+    if (w->touching && along <= *fastest) {
+        return;
+    }
+    memset(&hit, 0, sizeof(hit)); /* its padding too: worlds are compared */
+    init_hit(&hit, s, c);
+    hit.severity[0] = a;
+    hit.severity[1] = b;
+    hit.zone[0] = hit.zone[1] = -1;
+    w->touching = true;
+    w->touch = hit;
+    *fastest = along;
+}
+
 void _pc_record_hits(PC_WORLD *w, const _PC_SCRATCH *s,
                      const PC_CONTACT *contacts, float (*impulses)[2],
                      int count, float dt)
 {
+    float fastest = 0.0f;
     int i;
 
     step_damage(w, dt);
     w->hit_count = 0;
+    w->touching = false;
     for (i = 0; i < count; i++) {
         const PC_CONTACT *c = &contacts[i];
         const float impulse = (impulses[i][0] + impulses[i][1]) /
@@ -88,6 +115,9 @@ void _pc_record_hits(PC_WORLD *w, const _PC_SCRATCH *s,
         const float a = impulse * s->bodies[c->a].inverse_mass;
         const float b = impulse * s->bodies[c->b].inverse_mass;
 
+        if (c->a == s->player || c->b == s->player) {
+            note_touch(w, s, c, a, b, &fastest);
+        }
         if (fmaxf(a, b) >= PC_LEAST_HIT) {
             PC_HIT *hit = &w->hits[w->hit_count++];
 

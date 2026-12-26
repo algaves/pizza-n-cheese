@@ -38,7 +38,7 @@ static void put(float x, float y, float speed)
 
 static void step(float throttle, float steering, bool handbrake, int steps)
 {
-    const PC_CONTROLS controls = {throttle, steering, handbrake, 0.0f};
+    const PC_CONTROLS controls = {throttle, steering, handbrake, 0.0f, false};
     int i;
 
     for (i = 0; i < steps; i++) {

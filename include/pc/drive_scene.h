@@ -20,6 +20,7 @@
 #include "pc/stage.h"
 #include "pc/texture.h"
 #include "pc/tracks.h"
+#include "pc/vehicle_sound.h"
 #include "pc/water.h"
 #include "pc/world.h"
 
@@ -149,6 +150,15 @@ typedef struct PC_INSTRUMENT {
     int marker_count;
 } PC_INSTRUMENT;
 
+/* The voices of PC_SOUND_MIX and what they play; all may be NULL. */
+typedef struct PC_SOUND_DEVICE {
+    PC_SAMPLE *samples[PC_SOUNDS];
+    PC_VOICE *loops[PC_SOUND_LOOPS], *crashes[PC_CRASH_VOICES];
+    int playing[PC_SOUND_LOOPS]; /* the sample each was last given */
+    uint32_t starts[PC_SOUND_LOOPS];
+    bool sounding[PC_SOUND_LOOPS]; /* started and not told to stop */
+} PC_SOUND_DEVICE;
+
 /* The scene's state. Zero it once before loading (static storage is enough). */
 /* The light on the walls of the coast, every 8 px, to the heights' far edge. */
 #define PC_WALL_LIGHT_STEPS 5 /* to a cell of the heights */
@@ -159,6 +169,8 @@ typedef struct PC_DRIVE_SCENE {
     PC_CAMERA previous_view; /* world.view one step ago */
     PC_SMOKE smoke;
     PC_TRACKS tracks;
+    PC_SOUND_MIX sound;
+    PC_SOUND_DEVICE speakers;
     PC_NODE_ID bodies[PC_WORLD_BODY_COUNT];
     PC_NODE_ID parked[PC_MAX_PARKED];
     PC_NODE_ID traffic[PC_MAX_TRAFFIC];

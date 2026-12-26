@@ -16,7 +16,7 @@ void pc_drive_vehicle(PC_VEHICLE *v, const PC_HANDLING *h, int throttle,
     const PC_CONTROLS controls = {
         (float)((throttle > 0) - (throttle < 0)),
         (float)((steering > 0) - (steering < 0)),
-        handbrake, 0
+        handbrake, 0, false
     };
 
     pc_drive_vehicle_on(v, h, NULL, &controls, dt);

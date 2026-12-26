@@ -205,6 +205,15 @@ void _pc_draw_faded_shadow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                            PC_FLEET_KIND kind, const PC_POSE *pose,
                            float alpha);
 
+/* The samples and voices; without a device they are NULL. */
+void _pc_load_sound(PC_DRIVE_SCENE *scene, PC_AUDIO *audio);
+void _pc_unload_sound(PC_DRIVE_SCENE *scene);
+/* The loops, silent; they are not stopped while the scene runs. */
+void _pc_start_sound(PC_DRIVE_SCENE *scene);
+void _pc_stop_sound(PC_DRIVE_SCENE *scene);
+/* The mix to the voices, once a frame. */
+void _pc_send_sound(PC_DRIVE_SCENE *scene);
+
 /* The scene's draw callback; context is the PC_GRAPHICS. */
 void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context);
 

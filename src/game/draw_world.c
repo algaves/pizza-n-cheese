@@ -194,7 +194,7 @@ float _pc_get_view_zoom(const PC_GRAPHICS *g, const PC_CAMERA *camera,
 void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
 {
     PC_GRAPHICS *g = context;
-    const PC_DRIVE_SCENE *scene = s->state;
+    PC_DRIVE_SCENE *scene = s->state;
     PC_CAMERA camera;
     const PC_NODE *car = pc_get_node((PC_NODES *)&s->nodes, scene->sprite);
     PC_POSE pose; /* the car's, as it is drawn */
@@ -205,6 +205,7 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
     float radius, zoom;
     int width, height, count, i;
 
+    _pc_send_sound(scene);
     pc_mix_camera(&scene->previous_view, &scene->world.view, alpha, &camera);
     zoom = _pc_get_view_zoom(g, &camera, &radius);
     if (zoom <= 0.0f) {

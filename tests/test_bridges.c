@@ -172,7 +172,7 @@ static void put_player(float x, float y, float angle, float speed)
 static bool stays_on(float x, float y, float angle, float steering, int steps,
                      int *rails)
 {
-    const PC_CONTROLS drive = {1.0f, steering, false, 0.0f};
+    const PC_CONTROLS drive = {1.0f, steering, false, 0.0f, false};
     int i, k;
 
     put_player(x, y, angle, 430.0f);

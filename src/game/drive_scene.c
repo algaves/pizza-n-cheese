@@ -126,6 +126,8 @@ static bool init_scene(PC_STAGE *s)
     mirror_world(s);
     _pc_fill_ground(scene);
     pc_play_voice(scene->boulder_voice, scene->boulder_sample, true);
+    pc_init_sound_mix(&scene->sound);
+    _pc_start_sound(scene);
 
     return true;
 }
@@ -147,6 +149,7 @@ static void step_scene(PC_STAGE *s, const PC_CONTROLS *input, float dt)
     }
     pc_step_tracks(&scene->tracks, &scene->world, &scene->level,
                    &scene->roads, input);
+    pc_step_sound_mix(&scene->sound, &scene->world, &scene->tracks, input);
     _pc_step_smoke(scene);
     _pc_step_ground(scene);
     _pc_step_water_picture(scene);
@@ -183,9 +186,10 @@ static void handle_event(PC_STAGE *s, const PC_EVENT *event)
 
 static void quit_scene(PC_STAGE *s)
 {
-    const PC_DRIVE_SCENE *scene = s->state;
+    PC_DRIVE_SCENE *scene = s->state;
 
     pc_stop_voice(scene->boulder_voice);
+    _pc_stop_sound(scene);
 }
 
 const PC_SCENE pc_drive_scene = {init_scene, step_scene, handle_event,

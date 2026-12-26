@@ -217,6 +217,11 @@ add_library(pc_game STATIC
     src/game/shore_find.c src/game/cover_find.c
     src/game/smoke.c
     src/game/smoke_emit.c
+    src/game/sound_mix.c src/game/sound_table.c
+    src/game/sound_shots.c src/game/sound_pairs.c src/game/tyre_voice.c
+    src/game/engine_sound.c src/game/traffic_sound.c
+    src/game/tyre_sound.c src/game/crash_sound.c src/game/scrape_sound.c
+    src/game/horn_sound.c src/game/water_sound.c src/game/sea_sound.c
     src/game/tracks.c
     src/game/spray_emit.c
     src/game/sink.c
@@ -310,6 +315,7 @@ add_library(pc_demo STATIC
     src/game/drive_scene_bake.c
     src/game/drive_scene_load.c
     src/game/drive_scene_ground.c
+    src/game/drive_scene_sound.c
     src/game/prop_art_load.c
 )
 target_link_libraries(pc_demo PUBLIC pc_game pc_entity pc_hardware)
@@ -419,6 +425,11 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_project_test(decks pc_demo)
     target_include_directories(test_decks PRIVATE src/game)
     add_dependencies(test_decks assets)
+    add_project_test(vehicle_sound pc_game)
+    target_include_directories(test_vehicle_sound PRIVATE src/game)
+    target_compile_definitions(test_vehicle_sound PRIVATE
+        PC_LEVEL_FILE="${PROJECT_SOURCE_DIR}/tests/city.txt"
+        PC_SOUND_DIR="${PROJECT_SOURCE_DIR}/assets/sounds")
     add_project_test(limits pc_game)
     target_include_directories(test_limits PRIVATE src/game)
     target_include_directories(test_bridges PRIVATE src/game)

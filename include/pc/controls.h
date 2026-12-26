@@ -12,6 +12,7 @@ typedef struct PC_CONTROLS {
     float steering; /* -1 (left) to 1 (right) */
     bool handbrake;
     float zoom; /* -1 (out) to 1 (in) */
+    bool horn;  /* held */
 } PC_CONTROLS;
 
 /*
@@ -28,7 +29,7 @@ float pc_apply_response_curve(float value, float expo);
 
 /*
  * Joins two devices: for each axis the value with the larger magnitude wins,
- * and either handbrake counts. out may alias a or b.
+ * and either handbrake or horn counts. out may alias a or b.
  */
 void pc_combine_controls(PC_CONTROLS *out, const PC_CONTROLS *a,
                          const PC_CONTROLS *b);
@@ -40,6 +41,7 @@ typedef struct PC_GAMEPAD_STATE {
     float brake;       /* 0 to 1 */
     bool handbrake;
     float zoom; /* -1 (out) to 1 (in) */
+    bool horn;
 } PC_GAMEPAD_STATE;
 
 /*
