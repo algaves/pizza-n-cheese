@@ -1337,8 +1337,8 @@ stride. A true one would not read. All the frames of a person have one scale.
 | `chef_woman` | pizza cook, solid and brisk: low white cap, red neckerchief, slate apron, a wooden peel on her shoulder; 332 KB | the same |
 | `police_man` | upright young officer: peaked cap with a white top, navy uniform, white shoulder boards; 332 KB | beside police cars, Downtown, the harbour |
 | `police_woman` | calm older officer, fair bun: navy cap and vest, pale blue shirt; 312 KB | the same |
-| `medic_man` | tall paramedic, cropped hair: orange jacket with white shoulders, an orange case with the ambulance's pulse line; 354 KB | beside ambulances, Downtown |
-| `medic_woman` | small, fast paramedic with a black bob: white shirt, orange vest, white medical pack with the pulse line; 307 KB | the same |
+| `medic_man` | tall ambulance man of the 60s, sideburns and moustache: belted cream tunic with orange shoulder straps, charcoal peaked cap piped in orange, a boxy leather case; 330 KB | beside ambulances, Downtown |
+| `medic_woman` | small, fast ambulance woman of the 70s, black hair with turned-up ends: burnt orange tunic with cream collar and belt, cream flares and side cap, a white enamelled case; 304 KB | the same |
 | `postal_man` | lean postman near his pension, white beard: mustard cap, blue-grey shirt and shorts, mustard bag of letters, one in his hand; 326 KB | Old Quarter, North Town, the Crescent, any door |
 | `postal_woman` | sturdy postwoman, auburn plait: blue-grey sun visor and bag, mustard shirt; 323 KB | the same |
 | `onepiece` | full-figured woman in her fifties, raspberry one-piece edged in white, dark bun | beaches, boardwalk and piers only |
@@ -1385,9 +1385,10 @@ ground shadow. The pivot, between the feet, is the middle of the cell.
   the picture in frame 8, at the door. They walk at 18 px/s, 2.5 px a frame.
 - **In uniform:** 2.5 px a frame too, at 16 px/s, `chef_man` and `postal_man`
   13, `medic_woman` 20. The police wear navy and white, with POLICE on the back
-  of the vest, and carry no weapon. The medics have the ambulance's white and
-  orange, and no red cross or star of life. The post office is our own:
-  blue-grey and mustard, no badge.
+  of the vest, and carry no weapon. The medics are retro, as an ambulance crew
+  of the 60s and 70s, in cream and the ambulance's orange: no reflective vest,
+  red cross or star of life. The post office is our own: blue-grey and mustard,
+  no badge.
 - **Leap:** 10, 11, 12, then 8. Turn the person to where it leaps first: across
   the car's path, to the nearer side.
 - **Tumble:** 13, 14, 15, 12, then 8. Turn the person to where it was pushed. It
