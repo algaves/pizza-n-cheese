@@ -52,6 +52,10 @@ static void step_player(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
     if (!pc_get_world_vehicle(w, car, &v)) {
         return;
     }
+    if (t->aboard != w->boats.aboard) { /* no wave from the one to the other */
+        t->aboard = w->boats.aboard;
+        t->wake.begun[0] = t->wake.begun[1] = false;
+    }
     if (pc_is_aboard(w)) {
         const PC_BOAT *b = &w->boats.items[w->boats.aboard - 1];
 

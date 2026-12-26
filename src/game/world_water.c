@@ -1,6 +1,7 @@
 /* What the deep sea does: the car sinks there, and comes back on a road. */
 #include <math.h>
 
+#include "boat_internal.h"
 #include "world_internal.h"
 
 #define ROOM 150.0f /* pixels to the traffic: it comes standing on a lane */
@@ -49,6 +50,7 @@ void _pc_put_player(PC_WORLD *w, const PC_VEC2 at, const PC_VEC2 way)
 {
     const float zoom = w->view.zoom_factor;
 
+    _pc_drop_boat(w); /* first: it takes the car's place for the boat's */
     _pc_stand_vehicle(&w->car, PC_PLAYER_KIND, at, way);
     w->sunk = true;
     w->sea_steps = 0;

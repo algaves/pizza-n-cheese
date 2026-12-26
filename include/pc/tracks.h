@@ -194,7 +194,8 @@ typedef struct PC_TRACKS {
     PC_WHEELS wheels[PC_MAX_TRACKED];
     PC_WAVE waves[PC_MAX_WAVES];
     uint32_t wave_count;
-    PC_WAKE wake; /* the player's, while it sails */
+    PC_WAKE wake; /* the player's, while it sails, */
+    int aboard;   /* and PC_WORLD.boats.aboard, that it is of */
     PC_BOAT_WAKE boats[PC_WAKED_BOATS];
 } PC_TRACKS;
 

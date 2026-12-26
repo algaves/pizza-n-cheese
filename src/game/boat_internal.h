@@ -28,6 +28,9 @@ void _pc_get_boat_handling(PC_HANDLING *h, PC_BOAT_KIND kind);
 float _pc_get_boat_turn(const PC_BOAT_LOOK *look, float f, float throttle);
 void _pc_drive_boat(PC_VEHICLE *v, PC_BOAT_KIND kind,
                     const PC_CONTROLS *controls, float dt);
+/* True on the shore or a deck; not on what a slipway paves under water. */
+bool _pc_is_ashore(const PC_WORLD *w, const PC_TERRAIN_MAP *map, float x,
+                   float y);
 /*
  * Puts it back as it was before the step, bouncing off softly, if a side came
  * against the shore, a pier or a bridge.
@@ -46,6 +49,15 @@ static inline const PC_SEA_PLACE *_pc_get_sea_place(const PC_SEA_ROUTE *r,
 static inline bool _pc_is_player_low(const PC_WORLD *w)
 {
     return w->heights.drop > 0.0f && w->car_z < -w->heights.drop / 2.0f;
+}
+
+/* True if he is on the water below a vehicle there, so not in its way. */
+static inline bool _pc_is_player_below(const PC_WORLD *w, const PC_VEC2 at)
+{
+    return pc_is_aboard(w) ||
+           (_pc_is_player_low(w) &&
+            pc_get_height(&w->heights, at[0], at[1]) >=
+                -w->heights.drop / 2.0f);
 }
 
 #define _PC_BOAT_ASIDE 42.0f /* px at most that a boat leaves its way */

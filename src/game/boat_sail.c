@@ -16,6 +16,7 @@
 #define STUCK 2400        /* steps without progress, before it is put back */
 #define PROGRESS 48.0f    /* px of its way */
 #define UNSEEN 1100.0f    /* px from the camera, both places */
+#define CLEAR 60.0f       /* px more than both lengths, to the others there */
 
 /* The nearest place of its way, from the last one; its distance in px. */
 static float find_place(const PC_SEA_ROUTE *r, const PC_VEC2 at, float *along)
@@ -117,19 +118,14 @@ static void think(PC_WORLD *w, int index)
     b->controls.steering = steer(b, r, f, b->controls.throttle);
 }
 
-/* One that is stuck, back on its way, if nobody sees it go or come. */
-static void put_back(PC_WORLD *w, int index)
+/* True if nobody sees the place, and no other boat is near it. */
+static bool is_place_free(const PC_WORLD *w, int index, const PC_SEA_PLACE *p)
 {
-    PC_BOAT *b = &w->boats.items[index];
-    const PC_SEA_PLACE *p =
-        _pc_get_sea_place(&w->boats.routes[b->route],
-                          (int)(b->along / PC_SEA_STEP));
-    const float *at = b->vehicle.collider.center, *eye = w->view.position;
+    const float *eye = w->view.position;
     int i;
 
-    if (hypotf(at[0] - eye[0], at[1] - eye[1]) < UNSEEN ||
-        hypotf(p->x - eye[0], p->y - eye[1]) < UNSEEN) {
-        return;
+    if (hypotf(p->x - eye[0], p->y - eye[1]) < UNSEEN) {
+        return false;
     }
     for (i = 0; i < w->boats.count; i++) {
         const PC_BOAT *other = &w->boats.items[i];
@@ -137,11 +133,36 @@ static void put_back(PC_WORLD *w, int index)
         if (i != index &&
             hypotf(other->vehicle.collider.center[0] - p->x,
                    other->vehicle.collider.center[1] - p->y) <
-                (pc_boats[other->kind].length + pc_boats[b->kind].length)) {
+                pc_boats[other->kind].length +
+                    pc_boats[w->boats.items[index].kind].length + CLEAR) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/*
+ * One that is stuck, back on its way, if nobody sees it go or come: at the
+ * first free place from here on, so past what lies across the way.
+ */
+static void put_back(PC_WORLD *w, int index)
+{
+    PC_BOAT *b = &w->boats.items[index];
+    const PC_SEA_ROUTE *r = &w->boats.routes[b->route];
+    const float *at = b->vehicle.collider.center, *eye = w->view.position;
+    const int here = (int)(b->along / PC_SEA_STEP);
+    int i;
+
+    if (hypotf(at[0] - eye[0], at[1] - eye[1]) < UNSEEN) {
+        return;
+    }
+    for (i = 0; i < r->count; i++) {
+        if (is_place_free(w, index, _pc_get_sea_place(r, here + i))) {
+            _pc_launch_boat(&w->boats, b,
+                            (float)((here + i) % r->count) * PC_SEA_STEP);
             return;
         }
     }
-    _pc_launch_boat(&w->boats, b, b->along);
 }
 
 void _pc_step_boats(PC_WORLD *w, const PC_VEHICLE *player, float dt)
@@ -166,10 +187,10 @@ void _pc_step_boats(PC_WORLD *w, const PC_VEHICLE *player, float dt)
         }
         if ((boats->step + (uint32_t)i) % _PC_BOAT_THINK == 0) {
             think(w, i);
-        }
-        if (b->stalled >= STUCK) {
-            put_back(w, i);
-            before[i] = b->vehicle;
+            if (b->stalled >= STUCK) {
+                put_back(w, i);
+                before[i] = b->vehicle;
+            }
         }
         _pc_drive_boat(&b->vehicle, (PC_BOAT_KIND)b->kind, &b->controls, dt);
     }

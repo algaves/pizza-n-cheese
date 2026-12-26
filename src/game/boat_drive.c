@@ -78,8 +78,8 @@ void _pc_drive_boat(PC_VEHICLE *v, PC_BOAT_KIND kind,
  * Not water: the shore, or a deck. What a slipway paves past its foot is at the
  * sea's height, and still water.
  */
-static bool is_blocked(const PC_WORLD *w, const PC_TERRAIN_MAP *map, float x,
-                       float y)
+bool _pc_is_ashore(const PC_WORLD *w, const PC_TERRAIN_MAP *map, float x,
+                   float y)
 {
     const PC_TERRAIN_TYPE under = pc_get_terrain_at(map, x, y);
 
@@ -103,10 +103,10 @@ void _pc_keep_afloat(const PC_WORLD *w, PC_VEHICLE *v,
             const float t = (float)k / (float)parts;
 
             /* Only what was free before: so it can always leave. */
-            if (is_blocked(w, &map, p->x[i] + t * dx, p->y[i] + t * dy) &&
-                !is_blocked(w, &map,
-                            old->x[i] + t * (old->x[j] - old->x[i]),
-                            old->y[i] + t * (old->y[j] - old->y[i]))) {
+            if (_pc_is_ashore(w, &map, p->x[i] + t * dx, p->y[i] + t * dy) &&
+                !_pc_is_ashore(w, &map,
+                               old->x[i] + t * (old->x[j] - old->x[i]),
+                               old->y[i] + t * (old->y[j] - old->y[i]))) {
                 v->chassis = before->chassis;
                 v->collider = before->collider;
                 v->velocity[0] = -0.2f * before->velocity[0];
