@@ -1,0 +1,29 @@
+/*
+ * A bitmap font: <name>.png with the glyphs and <name>.txt with "height N" and
+ * one "code x y width height" line for each printable ASCII character (see
+ * art/convert_font.py). Text is in window pixels, at the glyphs' own size:
+ * the view does not apply.
+ */
+#ifndef PC_FONT_H
+#define PC_FONT_H
+
+#include "pc/color.h"
+
+struct PC_GRAPHICS;
+
+typedef struct PC_FONT PC_FONT;
+
+/*
+ * name is the path without extension. The grey glyphs are tinted by color.
+ * NULL on failure. Destroy it before its graphics.
+ */
+PC_FONT *pc_load_font(struct PC_GRAPHICS *g, const char *name, PC_COLOR color);
+void pc_destroy_font(PC_FONT *font);
+/*
+ * One line with its top left at (x, y). Digits all take the width of '0', so
+ * that a changing number does not move what follows it.
+ */
+void pc_draw_font_text(struct PC_GRAPHICS *g, const PC_FONT *font, int x, int y,
+                       const char *text);
+
+#endif

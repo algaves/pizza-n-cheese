@@ -15,6 +15,7 @@ static bool reload_app(void)
 {
     PC_APP *app = &_pc_program.app;
 
+    _pc_unload_counter();
     if (app->unload != NULL) {
         app->unload(app->state);
     }
