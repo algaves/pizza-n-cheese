@@ -28,11 +28,11 @@ from check_level import (check_buildings, check_counts,
                          check_props, check_roads, check_shores,
                          check_sides, find_beaches)
 from curves import Road, find_crossings, trace
-from ground import Ground, find_bridges, get_lands
+from ground import Ground, find_bridges, find_spans, get_lands
 from items import place_items
 from pictures import (check_sets, use_pictures, wish_pictures,
                       write_sets)
-from places import AREAS, CUTS, PARKED, PATHS, STAGES
+from places import AREAS, CUTS, PARKED, PATHS, SPANS, STAGES
 from plots import PLOTS
 from props import DRAWN, place_props
 from ramps import check_ramps, get_ramps
@@ -114,6 +114,10 @@ def write_level(stage, lands, roads, buildings, props, ground, ramps, items):
         out += ["# " + road.name, "road " + road.words]
         _write_points(out, road.points)
         out.append("close" if road.closed else "end")
+    out += ["", "# Clear spans, for boats to pass under: a point on each bridge"]
+    for (name, a, b), run in find_spans(roads.values(), ground):
+        out.append("span %d %d  # %s, %s to %s" % (*run[len(run) // 2], name,
+                                                   a, b))
     out += ["", "# Buildings: type, middle, angle (0 faces south, 90 west)"]
     for b in buildings:
         out.append("building %s %d %d angle %d" % (b.name, b.x, b.y, b.degrees))
@@ -170,8 +174,10 @@ def report(roads, buildings, props, ground):
             length = sum(abs(complex(q[0] - p[0], q[1] - p[1]))
                          for p, q in zip(run, run[1:]))
             print("bridge: %s, %s to %s, %.0f x %.0f px, %.0f %.0f to "
-                  "%.0f %.0f" % (road.name, a, b, length, road.width,
-                                 *run[0], *run[-1]))
+                  "%.0f %.0f, %s" % (
+                      road.name, a, b, length, road.width, *run[0], *run[-1],
+                      "a clear span" if (road.name, a, b) in SPANS
+                      else "on supports"))
 
 
 def main():
@@ -232,6 +238,8 @@ def main():
             file.write(text)
         print("%s: %s" % (os.path.basename(path), ", ".join(
             "%d %s" % (v, k) for k, v in counts.items())))
+    lost = SPANS - {n for n, _ in find_spans(roads.values(), ground)}
+    problems += ["no bridge is %s, %s to %s" % n for n in sorted(lost)]
     sets = write_sets(buildings, stages, options.texels)
     with open(os.path.join(options.out_dir, "building_sets.txt"), "w",
               encoding="ascii", newline="\n") as file:
