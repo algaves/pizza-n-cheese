@@ -12,6 +12,7 @@
 #include "pc/level.h"
 
 #define PC_HEIGHT_CELL 40.0f
+#define PC_SEA_DROP 36.0f /* 4 m, from the land down to the sea */
 #define PC_HEIGHT_SIDE 232 /* cells each way: the ground's 29 chunks */
 #define PC_HEIGHT_ORIGIN (-PC_HEIGHT_SIDE * PC_HEIGHT_CELL / 2.0f)
 

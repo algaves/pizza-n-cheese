@@ -65,6 +65,9 @@ static int sink(PC_WORLD *w, int limit)
     static const PC_CONTROLS none = {0};
     int i;
 
+    w->car_z = pc_get_height(&w->heights, w->car.collider.center[0],
+                             w->car.collider.center[1]);
+    w->car_vz = 0.0f;
     for (i = 1; i <= limit; i++) {
         pc_step_world(w, &none);
         if (w->sunk) {

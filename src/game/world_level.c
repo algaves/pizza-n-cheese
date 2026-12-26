@@ -120,7 +120,7 @@ const char *pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
     full = _pc_add_rails(w, network);
     problem = problem == NULL ? full : problem;
     set_tiles(w, level, network);
-    w->heights.drop = 0.0f; /* the scene gives it one */
+    w->heights.drop = level->sea ? PC_SEA_DROP : 0.0f;
     if (level->sea) {
         pc_fill_heights(&w->heights, level, network);
     }
