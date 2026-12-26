@@ -28,8 +28,9 @@ static PC_VERTEX corner(const PC_RAMP *r, int i, int j, const float eye[2],
     /* The side that looks at the sun is lit, the other in shade. */
     const float sun = -(-r->axis[1] + r->axis[0]) * 0.7071f * s;
     /* 0 at its rim, so that it has no edge */
+    /* Full from the land on, so that no wall shows through its top. */
     const float rim = fminf((1.0f - fabsf(s)) * 3.0f, 1.0f) *
-                      fminf(fminf((float)i / 2.0f, (float)(ALONG - i) / 2.0f),
+                      fminf(fminf((float)i, (float)(ALONG - i) / 2.0f),
                             1.0f);
     /* Its crest is bright and its flanks fall away, so that it stands out. */
     const float lit = _pc_get_wall_light(light, x, y) *
