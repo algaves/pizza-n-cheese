@@ -7,6 +7,7 @@ from clearance import SOLID, Clearance, get_distance_to_box
 from curves import get_box, get_lengths, is_inside, trace
 from ground import KERB, find_bridges
 from places import AREAS, PATHS
+from props import is_before_pier
 
 SAND = 12        # under this the game builds a sea wall
 BEACH = 150      # how deep a beach is, but for its ends
@@ -215,7 +216,8 @@ def _check_sand(ground):
 
 def check_props(props, roads, buildings, ground):
     """Solid props on a road, too near a junction or in a building; boats that
-    touch anything but water, and cranes with a foot off their pier."""
+    touch anything but water, cranes with a foot off their pier, and what stands
+    in the way onto one."""
     clearance = Clearance(roads.values(), buildings)
     harbour = Harbour(ground, roads.values())
     for kind, x, y, degrees in props:
@@ -224,6 +226,9 @@ def check_props(props, roads, buildings, ground):
             yield "%s at %d %d is in the way of %s" % (kind, x, y, fault)
         if kind == "crane" and not is_on_pier(x, y, degrees):
             yield "crane at %d %d is not on a pier" % (x, y)
+        if (kind != "crane" and kind not in SIZES
+                and is_before_pier(kind, x, y)):
+            yield "%s at %d %d is in the way onto a pier" % (kind, x, y)
         if kind in SIZES:
             fault = harbour.find_fault(kind, x, y, degrees)
             if fault:

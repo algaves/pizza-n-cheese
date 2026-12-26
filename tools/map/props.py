@@ -1,8 +1,8 @@
 """Trees, lamps and the things that lie on beaches and piers, by rule."""
 import math
 
-from afloat import FEET, ROOM, SIZES, Harbour
-from clearance import Clearance, get_distance_to_box
+from afloat import FEET, ROOM, SIZES, Harbour, get_entrances
+from clearance import SOLID, Clearance, get_distance_to_box
 from curves import get_box, is_inside, trace
 from ground import SIZE
 from places import AREAS, PATHS, PIERS, get_district
@@ -37,8 +37,11 @@ AVENUES = {  # trees along both kerbs, and from which y down
 UNLIT = ("Hills", "Farms", "Olive Links", "Crouton", "Pepper Rock")
 LAMPS = 270    # pixels between lamps on one side of a road
 KERB = 5       # from the road's edge to a lamp's foot
+ENTRANCE = 5   # from the way onto a pier to a tree's pot or a parasol
 APART = 34     # between the feet of two props
 JUNCTION = 70  # what stands at a kerb keeps this far from the crossing road
+
+ENTRANCES = get_entrances()
 
 
 def _hash(*numbers):
@@ -48,6 +51,12 @@ def _hash(*numbers):
         h = ((h ^ (int(n) & 0xffffffff)) * 16777619) & 0xffffffff
         h ^= h >> 15
     return (h * 2246822519 & 0xffffffff) / 2 ** 32
+
+
+def is_before_pier(kind, x, y):
+    """Whether it is in the way of who drives onto a pier."""
+    room = SOLID.get(kind, 0) + ENTRANCE
+    return any(get_distance_to_box((x, y), e) < room for e in ENTRANCES)
 
 
 class _Planter:
@@ -64,6 +73,8 @@ class _Planter:
         if self.clearance.find_fault(kind, round(x), round(y)):
             return False
         if any(get_distance_to_box((x, y), r) < 6 for r in self.ramps):
+            return False
+        if not afloat and is_before_pier(kind, x, y):
             return False
         place = round(x), round(y), round(degrees) % 360
         if kind in SIZES and self.harbour.find_fault(kind, *place):
