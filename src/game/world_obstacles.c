@@ -1,4 +1,4 @@
-/* What never moves, as static bodies: buildings, trees and rails. */
+/* What never moves, as static bodies: buildings, trees, rails and posts. */
 #include <math.h>
 
 #include "world_internal.h"
@@ -37,6 +37,13 @@ static bool is_near_rail(const PC_RAIL *rail, const PC_VEC2 point, float reach)
            place[1] < _PC_RAIL_BACK + reach;
 }
 
+/* True if the foot is in the square of limit around the point. */
+static bool is_close(const PC_VEC2 point, const PC_VEC2 foot, float limit)
+{
+    return fabsf(point[0] - foot[0]) < limit &&
+           fabsf(point[1] - foot[1]) < limit;
+}
+
 int _pc_find_obstacles(const PC_WORLD *w, const PC_VEC2 point, float reach,
                        PC_HIT_REF *out, int max)
 {
@@ -58,8 +65,7 @@ int _pc_find_obstacles(const PC_WORLD *w, const PC_VEC2 point, float reach,
     for (i = 0; i < near && count < max; i++) {
         const PC_PROP *prop = &w->props.items[found[i]];
 
-        if (pc_is_tree(prop->kind) && fabsf(point[0] - prop->foot[0]) < limit &&
-            fabsf(point[1] - prop->foot[1]) < limit) {
+        if (pc_is_tree(prop->kind) && is_close(point, prop->foot, limit)) {
             out[count++] = (PC_HIT_REF){PC_HIT_TREE, (int16_t)found[i]};
         }
     }
@@ -67,6 +73,22 @@ int _pc_find_obstacles(const PC_WORLD *w, const PC_VEC2 point, float reach,
     for (i = 0; i < near && count < max; i++) {
         if (is_near_rail(&w->rails[found[i]], point, reach)) {
             out[count++] = (PC_HIT_REF){PC_HIT_RAIL, (int16_t)found[i]};
+        }
+    }
+    near = pc_find_in_cells(&w->prop_cells, low, high, found);
+    for (i = 0; i < near && count < max; i++) {
+        const PC_PROP *prop = &w->props.items[found[i]];
+
+        if ((prop->kind == PC_PROP_LAMP || prop->kind == PC_PROP_LAMP_DOUBLE) &&
+            is_close(point, prop->foot, _PC_POST_RADIUS + reach)) {
+            out[count++] = (PC_HIT_REF){PC_HIT_LAMP, (int16_t)found[i]};
+        }
+    }
+    near = pc_find_in_cells(&w->light_cells, low, high, found);
+    for (i = 0; i < near && count < max; i++) {
+        if (is_close(point, w->traffic.map.lights[found[i]].foot,
+                     _PC_POST_RADIUS + reach)) {
+            out[count++] = (PC_HIT_REF){PC_HIT_LIGHT, (int16_t)found[i]};
         }
     }
     return count;
@@ -97,7 +119,9 @@ static void init_rail_body(PC_BODY *body, const PC_RAIL *rail)
 
 void _pc_get_obstacle(const PC_WORLD *w, PC_HIT_REF ref, PC_BODY *out)
 {
-    const float r = _PC_TREE_RADIUS, c = r * 0.70710678f;
+    const float r = ref.type == PC_HIT_TREE ? _PC_TREE_RADIUS
+                                            : _PC_POST_RADIUS;
+    const float c = r * 0.70710678f;
     PC_VEC2 points[8] = {{r, 0}, {c, c}, {0, r}, {-c, c},
                          {-r, 0}, {-c, -c}, {0, -r}, {c, -c}};
     PC_VEC2 center = {0.0f, 0.0f}, foot;
@@ -111,8 +135,14 @@ void _pc_get_obstacle(const PC_WORLD *w, PC_HIT_REF ref, PC_BODY *out)
         init_rail_body(out, &w->rails[ref.index]);
         return;
     }
-    foot[0] = w->props.items[ref.index].foot[0];
-    foot[1] = w->props.items[ref.index].foot[1];
+    {
+        const float *at = ref.type == PC_HIT_LIGHT
+                              ? w->traffic.map.lights[ref.index].foot
+                              : w->props.items[ref.index].foot;
+
+        foot[0] = at[0];
+        foot[1] = at[1];
+    }
     pc_init_polygon(&shape, points, 8, center);
     pc_set_polygon_position(&shape, foot);
     pc_init_body(out, PC_BODY_STATIC, &shape, 0.0f);

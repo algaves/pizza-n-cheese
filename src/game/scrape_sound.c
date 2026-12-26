@@ -20,10 +20,11 @@ static void get_velocity(const PC_WORLD *w, PC_HIT_REF ref, PC_VEC2 out)
     }
 }
 
-/* Trees, cones and crates do not scrape. */
+/* Trees, posts, cones and crates do not scrape. */
 static bool scrapes(PC_HIT_REF ref)
 {
-    return ref.type != PC_HIT_TREE &&
+    return ref.type != PC_HIT_TREE && ref.type != PC_HIT_LAMP &&
+           ref.type != PC_HIT_LIGHT &&
            !(ref.type == PC_HIT_PROP && ref.index < PC_WORLD_HEAVY_CRATE);
 }
 

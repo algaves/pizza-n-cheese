@@ -25,7 +25,7 @@ typedef enum PC_PROP_KIND {
     PC_LEVEL_PROP_KINDS
 } PC_PROP_KIND;
 
-#define PC_TREE_KINDS 3  /* the first ones; only they are solid */
+#define PC_TREE_KINDS 3  /* the first ones; they and the lamps are solid */
 #define PC_TREE_SHAPES 4 /* pictures of each tree */
 #define PC_MAX_PROPS 2048
 

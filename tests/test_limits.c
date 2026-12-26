@@ -61,6 +61,11 @@ static void fill_world(void)
         rail->cut[0] = rail->cut[1] = 2.0f;
     }
     world.rail_count = PC_MAX_RAILS;
+    for (i = 0; i < PC_MAX_LIGHTS; i++) {
+        world.traffic.map.lights[i].foot[0] = get_random(-5000, 5000);
+        world.traffic.map.lights[i].foot[1] = get_random(-5000, 5000);
+    }
+    world.traffic.map.light_count = PC_MAX_LIGHTS;
 }
 
 /* What _pc_find_obstacles has to find, looking at them all. */
@@ -102,12 +107,32 @@ static int find_all(const PC_VEC2 point, float reach, PC_HIT_REF *out)
             out[count++] = (PC_HIT_REF){PC_HIT_RAIL, (int16_t)i};
         }
     }
+    for (i = 0; i < world.props.count; i++) {
+        const PC_PROP *prop = &world.props.items[i];
+
+        if ((prop->kind == PC_PROP_LAMP || prop->kind == PC_PROP_LAMP_DOUBLE) &&
+            fabsf(point[0] - prop->foot[0]) < 3.0f + reach &&
+            fabsf(point[1] - prop->foot[1]) < 3.0f + reach) {
+            out[count++] = (PC_HIT_REF){PC_HIT_LAMP, (int16_t)i};
+        }
+    }
+    for (i = 0; i < world.traffic.map.light_count; i++) {
+        const float *foot = world.traffic.map.lights[i].foot;
+
+        if (fabsf(point[0] - foot[0]) < 3.0f + reach &&
+            fabsf(point[1] - foot[1]) < 3.0f + reach) {
+            out[count++] = (PC_HIT_REF){PC_HIT_LIGHT, (int16_t)i};
+        }
+    }
     return count;
 }
 
 static void test_index(void)
 {
-    enum { MOST = PC_MAX_BUILDINGS + PC_MAX_PROPS + PC_MAX_RAILS };
+    enum {
+        MOST = PC_MAX_BUILDINGS + 2 * PC_MAX_PROPS + PC_MAX_RAILS +
+               PC_MAX_LIGHTS
+    };
     static PC_HIT_REF all[MOST], found[MOST];
     int i, k, total = 0;
 

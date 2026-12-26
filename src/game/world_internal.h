@@ -39,6 +39,7 @@ void _pc_get_rail_place(const PC_RAIL *rail, const PC_VEC2 point,
 #define _PC_RAIL_BACK 16.0f
 
 #define _PC_TREE_RADIUS 7.0f /* pixels, of its pot */
+#define _PC_POST_RADIUS 3.0f /* of a lamp's or a traffic light's */
 #define _PC_MAX_OBSTACLES 128 /* near everything that moves, in one step */
 
 /*
