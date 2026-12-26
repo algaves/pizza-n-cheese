@@ -1400,6 +1400,9 @@ ground shadow. The pivot, between the feet, is the middle of the cell.
 - **Tumble:** 13, 14, 15, 12, then 8. Turn the person to where it was pushed. It
   is a comic fall: nobody is hurt and what they carry stays with them.
 
+The game loads the walk and run atlases of the level's cast, at scene load; a
+kind whose picture is missing is not drawn.
+
 **Shadow:** `sprites/person_shadow.png`, shared, 32 * 32 texels for 16 * 16 px: a
 soft round spot, black, alpha up to 46%, the same from every side. Centred (2.5, 2.5) px south east of the feet *in the world*, turned
 with the camera. In frame 11 at (6, 6). GPU renderer only: the CPU

@@ -1,6 +1,7 @@
 /* What a vehicle does off its track: it stops, comes back or stays there. */
 #include <math.h>
 
+#include "people_internal.h"
 #include "world_internal.h"
 
 /* A push that is not a hit counts too. In a turn it is 30 degrees off. */
@@ -22,6 +23,7 @@
 #define ASIDE 40.0f         /* if it may go as fast so many degrees aside */
 #define STRETCH 100.0f      /* pixels that it looks for walls at a time */
 #define BLOCKED 60          /* steps standing before it backs away, */
+#define FOR_PEOPLE 600      /* or so many, if it is for people, who move on */
 #define REVERSE 180         /* and for how many */
 
 /*
@@ -29,6 +31,7 @@
  * would stay so. The odd ones wait twice as long, so that one gives way.
  */
 #define FACED 480
+#define PASSING 10.0f /* pixels aside: more than one that pulled over */
 
 static void change_state(PC_TRAFFIC_CAR *car, PC_TRAFFIC_STATE state)
 {
@@ -112,6 +115,10 @@ void _pc_update_state(PC_WORLD *w, int index, float offset, float turned)
                    car->still > FACED + index % 2 * FACED) {
             change_state(car, PC_TRAFFIC_REJOINING);
             car->reversing = REVERSE;
+        } else if (fabsf(car->aside) > PASSING && car->still > FACED) {
+            /* It was passing others, and one came against it. */
+            change_state(car, PC_TRAFFIC_REJOINING);
+            car->reversing = REVERSE;
         }
     } else if (speed > 2.0f * REJOIN_SPEED) { /* hit again */
         change_state(car, PC_TRAFFIC_KNOCKED);
@@ -123,6 +130,7 @@ void _pc_update_state(PC_WORLD *w, int index, float offset, float turned)
     if (car->state != PC_TRAFFIC_DRIVING) {
         /* The others now see it as an obstacle: it locks no junction. */
         _pc_release_all(car);
+        car->aside = car->aim = 0.0f;
     }
 }
 
@@ -211,7 +219,9 @@ void _pc_rejoin(PC_WORLD *w, int index, float offset, PC_CONTROLS *controls)
     behind = ahead;
     behind.way[0] = -ahead.way[0];
     behind.way[1] = -ahead.way[1];
-    if (car->reversing == 0 && car->still > BLOCKED) {
+    if (car->reversing == 0 && car->still > BLOCKED &&
+        (car->still > FOR_PEOPLE ||
+         _pc_see_people(w, index, &ahead, 1) > CALM)) {
         car->reversing = REVERSE;
     }
     if (car->reversing > 0) {

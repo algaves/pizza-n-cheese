@@ -5,6 +5,7 @@
 #include "pc/bake.h"
 #include "pc/world.h"
 
+#include "people_internal.h"
 #include "world_internal.h"
 
 #define BLOCK 32 /* tiles each way that are looked at together: a chunk */
@@ -170,6 +171,10 @@ const char *pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
     full = _pc_add_props(w, level, network);
     problem = problem == NULL ? full : problem;
     pc_index_world(w);
+    /* Among all of those. */
+    full = _pc_add_people(w, level, network);
+    problem = problem == NULL ? full : problem;
+    _pc_init_events(w, level->events);
 
     return problem;
 }

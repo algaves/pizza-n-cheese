@@ -329,7 +329,7 @@ sea_open  = -20 dB * (1 - smooth(-160, 140, s))
 - They are far under the engine: at rest beside the water the idle is at -9 dB. They should be noticed when it stops.
 
 ## Mixing
-25 voices, created once at load:
+27 voices, created once at load:
 
 | Voices | Use | Placed |
 |---|---|---|
@@ -340,6 +340,7 @@ sea_open  = -20 dB * (1 - smooth(-160, 140, s))
 | 2 | `sea_open`, `sea_shore` | no |
 | 1 + 1 | horns: the player's, the traffic's | no, yes |
 | 4 + 1 | engines of the 4 nearest traffic vehicles within 700 px, and the traffic's tyres | yes |
+| 2 | sirens of the vehicles on duty; the second also the fire engine's air horn | yes |
 | 1 | the boulder's hum, as today | yes |
 
 - **Priority:** the player's loops are never taken. Crashes: his before others', then the louder. Traffic

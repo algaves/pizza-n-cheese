@@ -10,12 +10,14 @@ static const PC_CONTROLS idle;
 static PC_LEVEL level;
 static PC_ROAD_NETWORK network;
 static PC_WORLD world;
+static char text[PC_MAX_LEVEL_BYTES];
 
 static const PC_TRAFFIC *const traffic = &world.traffic;
 static const PC_TRAFFIC_MAP *const map = &world.traffic.map;
 
-static void start(int count)
+static void start(int count, int people)
 {
+    level.people_count = people;
     level.traffic_count = count;
     pc_init_world(&world);
     pc_apply_level(&world, &level, &network);
@@ -25,8 +27,9 @@ static void read_file(void)
 {
     char error[128];
 
-    CHECK(pc_parse_level(&level, read_level_text(PC_LEVEL_FILE), error,
-                         sizeof(error)));
+    snprintf(text, sizeof(text), "%s\npeople %d\n",
+             read_level_text(PC_LEVEL_FILE), PC_MAX_PEOPLE);
+    CHECK(pc_parse_level(&level, text, error, sizeof(error)));
     CHECK(pc_build_road_network(&network, &level));
 }
 
@@ -139,14 +142,17 @@ static void check_line(const PC_TRAFFIC_CAR *car, bool *past)
     *past = over;
 }
 
-/* The most that fit, for a while: they flow, and nothing touches. */
-static void test_crowd(void)
+/*
+ * The most that fit, for a while: they flow, and nothing touches; with people
+ * at the crossings, at least px_per_s each.
+ */
+static void test_crowd(int people, float px_per_s)
 {
     bool past[PC_MAX_TRAFFIC] = {false};
     float moved[PC_MAX_TRAFFIC] = {0.0f};
     int i, k, hits = 0, longest = 0;
 
-    start(PC_MAX_TRAFFIC);
+    start(PC_MAX_TRAFFIC, people);
     CHECK(traffic->count == PC_MAX_TRAFFIC);
     for (i = 0; i < 180 * SECOND; i++) {
         pc_step_world(&world, &idle);
@@ -161,11 +167,12 @@ static void test_crowd(void)
             longest = car->still > longest ? car->still : longest;
         }
     }
-    printf("%d hits, at most %d s standing\n", hits, longest / SECOND);
+    printf("%d people: %d hits, at most %d s standing\n", world.people.count,
+           hits, longest / SECOND);
     CHECK(hits == 0);
     CHECK(longest < 60 * SECOND);
     for (k = 0; k < traffic->count; k++) {
-        CHECK(moved[k] > 180.0f * 10.0f);
+        CHECK(moved[k] > 180.0f * px_per_s);
     }
 }
 
@@ -173,11 +180,12 @@ int main(void)
 {
     read_file();
     test_cycle();
-    start(0);
+    start(0, 0);
     CHECK(traffic->count == 0);
-    start(1);
+    start(1, 0);
     test_posts();
-    test_crowd();
+    test_crowd(0, 10.0f);
+    test_crowd(PC_MAX_PEOPLE, 7.0f);
 
     return report();
 }

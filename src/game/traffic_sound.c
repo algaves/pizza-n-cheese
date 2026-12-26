@@ -107,6 +107,8 @@ static void step_voice(PC_SOUND_MIX *m, const PC_WORLD *w, int k)
         [PC_FLEET_SUV] = {PC_SOUND_ENGINE_DIESEL, 1500.0f, 1.05f},
         [PC_FLEET_MINIVAN] = {PC_SOUND_ENGINE_DIESEL, 1500.0f, 1.00f},
         [PC_FLEET_AMBULANCE] = {PC_SOUND_ENGINE_DIESEL, 1500.0f, 0.88f},
+        [PC_FLEET_POLICE] = {PC_SOUND_ENGINE_CAR, 1800.0f, 1.05f},
+        [PC_FLEET_FIRE_ENGINE] = {PC_SOUND_ENGINE_DIESEL, 1500.0f, 0.80f},
     };
     const int slot = PC_LOOP_TRAFFIC_ENGINE + k;
     PC_TRAFFIC_ENGINE *t = &m->traffic[k];

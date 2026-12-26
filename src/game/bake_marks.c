@@ -2,10 +2,8 @@
 #include <math.h>
 
 #include "bake_internal.h"
+#include "level_internal.h"
 
-/* From the edge of the road that is crossed, before it. */
-#define ZEBRA_FROM 3.0f
-#define ZEBRA_TO 14.0f
 #define STOP_FROM 16.0f /* where the traffic's lanes end */
 #define STOP_TO 19.0f
 #define STRIPE 10.0f /* a zebra's period across the road */
@@ -66,13 +64,13 @@ void _pc_paint_crossing(float color[3], const PC_ROAD_HIT *road, float paint)
     const float width = (float)count * STRIPE;
     const float across = road->right ? road->offset : -road->offset;
     const float u = across + width / 2.0f;
-    const float middle = (ZEBRA_FROM + ZEBRA_TO) / 2.0f;
+    const float middle = (_PC_ZEBRA_FROM + _PC_ZEBRA_TO) / 2.0f;
     const bool leads = road->ahead > 0.0f; /* forward goes to the junction */
 
     if (u > 0.0f && u < width) {
         const float d = _pc_get_box(
             fmodf(u, STRIPE) - STRIPE / 2.0f, road->other - middle, 2.9f,
-            middle - ZEBRA_FROM, 1.2f);
+            middle - _PC_ZEBRA_FROM, 1.2f);
 
         _pc_mix_color(color, _pc_paint_white, paint * _pc_fill(d));
     }

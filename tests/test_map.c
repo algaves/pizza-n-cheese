@@ -12,6 +12,7 @@ static const PC_CONTROLS idle;
 static PC_LEVEL level;
 static PC_ROAD_NETWORK network;
 static PC_WORLD world;
+static char text[PC_MAX_LEVEL_BYTES];
 
 /* How many lanes can be reached from the first, forward or backward. */
 static int count_reached(const PC_TRAFFIC_MAP *map, bool forward)
@@ -37,7 +38,6 @@ static int count_reached(const PC_TRAFFIC_MAP *map, bool forward)
     return count;
 }
 
-/* Where the player starts and waits, for three minutes. */
 /* Lamps' and lights' posts are solid: clear of traffic and of what stands. */
 static void check_post(const float *foot)
 {
@@ -71,6 +71,7 @@ static void check_posts(void)
     }
 }
 
+/* Where the player starts and waits, for three minutes. */
 static void test_flow(void)
 {
     int i, k, hits = 0, longest = 0;
@@ -87,7 +88,8 @@ static void test_flow(void)
             longest = still > longest ? still : longest;
         }
     }
-    printf("%d hits, at most %d s standing\n", hits, longest / SECOND);
+    printf("%d people: %d hits, at most %d s standing\n", world.people.count,
+           hits, longest / SECOND);
     CHECK(hits == 0);
     CHECK(longest < 60 * SECOND);
 }
@@ -98,8 +100,10 @@ int main(void)
     char error[128] = "";
     const char *wrong;
 
-    CHECK(pc_parse_level(&level, read_level_text(PC_MAP_FILE), error,
-                         sizeof(error)));
+    snprintf(text, sizeof(text), "%s", read_level_text(PC_MAP_FILE));
+    CHECK(pc_parse_level(&level, text, error, sizeof(error)));
+    CHECK(level.events);
+    level.events = false; /* the plain traffic: test_events has the rest */
     CHECK(pc_build_road_network(&network, &level));
     pc_init_world(&world);
     wrong = pc_apply_level(&world, &level, &network);
@@ -114,6 +118,16 @@ int main(void)
     CHECK(map->lane_count > 0);
     CHECK(count_reached(map, true) == map->lane_count);
     CHECK(count_reached(map, false) == map->lane_count);
+    test_flow();
+
+    /* The same with as many people as there can be. */
+    strncat(text, "\npeople 192\n", sizeof(text) - strlen(text) - 1);
+    CHECK(pc_parse_level(&level, text, error, sizeof(error)));
+    CHECK(level.events);
+    level.events = false; /* the plain traffic: test_events has the rest */
+    CHECK(level.people_count == PC_MAX_PEOPLE);
+    pc_init_world(&world);
+    CHECK(pc_apply_level(&world, &level, &network) == NULL);
     test_flow();
 
     return report();

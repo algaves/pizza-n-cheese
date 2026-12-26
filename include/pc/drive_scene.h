@@ -36,6 +36,7 @@ enum {
 /* Ground chunks along each side of the map. Odd: one is under the start. */
 #define PC_GROUND_CHUNKS 29
 
+#define PC_PERSON_PICTURES 2   /* walk and run: PC_PERSON_ATLAS but beach */
 #define PC_SEA_FRAMES 8        /* ground/sea.png and sea_1 to sea_7 */
 #define PC_SEA_SQUARES 8       /* each way in a chunk */
 #define PC_SEA_SQUARE (PC_CHUNK_PIXELS / PC_SEA_SQUARES) /* 40 px */
@@ -192,6 +193,11 @@ typedef struct PC_DRIVE_SCENE {
     PC_VEHICLE_ART fleet[PC_FLEET_KINDS];
     /* Each kind's other colours, without the shadow. */
     PC_VEHICLE_ART paints[PC_FLEET_KINDS][PC_PAINTS - 1];
+    /* sprites/<name>_lights_a.png and _b, of those on duty; or NULL. */
+    PC_TEXTURE *beacons[PC_FLEET_KINDS][2];
+    /* The cast's walk and run pictures, by PC_PERSON_KIND; or NULL. */
+    PC_TEXTURE *person_art[PC_PERSON_KINDS][PC_PERSON_PICTURES];
+    PC_TEXTURE *person_shadow; /* or NULL, as on the CPU renderer */
     PC_TEXTURE *smoke_texture; /* or NULL */
     PC_TEXTURE *spray_texture; /* or NULL */
     PC_TEXTURE *tracks_texture; /* or NULL */

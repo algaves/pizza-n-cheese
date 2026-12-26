@@ -104,6 +104,13 @@ void _pc_get_traffic_handling(PC_HANDLING *h, PC_FLEET_KIND kind);
 void _pc_relocate_traffic(PC_WORLD *w);
 #define _PC_LANE_START 40.0f /* pixels a vehicle is put from a lane's ends */
 #define _PC_LANE_END 60.0f
+/* Puts a vehicle on a lane as another kind, repaired and moving. */
+void _pc_place_traffic(PC_WORLD *w, int index, PC_FLEET_KIND kind, int paint,
+                       int lane, float along);
+/* The same where it is, going on as it goes. */
+void _pc_change_vehicle(PC_WORLD *w, int index, PC_FLEET_KIND kind, int paint);
+/* True if a vehicle has the right to a turn into the lane. */
+bool _pc_is_lane_awaited(const PC_TRAFFIC *t, int lane);
 #define _PC_PLAYER -2 /* as an index of the traffic, the player's car */
 /*
  * True if a vehicle may be put there: the traffic but for index is farther
@@ -157,6 +164,11 @@ bool _pc_is_way_open(const PC_WORLD *w, int index, const _PC_REQUEST *r);
 
 /* The fastest from which it brakes to ahead, pixels/s, in distance pixels. */
 float _pc_get_braking_speed(float ahead, float distance);
+/* The same with another braking, pixels/s^2. */
+float _pc_get_firm_speed(float braking, float ahead, float distance);
+#define _PC_DUTY_BRAKING 60.0f /* of those on duty: near what the tires hold */
+/* The braking that a vehicle counts on. */
+float _pc_get_braking(const PC_TRAFFIC_CAR *car);
 /*
  * How far along the path, from its pixel from on, the shape first comes within
  * half_width of it, and the piece where; or _PC_NO_HIT, and hit as it was.
@@ -167,6 +179,21 @@ float _pc_sweep_path(const _PC_PIECE *pieces, int count, float from,
 /* The speed that everything in the way ahead leaves to a vehicle. */
 float _pc_look_ahead(const PC_WORLD *w, int index, const _PC_PIECE *pieces,
                      int count);
+
+/* How a driver looks at what is ahead. */
+typedef struct _PC_MANNER {
+    float braking;     /* pixels/s^2 */
+    float side;        /* pixels left on each side */
+    float kept;        /* pixels to what is ahead, when stopped, */
+    float kept_player; /* to the player, */
+    float kept_duty;   /* and to who is on duty */
+    float kept_time;   /* s of travel more, when moving */
+    bool blind;        /* to who is on duty */
+    bool beside;       /* also what is beside its front half */
+} _PC_MANNER;
+
+float _pc_look_with(const PC_WORLD *w, int index, const _PC_PIECE *pieces,
+                    int count, const _PC_MANNER *how);
 
 /* Fills the PC_MAP_SIDE by PC_MAP_SIDE terrain grid of the demo. */
 void _pc_init_tiles(uint8_t *tiles);

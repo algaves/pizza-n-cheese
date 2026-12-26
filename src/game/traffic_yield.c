@@ -1,6 +1,7 @@
 /* The right of way: who may pass a junction, and who waits at its line. */
 #include <math.h>
 
+#include "people_internal.h"
 #include "world_internal.h"
 
 #define KEPT 11.0f      /* pixels from the nose to the stop line, as others */
@@ -79,7 +80,7 @@ static bool is_its_turn(const PC_WORLD *w, int index, const _PC_REQUEST *r)
             }
         }
         /* One already on the turn is in the way: it goes first. */
-        if (r->lane >= 0 && other->arrived != 0 &&
+        if (r->lane >= 0 && !_pc_is_rushing(w, index) && other->arrived != 0 &&
             (other->arrived < arrived ||
              (other->arrived == arrived && i < index)) &&
             _pc_get_request(&t->map, other, &wanted) &&
@@ -93,14 +94,19 @@ static bool is_its_turn(const PC_WORLD *w, int index, const _PC_REQUEST *r)
 }
 
 /* True if another that has to stop at the same line is nearer to it. */
-static bool is_behind(const PC_TRAFFIC *t, int index, const _PC_REQUEST *r)
+static bool is_behind(const PC_WORLD *w, int index, const _PC_REQUEST *r)
 {
+    const PC_TRAFFIC *t = &w->traffic;
+    /* It passes the others, where there is room. */
+    const bool rushing = r->lane >= 0 && _pc_is_rushing(w, index) &&
+                         _pc_get_pass(&t->map, r->lane, -1) != 0.0f;
     _PC_REQUEST other;
     int i;
 
     for (i = 0; i < t->count; i++) {
         /* One off its lane waits for no line, though it may lie beside it. */
         if (i != index && t->cars[i].state == PC_TRAFFIC_DRIVING &&
+            !(rushing && t->cars[i].duty == PC_DUTY_NONE) &&
             _pc_get_request(&t->map, &t->cars[i], &other) &&
             other.lane == r->lane && other.left < r->left) {
             return true;
@@ -113,8 +119,10 @@ static bool is_behind(const PC_TRAFFIC *t, int index, const _PC_REQUEST *r)
  * Before the line with the right to pass, it gives that back if the light has
  * changed and it can still stop, or if something has kept it standing there.
  */
-static void reconsider(const PC_TRAFFIC *t, PC_TRAFFIC_CAR *car, float speed)
+static void reconsider(PC_WORLD *w, int index, float speed)
 {
+    const PC_TRAFFIC *t = &w->traffic;
+    PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
     const float left = t->map.tracks[car->route[0]].length - car->along -
                        pc_fleet[car->kind].length / 2.0f;
     int i;
@@ -122,7 +130,7 @@ static void reconsider(const PC_TRAFFIC *t, PC_TRAFFIC_CAR *car, float speed)
     if (car->route[0] >= t->map.lane_count ||
         left <= speed * speed / (2.0f * FIRM) ||
         (car->still <= GIVE_UP &&
-         _pc_get_lane_lamp(t, car->route[0]) == PC_LAMP_GREEN)) {
+         _pc_has_leave(w, index, car->route[0], car->route[1]))) {
         return;
     }
     for (i = 0; i < car->held_count; i++) {
@@ -140,15 +148,16 @@ float _pc_yield(PC_WORLD *w, int index)
     PC_TRAFFIC_CAR *car = &t->cars[index];
     const float speed =
         fmaxf(car->vehicle.velocity[0] * car->vehicle.ppu, 0.0f);
+    const float braking = _pc_get_braking(car);
     float kept = LEAST_KEPT;
     _PC_REQUEST r;
 
-    reconsider(t, car, speed);
+    reconsider(w, index, speed);
     if (!_pc_get_request(&t->map, car, &r)) {
         return _PC_NO_HIT;
     }
-    if (r.left > speed * speed / (2.0f * _PC_BRAKING) + ASK_EARLY ||
-        is_behind(t, index, &r)) {
+    if (r.left > speed * speed / (2.0f * braking) + ASK_EARLY ||
+        is_behind(w, index, &r)) {
         car->arrived = 0;
     } else {
         car->arrived = car->arrived == 0 ? t->step : car->arrived;
@@ -157,11 +166,14 @@ float _pc_yield(PC_WORLD *w, int index)
             car->held[car->held_count++] = (uint16_t)r.turn;
             car->waited_from = car->arrived;
             car->arrived = 0;
-            car->still = 0;
+            if (car->duty == PC_DUTY_NONE) { /* or it would rush for ever */
+                car->still = 0;
+            }
             if (!_pc_get_request(&t->map, car, &r)) {
                 return _PC_NO_HIT;
             }
-        } else if (car->still > CHANGE_MIND && r.lane == car->route[0] &&
+        } else if (car->still > CHANGE_MIND &&
+                   car->duty == PC_DUTY_NONE && r.lane == car->route[0] &&
                    _pc_get_lane_lamp(t, r.lane) == PC_LAMP_GREEN) {
             /* The way it wanted is full: another may not be. */
             _pc_start_route(&t->map, car, r.lane, car->along);
@@ -170,5 +182,6 @@ float _pc_yield(PC_WORLD *w, int index)
     if (r.lane >= 0) {
         kept = fminf(KEPT, t->map.tracks[r.lane].length - PC_LEAST_LANE);
     }
-    return _pc_get_braking_speed(0.0f, r.left - fmaxf(kept, LEAST_KEPT));
+    return _pc_get_firm_speed(braking, 0.0f,
+                              r.left - fmaxf(kept, LEAST_KEPT));
 }

@@ -33,6 +33,8 @@ static const struct {
     {"horn_van_3", 0.0f},         {"horn_car", 0.0f},
     {"horn_diesel", 0.0f},        {"horn_boat", 0.0f},
     {"sea_open", 0.0f},           {"sea_shore", 0.0f},
+    {"siren_ambulance", 0.0f},    {"siren_fire", 0.0f},
+    {"siren_police", 0.0f},       {"horn_fire", 0.0f},
 };
 
 const char *pc_get_sound_name(PC_SOUND sound)
@@ -60,6 +62,8 @@ PC_SOUND pc_get_horn(PC_FLEET_KIND kind, float *pitch)
         [PC_FLEET_SUV] = {PC_SOUND_HORN_DIESEL, 1.03f},
         [PC_FLEET_MINIVAN] = {PC_SOUND_HORN_DIESEL, 1.00f},
         [PC_FLEET_AMBULANCE] = {PC_SOUND_HORN_DIESEL, 0.97f},
+        [PC_FLEET_POLICE] = {PC_SOUND_HORN_CAR, 1.00f},
+        [PC_FLEET_FIRE_ENGINE] = {PC_SOUND_HORN_FIRE, 1.00f},
     };
 
     *pitch = horns[kind].pitch;

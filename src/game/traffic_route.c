@@ -9,7 +9,7 @@ uint32_t _pc_get_random(uint32_t *state)
     return *state >> 16;
 }
 
-static uint16_t choose_next(PC_TRAFFIC_CAR *car, const PC_TRACK *track)
+uint16_t _pc_choose_next(PC_TRAFFIC_CAR *car, const PC_TRACK *track)
 {
     const uint32_t which = _pc_get_random(&car->random) % track->next_count;
 
@@ -25,7 +25,7 @@ void _pc_start_route(const PC_TRAFFIC_MAP *map, PC_TRAFFIC_CAR *car,
     car->route[0] = (uint16_t)track;
     car->along = along;
     for (i = 1; i < PC_MAX_ROUTE; i++) {
-        car->route[i] = choose_next(car, &map->tracks[car->route[i - 1]]);
+        car->route[i] = _pc_choose_next(car, &map->tracks[car->route[i - 1]]);
     }
 }
 
@@ -56,7 +56,7 @@ void _pc_follow_route(const PC_TRAFFIC_MAP *map, PC_TRAFFIC_CAR *car,
     for (i = 1; i < PC_MAX_ROUTE; i++) {
         car->route[i - 1] = car->route[i];
     }
-    car->route[i - 1] = choose_next(car, &map->tracks[car->route[i - 2]]);
+    car->route[i - 1] = _pc_choose_next(car, &map->tracks[car->route[i - 2]]);
 }
 
 int _pc_get_path(const PC_TRAFFIC_MAP *map, const PC_TRAFFIC_CAR *car,

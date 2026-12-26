@@ -191,6 +191,14 @@ Level line `events on` (absent: none, so old tests do not change).
 - **Chase:** a citizen kind as FUGITIVE (1.5x, reckless: runs reds when its sense is clear) and 1-2
   PURSUERs following 60-90 px behind on its route. Ends out of sight, or with the fugitive STUCK:
   the police stop behind it, beacons on for 20 s, and all leave by relocation.
+- **As built** (it differs from the above): the lanes are 38 to 50 px wide, so a responder passes half way to the
+  lane on its left, between those that pulled over and the oncoming ones; where there is no such room (parking on
+  both sides, one lane, a boulevard's inner lane) who waits before it goes on, also at a red. A junction is kept for it
+  from 450 px, for every turn but those from its own lane. After 4 s standing nobody waits for it, so that what
+  blocks it can move. It meets the player at any junction 6 to 20 s ahead of him, the one where both arrive most
+  nearly at once (within 2 s, and 1 s more after each failed try). Who stands gets one over the nearest junction. The
+  lights are `<name>_lights_a.png` and `_b.png`, atlases as the body's, not `beacon.png`. The fire engine's cell is
+  72 * 36 px until its art says otherwise. The per-car temper and the horn for people were left out.
 - **Art needed:** `police.png` and `fire_engine.png` with `_shadow`, `_dented`, `_wrecked`, rows in
   `pc_fleet` (`PC_FLEET_POLICE`, `PC_FLEET_FIRE_ENGINE`; the engine at most 62 px long, or
   `HALF_LENGTH` and the 45 px turns must be re-tested). Beacons: one small `beacon.png` (red, blue,

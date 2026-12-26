@@ -45,6 +45,13 @@
  *       How many vehicles drive around, 0 to 48; without it, none. They need
  *       roads that cross and lead from one to another: a closed ring around
  *       the rest is the simple way.
+ *   people <count> [name ...]
+ *       How many walk about, up to PC_MAX_PEOPLE, and up to PC_MAX_CAST of
+ *       DESIGN.md's kinds; without names, the default cast. Without the line,
+ *       none. They walk beside the roads and over crossings.
+ *   events on
+ *       From time to time an ambulance or a fire engine cuts across the
+ *       player's way, or police chase a car (pc/events.h). Needs traffic.
  *   building <left> <top> <width> <height> [floors <1-4>]
  *            [home|shop|office|warehouse|clock|market]
  *       A solid block, 1 floor unless said, with a flat roof, walls seen as
@@ -75,6 +82,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #include "pc/building.h"
 #include "pc/fleet.h"
@@ -94,6 +102,8 @@
 #define PC_MAX_PARKED 16
 #define PC_MAX_RAMPS 48
 #define PC_MAX_TRAFFIC 48
+#define PC_MAX_PEOPLE 192 /* alive at once, around the camera */
+#define PC_MAX_CAST 10    /* kinds of people one level loads */
 #define PC_ROAD_RUN 32 /* segments that share a bounding box */
 #define PC_SHADOW 12.0f /* pixels a building's shadow reaches */
 #define PC_MAX_ROAD_POINTS 128
@@ -262,6 +272,9 @@ typedef struct PC_LEVEL {
     int ramp_count;
     PC_RAMP_LINE ramps[PC_MAX_RAMPS];
     int traffic_count;
+    int people_count, cast_count;
+    uint8_t cast[PC_MAX_CAST]; /* PC_PERSON_KIND; empty without people */
+    bool events;
     PC_ROAD roads[PC_MAX_ROADS];
     bool sea;
     int island_count, cover_count, prop_count;

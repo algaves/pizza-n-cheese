@@ -11,8 +11,10 @@
 #include "pc/contact.h"
 #include "pc/controls.h"
 #include "pc/damage.h"
+#include "pc/events.h"
 #include "pc/handling.h"
 #include "pc/level.h"
+#include "pc/people.h"
 #include "pc/prop.h"
 #include "pc/terrain.h"
 #include "pc/traffic.h"
@@ -48,7 +50,7 @@ typedef struct PC_RAIL {
 } PC_RAIL;
 
 /*
- * Plain data: a copy is a complete, independent world. About 2 MiB: keep it in
+ * Plain data: a copy is a complete, independent world. About 3 MiB: keep it in
  * static storage, also what a function returns.
  */
 typedef struct PC_WORLD {
@@ -66,6 +68,8 @@ typedef struct PC_WORLD {
     int parked_count;
     PC_BODY parked[PC_MAX_PARKED];
     PC_TRAFFIC traffic;
+    PC_PEOPLE people;
+    PC_EVENTS events;
     float patrol;      /* the boulder's direction along x, 1 or -1 */
     PC_POLYGON sensor; /* follows the car and detects what is ahead */
     bool sensor_hit;
@@ -105,7 +109,7 @@ void pc_init_world(PC_WORLD *w);
 /*
  * Replaces the terrain with the level's: each tile gets what
  * pc_get_level_spot gives at its center, and adds its buildings, its
- * bridges' rails, its parked vehicles, its traffic and the props that pc/prop.h places. Returns
+ * bridges' rails, its parked vehicles, its traffic, the props that pc/prop.h places and its people's pavements. Returns
  * NULL, or what of the level did not fit: then the world lacks some of it.
  */
 const char *pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
