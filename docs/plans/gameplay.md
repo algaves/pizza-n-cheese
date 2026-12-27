@@ -30,7 +30,7 @@ One state in `PC_WORLD.delivery.state`, stepped by `_pc_step_delivery` after `_p
 
 ## 2. The delivery vehicles (proposals)
 
-| | `delivery_a` La Bola | `delivery_b` La Nonna | `delivery_c` La Caja | the red sedan |
+| | `delivery_a` La Bola | `delivery_b` La Nonna | `delivery_c` La Caja | the pizza sedan |
 |---|---|---|---|---|
 | Pizzas | 3 | 5 | 8 | 2 |
 | `mass` (kg) | 1200 | 1500 | 1800 | 1000 |
@@ -43,9 +43,10 @@ One state in `PC_WORLD.delivery.state`, stepped by `_pc_step_delivery` after `_p
 | Damage taken (`armour`) | 1.0 | 0.7 | 1.0 | 1.2 |
 | Pick it for | short, fast runs; the easiest to drive | long runs and rough driving: it forgives hits, so it keeps its pizzas | the most pay a trip, if driven gently and planned well | the fastest; urgent orders, but fragile |
 
-- There are four delivery vehicles. The fourth is the red sedan, retired from the game: its
-  atlases, damaged looks, paints and shadow are in `art/retired/sedan/`, and it needs its kind in
-  `pc_fleet` again. Where this plan says "delivery van", the sedan counts too.
+- There are four delivery vehicles. The fourth is the pizza sedan (#77): red with cream stripes,
+  a spoiler and a slice on the roof, `delivery_d`. It was designed but has no atlases yet; the
+  plain sedan in `art/retired/sedan/` is another car. It needs its kind in `pc_fleet`. Where this
+  plan says "delivery van", the sedan counts too.
 - La Bola is today's van to the number, so nothing that is tuned or tested now changes.
 - Where the numbers live now: `engine_force` and `engine_power` in `init_arcade_handling`
   (`world_init.c`); `friction`, `drag`, `center_height` in `pc_init_handling`; `mass` in `pc_fleet`
@@ -242,3 +243,6 @@ draws a frame in each state on the CPU.
 13. **Pizzas take time to cook** (new). The ovens of section 1.
     - Done when: the icon appears only when the batch is cooked; a player who is slow to come back
       does not wait. Depends on #65.
+14. **#77 Finish the pizza sedan** (new). Its model into `art/`, damage looks and atlases.
+    - Done when: it is drawn in the game, damaged too. For the art session; #66 gives it its
+      numbers.
