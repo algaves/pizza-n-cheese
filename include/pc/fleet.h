@@ -15,6 +15,7 @@ typedef enum PC_FLEET_KIND {
     PC_FLEET_AMBULANCE,
     PC_FLEET_POLICE,      /* these two only on duty: pc/events.h */
     PC_FLEET_FIRE_ENGINE,
+    PC_FLEET_DELIVERY_D, /* the pizza sedan; last, so no index moves */
     PC_FLEET_KINDS
 } PC_FLEET_KIND;
 

@@ -135,7 +135,7 @@ static void step_one(PC_TRACKS *t, const PC_WORLD *w, int index,
         _pc_splash(t, w, &c, true, share);
     }
     throw_up(t, w, s, &c,
-             v.kind >= PC_FLEET_DELIVERY_A && v.kind <= PC_FLEET_DELIVERY_C);
+             v.kind <= PC_FLEET_DELIVERY_C || v.kind == PC_FLEET_DELIVERY_D);
 }
 
 void _pc_step_sinking(PC_TRACKS *t, const PC_WORLD *w)

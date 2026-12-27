@@ -102,10 +102,10 @@ static void draw_player(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 
     if (scene->tracks.sinking[0].count > 0) {
         _pc_draw_sinking_vehicle(
-            g, scene, PC_PLAYER_KIND, 0, damage, pose, zoom,
+            g, scene, damage->kind, 0, damage, pose, zoom,
             pc_get_sink_progress(&scene->tracks.sinking[0]));
     } else {
-        _pc_draw_vehicle(g, scene, PC_PLAYER_KIND, 0, damage, pose, zoom);
+        _pc_draw_vehicle(g, scene, damage->kind, 0, damage, pose, zoom);
     }
 }
 

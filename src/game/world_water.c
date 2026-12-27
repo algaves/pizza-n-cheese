@@ -51,7 +51,7 @@ void _pc_put_player(PC_WORLD *w, const PC_VEC2 at, const PC_VEC2 way)
     const float zoom = w->view.zoom_factor;
 
     _pc_drop_boat(w); /* first: it takes the car's place for the boat's */
-    _pc_stand_vehicle(&w->car, PC_PLAYER_KIND, at, way);
+    _pc_stand_vehicle(&w->car, w->car_damage.kind, at, way);
     w->sunk = true;
     w->sea_steps = 0;
     w->car_z = w->car_vz = 0.0f;

@@ -86,7 +86,7 @@ void _pc_drop_boat(PC_WORLD *w)
 static bool has_room(const PC_WORLD *w, const PC_VEC2 at, const PC_VEC2 way)
 {
     const PC_TERRAIN_MAP map = pc_get_world_map(w);
-    const PC_FLEET_VEHICLE *van = &pc_fleet[PC_PLAYER_KIND];
+    const PC_FLEET_VEHICLE *van = &pc_fleet[w->car_damage.kind];
     const float height = pc_get_height(&w->heights, at[0], at[1]);
     PC_VEHICLE stood;
     PC_VEC2 push;
@@ -107,7 +107,7 @@ static bool has_room(const PC_WORLD *w, const PC_VEC2 at, const PC_VEC2 way)
     if (!_pc_is_place_open(w, _PC_PLAYER, at, way, TRAFFIC_ROOM)) {
         return false;
     }
-    _pc_stand_vehicle(&stood, PC_PLAYER_KIND, at, way);
+    _pc_stand_vehicle(&stood, w->car_damage.kind, at, way);
     for (i = 0; i < w->boats.count; i++) { /* the one he leaves too */
         if (pc_collide_polygons(&stood.collider,
                                 &w->boats.items[i].vehicle.collider, push)) {
@@ -165,7 +165,7 @@ void _pc_use_boat(PC_WORLD *w)
         board(w);
     } else if (pc_get_player_speed(w) <= SLOW * 3.6f && find_land(w, at, way)) {
         _pc_drop_boat(w);
-        _pc_stand_vehicle(&w->car, PC_PLAYER_KIND, at, way);
+        _pc_stand_vehicle(&w->car, w->car_damage.kind, at, way);
         w->car_z = pc_get_height(&w->heights, at[0], at[1]);
         w->car_vz = 0.0f;
     }

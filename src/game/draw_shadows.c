@@ -77,7 +77,7 @@ void _pc_draw_player_shadow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     if (scene->tracks.sinking[0].count > 0) {
         _pc_set_height_view(g, &scope->view, pose.position, w->car_z);
         _pc_draw_faded_shadow(
-            g, scene, PC_PLAYER_KIND, &pose,
+            g, scene, w->car_damage.kind, &pose,
             get_sink_shade(pc_get_sink_progress(&scene->tracks.sinking[0])));
     } else if (_pc_get_player_craft(scene, &scope->car, &craft) &&
                (wet = pc_get_collar(w, &pc_van_hull, &craft,
@@ -86,14 +86,14 @@ void _pc_draw_player_shadow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         pose.position[0] -= 2.0f * wet;
         pose.position[1] -= 2.0f * wet;
         _pc_set_height_view(g, &scope->view, pose.position, w->car_z);
-        _pc_draw_faded_shadow(g, scene, PC_PLAYER_KIND, &pose,
+        _pc_draw_faded_shadow(g, scene, w->car_damage.kind, &pose,
                               1.0f - 0.5f * wet);
     } else { /* on what is below, which may be the sea */
         _pc_set_height_view(g, &scope->view, pose.position,
                             pc_get_world_height(w, pose.position[0],
                                                 pose.position[1],
                                                 pc_is_player_low(w)));
-        _pc_draw_vehicle_shadow(g, scene, PC_PLAYER_KIND, &pose);
+        _pc_draw_vehicle_shadow(g, scene, w->car_damage.kind, &pose);
     }
     pc_set_graphics_view(g, &scope->view);
 }

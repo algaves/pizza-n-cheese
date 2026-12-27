@@ -297,8 +297,8 @@ Zoom in and out, from 0.6 to 2 times the speed's zoom, with the mouse wheel,
 <kbd>E</kbd> and <kbd>Q</kbd> (or the keypad's <kbd>+</kbd> and <kbd>-</kbd>),
 or a gamepad's right stick.
 
-The demo's car has an arcade tuning over `pc_init_handling`'s realistic one:
-see `src/game/world_init.c`.
+The demo's car has an arcade tuning over `pc_init_handling`'s realistic one,
+and each delivery vehicle its own numbers: see `src/game/van_table.c`.
 
 ## Tooling
 

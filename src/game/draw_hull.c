@@ -18,8 +18,8 @@ bool _pc_get_player_craft(const PC_DRIVE_SCENE *scene, const PC_POSE *pose,
     c->f = (float)car->velocity[0] * car->ppu / 9.0f;
     c->r = (float)car->velocity[1] * car->ppu / 9.0f;
     c->yaw = (float)car->angular_velocity;
-    c->length = pc_fleet[PC_PLAYER_KIND].length;
-    c->width = pc_fleet[PC_PLAYER_KIND].width;
+    c->length = pc_fleet[scene->world.car_damage.kind].length;
+    c->width = pc_fleet[scene->world.car_damage.kind].width;
     return scene->world.sails && !pc_is_aboard(&scene->world);
 }
 

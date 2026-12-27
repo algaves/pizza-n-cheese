@@ -64,6 +64,7 @@ PC_SOUND pc_get_horn(PC_FLEET_KIND kind, float *pitch)
         [PC_FLEET_AMBULANCE] = {PC_SOUND_HORN_DIESEL, 0.97f},
         [PC_FLEET_POLICE] = {PC_SOUND_HORN_CAR, 1.00f},
         [PC_FLEET_FIRE_ENGINE] = {PC_SOUND_HORN_FIRE, 1.00f},
+        [PC_FLEET_DELIVERY_D] = {PC_SOUND_HORN_CAR, 1.08f},
     };
 
     *pitch = horns[kind].pitch;

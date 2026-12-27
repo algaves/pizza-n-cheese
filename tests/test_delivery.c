@@ -62,12 +62,12 @@ static void test_round(void)
     base = world.stops.bases[0].at;
     stand(&world, base, 2);
     CHECK(d->state == PC_JOB_LOADING);
-    CHECK(d->pizzas == PC_VAN_PIZZAS);
+    CHECK(d->pizzas == 3);
     away[0] = base[0] + 100.0f;
     away[1] = base[1];
     stand(&world, away, 2);
     CHECK(d->state == PC_JOB_DELIVERING);
-    CHECK(d->order_count == PC_VAN_PIZZAS);
+    CHECK(d->order_count == 3);
     CHECK(pc_get_delivery_target(&world, target));
     for (i = 0; i < d->order_count; i++) {
         for (j = 0; j < i; j++) {
@@ -83,7 +83,7 @@ static void test_round(void)
     }
     for (i = d->order_count - 1; i >= 0; i--) {
         stand(&world, world.stops.addresses[d->orders[i].address].at, 300);
-        CHECK(d->delivered == PC_VAN_PIZZAS - i);
+        CHECK(d->delivered == 3 - i);
     }
     CHECK(d->pizzas == 0);
     CHECK(d->state == PC_JOB_TO_BASE);

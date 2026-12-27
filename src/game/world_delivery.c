@@ -2,6 +2,7 @@
 #include <math.h>
 
 #include "pc/timestep.h"
+#include "pc/van.h"
 
 #include "world_internal.h"
 
@@ -62,7 +63,7 @@ static void take_pizzas(PC_WORLD *w)
     for (i = 0; i < w->stops.base_count; i++) {
         if (_pc_is_near_player(w, w->stops.bases[i].at, ICON_REACH)) {
             d->base = i;
-            d->pizzas = PC_VAN_PIZZAS;
+            d->pizzas = pc_get_van((PC_FLEET_KIND)w->car_damage.kind)->pizzas;
             d->state = PC_JOB_LOADING;
             d->loaded = true;
             return;

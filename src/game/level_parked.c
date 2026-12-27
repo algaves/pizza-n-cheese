@@ -6,8 +6,8 @@
 
 const PC_FLEET_VEHICLE pc_fleet[PC_FLEET_KINDS] = {
     {"delivery_a", 41.0f, 16.0f, 1200.0f, 6.75f, 51.0f, 25.5f, {NULL}},
-    {"delivery_b", 42.0f, 16.0f, 1200.0f, 6.75f, 51.0f, 25.5f, {NULL}},
-    {"delivery_c", 38.0f, 16.0f, 1200.0f, 6.75f, 48.0f, 24.0f, {NULL}},
+    {"delivery_b", 42.0f, 16.0f, 1500.0f, 6.75f, 51.0f, 25.5f, {NULL}},
+    {"delivery_c", 38.0f, 16.0f, 1800.0f, 6.75f, 48.0f, 24.0f, {NULL}},
     {"hatchback", 35.0f, 15.0f, 1200.0f, 6.0f, 48.0f, 24.0f,
      {"ivory", "blue", "red"}},
     {"familiar", 41.0f, 16.0f, 1200.0f, 6.75f, 51.0f, 25.5f,
@@ -21,6 +21,7 @@ const PC_FLEET_VEHICLE pc_fleet[PC_FLEET_KINDS] = {
     {"ambulance", 50.0f, 19.0f, 1200.0f, 8.25f, 60.0f, 30.0f, {NULL}},
     {"police", 42.0f, 16.0f, 1700.0f, 6.75f, 51.0f, 25.5f, {NULL}},
     {"fire_engine", 62.0f, 22.0f, 3000.0f, 10.5f, 72.0f, 36.0f, {NULL}},
+    {"delivery_d", 40.0f, 15.0f, 1000.0f, 6.75f, 48.0f, 24.0f, {NULL}},
 };
 
 const char *_pc_set_traffic(PC_LEVEL *level, char *const *words, int count)
