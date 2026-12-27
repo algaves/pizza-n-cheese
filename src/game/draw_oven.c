@@ -1,7 +1,8 @@
 /*
  * What a pizzeria shows at its door (DESIGN.md, "The pizza and the oven"): the
  * oven while the batch cooks, then, to one with no pizzas, the stack of boxes,
- * turning. All upright, rectangle copies; no shadows on the CPU renderer.
+ * turning. Upright, rectangle copies, but the stack's shadow, which lies on the
+ * ground; no shadows on the CPU renderer.
  */
 #include <math.h>
 #include <string.h>
@@ -14,7 +15,9 @@
 #define LAMP_AWAY 8.4f /* and of a lamp from the oven's middle */
 #define LAMPS 12
 #define FIRE_STEPS 30 /* the oven's two pictures change */
-#define TURN_STEPS 6  /* for each of the stack's 16 cells */
+#define TURN_STEPS 6  /* for each of the shadow's 16 cells, */
+#define TURN_CELL 5.625f /* that are these degrees apart; the stack's too */
+#define SIGHT_CELL 22.5f /* a row of the stack's sheet: the camera's turn */
 #define BOB_STEPS 240
 #define BOB 1.5f
 
@@ -84,16 +87,38 @@ static void draw_oven(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, float x,
     }
 }
 
+/* Flat on the ground, turned with the world; in the world's view. */
+static void draw_stack_shadow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                              const float *at)
+{
+    static const PC_COLOR white = {255, 255, 255, 255};
+    static const int indices[6] = {0, 1, 2, 0, 2, 3};
+    const int cell = (int)(scene->world.traffic.step / TURN_STEPS % 16);
+    const float u = (float)(cell % 4) / 4.0f, v = (float)(cell / 4) / 4.0f;
+    const float h = SHADOW_SIDE / 2.0f;
+    const PC_VERTEX corners[4] = {
+        {at[0] - h, at[1] - h, u, v, white},
+        {at[0] + h, at[1] - h, u + 0.25f, v, white},
+        {at[0] + h, at[1] + h, u + 0.25f, v + 0.25f, white},
+        {at[0] - h, at[1] + h, u, v + 0.25f, white}};
+
+    if (scene->stack_shadow != NULL) {
+        pc_draw_geometry(g, scene->stack_shadow, corners, 4, indices, 6);
+    }
+}
+
+/* t: degrees that the camera has turned the world, clockwise on the screen. */
 static void draw_stack(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, float x,
-                       float y, float zoom)
+                       float y, float zoom, float t)
 {
     const uint32_t step = scene->world.traffic.step;
-    const int cell = (int)(step / TURN_STEPS % 16);
+    const float spin = (float)(step / TURN_STEPS % 16) * TURN_CELL;
+    const int column = (int)lroundf((spin + t) / TURN_CELL) & 15;
+    const int row = (int)lroundf(t / SIGHT_CELL) & 15;
     const float up =
         BOB * zoom * sinf((float)(step % BOB_STEPS) / BOB_STEPS * 6.2831853f);
 
-    copy(g, scene->stack_shadow, 4, cell, x, y, SHADOW_SIDE * zoom);
-    copy(g, scene->stack_art, 4, cell, x - up, y - up, SIDE * zoom);
+    copy(g, scene->stack_art, 16, row * 16 + column, x, y - up, SIDE * zoom);
 }
 
 void _pc_draw_ovens(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
@@ -101,6 +126,8 @@ void _pc_draw_ovens(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 {
     const PC_DELIVERY *d = &scene->world.delivery;
     const bool cooks = d->oven_age < d->oven_steps;
+    const float turn =
+        atan2f(scope->view.b, scope->view.a) * 57.295779f;
     int i;
 
     if (d->state == PC_JOB_NONE || (!cooks && d->state != PC_JOB_TO_BASE)) {
@@ -113,12 +140,15 @@ void _pc_draw_ovens(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         if (!_pc_is_in_sight(scope, at, SHADOW_SIDE * 0.7072f)) {
             continue;
         }
+        if (!cooks) {
+            draw_stack_shadow(g, scene, at);
+        }
         pc_transform_coordinates(&scope->view, &x, &y);
         pc_set_graphics_view(g, NULL);
         if (cooks) {
             draw_oven(g, scene, x, y, scope->zoom);
         } else {
-            draw_stack(g, scene, x, y, scope->zoom);
+            draw_stack(g, scene, x, y, scope->zoom, turn);
         }
         pc_set_graphics_view(g, &scope->view);
     }
