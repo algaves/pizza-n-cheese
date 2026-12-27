@@ -59,7 +59,8 @@ RUNS = {
     # Holds her hat on.
     "sunhat": dict(advance=4.0, kick=0.75, lean=7.0, turn=11.0, twist=12.0,
                    out=(26.0, 26.0), reach={
-                       "r": ("head", (0.03, -0.235, 1.6), (0.3, -1.0, 0.2))}),
+                       "r": ("head", (-0.025, -0.155, 1.63),
+                             (0.3, -1.0, 0.2))}),
     "swimmer": dict(advance=4.8, out=(36.0, 36.0), lean=9.0, twist=14.0),
     # The crate weighs: heavy knees, leaning away from it.
     "grower": dict(advance=3.9, kick=0.7, drive=0.8, twist=9.0, lean=10.0,
@@ -620,9 +621,9 @@ MANNERS.update({
                          "body_skin": ("flesh", {"suit": "twopiece"}),
                          **TRUNKS}),
     # Slow, belly first, feet turned out.
-    "strawhat": dict(scale=0.97, twist=6.0, turn=5.0, sway=4.5, swing=0.6,
-                     lean=-3.0, bend=(2.0, 5.0), nod=-6.0, wide=0.03, lift=0.7,
-                     pitch=0.8, out=(22.0, 22.0), elbow=(20.0, 20.0),
+    "strawhat": dict(scale=0.97, twist=6.0, turn=5.0, sway=4.5, swing=0.9,
+                     lean=3.0, bend=(2.0, 5.0), nod=-6.0, wide=0.03, lift=0.7,
+                     pitch=0.8, out=(28.0, 28.0), elbow=(36.0, 36.0),
                      hat=("head_straw", "head_red"), slips=70.0, wears={
                          "body_skin": ("flesh", {"under": (0.54, 0.925)}),
                          "body_teal": ("trousers", {"leg": 0.5}),

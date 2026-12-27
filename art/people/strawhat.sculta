@@ -1,14 +1,14 @@
-# An old man at the beach every day of his life: a straw sun hat with a red
-# band, a round belly, teal trunks with white spots, and a white beard, grown
-# in Blender with the fringe of hair under the hat.
+# An old man at the beach every day of his life: a small straw hat tipped back,
+# with a red band, a round belly, teal trunks with white spots, and a white beard,
+# grown in Blender with the fringe of hair under the hat.
 head_skin = skull(1) | sadd(ell(0.03,0.074,0.05,0.02,0,1.5),0.03,voxel_size=0.005) | sadd(sphere(0.015,at=(0.114,0,1.515)),0.01,voxel_size=0.005) | sadd(ell(0.024,0.011,0.036,-0.006,0.08,1.54),0.008,voxel_size=0.005) | sadd(ell(0.024,0.011,0.036,-0.006,-0.08,1.54),0.008,voxel_size=0.005)
 head_eyewhite = eyewhites(0.9)
 head_black = pupils(1)
 head_brow = brows(0.0065)
 head_mouth = lips(0.02)
-_brim = [(0.118+0.011*k, 1.63-0.0016*k-0.0003*k*k) for k in range(10)]
-head_straw = revolve([(0,1.722),(0.03,1.728),(0.055,1.731),(0.08,1.725),(0.098,1.708),(0.106,1.68),(0.11,1.655)]+_brim+[(0.221,1.589),(0.221,1.585)]+[(0.118+0.011*(9-k), 1.623-0.0016*(9-k)-0.0003*(9-k)*(9-k)) for k in range(10)]+[(0.1,1.62),(0,1.62)],segs=96) | rot(0,4,0) | move(-0.13,0,0.002)
-head_red = revolve([(0.106,1.633),(0.1165,1.633),(0.1145,1.666),(0.103,1.666)],segs=64) | rot(0,4,0) | move(-0.13,0,0.002)
+_brim = [(0.118+0.0045*k, 1.63-0.0009*k-0.00017*k*k) for k in range(10)]
+head_straw = revolve([(0,1.722),(0.03,1.728),(0.055,1.731),(0.08,1.725),(0.098,1.708),(0.106,1.68),(0.11,1.655)]+_brim+[(0.160,1.607),(0.160,1.603)]+[(0.118+0.0045*(9-k), 1.623-0.0009*(9-k)-0.00017*(9-k)*(9-k)) for k in range(10)]+[(0.1,1.62),(0,1.62)],segs=96) | move(0,0,-1.63) | rot(0,-13,0) | move(-0.03,0,1.636)
+head_red = revolve([(0.106,1.633),(0.1165,1.633),(0.1145,1.666),(0.103,1.666)],segs=64) | move(0,0,-1.63) | rot(0,-13,0) | move(-0.03,0,1.636)
 body_skin = flesh([(0.8,-0.004,0,0.09,0.125),(0.84,0.0,0,0.118,0.165),(0.9,0.016,0,0.138,0.18),(0.96,0.034,0,0.157,0.186),(1.03,0.042,0,0.166,0.186),(1.1,0.036,0,0.157,0.18),(1.18,0.018,0,0.136,0.176),(1.26,0.002,0,0.116,0.176),(1.32,-0.008,0,0.096,0.166),(1.36,-0.014,0,0.076,0.138),(1.395,-0.016,0,0.06,0.094),(1.425,-0.012,0,0.054,0.066),(1.46,-0.012,0,0.05,0.053)],[(0.05,0.07,0.07,-0.07,0.07,0.875),(0.036,0.075,0.05,0.088,0.078,1.235)],1.02,0.98)
 body_teal = slacks(1.14,0.5,0.092,0.94) | sadd(ell(0.13,0.16,0.07,0.012,0,0.89),0.03,voxel_size=0.007)
 arml_skin = hand(1)
