@@ -179,7 +179,10 @@ static void test_run(PC_EMERGENCY_KIND kind)
             const PC_TRAFFIC_CAR *car = &traffic->cars[k];
 
             CHECK(fabsf(car->aside) < 28.0f);
-            if (duty[k] != car->duty || kinds[k] != (int)car->kind) {
+            /* After an arrest they stop being on duty where they are. */
+            if ((duty[k] != car->duty &&
+                 !(now->caught && car->duty == PC_DUTY_NONE)) ||
+                kinds[k] != (int)car->kind) {
                 CHECK(get_away(k) > HIDDEN || car->sea_steps > 0);
             }
         }
