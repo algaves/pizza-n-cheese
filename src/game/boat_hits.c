@@ -5,6 +5,7 @@
 #include <math.h>
 #include <string.h>
 
+#include "pc/van.h"
 #include "pc/contact.h"
 #include "pc/vehicle_body.h"
 
@@ -32,7 +33,7 @@ static int find_near(const PC_WORLD *w, bool near[CAR + 1])
         const float length =
             car ? (pc_is_aboard(w)
                        ? pc_boats[boats->items[boats->aboard - 1].kind].length
-                       : pc_fleet[PC_PLAYER_KIND].length)
+                       : pc_fleet[w->car_damage.kind].length)
                 : pc_boats[boats->items[i].kind].length;
 
         if (car ? !low : !is_moving(w, i)) {
@@ -129,7 +130,7 @@ static void record(PC_WORLD *w, const PC_CONTACT *k, const PC_BODY *bodies,
 
         hit.zone[side] = (int8_t)pc_add_damage(
             &w->car_damage, &w->car.collider, k->points[0], k->points[last],
-            hit.severity[side]);
+            hit.severity[side] * pc_get_van(w->car_damage.kind)->armour);
     }
     w->hits[w->hit_count++] = hit;
 }

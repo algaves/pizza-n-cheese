@@ -32,7 +32,7 @@ static bool is_far(const PC_VEC2 a, const PC_VEC2 b, float room)
 static float get_length(const PC_WORLD *w, int index)
 {
     return pc_fleet[index >= 0            ? w->traffic.cars[index].kind
-                    : index == _PC_PLAYER ? PC_PLAYER_KIND
+                    : index == _PC_PLAYER ? w->car_damage.kind
                                           : PC_FLEET_FIRE_ENGINE]
         .length;
 }

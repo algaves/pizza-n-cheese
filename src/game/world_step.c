@@ -5,6 +5,7 @@
 #include "pc/collision.h"
 #include "pc/ground.h"
 #include "pc/timestep.h"
+#include "pc/van.h"
 
 #include "boat_internal.h"
 #include "people_internal.h"
@@ -12,7 +13,6 @@
 
 #define ZOOM_NOTCHES_PER_S 6.0f /* with the key or stick held */
 #define SENSOR_REACH 40.0f /* farther than its corners from its center */
-#define TANK_SECONDS 300.0f /* that a tank lasts at full throttle */
 
 void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
 {
@@ -74,8 +74,9 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
     }
     w->throttle = controls.throttle;
     if (!pc_is_aboard(w)) { /* a boat has its own */
-        w->fuel = fmaxf(w->fuel - fabsf(controls.throttle) * dt / TANK_SECONDS,
-                        0.0f);
+        const float tank = pc_get_van(w->car_damage.kind)->tank_seconds;
+
+        w->fuel = fmaxf(w->fuel - fabsf(controls.throttle) * dt / tank, 0.0f);
     }
     _pc_drive_traffic(w, &map, dt);
     _pc_step_bodies(w, &map, dt);

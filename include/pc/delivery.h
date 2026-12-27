@@ -14,7 +14,6 @@
 #define PC_MAX_BASES 8
 #define PC_MAX_ADDRESSES 512
 #define PC_MAX_PIZZAS 8
-#define PC_VAN_PIZZAS 3 /* until each vehicle has its own, #66 */
 
 /* Where a van stands for a building: before its door, out to a lane. */
 typedef struct PC_STOP {

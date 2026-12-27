@@ -65,7 +65,7 @@ static HOLE find_hole(const PC_WORLD *w, const PC_POSE *player)
     const float turn = player->angle * 3.14159265f / 180.0f;
     HOLE hole = {{player->position[0], player->position[1]},
                  {cosf(turn), sinf(turn)},
-                 pc_fleet[PC_PLAYER_KIND].length / 2.0f};
+                 pc_fleet[w->car_damage.kind].length / 2.0f};
 
     if (pc_is_aboard(w)) {
         const PC_BOAT *b = &w->boats.items[w->boats.aboard - 1];

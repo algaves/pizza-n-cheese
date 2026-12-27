@@ -2,6 +2,7 @@
 #include <math.h>
 #include <string.h>
 
+#include "pc/van.h"
 #include "world_internal.h"
 
 /* The one place that knows what each slot of the scratch bodies holds. */
@@ -45,8 +46,9 @@ static int8_t damage(PC_WORLD *w, PC_HIT_REF ref, const PC_CONTACT *c,
 
     /* The world still has the poses that the contacts were found with. */
     if (ref.type == PC_HIT_CAR) {
-        return (int8_t)pc_add_damage(&w->car_damage, &w->car.collider,
-                                     from, to, severity);
+        return (int8_t)pc_add_damage(
+            &w->car_damage, &w->car.collider, from, to,
+            severity * pc_get_van(w->car_damage.kind)->armour);
     }
     if (ref.type == PC_HIT_PARKED) {
         return (int8_t)pc_add_damage(&w->parked_damage[ref.index],

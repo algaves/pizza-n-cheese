@@ -284,6 +284,7 @@ add_library(pc_game STATIC
     src/game/world_fall.c src/game/heights.c
     src/game/heights_load.c src/game/heights_fine.c
     src/game/land_cut.c
+    src/game/van_table.c
     src/game/world_vehicle.c
 )
 target_link_libraries(pc_game PUBLIC pc_physics pc_controls)
@@ -418,10 +419,11 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
 
     foreach(name physics trace controls terrain bodies contacts ground
                  vehicle_body buildings damage smoke ground_cache shore water
-                 bridges heights sink tracks wake water_sprites services)
+                 bridges heights sink tracks wake water_sprites services van)
         add_project_test(${name} pc_game)
     endforeach()
     target_include_directories(test_services PRIVATE src/game)
+    target_include_directories(test_van PRIVATE src/game)
     foreach(name node event stage)
         add_project_test(${name} pc_entity)
     endforeach()

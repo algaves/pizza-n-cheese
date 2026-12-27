@@ -101,6 +101,9 @@ void _pc_step_bodies(PC_WORLD *w, const PC_TERRAIN_MAP *map, float dt);
 const char *_pc_add_traffic(PC_WORLD *w, const PC_LEVEL *level,
                      const PC_ROAD_NETWORK *network);
 void _pc_get_traffic_handling(PC_HANDLING *h, PC_FLEET_KIND kind);
+
+/* van_table.c. The player's, when he drives that kind. */
+void _pc_get_player_handling(PC_HANDLING *h, PC_FLEET_KIND kind);
 /* Each vehicle looks around 15 times a second. */
 #define _PC_THINK_STEPS 8
 /*
