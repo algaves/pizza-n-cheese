@@ -10,10 +10,12 @@
 
 #define PACE 110.0f /* px/s along the round, 44 km/h */
 #define SPARE 12.0f /* seconds more for each order up to and with it */
+#define SAND 20.0f  /* and for one on a beach, on its own limit */
 
 static float get_away(const PC_WORLD *w, const float *from, int order)
 {
-    const float *at = w->stops.addresses[w->delivery.orders[order].address].at;
+    const float *at =
+        pc_get_order_stop(&w->stops, &w->delivery.orders[order])->at;
 
     return hypotf(at[0] - from[0], at[1] - from[1]);
 }
@@ -38,9 +40,10 @@ void _pc_set_round(PC_WORLD *w)
         d->orders[nearest] = d->orders[i];
         d->orders[i] = next;
         length += get_away(w, from, i);
-        from = w->stops.addresses[next.address].at;
+        from = pc_get_order_stop(&w->stops, &next)->at;
         d->orders[i].limit = d->orders[i].left =
-            (int)((length / PACE + SPARE * (float)(i + 1)) * 1000.0f /
-                  PC_STEP_MS);
+            (int)((length / PACE + SPARE * (float)(i + 1) +
+                   (next.beach ? SAND : 0.0f)) *
+                  1000.0f / PC_STEP_MS);
     }
 }

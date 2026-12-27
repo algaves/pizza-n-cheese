@@ -193,7 +193,8 @@ static void test_hit(void)
     d->state = PC_JOB_DELIVERING;
     d->pizzas = d->order_count = 3;
     for (i = 0; i < 3; i++) {
-        d->orders[i] = (PC_ORDER){i * 50, true, 60 * SECOND, 60 * SECOND};
+        d->orders[i] = (PC_ORDER){.address = i * 50, .open = true,
+                                  .limit = 60 * SECOND, .left = 60 * SECOND};
     }
     world.car.chassis.position[0] = (p->place[0] - 40.0f) / world.car.ppu;
     world.car.chassis.position[1] = p->place[1] / world.car.ppu;

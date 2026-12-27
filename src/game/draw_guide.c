@@ -47,8 +47,11 @@ static void draw_arrow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     const float s = fminf(scope->width / 640.0f, scope->height / 480.0f);
     const float middle_x = scope->width / 2.0f;
     const float middle_y = scope->height / 2.0f;
-    const PC_STOP_MARK kind = scene->world.delivery.state == PC_JOB_TO_BASE
-                                  ? PC_STOP_MARK_BASE
+    const PC_DELIVERY *job = &scene->world.delivery;
+    const int order = pc_get_delivery_order(job);
+    const PC_STOP_MARK kind = job->state == PC_JOB_TO_BASE ? PC_STOP_MARK_BASE
+                              : order >= 0 && job->orders[order].beach
+                                  ? PC_STOP_MARK_BEACH
                                   : PC_STOP_MARK_DOOR;
     float x = target[0], y = target[1];
     float dx, dy, k, angle;
