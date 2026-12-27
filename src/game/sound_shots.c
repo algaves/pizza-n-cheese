@@ -1,4 +1,4 @@
-/* The one-shots: their variants and the three crash voices. */
+/* The one-shots: their variants, the three crash voices and the others'. */
 #include "sound_internal.h"
 
 PC_SOUND _pc_pick_variant(PC_SOUND_MIX *m, PC_SOUND first, int variants)
@@ -15,6 +15,15 @@ PC_SOUND _pc_pick_variant(PC_SOUND_MIX *m, PC_SOUND first, int variants)
     }
     m->last[first] = pick + 1;
     return (PC_SOUND)(first + pick);
+}
+
+void _pc_queue_shot(PC_SOUND_MIX *m, PC_SOUND sample, int voice, float db,
+                    float pitch)
+{
+    if (m->shot_count < PC_SOUND_QUEUE) {
+        m->shots[m->shot_count++] = (PC_SOUND_SHOT){
+            sample, voice, _pc_gain(db), pitch, false, {0.0f, 0.0f}};
+    }
 }
 
 bool _pc_play_shot(PC_SOUND_MIX *m, PC_SOUND sample, float gain, float pitch,

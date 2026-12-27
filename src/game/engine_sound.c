@@ -155,23 +155,28 @@ void _pc_step_player_engine(PC_SOUND_MIX *m, const PC_WORLD *w, float quiet)
     if (!pc_get_world_vehicle(w, car, &v)) {
         return;
     }
-    if (pc_is_on_foot(w)) { /* it is off: no sound and no revs */
+    if (pc_is_on_foot(w)) { /* it is off: no revs, the loops soon silent */
         e->rpm = e->target = e->load = 0.0f;
-        for (i = 0; i < PC_VAN_LOOPS; i++) {
-            _pc_set_loop(m, PC_LOOP_ENGINE + i, PC_SOUND_ENGINE_IDLE + i, 0.0f,
-                         1.0f, 0.0f);
+        /* The seven and the rattle, which follows them. */
+        for (i = PC_LOOP_ENGINE; i <= PC_LOOP_RATTLE; i++) {
+            const int sample = i == PC_LOOP_RATTLE ? PC_SOUND_ENGINE_RATTLE
+                                                   : PC_SOUND_ENGINE_IDLE + i;
+
+            /* No one-pole: the gain it has is the one it is given. */
+            m->levels[i].gain = _pc_get_stop_gain(m, m->levels[i].gain);
+            _pc_set_loop(m, i, sample, m->levels[i].gain, m->loops[i].pitch,
+                         0.0f);
         }
-        _pc_set_loop(m, PC_LOOP_RATTLE, PC_SOUND_ENGINE_RATTLE, 0.0f, 1.0f,
-                     0.0f);
         return;
     }
     _pc_get_motion(&v, &f, &r);
     pc_step_engine_sound(e, f, v.throttle, _pc_get_rear_grip(w, v.shape),
                          damage, _pc_is_airborne(w));
+    level = quiet * _pc_get_start_gain(m, w, e);
     pc_get_engine_gains(e, gains);
     detune = pc_get_engine_detune(e, damage) * trims[v.kind] *
              (pc_is_aboard(w) ? 0.8f : 1.0f);
-    level = quiet * pc_get_engine_misfire(e);
+    level *= pc_get_engine_misfire(e);
     for (i = 0; i < PC_VAN_LOOPS; i++) {
         _pc_set_loop(m, PC_LOOP_ENGINE + i, PC_SOUND_ENGINE_IDLE + i,
                      gains[i] * _pc_gain(-6.0f) * level,

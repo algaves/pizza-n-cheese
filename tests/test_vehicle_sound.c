@@ -117,7 +117,7 @@ static void test_files(void)
             fclose(file);
         }
     }
-    CHECK(PC_SOUNDS == 60);
+    CHECK(PC_SOUNDS == 77);
 }
 
 static void test_engine_rest(void)
@@ -704,6 +704,75 @@ static void test_scrape(void)
     CLOSE(mix.loops[PC_LOOP_SCRAPE].gain, 0.0, 1e-3);
 }
 
+static void test_seat(void)
+{
+    int i;
+
+    load(ISLAND);
+    listen(&none); /* who is where is told from a change alone */
+    CHECK(mix.seat_age == _PC_SEAT_DONE);
+    world.walker.seat = PC_SEAT_ON_FOOT;
+    for (i = 0; i < 180; i++) {
+        listen(&none);
+    }
+    CHECK(count(PC_SOUND_ENGINE_STOP, 4) == 1);
+    CHECK(heard[PC_SOUND_DOOR_OPEN] == 1 && heard[PC_SOUND_DOOR_CLOSE] == 1);
+    for (i = 0; i < PC_VAN_LOOPS; i++) {
+        CLOSE(mix.loops[PC_LOOP_ENGINE + i].gain, 0.0, 0.0);
+    }
+    world.walker.seat = PC_SEAT_DRIVING;
+    world.walker.start_steps = PC_START_STEPS;
+    for (i = 0; i < 90; i++) { /* cranking: no loop yet */
+        listen(&none);
+        CLOSE(mix.loops[PC_LOOP_ENGINE].gain, 0.0, 0.0);
+    }
+    CHECK(count(PC_SOUND_ENGINE_START, 4) == 1);
+    CHECK(heard[PC_SOUND_DOOR_OPEN] == 2 && heard[PC_SOUND_DOOR_CLOSE] == 2);
+    for (i = 0; i < 360; i++) {
+        listen(&none);
+    }
+    CHECK(mix.loops[PC_LOOP_ENGINE].gain > 0.0f);
+}
+
+static void test_pizzas(void)
+{
+    int i;
+
+    load(ISLAND);
+    world.delivery.loaded = true;
+    listen(&none);
+    world.delivery.loaded = false;
+    world.delivery.dropped = true;
+    listen(&none);
+    world.delivery.dropped = false;
+    world.delivery.late = true;
+    listen(&none);
+    CHECK(heard[PC_SOUND_PIZZA_LOAD] == 1 && heard[PC_SOUND_PIZZA_LATE] == 1);
+    CHECK(count(PC_SOUND_PIZZA_DELIVER, 2) == 1);
+    world.delivery.lost = true; /* with an expiry: the loss alone */
+    listen(&none);
+    world.delivery.late = false;
+    listen(&none);
+    world.delivery.lost = false;
+    for (i = 0; i < 60; i++) {
+        listen(&none);
+    }
+    CHECK(count(PC_SOUND_PIZZA_LOST, 2) == 1);
+    CHECK(heard[PC_SOUND_PIZZA_LATE] == 1);
+    world.delivery.pizzas = 2;
+    for (world.sea_steps = 1; world.sea_steps < 360; world.sea_steps++) {
+        listen(&none);
+    }
+    CHECK(heard[PC_SOUND_PIZZA_LOST_SEA] == 1);
+    world.sunk = world.delivery.lost = true; /* or towed: silent */
+    listen(&none);
+    world.sunk = world.delivery.lost = false;
+    for (i = 0; i < 60; i++) {
+        listen(&none);
+    }
+    CHECK(count(PC_SOUND_PIZZA_LOST, 2) == 1);
+}
+
 int main(void)
 {
     test_files();
@@ -727,5 +796,7 @@ int main(void)
     test_wake_speed();
     test_shore();
     test_scrape();
+    test_seat();
+    test_pizzas();
     return report();
 }

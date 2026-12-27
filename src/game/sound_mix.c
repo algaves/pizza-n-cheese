@@ -91,6 +91,7 @@ void pc_init_sound_mix(PC_SOUND_MIX *m)
     m->random = 1;
     pc_init_engine_sound(&m->engine, 2);
     m->shore_pitch = 1.0f;
+    m->seat_age = _PC_SEAT_DONE;
     for (i = 0; i < PC_SOUND_LOOPS; i++) {
         m->loops[i].sample = -1;
         m->loops[i].pitch = 1.0f;
@@ -119,6 +120,8 @@ void pc_step_sound_mix(PC_SOUND_MIX *m, const PC_WORLD *w,
     m->duck = fmaxf(m->duck - _PC_STEP_S / DUCK_SECONDS, 0.0f);
     quiet = _pc_gain(DUCK_DB * m->duck) *
             (1.0f - (float)w->sea_steps / PC_SINK_STEPS);
+    _pc_step_seat_sound(m, w);
+    _pc_step_pizza_sound(m, w);
     if (!w->sunk) {
         _pc_step_player_engine(m, w, quiet);
         _pc_step_tyre_sound(m, w, tracks, input, quiet);

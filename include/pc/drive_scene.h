@@ -194,7 +194,7 @@ typedef struct PC_INSTRUMENT {
 /* The voices of PC_SOUND_MIX and what they play; all may be NULL. */
 typedef struct PC_SOUND_DEVICE {
     PC_SAMPLE *samples[PC_SOUNDS];
-    PC_VOICE *loops[PC_SOUND_LOOPS], *crashes[PC_CRASH_VOICES];
+    PC_VOICE *loops[PC_SOUND_LOOPS], *shots[PC_SHOT_VOICES];
     int playing[PC_SOUND_LOOPS]; /* the sample each was last given */
     uint32_t starts[PC_SOUND_LOOPS];
     bool sounding[PC_SOUND_LOOPS]; /* started and not told to stop */

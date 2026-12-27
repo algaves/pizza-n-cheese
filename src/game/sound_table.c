@@ -35,6 +35,15 @@ static const struct {
     {"sea_open", 0.0f},           {"sea_shore", 0.0f},
     {"siren_ambulance", 0.0f},    {"siren_fire", 0.0f},
     {"siren_police", 0.0f},       {"horn_fire", 0.0f},
+    {"engine_start_a", 1.31f}, {"engine_start_b", 1.47f},
+    {"engine_start_c", 1.37f}, {"engine_start_d", 1.19f},
+    {"engine_stop_a", 1.00f}, {"engine_stop_b", 1.16f},
+    {"engine_stop_c", 0.94f}, {"engine_stop_d", 0.93f},
+    {"door_open", 0.60f}, {"door_close", 0.50f},
+    {"pizza_load", 1.35f}, {"pizza_deliver_1", 1.15f},
+    {"pizza_deliver_2", 1.15f}, {"pizza_lost_1", 0.75f},
+    {"pizza_lost_2", 0.75f}, {"pizza_lost_sea", 1.20f},
+    {"pizza_late", 1.20f},
 };
 
 const char *pc_get_sound_name(PC_SOUND sound)
