@@ -1850,7 +1850,7 @@ The cooking has a sign too:
 | `sign_cook.png`, 1:1 | 256 * 320 | 64 * 80 | the pizzas cook |
 | `sign_cook_off.png`, 1:1 | 256 * 320 | 64 * 80 | the dark half of a blink |
 
-- A slice of pizza in a flame on an ember orange disc, and the word COOK. Place and bulbs as the
+- A slice of pizza with volume in three layers of flame on a dark ember red disc, and the word COOK. Place and bulbs as the
   others', with `sign_bulb.png`.
 - It is a wait and not a power that ends, so its bulbs **fill**: the first `floor(12 * done)` are
   lit, as many as on the oven. When the batch is ready all twelve are, and it blinks twice a second
