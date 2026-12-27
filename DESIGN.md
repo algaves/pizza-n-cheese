@@ -1525,6 +1525,150 @@ person's row. The usual round shadow suits 14 and 15; leave it out in 10 to 13.
   a walk 4. So a kind of the cast costs 6.3 MB, `swimmer` 9.4 and the others in
   swimwear 19.1. Load the beach ones only for a level with a beach.
 
+## Doors and getting in
+
+The format of the art for getting in and out and for the pizzas to collect (#62, #69,
+#74). **Nothing here is rendered yet.** Places are "vehicle axes": px from the pivot, x
+to the nose, y to the right (as an atlas cell, y down). The driver sits on the left, y < 0.
+
+Decided: the game starts with the player on foot, who must get in, and gets out to collect
+the pizzas; boxes do not slow them; the courier, a woman by default or a man, is chosen when
+the game opens; doors move by themselves, and the passenger's is used when traffic is on
+the driver's side.
+
+### Door overlays
+
+One small overlay of the driver's door for each delivery vehicle; no body atlas changes. It
+holds the **leaf** and the **opening**, an opaque dark strip with the sill that covers the
+closed door painted on the body (it reaches half a texel past it). Closed, nothing is
+drawn. All hinge in front, behind the mirror, which stays on the body. The leaf is 1.8 px
+thick with its armrest: body colour outside, a light edge, dark inside.
+
+| Vehicle | Hinge | Rear edge, closed | Long | Cell's middle | Damage zone |
+|---|---|---|---|---|---|
+| `delivery_a` | (8.6, -7.9) | x 0.5 | 8.1 | (5, -11.5) | left |
+| `delivery_b` | (2.6, -6.5) | x -5.4 | 8.0 | (-1, -10.5) | left |
+| `delivery_c` | (12, -7) | x 7 | 5.0 | (9, -10.5) | front |
+| `delivery_d` | (4.4, -6.9) | x -4.6 | 9.0 | (0, -10.5) | left |
+
+The door opens to 20, 40, 60 and 75 degrees. `delivery_c`'s is the smallest and the one to
+try first; `delivery_b`'s opens over the running board.
+
+Files in `assets/sprites/`, the same for each vehicle:
+
+| File | Size | Cell | Loaded, with reduced copies |
+|---|---|---|---|
+| `<name>_door.png` | 1024 x 512 | 64 texels, 5.33 a px | 2.8 MB |
+| `<name>_door_dented.png`, `_door_wrecked.png` | 512 x 256 each | 32 texels | 0.7 MB each |
+| `<name>_door_shadow.png` | 640 x 320 | 80 texels, 2 a px | 0.8 MB, GPU only |
+
+- A cell is 12 x 12 px at the middle above, not the body's cell: an open door does not fit
+  in that one.
+- **32 headings**, 11.25 degrees apart. 16 columns, 8 rows: heading `h` and opening `k`
+  (0 to 3) are in column `(h mod 4) * 4 + k`, row `h / 4`. The shadow has one cell a
+  heading, fully open, 8 columns by 4 rows; a quarter of its alpha for each opening.
+- Drawn with the body's pose and height view, turned about the vehicle's pivot, and by
+  what is left between the body's heading and the door's.
+- **Passenger's door:** heading `h` takes heading `(8 - h) mod 32`, v swapped, y negated;
+  the shadow too.
+- **Damage:** on the GPU the look of the zone in the table, on the CPU the body's. A
+  missing look is the next milder one. Dented and wrecked are rendered as the bodies, with
+  the closed door bent and then turned; wrecked, it hangs 4 degrees and opens to 15, 30,
+  40 and 50, with cracked glass.
+- **The shadow** holds only what the door adds to the vehicle's: alpha
+  `1 - (1 - with) / (1 - without)`.
+- **Making them:** `art/vehicles/<name>_door.sculta` with its `.obj`, and
+  `render_vehicle.py -- <name> --door assets/sprites`, the vehicle's parts as holdouts that
+  still cast shadows and reflect.
+
+### The courier's sheets
+
+For the woman and the man, in the format of "People" and "Moves" (64 texel cells of 24 px,
+16 headings, 255 colours), so changing the number of pizzas changes only the file.
+
+| In hand | Walk | Run | Speeds, px/s |
+|---|---|---|---|
+| nothing | `person_courier_<who>_free.png` | `..._free_run.png` | 18, 54 (made) |
+| 1 pizza | `person_courier_<who>.png` | `..._run.png` | 18, 48 (made) |
+| 2 or 3 | `person_courier_<who>_stack.png` | `..._stack_run.png` | 18, 42 |
+| 4 or more | `person_courier_<who>_tower.png` | `..._tower_run.png` | 16, 34 |
+| getting in and out | `person_courier_<who>_van.png`, 512 x 1024 | | |
+
+- From above, a stack looks like one box, so the number is told by the outline. `stack` is
+  three boxes, each turned some 12 degrees on the one below, 8.5 x 8.5 px. `tower` is five,
+  leaning forwards, the arms spread and the head to one side to see past, 9 x 11.5 px,
+  never more than 11 px from the pivot. The top boxes sway 1 px against the step.
+- `_van` is 8 columns by 16 rows. "Faces" is against the vehicle's heading, clockwise.
+
+| Column | Frame | Faces |
+|---|---|---|
+| 0 | reaching for the handle with the left hand | 90 |
+| 1 | pulling, weight on the back foot | 90 |
+| 2 | ducking, a foot on the sill, a hand on the roof's edge | 90 |
+| 3 | hips in, turning, the other leg still out | 45 |
+| 4 | seated, hands in front | 0 |
+| 5 | seated, the left arm out to the door | 0 |
+| 6 | pushing the door shut from outside | 90 |
+| 7 | leaning in with both arms: putting the boxes in or taking them | 90 |
+
+### Getting in and out
+
+Places in vehicle axes, so they follow a van that is pushed. At the passenger's door negate
+y and "faces"; the pictures are not mirrored.
+
+| | Stand | Step | Duck | Hips | Seat |
+|---|---|---|---|---|---|
+| `delivery_a` | (-2, -13.5) | (1.5, -12.5) | (2.5, -10.5) | (4, -7.5) | (6.5, -2.8) |
+| `delivery_b` | (-8, -12) | (-4.5, -11) | (-3.5, -9) | (-2.5, -6) | (-1.6, -1.3) |
+| `delivery_c` | (4.5, -12.5) | (7, -11.5) | (7.5, -9.5) | (8, -6.5) | (8.5, -1.8) |
+| `delivery_d` | (-7, -12.5) | (-3.5, -11.5) | (-2.5, -9.5) | (-1.2, -6.5) | (0.2, -1.9) |
+
+Getting in, the player first runs round to Stand at the nearer door. Steps are the world's,
+120 a second, and the timings are to be tuned.
+
+| Steps | Column, free hands | With pizzas | To | Door |
+|---|---|---|---|---|
+| 16 | 0 | standing with the stack | Stand | closed |
+| 40 | 1 | the same, the door opens by itself | Stand | 4 openings, 10 steps each |
+| 24 | walk | walk with the stack | Step | open |
+| 24 | only with pizzas | 7; the stack goes at its middle | Step | open |
+| 14 x 3 | 2, 3, 4 | the same | Duck, Hips, Seat | open |
+| 14 | 5 | the same | Seat | open |
+| 32 | 5 | the same | Seat | closing, 8 steps each |
+
+The engine starts as the door begins to close, and the vehicle answers 120 steps later.
+
+| Steps | Column, free hands | With pizzas | To | Door |
+|---|---|---|---|---|
+| 0 | the engine stops | | | |
+| 40 | 5 | the same | Seat | opening |
+| 14 x 3 | 4, 3, 2 | the same | Hips, Duck, Step | open |
+| 24 | only with pizzas | 7; the stack comes at its middle | Step | open |
+| 24 | walk | walk with the stack | Stand | open |
+| 32 | 6 | standing; the door falls shut | Stand | closing |
+
+- The door and the player need a strip from 5 px behind Stand to the hinge, 10 px wide from
+  the flank: at the driver's door, else the passenger's, else nothing happens.
+- Draw order: the vehicles' shadows, the door's, the people's; the people, the player last;
+  exhaust; the vehicles, each with its door; canopies, lamps and buildings.
+- Without a vehicle's door or the courier's `_van`, getting in and out takes no steps.
+  Without `_tower` the `_stack` is used, without that the one box, without that `_free`;
+  without a run, the walk, faster.
+
+### The pizzas at the pizzeria
+
+In `assets/icons/`, as the other items: 128 x 128 for a 32 px cell, never turned.
+
+| Picture | What | When |
+|---|---|---|
+| the spinning pizza box (#78) | the one thing to collect | cooked: to take |
+| `item_oven`, `item_oven_lit` | a round brick oven, the iron door ajar, twelve small lamps round it; lit, the embers bright | cooking: the two change every 0.25 s |
+| `item_oven_lamp`, 32 x 32 | one lit lamp | one for each twelfth done |
+
+Lamp `i` is at `30 i` degrees clockwise from the top, 8.4 px from the middle; on the CPU no
+lamps. On the screen, a COOK sign like the power-up signs, a slice over a flame on ember
+orange, its bulbs filling as the batch cooks; ready, it blinks for 3 s and goes.
+
 ## Icons
 
 `assets/icons/`, made by `art/render_icons.py` (`helm` by `art/render_helm_icon.py`). Straight alpha, the pivot at the
