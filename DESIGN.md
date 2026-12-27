@@ -1671,7 +1671,7 @@ orange, its bulbs filling as the batch cooks; ready, it blinks for 3 s and goes.
 
 ### Delivery markers
 
-The guide of a round (#69). **Not rendered yet.** By `art/render_markers.py`. Straight
+The guide of a round (#69). By `art/render_markers.py`. Straight
 alpha, the anchor at the middle of each picture. The three kinds differ by their symbol and
 not by colour alone: **base** (a pizza box, tomato `#D4241C`), **door** (a house, amber
 `#FFB930`), **beach** (a parasol, teal `#00808A`).
@@ -1685,7 +1685,7 @@ not by colour alone: **base** (a pizza box, tomato `#D4241C`), **door** (a house
 | `hud/arrow_base.png`, `arrow_door.png`, `arrow_beach.png` | 128 x 128 | the same | the symbol, over the arrow, never turned |
 | `hud/count_pizza.png`, `count_money.png` | 96 x 96 | 24 x 24 px times `s` | beside the numbers: a pizza box, a gold coin with a slice |
 
-- A ground mark is drawn with the items, under the vehicles, never turned; its middle is the
+- A ground mark is drawn with the items, under the vehicles, always upright on the screen; its middle is the
   stop. It may breathe between 1 and 1.1 of its size, once a second.
 - An order that closes takes its mark and arrow away.
 - Without a picture the plain shape is drawn.
