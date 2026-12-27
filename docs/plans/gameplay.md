@@ -203,6 +203,8 @@ draws a frame in each state on the CPU.
 
 ## 8. Issues, in order
 
+The order to work in is section 9's, which replaces this one.
+
 1. **#65 Deliver pizzas with La Bola** (existing; body changes). Addresses are also apartments
    and flats, deliveries are counted, and the pizzas are taken from an icon at the pizzeria. Still no time, pay, loss or walking.
    - Done when: as now, plus "apartments and flats are marked too" and "the count of delivered
@@ -246,3 +248,27 @@ draws a frame in each state on the CPU.
 14. **#77 Finish the pizza sedan** (new). Its model into `art/`, damage looks and atlases.
     - Done when: it is drawn in the game, damaged too. For the art session; #66 gives it its
       numbers.
+
+## 9. Work list
+
+**Decided** (the owner, confirmed): the game starts with the player on
+foot, who must get in, and gets out to collect the pizzas; boxes do not slow the player; the
+courier, a woman by default or a man, is chosen when the game opens; doors move by themselves,
+and the passenger's is used when traffic is in the way; while cooking there are both the oven and
+a COOK sign. Where sections 1, 5 and 7 differ, these hold. So walking comes right after the first
+delivery, and driving over the pizza icon is only a step on the way.
+
+| Phase | Engine | Art, at the same time |
+|---|---|---|
+| 1. Pending | #51, #26 | #59, #16, #77, then #60 and #61 |
+| 2. First delivery | #65, then #74 (with the engine's sounds) | box stacks and getting-in poses, #78, oven and COOK sign |
+| 3. Rules | #72, #27, #73, #76, #66, #67 | #69, test stills of the doors and then the doors |
+| 4. Complete | #75, #68, #62, #79 | the sedan's doors, fixes |
+| 5. Close | #70, #28, #18, unit tests, pull request into `main` | last review |
+
+- #65 starts when #51 and #26 are done, without waiting for art: plain shapes serve.
+- What does wait for art: #62 the doors; the sedan in #66 and #67, #77; #79, #60.
+- #78 (the spinning boxes) is the one pizza pickup: no separate pizza picture is needed for it.
+- #49 stays postponed. #28 comes last, since a measurement before the gameplay goes stale.
+- Unit tests run in phase 5, so the issues that ask for a passing test close then.
+

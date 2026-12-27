@@ -82,6 +82,9 @@ seam measurements, SDL's internals.
 
 ## Roadmap
 
+The current work list, by phase for art and engine, is section 9 of `gameplay.md`. What follows is the
+earlier roadmap of damage, effects and traffic.
+
 Done: 1 to 8 and 10 to 14.
 
 Each step leaves the game working and is one commit. `physics-reviewer` after 2 to 5 and 11,
