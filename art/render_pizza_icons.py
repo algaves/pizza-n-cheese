@@ -17,7 +17,7 @@ import sys
 import tempfile
 
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Vector, noise
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(HERE, "render_icons.py")
@@ -27,6 +27,7 @@ with open(SCRIPT) as source:
 
 parts, vehicle, METRE = icons["parts"], icons["vehicle"], icons["METRE"]
 rounded, move = icons["rounded"], icons["move"]
+bands = parts["bands"]
 SCALE = icons["ITEM_SCALE"]         # game px of a px of the models
 CELL, TEXELS = icons["ITEM_CELL"], icons["ITEM_TEXELS"]
 SHADOW_CELL = icons["SHADOW_CELL"]
@@ -35,9 +36,11 @@ parts["MATERIALS"].update({
     "lid": ((1.0, 0.93, 0.79), 0.0, 0.45, 0.35, 0.0),
     "flap": ((0.50, 0.29, 0.12), 0.0, 0.6, 0.1, 0.0),
     "ink": ((0.62, 0.012, 0.008), 0.0, 0.4, 0.4, 0.0),
-    "crust": ((0.62, 0.25, 0.055), 0.0, 0.4, 0.4, 0.0),
+    "baked": ((0.8, 0.5, 0.1), 0.0, 0.38, 0.2, 0.18),
+    "crisp": ((0.30, 0.012, 0.006), 0.0, 0.35, 0.6, 0.0),
+    "basil": ((0.035, 0.24, 0.020), 0.0, 0.35, 0.5, 0.0),
     "cheese": ((0.98, 0.52, 0.05), 0.0, 0.3, 0.6, 0.0),
-    "salami": ((0.50, 0.022, 0.012), 0.0, 0.3, 0.6, 0.0),
+    "salami": ((0.62, 0.030, 0.014), 0.0, 0.3, 0.6, 0.0),
     "tomato": ((0.52, 0.010, 0.006), 0.0, 0.28, 0.9, 0.0),
     "plaster": ((0.86, 0.72, 0.50), 0.0, 0.4, 0.5, 0.0),
     "clay": ((0.50, 0.115, 0.040), 0.0, 0.45, 0.4, 0.0),
@@ -66,6 +69,106 @@ def in_metres(place):
     return place
 
 
+# The pizza on the lid: four slices, each a surface with its height and colour
+# worked out, and its toppings. All four are the same, for the loop.
+
+PIZZA, HEART, APART = 7.7, 6.2, 0.42    # radius, the cheese's, from the cuts
+SALAMI = ((4.4, 20.0, 1.35), (3.0, 66.0, 1.3))
+BASIL = ((5.2, 53.0, 100.0),)       # radius, angle, turn
+
+
+def mix(a, b, t):
+    t = min(max(t, 0.0), 1.0)
+    return tuple(p + (q - p) * t for p, q in zip(a, b))
+
+
+def baked(radius, angle):
+    """The height and the colour of a slice, angle in degrees."""
+    a = math.radians(angle)
+    x, y = radius * math.cos(a), radius * math.sin(a)
+
+    def grain(size, seed):
+        return noise.noise(Vector((x / size, y / size, seed)))
+
+    edge = (radius - HEART) / (PIZZA - HEART)
+    if edge > 0:                        # the crust, blistered and browned
+        round_back = math.sqrt(max(0.0, 1.0 - (2 * edge - 0.9) ** 2 / 1.21))
+        blister = grain(1.5, 3.0) + 0.5 * grain(0.7, 5.0)
+        colour = mix((0.80, 0.40, 0.11), (0.50, 0.17, 0.035),
+                     0.35 + 0.9 * grain(2.2, 8.0) + 0.35 * edge)
+        colour = mix(colour, (0.13, 0.035, 0.010),
+                     5.0 * (blister - 0.17))
+        return 0.5 + 1.5 * round_back + 0.45 * blister, colour
+    # Sauce at the crust, then cheese that has run, browned here and there.
+    melted = grain(1.7, 1.0) + 0.4 * grain(0.8, 2.0)
+    colour = mix((1.0, 0.66, 0.12), (1.0, 0.46, 0.025), 0.4 + 1.3 * melted)
+    colour = mix(colour, (0.52, 0.13, 0.015), 4.0 * (grain(1.2, 11.0) - 0.40))
+    bare = (radius - HEART + 0.62 + 0.9 * melted) / 0.35
+    return (0.95 + 0.22 * melted - 0.35 * min(max(bare, 0.0), 1.0),
+            mix(colour, (0.50, 0.030, 0.008), bare))
+
+
+def baked_slice(b, place, across=64, along=60):
+    """One slice, its point at the origin, between 0 and 90 degrees."""
+    points, colours = [], []
+    for i in range(along + 1):
+        for j in range(across + 1):
+            radius = max(0.02, PIZZA * i / along)
+            angle = 90.0 * j / across
+            height, colour = baked(radius, angle)
+            # It falls to the lid at the cuts and round the outside.
+            if j in (0, across) or i == along:
+                height = -0.1
+            a = math.radians(angle)
+            points.append((radius * math.cos(a), radius * math.sin(a),
+                           height))
+            colours.append(colour)
+    ob = b.add("item", "baked", points, bands(along + 1, across + 1, False),
+               place, 60.0)
+    layer = ob.data.color_attributes.new("baked", "FLOAT_COLOR", "POINT")
+    for entry, colour in zip(layer.data, colours):
+        entry.color = (*colour, 1.0)
+    tree = bpy.data.materials["baked"].node_tree
+    if not any(n.type == "VERTEX_COLOR" for n in tree.nodes):
+        source = tree.nodes.new("ShaderNodeVertexColor")
+        source.layer_name = "baked"
+        shader = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED")
+        for socket in ("Base Color", "Emission Color"):
+            tree.links.new(source.outputs["Color"], shader.inputs[socket])
+
+
+def pizza(b, top):
+    for quarter in range(4):
+        place = move(0, 0, top, 90 * quarter + 20) @ move(APART, APART, 0)
+        baked_slice(b, place)
+        for radius, angle, size in SALAMI:
+            a = math.radians(angle)
+            at = place @ move(radius * math.cos(a), radius * math.sin(a), 0.95,
+                              7 * angle, 5)
+            # A cup, its rim crisp and dark, with its fat shining in it.
+            b.lathe("item", "crisp", [
+                (size * 0.93, -0.5), (size, 0.35), (size * 0.97, 0.62),
+                (size * 0.84, 0.60), (size * 0.78, 0.38)], at, 40, False)
+            b.lathe("item", "salami", [(size * 0.84, 0.50), (size * 0.6, 0.34),
+                                       (0.05, 0.28)], at, 40, False)
+        for radius, angle, turn in BASIL:
+            a = math.radians(angle)
+            leaf(b, place @ move(radius * math.cos(a), radius * math.sin(a),
+                                 1.5, turn))
+
+
+def leaf(b, place, long=1.45, wide=0.75):
+    """A basil leaf, folded along its middle."""
+    points = []
+    for i in range(13):
+        t = i / 12
+        half = wide * max(0.0, math.sin(math.pi * t ** 0.8)) ** 0.8 + 0.02
+        points += [(long * (2 * t - 1), side * half, 0.15 + 0.32 * abs(side)
+                    + 0.35 * math.sin(math.pi * t))
+                   for side in (-1.0, -0.5, 0.0, 0.5, 1.0)]
+    b.add("item", "basil", points, bands(13, 5, False), place, 25.0)
+
+
 # --- The stack. A quarter turn leaves it the same, its print too, so a quarter
 # of a turn is a whole loop, and its 16 frames make 64 a turn.
 
@@ -83,17 +186,9 @@ def stack(b):
         b.prism("item", "lid", rounded(SIDE, SIDE, 1.1), THICK - 1.9, THICK,
                 place, 0.5)
     top = len(TWISTS) * THICK
-    b.frame("item", "ink", rounded(SIDE - 2.0, SIDE - 2.0, 1.0),
-            rounded(SIDE - 4.8, SIDE - 4.8, 0.6), top - 0.2, top + 0.12)
-    # The pizza of the couriers' boxes, a little raised.
-    b.prism("item", "crust", circle(6.9), top - 0.1, top + 0.7, bevel=0.35)
-    b.prism("item", "cheese", circle(5.7), top, top + 0.9, bevel=0.2)
-    for i in range(4):
-        for radius, turn in ((3.9, 22.5), (1.5, 67.5)):
-            a = math.radians(90 * i + turn)
-            b.prism("item", "salami", circle(
-                1.05, (radius * math.cos(a), radius * math.sin(a)), 24),
-                top, top + 1.15, bevel=0.2)
+    b.frame("item", "ink", rounded(SIDE - 1.2, SIDE - 1.2, 0.9),
+            rounded(SIDE - 3.0, SIDE - 3.0, 0.6), top - 0.2, top + 0.12)
+    pizza(b, top)
 
 
 def spin(frame):
