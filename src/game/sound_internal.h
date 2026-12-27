@@ -8,6 +8,8 @@
 #include "tracks_internal.h"
 #include "world_internal.h"
 
+#define _PC_SEAT_DONE 1000 /* steps: nothing of getting out or in is left */
+
 /* A gain from dB. */
 static inline float _pc_gain(float db)
 {
@@ -40,6 +42,9 @@ void _pc_hush_loops(PC_SOUND_MIX *m);
  */
 bool _pc_play_shot(PC_SOUND_MIX *m, PC_SOUND sample, float gain, float pitch,
                    const float *at, bool player);
+/* A player's one-shot on a voice of its own, not placed. */
+void _pc_queue_shot(PC_SOUND_MIX *m, PC_SOUND sample, int voice, float db,
+                    float pitch);
 /* One of the family's variants, never the one that played last. */
 PC_SOUND _pc_pick_variant(PC_SOUND_MIX *m, PC_SOUND first, int variants);
 
@@ -57,6 +62,16 @@ void _pc_remember_pair(PC_SOUND_MIX *m, PC_SOUND_PAIR *p, const PC_HIT *h,
 PC_SOUND _pc_pick_tyre(PC_SOUND_MIX *m, PC_TYRE_VARIANTS *v,
                        const PC_TYRE_VOICE *voice);
 
+/* The doors and the engine's start and stop; before the player's engine. */
+void _pc_step_seat_sound(PC_SOUND_MIX *m, const PC_WORLD *w);
+/*
+ * While the engine starts: sets its revs and returns what its loops are times.
+ */
+float _pc_get_start_gain(const PC_SOUND_MIX *m, const PC_WORLD *w,
+                         PC_ENGINE_SOUND *e);
+/* One step of the stop: a loop's gain on its way to 0. */
+float _pc_get_stop_gain(const PC_SOUND_MIX *m, float gain);
+void _pc_step_pizza_sound(PC_SOUND_MIX *m, const PC_WORLD *w);
 void _pc_step_player_engine(PC_SOUND_MIX *m, const PC_WORLD *w, float quiet);
 void _pc_step_traffic_engines(PC_SOUND_MIX *m, const PC_WORLD *w);
 void _pc_step_tyre_sound(PC_SOUND_MIX *m, const PC_WORLD *w,

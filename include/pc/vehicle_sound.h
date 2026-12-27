@@ -58,6 +58,15 @@ typedef enum PC_SOUND {
     PC_SOUND_SIREN_FIRE,
     PC_SOUND_SIREN_POLICE,
     PC_SOUND_HORN_FIRE,
+    PC_SOUND_ENGINE_START, /* by the van: a to d */
+    PC_SOUND_ENGINE_STOP = PC_SOUND_ENGINE_START + 4,
+    PC_SOUND_DOOR_OPEN = PC_SOUND_ENGINE_STOP + 4,
+    PC_SOUND_DOOR_CLOSE,
+    PC_SOUND_PIZZA_LOAD,
+    PC_SOUND_PIZZA_DELIVER,
+    PC_SOUND_PIZZA_LOST = PC_SOUND_PIZZA_DELIVER + 2,
+    PC_SOUND_PIZZA_LOST_SEA = PC_SOUND_PIZZA_LOST + 2,
+    PC_SOUND_PIZZA_LATE,
     PC_SOUNDS
 } PC_SOUND;
 
@@ -139,6 +148,12 @@ enum {
 #define PC_TRAFFIC_ENGINES 4
 #define PC_SIRENS 2
 #define PC_CRASH_VOICES 3
+/* The one-shot voices after the crashes': a new sound replaces the last. */
+enum {
+    PC_VOICE_ENGINE = PC_CRASH_VOICES, /* and the doors */
+    PC_VOICE_PIZZA,
+    PC_SHOT_VOICES
+};
 #define PC_SOUND_QUEUE 8
 #define PC_SOUND_PAIRS 16
 
@@ -153,7 +168,7 @@ typedef struct PC_SOUND_SLOT {
 
 typedef struct PC_SOUND_SHOT {
     PC_SOUND sample;
-    int voice; /* 0 to PC_CRASH_VOICES - 1 */
+    int voice; /* 0 to PC_SHOT_VOICES - 1 */
     float gain, pitch;
     bool placed;
     PC_VEC2 at;
@@ -232,6 +247,10 @@ typedef struct PC_SOUND_MIX {
     int low, water_wait, sinking;
     bool plunged[PC_MAX_TRAFFIC]; /* in the sea, in the last step */
     float shore, open, shore_pitch; /* where the sea's gains go */
+    /* Getting out and in; the pizzas */
+    int seat, seat_age; /* 0 unknown, 1 in, 2 on foot; steps since */
+    int lost_wait;      /* steps to the sound of a loss */
+    bool driven;        /* the throttle, since getting in */
 } PC_SOUND_MIX;
 
 /* Silent, the engine at rest. */

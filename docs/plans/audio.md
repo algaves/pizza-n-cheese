@@ -337,7 +337,7 @@ sea_open  = -20 dB * (1 - smooth(-160, 140, s))
 - They are far under the engine: at rest beside the water the idle is at -9 dB. They should be noticed when it stops.
 
 ## Deliveries
-For `docs/plans/gameplay.md`; the code is not written. One-shots, not placed (they are the player's), pitch 1 but
+For `docs/plans/gameplay.md`; `seat_sound.c` and `pizza_sound.c`. One-shots, not placed (they are the player's), pitch 1 but
 where it is said. They read the world and change nothing in it: `loaded`, `dropped`, `lost` and `late` of
 `PC_WORLD.delivery` are set for one step, and `walker.seat` tells the doors and the engine.
 
@@ -365,13 +365,16 @@ it at full load, and a pizza lost in a crash 3 to 6 dB. The boxes in the sea are
 - The files of a, b and c are made at the vans' trims (1.00, 0.94, 1.06), so play them at pitch 1. `_d` is of the
   `car` family; the sedan's idle is then the van's seven loops, as there is no other set.
 - `door_open` and `door_close` have no variants: pitch 0.96 to 1.04 at random.
+- Until the doors are animated (no steps to get in or out), in seconds from the change of seat: getting out,
+  the stop at 0, `door_open` at 0.5, `door_close` at 1.1; getting in, `door_open` at 0, `door_close` at 0.2 and
+  the start at 0.4, so that the first burn comes about as the van answers.
 - With both a loss and an expiry in a step, only the loss. A tow, which loses all, has no sound: the view is cut.
 - **Voices:** two more, one for the engine and the doors and one for the pizzas, so that a crash does not take
   them; a new sound in either replaces the last. The stop must not be cut: the door that opens waits 0.5 s for it.
 - `PC_SOUND` gets the 17 names after the last one, and `test_vehicle_sound` counts 77 files in place of 60.
 
 ## Mixing
-27 voices, created once at load:
+29 voices, created once at load:
 
 | Voices | Use | Placed |
 |---|---|---|
@@ -384,6 +387,7 @@ it at full load, and a pizza lost in a crash 3 to 6 dB. The boxes in the sea are
 | 4 + 1 | engines of the 4 nearest traffic vehicles within 700 px, and the traffic's tyres | yes |
 | 2 | sirens of the vehicles on duty; the second also the fire engine's air horn | yes |
 | 1 | the boulder's hum, as today | yes |
+| 1 + 1 | the engine's start, stop and the doors; the pizzas | no |
 
 - **Priority:** the player's loops are never taken. Crashes: his before others', then the louder. Traffic
   engines: the nearest, chosen every 8 steps; a vehicle keeps its voice until another is 60 px nearer, and a

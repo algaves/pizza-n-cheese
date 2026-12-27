@@ -78,8 +78,8 @@ void _pc_load_sound(PC_DRIVE_SCENE *scene, PC_AUDIO *audio)
     for (i = 0; i < PC_SOUND_LOOPS; i++) {
         d->loops[i] = pc_create_voice(audio);
     }
-    for (i = 0; i < PC_CRASH_VOICES; i++) {
-        d->crashes[i] = pc_create_voice(audio);
+    for (i = 0; i < PC_SHOT_VOICES; i++) {
+        d->shots[i] = pc_create_voice(audio);
     }
     _pc_start_sound(scene);
 }
@@ -91,8 +91,8 @@ void _pc_stop_sound(PC_DRIVE_SCENE *scene)
     for (i = 0; i < PC_SOUND_LOOPS; i++) {
         pc_stop_voice(scene->speakers.loops[i]);
     }
-    for (i = 0; i < PC_CRASH_VOICES; i++) {
-        pc_stop_voice(scene->speakers.crashes[i]);
+    for (i = 0; i < PC_SHOT_VOICES; i++) {
+        pc_stop_voice(scene->speakers.shots[i]);
     }
 }
 
@@ -105,9 +105,9 @@ void _pc_unload_sound(PC_DRIVE_SCENE *scene)
         pc_destroy_voice(d->loops[i]);
         d->loops[i] = NULL;
     }
-    for (i = 0; i < PC_CRASH_VOICES; i++) {
-        pc_destroy_voice(d->crashes[i]);
-        d->crashes[i] = NULL;
+    for (i = 0; i < PC_SHOT_VOICES; i++) {
+        pc_destroy_voice(d->shots[i]);
+        d->shots[i] = NULL;
     }
     for (i = 0; i < PC_SOUNDS; i++) {
         pc_destroy_sample(d->samples[i]);
@@ -177,7 +177,7 @@ void _pc_send_sound(PC_DRIVE_SCENE *scene)
     }
     for (i = 0; i < m->shot_count; i++) {
         const PC_SOUND_SHOT *shot = &m->shots[i];
-        PC_VOICE *voice = d->crashes[shot->voice];
+        PC_VOICE *voice = d->shots[shot->voice];
 
         if (d->samples[shot->sample] == NULL) {
             continue;

@@ -232,6 +232,7 @@ add_library(pc_game STATIC
     src/game/smoke_emit.c
     src/game/sound_mix.c src/game/sound_table.c
     src/game/sound_shots.c src/game/sound_pairs.c src/game/tyre_voice.c
+    src/game/seat_sound.c src/game/pizza_sound.c
     src/game/engine_sound.c src/game/traffic_sound.c
     src/game/tyre_sound.c src/game/crash_sound.c src/game/scrape_sound.c
     src/game/horn_sound.c src/game/water_sound.c src/game/sea_sound.c
