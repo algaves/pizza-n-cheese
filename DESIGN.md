@@ -1669,6 +1669,27 @@ Lamp `i` is at `30 i` degrees clockwise from the top, 8.4 px from the middle; on
 lamps. On the screen, a COOK sign like the power-up signs, a slice over a flame on ember
 orange, its bulbs filling as the batch cooks; ready, it blinks for 3 s and goes.
 
+### Delivery markers
+
+The guide of a round (#69). **Not rendered yet.** By `art/render_markers.py`. Straight
+alpha, the anchor at the middle of each picture. The three kinds differ by their symbol and
+not by colour alone: **base** (a pizza box, tomato `#D4241C`), **door** (a house, amber
+`#FFB930`), **beach** (a parasol, teal `#00808A`).
+
+| Picture | Texels | Drawn at | Where |
+|---|---|---|---|
+| `icons/mark_base.png` | 192 x 192 | 48 px cell, ring 40 px across | on the ground where the van loads |
+| `icons/mark_door.png` | 128 x 128 | 32 px cell, ring 24 px across | on the ground at an order's door |
+| `icons/mark_beach.png` | 128 x 128 | 32 px cell, ring 24 px across | on the ground at a beach order |
+| `hud/arrow.png` | 128 x 128 | 48 x 48 px times the instrument's scale `s` | at the window's edge; points to +x, turned to the target |
+| `hud/arrow_base.png`, `arrow_door.png`, `arrow_beach.png` | 128 x 128 | the same | the symbol, over the arrow, never turned |
+| `hud/count_pizza.png`, `count_money.png` | 96 x 96 | 24 x 24 px times `s` | beside the numbers: a pizza box, a gold coin with a slice |
+
+- A ground mark is drawn with the items, under the vehicles, never turned; its middle is the
+  stop. It may breathe between 1 and 1.1 of its size, once a second.
+- An order that closes takes its mark and arrow away.
+- Without a picture the plain shape is drawn.
+
 ## Icons
 
 `assets/icons/`, made by `art/render_icons.py` (`helm` by `art/render_helm_icon.py`). Straight alpha, the pivot at the
