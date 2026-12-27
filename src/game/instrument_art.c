@@ -33,6 +33,8 @@ static const struct {
     {"icons/map_fuel.png", 15, 15, true, false, MAP},
     {"hud/player.png", 14, 18, false, false, MAP},
     {"hud/pointer.png", 10, 18, false, false, MAP},
+    {"hud/digits.png", 68, 10, true, true, BOTH},
+    {"hud/digits.png", 68, 10, true, true, BOTH}, /* made red */
 };
 
 static bool is_shown(const PC_INSTRUMENT *in, int i)
@@ -98,6 +100,24 @@ void _pc_fit_instrument(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
     in->scale = scale;
 }
 
+/* The figures are the light pixels of their dark drums. */
+static void redden(PC_IMAGE *image)
+{
+    int x, y;
+
+    for (y = 0; y < pc_get_image_height(image); y++) {
+        for (x = 0; x < pc_get_image_width(image); x++) {
+            PC_COLOR c = pc_get_image_pixel(image, x, y);
+
+            if (c.r > 90) {
+                c.g = (uint8_t)(c.g / 5);
+                c.b = (uint8_t)(c.b / 6);
+                pc_put_image_pixel(image, x, y, c);
+            }
+        }
+    }
+}
+
 bool _pc_load_instrument(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
 {
     PC_INSTRUMENT *in = &scene->instrument;
@@ -114,6 +134,7 @@ bool _pc_load_instrument(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
             return !broken;
         }
     }
+    redden(in->sources[PC_HUD_DIGITS_RED]);
     if (in->with_map && !_pc_load_minimap(scene, g)) {
         return false;
     }

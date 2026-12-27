@@ -155,6 +155,8 @@ typedef enum PC_HUD {
     PC_HUD_FUEL,
     PC_HUD_PLAYER,
     PC_HUD_POINTER,
+    PC_HUD_DIGITS,     /* of the delivery's time, */
+    PC_HUD_DIGITS_RED, /* and in its last seconds */
     PC_HUDS
 } PC_HUD;
 
