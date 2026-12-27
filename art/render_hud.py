@@ -15,6 +15,8 @@ for the one with the tachometer, which the game shows:
 for the signs beside it, one for each power-up that lasts:
     sign_sail.png       the van sails: the sign lit, its bulbs out
     sign_sail_off.png   the same, dark
+    sign_cook.png       the pizzas cook: the same
+    sign_cook_off.png
     sign_bulb.png       a lit bulb, for any sign
 for the player's health, which the game does not show yet:
     player_health.png    its plate, with a heart and an empty window
@@ -75,6 +77,10 @@ MATERIALS.update({
     "aqua_off": ((0.006, 0.12, 0.14), 0.0, 0.25, 0.7, 0.0),
     "ivory": ((0.95, 0.86, 0.66), 0.0, 0.3, 0.5, 0.12),
     "ivory_off": ((0.42, 0.38, 0.30), 0.0, 0.3, 0.5, 0.0),
+    "orange": ((0.88, 0.20, 0.008), 0.0, 0.25, 0.7, 0.35),
+    "orange_off": ((0.26, 0.055, 0.004), 0.0, 0.25, 0.7, 0.0),
+    "melted": ((1.0, 0.56, 0.02), 0.0, 0.3, 0.5, 0.3),
+    "melted_off": ((0.40, 0.21, 0.012), 0.0, 0.3, 0.5, 0.0),
     "bulb": ((1.0, 0.72, 0.22), 0.0, 0.15, 0.6, 1.1),
     "bulb_off": ((0.16, 0.10, 0.045), 0.0, 0.08, 1.0, 0.0),
 })
@@ -453,6 +459,47 @@ def helm(b, name, at):
                     move(*polar(a, middle, at), 0, -a), bevel=0.4)
 
 
+def bent(points, steps=6):
+    """A closed curve through the points."""
+    points, path = [Vector(p) for p in points], []
+    for i in range(len(points)):
+        a, b, c, d = (points[(i + k) % len(points)] for k in (-1, 0, 1, 2))
+        for t in (j / steps for j in range(steps)):
+            path.append(0.5 * (2 * b + (c - a) * t
+                               + (2 * a - 5 * b + 4 * c - d) * t * t
+                               + (3 * b - a - 3 * c + d) * t ** 3))
+    return path
+
+
+def hot_slice(b, name, at):
+    """A flame with a slice of pizza in it."""
+    dark = "_off" if name.endswith("_off") else ""
+    place = move(*at, 0)
+    b.prism("hud", name, bent([
+        (0, -16.4), (7.4, -14.2), (11.6, -8.0), (11.6, -1.0), (8.6, 8.6),
+        (6.4, 4.4), (4.0, 9.6), (0.6, 16.4), (-3.4, 10.4), (-6.0, 6.0),
+        (-8.6, 9.4), (-11.4, 0.6), (-11.6, -8.0), (-7.4, -14.2)]), 1, 2.6,
+            place, 0.5)
+
+    def slice_of(colour, grow, low, high):
+        """Its point down, so many px larger all round."""
+        b.prism("hud", colour, [
+            (-7.6 - 1.2 * grow, 1.6), (-7.2 - grow, 3.4 + 0.4 * grow),
+            (-3.8, 5.2 + grow), (0, 5.8 + grow), (3.8, 5.2 + grow),
+            (7.2 + grow, 3.4 + 0.4 * grow), (7.6 + 1.2 * grow, 1.6),
+            (0.8 + 0.6 * grow, -12.0 - grow), (0, -12.6 - 1.4 * grow),
+            (-0.8 - 0.6 * grow, -12.0 - grow)], low, high, place, 0.3)
+
+    slice_of("orange" + dark, 1.3, 2.0, 3.0)
+    slice_of("melted" + dark, 0.0, 2.6, 3.8)
+    b.tube("hud", "tomato", [place @ Vector((
+        7.4 * math.sin(a), 0.6 + 4.6 * math.cos(a), 3.6)) for a in (
+            math.radians(-78 + 156 * i / 20) for i in range(21))], 1.15)
+    for x, y in ((-2.7, 0.8), (2.8, 0.2), (0.0, -5.2)):
+        b.prism("hud", "tomato", [polar(15 * i, 1.5, (x, y))
+                                  for i in range(24)], 3, 4.3, place, 0.3)
+
+
 def sign(b, colour, symbol, word, dark):
     """A roadside sign of the fifties: a disc with a symbol and bulbs round
     it, which go out one by one, and a plate with a word, on a chrome post."""
@@ -698,6 +745,10 @@ PICTURES = {
     "sign_sail": (lambda b: sign(b, "aqua", helm, "SAIL", ""), SIGN, "still"),
     "sign_sail_off": (lambda b: sign(b, "aqua", helm, "SAIL", "_off"), SIGN,
                       "still"),
+    "sign_cook": (lambda b: sign(b, "orange", hot_slice, "COOK", ""), SIGN,
+                  "still"),
+    "sign_cook_off": (lambda b: sign(b, "orange", hot_slice, "COOK", "_off"),
+                      SIGN, "still"),
     "sign_bulb": (lambda b: bulb(b, "bulb", (0.0, 0.0)), (8, 8), "still"),
 }
 
