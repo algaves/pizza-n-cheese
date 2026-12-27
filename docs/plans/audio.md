@@ -1,8 +1,8 @@
 # Sound of the vehicles
 
 What is heard of the engines, the tyres, the bodywork, the horns and the water, and how the game plays it
-(issue #31). The 60 files in `assets/sounds/` are done, made by `art/audio/make_sounds.sh`; the code is written
-(`pc/vehicle_sound.h`), but for the sirens' (issue #46).
+(issue #31). The 77 files in `assets/sounds/` are done, made by `art/audio/make_sounds.sh`; the code is written
+(`pc/vehicle_sound.h`), but for the deliveries' 17 (see "Deliveries").
 The user chose their character by ear, from three, in a mixed demo: do not retune it while integrating.
 "Measured" says how; "expected" is a judgement. Code is cited by name, checked on 2026-12-26.
 
@@ -65,9 +65,17 @@ joins without a gap when it is repeated whole. "Made at" is the speed at which i
 | `siren_ambulance` | loop: two trumpets by turns, 0.5 s each | 2.0 s | 466, 622 Hz |
 | `siren_fire` | loop: a drum that a motor turns, low and breathy, winding up and running down | 5.0 s | 230 to 440 Hz |
 | `sea_open`, `sea_shore` | loops: open sea; small waves on a shore | 8.7, 11.3 s | - |
+| `engine_start_a` to `_d` | starter, first burn, a flare that fades into the idle loop; one for each delivery vehicle | 1.2 to 1.5 s | |
+| `engine_stop_a` to `_d` | the last burns, the pistons that slow down, two knocks as it rocks | 0.9 to 1.2 s | |
+| `door_open`, `door_close` | handle, latch and panel; the thump of a door of sheet metal | 0.6, 0.5 s | |
+| `pizza_load` | three boxes stacked, then the counter's bell | 1.35 s | |
+| `pizza_deliver_1..2` | a box handed over, then coins | 1.15 s | |
+| `pizza_lost_1..2` | a box tumbles over its corners and the pizza lands on its face | 0.75 s | |
+| `pizza_lost_sea` | boxes flop on the water and gulp | 1.2 s | |
+| `pizza_late` | a kitchen timer: two ticks and a small muffled bell that runs down | 1.2 s | |
 
-**Size:** 941 kB in all; the limit is 950 kB, as the web page preloads them (`cmake/web-assets.cmake` packs
-the directory with no change). Decoded, 112 s: at most 14.4 MB.
+**Size:** 1106 kB in all; the limit is 1150 kB, as the web page preloads them (`cmake/web-assets.cmake` packs
+the directory with no change). Decoded, 130 s: at most 16.6 MB.
 
 ## Virtual engine
 The world has no engine speed nor gear. This is a model for the sound only, one per vehicle that is heard;
@@ -328,6 +336,40 @@ sea_open  = -20 dB * (1 - smooth(-160, 140, s))
 - Both through a 0.5 s one-pole, for the camera jumps after sinking. With `heights.drop` 0 there is no sea: both at 0.
 - They are far under the engine: at rest beside the water the idle is at -9 dB. They should be noticed when it stops.
 
+## Deliveries
+For `docs/plans/gameplay.md`; the code is not written. One-shots, not placed (they are the player's), pitch 1 but
+where it is said. They read the world and change nothing in it: `loaded`, `dropped`, `lost` and `late` of
+`PC_WORLD.delivery` are set for one step, and `walker.seat` tells the doors and the engine.
+
+| When | File | Gain | Loudest 0.4 s |
+|---|---|---|---|
+| a door opens (getting in or out) | `door_open` | -5 dB | -30 |
+| it closes | `door_close` | -6 dB | -29 |
+| the player is in, the door closed: the start of `START_SECONDS` | `engine_start_<a..d>` by kind | -9 dB; `_d` -10 | -26 |
+| he begins to get out | `engine_stop_<a..d>` | -12 dB; `_d` -13 | -33 |
+| the pizzas come aboard (`loaded`) | `pizza_load`, once, however many | -6 dB | -25 |
+| an order is paid (`dropped`) | `pizza_deliver_*`, never the last one | -6 dB | -25 |
+| pizzas lost in a crash, or a knock on foot (`lost`) | `pizza_lost_*`, 0.25 s after the crash, once, however many | -5 dB | -25 |
+| all lost in the sea | `pizza_lost_sea`, 1 s after the plunge's splash | -12 dB | -24 |
+| an order runs out of time (`late`) | `pizza_late` | -10 dB | -24 |
+
+"Loudest 0.4 s" is the momentary loudness in LUFS with that gain, measured; the idle is at -29 and the engine at
+full load at -26. Over 700 Hz, where the engine has little, loading, delivering and being late are 8 to 12 dB over
+it at full load, and a pizza lost in a crash 3 to 6 dB. The boxes in the sea are level with the bubbles there.
+- **The start and the loops:** the first burn comes at `burn` = 0.56, 0.72, 0.62, 0.44 s for a, b, c, d. Until then
+  the seven loops are at 0. From `burn + 0.30` to `burn + 0.74` the file fades out by itself and the loops come in,
+  times `sqrt(smooth(burn + 0.30, burn + 0.74, t))`, with
+  `rpm = 850 + (top - 850) exp(-(t - burn - 0.16) / fall)`, `top` 1650, 1450, 1700, 1800 and `fall` 0.22, 0.26, 0.22,
+  0.24. If the throttle is pressed at 1.0 s the model above takes over from that rpm; the ramp goes on.
+- **The stop:** the loops go to 0 in 60 ms, without the 50 ms one-pole, as the file starts with burns of its own.
+- The files of a, b and c are made at the vans' trims (1.00, 0.94, 1.06), so play them at pitch 1. `_d` is of the
+  `car` family; the sedan's idle is then the van's seven loops, as there is no other set.
+- `door_open` and `door_close` have no variants: pitch 0.96 to 1.04 at random.
+- With both a loss and an expiry in a step, only the loss. A tow, which loses all, has no sound: the view is cut.
+- **Voices:** two more, one for the engine and the doors and one for the pizzas, so that a crash does not take
+  them; a new sound in either replaces the last. The stop must not be cut: the door that opens waits 0.5 s for it.
+- `PC_SOUND` gets the 17 names after the last one, and `test_vehicle_sound` counts 77 files in place of 60.
+
 ## Mixing
 27 voices, created once at load:
 
@@ -421,7 +463,7 @@ sound files in `CLAUDE.md` and that the hum is the only sound in `README.md`.
 ## Making the files again
 `art/audio/make_sounds.sh` needs gcc, ffmpeg with libvorbis and a configured build (for SDL_mixer's
 `stb_vorbis.h`). It works in `build-sounds/`, checks every file as decoded, writes `report.txt` and `demo.wav`,
-and copies to `assets/sounds/` only if every check passes. It takes a minute or two, some 20 s of processor.
+and copies to `assets/sounds/` only if every check passes. It takes two or three minutes.
 
 | In `art/audio/` | |
 |---|---|
@@ -432,6 +474,9 @@ and copies to `assets/sounds/` only if every check passes. It takes a minute or 
 | `crash.c` | blows on sheet metal, torn noise, thud, falling pieces, glass, wood, landings. Table of the blows |
 | `water.c` | sea, shore, wake, bubbles, and what falls into the water |
 | `siren.c` | one note that goes up and down, by turns or with the drum's speed. Table of the sirens |
+| `engines.h` | the table of the families, for `engine.c` and `start.c` |
+| `start.c` | an engine that starts or stops: a crank whose speed changes, the starter's whine. Table of the four |
+| `delivery.c` | boxes, coins, bells, latches and doors, and the events made of them |
 | `horn.c` | two notes at once, each a buzz coloured by its trumpet. Table of the horns |
 | `synth.h` | filters, pipes, ringing modes, slow curves, levels, WAV |
 | `check.c` | the measures and their limits |
@@ -449,7 +494,7 @@ and copies to `assets/sounds/` only if every check passes. It takes a minute or 
 - `tyres <file> gravel|dirt <s> A|B|C` makes the three steps, `_1` to `_3`. The user approved them all: he heard
   them and the present grass, rolling, scrape and water in one recording, with the engine and alone.
 - The horns: both notes within 1% of the table, a level within 3 dB, 12 to 75% of the energy over 1 kHz. The sea and
-  the shore: no repeat of the level inside the loop. The script fails over 950 kB.
+  the shore: no repeat of the level inside the loop. The script fails over 1150 kB.
 - The sirens: their lowest and highest notes within 4% of the table, and at most 20% of the energy from 2 to 5 kHz.
 - **Checks** (all pass, on the decoded OGG): peak, clipping, DC, loudness, the join against the 99.9% worst
   place of the same loop, firing frequency within 2%, repeats in the level, tone of the squeal, onset and decay
@@ -469,5 +514,7 @@ and copies to `assets/sounds/` only if every check passes. It takes a minute or 
    the world must say so, as with `touch`.
 5. Joining was tested with the mixer's decoder and the demo's own mixing, not with SDL_mixer running.
 6. **The horns, the falls and the water** were heard by the user alone and in a mix made by a script, not in the game.
-   Their levels and distances are expected, not tried. 950 kB leaves some 9 kB for more.
+   Their levels and distances are expected, not tried. 1150 kB leaves some 44 kB for more.
 7. **The sirens and the air horn** were heard by nobody when they were made, and their events are not written yet.
+8. **The deliveries' sounds** were heard by nobody when they were made. Their gains come from measures, and the join of
+   the start and the idle was tried in a mix made by a script, not in the game.

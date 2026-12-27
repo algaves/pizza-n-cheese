@@ -2019,9 +2019,10 @@ one of 16 px, drawn apart in `art/interface/icon_16.svg`. The icons are not of d
 Real things, rounder and warmer than life, and a little exaggerated: an even, low
 engine with no metallic edge, a low squeal of rubber, short and heavy crashes,
 two-note horns, sirens of the 1950s to 80s, each with a voice of its own, and
-water that is neither hiss nor bubbles. No beeps, no cartoon effects. All sounds are made by `art/audio/make_sounds.sh`, with
+water that is neither hiss nor bubbles. The deliveries' are things at hand too: boxes,
+coins, a counter's bell, a kitchen timer. No beeps, no cartoon effects. All sounds are made by `art/audio/make_sounds.sh`, with
 no recordings of others: OGG, mono, 32 kHz, loops at -20 LUFS, one-shots peaking
-near -2 dBFS, 950 kB in all at most. `docs/plans/audio.md` says which plays when.
+near -2 dBFS, 1150 kB in all at most. `docs/plans/audio.md` says which plays when.
 
 ## Level file
 

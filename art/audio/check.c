@@ -6,6 +6,7 @@
  *   check horn <file> <Hz> <Hz>      a steady chord of two notes
  *   check siren <file> <Hz> <Hz>     a note that goes between two
  *   check fall <file>                a shot with a longer tail
+ *   check chime <file>               a shot with a bell in it
  *   check grain <file>               a loop, without the sound of paper
  *   check shot <file>                check pair <a> <b>     (difference of
  * variants) check shift <a> <ratio> <b>      a played at ratio against b made
@@ -480,7 +481,8 @@ int main(int argc, char **argv)
                  60, "%");
             gate("energy 500-4000 Hz", 100 * band(p, 500, 4000), 70, 98, "%");
         }
-    } else if (!strcmp(kind, "shot") || !strcmp(kind, "fall")) {
+    } else if (!strcmp(kind, "shot") || !strcmp(kind, "fall") ||
+               !strcmp(kind, "chime")) {
         double loud = 0, tail;
         int at = 0, first = 0, w = OUT_RATE / 10, top = 0, d20 = 0;
         common(x, n, 0);
@@ -529,7 +531,8 @@ int main(int argc, char **argv)
                         p[i] = 0;
                     }
             }
-            gate("3 strongest tones over 200 Hz", 100 * s / all, 0, 35, "%");
+            gate("3 strongest tones over 200 Hz", 100 * s / all, 0,
+                 strcmp(kind, "chime") ? 35 : 100, "%"); /* a bell may */
         }
     } else if (!strcmp(kind, "pair")) {
         double *p, *q, u, v;
