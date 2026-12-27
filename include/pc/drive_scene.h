@@ -11,6 +11,7 @@
 #include "pc/bake.h"
 #include "pc/camera.h"
 #include "pc/damage.h"
+#include "pc/font.h"
 #include "pc/graphics.h"
 #include "pc/ground_cache.h"
 #include "pc/image.h"
@@ -195,11 +196,14 @@ typedef struct PC_SOUND_DEVICE {
     bool sounding[PC_SOUND_LOOPS]; /* started and not told to stop */
 } PC_SOUND_DEVICE;
 
-/* The scene's state. Zero it once before loading (static storage is enough). */
 /* The light on the walls of the coast, every 8 px, to the heights' far edge. */
 #define PC_WALL_LIGHT_STEPS 5 /* to a cell of the heights */
 #define PC_WALL_LIGHT_SIDE (PC_HEIGHT_SIDE * PC_WALL_LIGHT_STEPS + 1)
 
+/* What a mark of the round says is there. */
+typedef enum PC_STOP_MARK { PC_STOP_MARK_BASE, PC_STOP_MARK_DOOR, PC_STOP_MARKS } PC_STOP_MARK;
+
+/* The scene's state. Zero it once before loading (static storage is enough). */
 typedef struct PC_DRIVE_SCENE {
     PC_WORLD world;
     PC_CAMERA previous_view; /* world.view one step ago */
@@ -244,6 +248,9 @@ typedef struct PC_DRIVE_SCENE {
     int post_count; /* under the piers and bridges */
     PC_POST posts[PC_MAX_POSTS];
     PC_INSTRUMENT instrument;
+    /* The round's guide; each may be NULL. The fonts: ink, and its shadow. */
+    PC_TEXTURE *mark_art[PC_STOP_MARKS], *arrow_art;
+    PC_FONT *fonts[2];
     /* 255 in full light; what the buildings' shadows leave of it */
     uint8_t wall_light[PC_WALL_LIGHT_SIDE * PC_WALL_LIGHT_SIDE];
     PC_TEXTURE *body_textures[PC_DRIVE_PICTURES];

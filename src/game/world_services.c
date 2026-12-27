@@ -9,29 +9,6 @@
 #define CRAWL 2.0f        /* m/s that an empty tank leaves: walking pace */
 #define EASE 1.0f         /* m/s under it from which the throttle falls */
 
-/* True if its nose, its middle or its tail is over the forecourt. */
-static bool is_on_forecourt(const PC_WORLD *w, const PC_SERVICE *s)
-{
-    const PC_POLYGON *car = &w->car.collider;
-    const float half = pc_fleet[w->car_damage.kind].length / 2.0f;
-    const float turn = car->angle / _PC_DEGREES;
-    int i;
-
-    for (i = -1; i <= 1; i++) {
-        const PC_VEC2 point = {
-            car->center[0] + half * (float)i * cosf(turn),
-            car->center[1] + half * (float)i * sinf(turn)};
-        PC_VEC2 at;
-
-        pc_get_service_offset(s, point, at);
-        if (at[0] >= s->from && at[0] <= s->to &&
-            fabsf(at[1]) <= s->half_width) {
-            return true;
-        }
-    }
-    return false;
-}
-
 void _pc_limit_empty(const PC_WORLD *w, PC_CONTROLS *controls)
 {
     const float speed = w->car.velocity[0] * (float)w->car.ppu /
@@ -58,7 +35,7 @@ void _pc_step_services(PC_WORLD *w, float dt)
     for (i = 0; i < w->service_count; i++) {
         const PC_SERVICE *s = &w->services[i];
 
-        if (!is_on_forecourt(w, s)) {
+        if (!_pc_is_on_area(w, s)) {
             continue;
         }
         if (s->kind == PC_SERVICE_FUEL) {
