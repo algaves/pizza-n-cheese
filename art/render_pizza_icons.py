@@ -169,13 +169,15 @@ def leaf(b, place, long=1.45, wide=0.75):
     b.add("item", "basil", points, bands(13, 5, False), place, 25.0)
 
 
-# --- The stack. A quarter turn leaves it the same, its print too, so a quarter
-# of a turn is a whole loop, and its 16 frames make 64 a turn.
+# --- The stack, seen from the screen's bottom as the vehicles are, so that its
+# front always shows. A column of its atlas is its turn on the screen: a quarter
+# turn leaves it the same, its print too, so 16 make a whole loop. A row is the
+# camera's turn, which takes the sun with it.
 
-SPIN, ACROSS = 16, 4                # frames, and columns of the atlas
+SPIN, CAMERA = 16, 16               # columns, and rows
+EYE = 30.0                          # degrees from straight overhead
 SIDE, THICK = 20.4, 5.4
 TWISTS = (6.0, -9.0, 0.0)           # degrees, of each box from the lowest
-LEAN = 32.0                         # the north side up, to show its thickness
 
 
 def stack(b):
@@ -192,14 +194,9 @@ def stack(b):
 
 
 def spin(frame):
-    """Clockwise on the screen, about the stack's own leaning middle."""
-    half = len(TWISTS) * THICK / 2
-    lean = math.radians(LEAN)
-    lift = (icons["HOVER"] + half * math.cos(lean)
-            + SIDE / math.sqrt(2) * math.sin(lean))
-    return (Matrix.Translation((0, 0, lift)) @ Matrix.Rotation(lean, 4, "X")
-            @ Matrix.Rotation(-math.pi / 2 * frame / SPIN, 4, "Z")
-            @ Matrix.Translation((0, 0, -half)))
+    """Clockwise on the screen, upright, a little off the road."""
+    return (Matrix.Translation((0, 0, icons["HOVER"]))
+            @ Matrix.Rotation(-math.pi / 2 * frame / SPIN, 4, "Z"))
 
 
 # --- The oven: a dome that leans back to show its mouth, on a round red base
@@ -343,13 +340,13 @@ def studio_of(name, build):
     return studio
 
 
-def sheet(cells):
+def sheet(cells, across):
     """The cells, left to right and then down."""
     width, height = cells[0][:2]
     rows = [c[2][y * 4 * width:(y + 1) * 4 * width]
-            for first in range(0, len(cells), ACROSS) for y in range(height)
-            for c in cells[first:first + ACROSS]]
-    return (width * ACROSS, height * len(cells) // ACROSS, b"".join(rows))
+            for first in range(0, len(cells), across) for y in range(height)
+            for c in cells[first:first + across]]
+    return (width * across, height * len(cells) // across, b"".join(rows))
 
 
 def seen(studio, cell, texels, samples, path):
@@ -381,22 +378,37 @@ def halo(image, reach=3.7, strength=0.5):
     return width, height, bytes(out)
 
 
+def look_from(studio, tilt):
+    """Puts the eye so many degrees from overhead, to the screen's bottom. The
+    ground under the item stays at the picture's middle."""
+    eye = Matrix.Rotation(math.radians(tilt), 4, "X")
+    camera = studio.scene.camera
+    camera.matrix_world = eye @ Matrix.Translation((0, 0, 30.0))
+
+
 def render_pizza(save, samples, path):
     studio = studio_of("pizza", stack)
     home = {ob: ob.matrix_world.copy() for ob in studio.parts.values()}
 
     def turned(picture):
-        cells = []
         for frame in range(SPIN):
             for ob, place in home.items():
                 ob.matrix_world = in_metres(spin(frame)) @ place
-            cells.append(picture())
-        return sheet(cells)
+            yield picture()
 
-    save("item_pizza", turned(
-        lambda: seen(studio, CELL, TEXELS, samples, path)))
+    look_from(studio, EYE)
+    cells = []
+    for row in range(CAMERA):
+        # The studio counts its turns the other way.
+        studio.turn(-row * vehicle["FRAMES"] // CAMERA)
+        cells += turned(lambda: seen(studio, CELL, TEXELS, samples, path))
+    save("item_pizza", sheet(cells, SPIN))
+    # The shadow lies on the ground, so it is as seen from overhead.
+    look_from(studio, 0.0)
+    studio.turn(0)
     studio.cast_shadow()
-    save("item_pizza_shadow", turned(lambda: shadow(studio, samples, path)))
+    save("item_pizza_shadow", sheet(list(turned(
+        lambda: shadow(studio, samples, path))), 4))
 
 
 def render_oven(save, samples, path):

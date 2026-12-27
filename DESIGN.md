@@ -1751,8 +1751,8 @@ exception to the 128 * 128 of the others:
   `round((spin + t) / 5.625) mod 16`, the stack's yaw on the screen (a quarter turn leaves it the
   same), and row `round(t / 22.5) mod 16`, which turns the light.
 - **Its shadow** is drawn flat on the ground, turned with the world, with cell `step / 6 % 16` of
-  its own sheet. The stack bobs as the other items do, its own picture only. Cell 0 is the one for
-  a still.
+  its own sheet. Both middles are the ground under the stack. To bob it, move its picture alone,
+  straight up the screen. Cell 0 is the one for a still.
 - **The oven:** a cream dome with a brick mouth and a chimney, a pizza by the fire, on a round
   tomato base with twelve lamps, as the signs' bulbs. It stands on the ground: no bob. Show one of
   the oven and the stack, never both. The two pictures change every 30 steps (0.25 s).
