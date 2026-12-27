@@ -80,14 +80,53 @@ bool pc_get_out(PC_WORLD *w)
     return false;
 }
 
+/* A parked one is on the land, all but still. */
+static bool is_parked_van(const PC_WORLD *w, int i)
+{
+    const PC_BODY *body = &w->parked[i];
+    const float *at = body->shape.center;
+
+    return _pc_is_van((PC_FLEET_KIND)w->parked_damage[i].kind) &&
+           hypotf(body->velocity[0], body->velocity[1]) <
+               SLOW / 3.6f * w->handling.pixels_per_meter &&
+           fabsf(pc_get_height(&w->heights, at[0], at[1])) <= LEVEL;
+}
+
+/*
+ * Into the nearest delivery vehicle in reach: his own, or a parked one, which
+ * then becomes his. His own is left parked, so it must be on the land too.
+ */
 static void get_in(PC_WORLD *w)
 {
     PC_PERSON *p = &w->walker.person;
+    const bool standing = is_standing(w);
+    const bool leaves = standing && fabsf(w->car_z) <= LEVEL;
+    float nearest = REACH;
+    int i, found = -2; /* -1 is his own */
 
-    if (p->state != PC_PERSON_WALKING || !is_standing(w) ||
-        fabsf(w->walker.z - w->car_z) > LEVEL ||
-        _pc_get_shape_distance(&w->car.collider, p->place) > REACH) {
+    if (p->state != PC_PERSON_WALKING) {
         return;
+    }
+    if (standing && fabsf(w->walker.z - w->car_z) <= LEVEL &&
+        _pc_get_shape_distance(&w->car.collider, p->place) <= nearest) {
+        nearest = _pc_get_shape_distance(&w->car.collider, p->place);
+        found = -1;
+    }
+    for (i = 0; leaves && fabsf(w->walker.z) <= LEVEL && i < w->parked_count;
+         i++) {
+        const float away =
+            _pc_get_shape_distance(&w->parked[i].shape, p->place);
+
+        if (away <= nearest && is_parked_van(w, i)) {
+            nearest = away;
+            found = i;
+        }
+    }
+    if (found == -2) {
+        return;
+    }
+    if (found >= 0) {
+        _pc_swap_van(w, found);
     }
     p->alive = false;
     w->walker.seat = PC_SEAT_DRIVING;
@@ -97,6 +136,7 @@ static void get_in(PC_WORLD *w)
 
 void _pc_use_request(PC_WORLD *w)
 {
+    w->swapped = false;
     if (!w->asked) {
         return;
     }

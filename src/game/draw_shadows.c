@@ -125,8 +125,8 @@ void _pc_draw_shadows(PC_GRAPHICS *g, const PC_STAGE *s,
     for (i = 0; i < scene->world.parked_count; i++) {
         if (_pc_get_visible_pose(pc_get_node(nodes, scene->parked[i]), scope,
                                  &pose)) {
-            _pc_draw_vehicle_shadow(g, scene, scene->level.parked[i].kind,
-                                    &pose);
+            _pc_draw_vehicle_shadow(
+                g, scene, scene->world.parked_damage[i].kind, &pose);
         }
     }
     draw_traffic(g, s, scope);

@@ -84,6 +84,8 @@ typedef struct PC_WORLD {
     PC_WALKER walker;
     /* The F key: the next step gets out, gets in, or on or off a boat. */
     bool asked;
+    /* He took another van in the last step: it and a parked one changed places. */
+    bool swapped;
     float patrol;      /* the boulder's direction along x, 1 or -1 */
     PC_POLYGON sensor; /* follows the car and detects what is ahead */
     bool sensor_hit;
@@ -95,6 +97,9 @@ typedef struct PC_WORLD {
     PC_HEIGHTS heights;
     float car_z, car_vz;
     PC_DAMAGE parked_damage[PC_MAX_PARKED];
+    /* Of the delivery vehicles among them: their tanks, and what waits in them. */
+    float parked_fuel[PC_MAX_PARKED];
+    int parked_pizzas[PC_MAX_PARKED];
     PC_DAMAGE traffic_damage[PC_MAX_TRAFFIC];
     /*
      * The last step's contacts of at least PC_LEAST_HIT. Read them right after

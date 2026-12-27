@@ -168,6 +168,15 @@ static void step_scene(PC_STAGE *s, const PC_CONTROLS *input, float dt)
     if (scene->instrument.sources[0] != NULL) {
         _pc_fit_instrument(scene, scene->ground.graphics);
     }
+    if (scene->world.swapped) { /* two vans changed places: no blending */
+        int i;
+
+        pc_snap_node(&s->nodes, scene->car);
+        pc_snap_node(&s->nodes, scene->sprite);
+        for (i = 0; i < scene->world.parked_count; i++) {
+            pc_snap_node(&s->nodes, scene->parked[i]);
+        }
+    }
     mirror_world(s);
 
     if (scene->world.sensor_hit != was_hit) {

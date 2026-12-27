@@ -143,6 +143,10 @@ same keys walk and turn you: keep the throttle held to run. Walls, buildings and
 deep water stop you, a beach's wall does not, the traffic waits for you, and a
 vehicle that hits you costs a pizza.
 
+Beside each pizzeria wait two more delivery vehicles. On foot, press F by one
+to take it: yours stays parked in its place, and each keeps its fuel, its damage
+and the pizzas that did not fit in the other.
+
 Beside a boat, on land, on a pier or on the water, stop and press F: you drive
 it, with the same keys. To get off, stop beside land or a pier and press F again:
 the van stands there, and the boat waits where you left it. Ships cannot be taken.

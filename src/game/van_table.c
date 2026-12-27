@@ -33,6 +33,11 @@ static const PC_VAN *find_van(PC_FLEET_KIND kind)
     return NULL;
 }
 
+bool _pc_is_van(PC_FLEET_KIND kind)
+{
+    return find_van(kind) != NULL;
+}
+
 const PC_VAN *pc_get_van(PC_FLEET_KIND kind)
 {
     const PC_VAN *van = find_van(kind);
