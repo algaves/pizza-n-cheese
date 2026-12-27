@@ -205,7 +205,12 @@ typedef struct PC_SOUND_DEVICE {
 #define PC_WALL_LIGHT_SIDE (PC_HEIGHT_SIDE * PC_WALL_LIGHT_STEPS + 1)
 
 /* What a mark of the round says is there. */
-typedef enum PC_STOP_MARK { PC_STOP_MARK_BASE, PC_STOP_MARK_DOOR, PC_STOP_MARKS } PC_STOP_MARK;
+typedef enum PC_STOP_MARK {
+    PC_STOP_MARK_BASE,
+    PC_STOP_MARK_DOOR,
+    PC_STOP_MARK_BEACH,
+    PC_STOP_MARKS
+} PC_STOP_MARK;
 
 /* The scene's state. Zero it once before loading (static storage is enough). */
 typedef struct PC_DRIVE_SCENE {

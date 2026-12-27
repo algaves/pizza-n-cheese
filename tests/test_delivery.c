@@ -106,14 +106,16 @@ static void test_round(void)
     stand(&other, away, 2);
     for (i = 0; i < d->order_count; i++) {
         CHECK(other.delivery.orders[i].address == d->orders[i].address);
-        CHECK(i == 0 || d->orders[i].limit > d->orders[i - 1].limit);
+        /* A beach's has 20 s more, which the next one does not. */
+        CHECK(i == 0 || d->orders[i].limit > d->orders[i - 1].limit ||
+              d->orders[i - 1].beach);
     }
-    CHECK(pc_get_delivery_order(d) == 0);
+    CHECK(pc_get_delivery_order(d) >= 0);
     /* With the van on the stop, and on foot at the door. */
     for (i = d->order_count - 1; i >= 0; i--) {
-        const PC_STOP *stop = &world.stops.addresses[d->orders[i].address];
+        const PC_STOP *stop = pc_get_order_stop(&world.stops, &d->orders[i]);
 
-        if (i > 0) {
+        if (i > 0 && !d->orders[i].beach) {
             world.walker.seat = PC_SEAT_DRIVING;
             world.walker.person.alive = false;
             stand(&world, stop->at, 300);
@@ -125,6 +127,36 @@ static void test_round(void)
     CHECK(d->money >= 3 * 10 && d->money <= 3 * 15);
     CHECK(d->pizzas == 0);
     CHECK(d->state == PC_JOB_TO_BASE);
+}
+
+/* A beach's order: on foot, down on the sand, not from the van. */
+static void test_beach(void)
+{
+    const PC_DELIVERY *d = &world.delivery;
+    PC_ORDER *order = &world.delivery.orders[0];
+    const PC_STOP *stop;
+    PC_VEC2 away;
+    int i;
+
+    load(&world);
+    CHECK(world.stops.beach_count >= 20);
+    wait_at(&world, world.stops.bases[0].door, 2);
+    away[0] = world.stops.bases[0].at[0] + 200.0f;
+    away[1] = world.stops.bases[0].at[1];
+    world.walker.seat = PC_SEAT_DRIVING;
+    world.walker.person.alive = false;
+    stand(&world, away, 2);
+    for (i = 1; i < d->order_count; i++) {
+        world.delivery.orders[i].open = false;
+    }
+    order->beach = true;
+    order->address = 0;
+    stop = pc_get_order_stop(&world.stops, order);
+    stand(&world, stop->at, 300);
+    CHECK(d->delivered == 0); /* the van does not deliver it */
+    wait_at(&world, stop->door, 300);
+    CHECK(world.walker.z < -9.0f);
+    CHECK(d->delivered == 1);
 }
 
 /* Out of time an order closes and pays nothing; its pizza stays aboard. */
@@ -224,6 +256,7 @@ int main(void)
 {
     test_stops();
     test_round();
+    test_beach();
     test_late();
     test_loss();
     test_oven();

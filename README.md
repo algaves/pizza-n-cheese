@@ -299,6 +299,9 @@ least time left, which the instrument counts down, red in its last 10 s. A hard 
 the sea and the tow lose them all. When the next stop is out of sight an arrow at the window's edge points to it,
 with the distance. Above the instrument are the pizzas aboard, out of the van's load, and the money.
 
+People on the beaches order too, marked in teal with a parasol. Leave the van on
+the road, walk down to the sand with the pizza, and you have 20 seconds more.
+
 ## Camera
 
 The camera keeps the car horizontally centred, slides up or down to look ahead

@@ -34,7 +34,13 @@ bool pc_get_delivery_target(const PC_WORLD *w, PC_VEC2 out)
     }
     if (d->state == PC_JOB_DELIVERING) {
         i = pc_get_delivery_order(d);
-        stop = i < 0 ? NULL : &w->stops.addresses[d->orders[i].address];
+        stop = i < 0 ? NULL : pc_get_order_stop(&w->stops, &d->orders[i]);
+        /* On foot, down to him on the sand: it is far from the lane. */
+        if (i >= 0 && d->orders[i].beach && pc_is_on_foot(w)) {
+            out[0] = stop->door[0];
+            out[1] = stop->door[1];
+            return true;
+        }
     } else {
         pc_get_player_place(w, at);
         for (i = 0; i < w->stops.base_count; i++) {
@@ -67,8 +73,14 @@ void _pc_step_delivery(PC_WORLD *w)
     }
     _pc_lose_in_crashes(w);
     /* A boat takes him to no door, and neither does the air over one. */
-    if (d->state == PC_JOB_NONE || pc_is_aboard(w) ||
-        fabsf(pc_is_on_foot(w) ? w->walker.z : w->car_z) > LAND) {
+    if (d->state == PC_JOB_NONE || pc_is_aboard(w)) {
+        return;
+    }
+    if (d->state == PC_JOB_DELIVERING) { /* each stop has its height */
+        _pc_hand_over(w);
+        return;
+    }
+    if (fabsf(pc_is_on_foot(w) ? w->walker.z : w->car_z) > LAND) {
         return;
     }
     if (d->state == PC_JOB_TO_BASE) {
@@ -85,7 +97,5 @@ void _pc_step_delivery(PC_WORLD *w)
             _pc_set_round(w);
             _pc_start_batch(w); /* for when he is back */
         }
-    } else {
-        _pc_hand_over(w);
     }
 }

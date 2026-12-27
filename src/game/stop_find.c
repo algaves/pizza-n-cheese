@@ -100,7 +100,7 @@ const char *_pc_add_stops(PC_WORLD *w, const PC_LEVEL *level)
     const char *problem = NULL;
     int i;
 
-    stops->base_count = stops->address_count = 0;
+    stops->base_count = stops->address_count = stops->beach_count = 0;
     for (i = 0; i < level->building_count; i++) {
         const PC_BUILDING *b = &level->buildings[i];
         const bool base = b->look != NULL &&

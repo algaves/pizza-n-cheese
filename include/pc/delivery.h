@@ -14,6 +14,7 @@
 #define PC_MAX_BASES 8
 #define PC_MAX_ADDRESSES 512
 #define PC_MAX_PIZZAS 8
+#define PC_MAX_BEACH_ORDERS 128
 #define PC_OVEN_READY_STEPS 360 /* the sign blinks on once the batch is cooked */
 
 /*
@@ -26,11 +27,17 @@ typedef struct PC_STOP {
     PC_VEC2 door;    /* just outside it: where one on foot stands */
 } PC_STOP;
 
-/* The pizzerias and the houses that order, found when the level is applied. */
+/*
+ * The pizzerias, the houses and the places on the beaches that order, found
+ * when the level is applied. A beach's door is on the sand, its at on the lane
+ * that one walks from, and its area is not used.
+ */
 typedef struct PC_STOPS {
     int base_count, address_count;
     PC_STOP bases[PC_MAX_BASES];
     PC_STOP addresses[PC_MAX_ADDRESSES];
+    int beach_count;
+    PC_STOP beaches[PC_MAX_BEACH_ORDERS];
 } PC_STOPS;
 
 typedef enum PC_JOB_STATE {
@@ -41,7 +48,8 @@ typedef enum PC_JOB_STATE {
 } PC_JOB_STATE;
 
 typedef struct PC_ORDER {
-    int address; /* in PC_STOPS.addresses */
+    int address; /* in PC_STOPS.addresses, or in beaches */
+    bool beach;  /* delivered on foot alone */
     bool open;
     int limit, left; /* steps: all it is given, and what remains */
 } PC_ORDER;
@@ -59,6 +67,13 @@ typedef struct PC_DELIVERY {
     uint32_t random;            /* of the orders alone */
     bool loaded, dropped, late, lost; /* in the last step */
 } PC_DELIVERY;
+
+static inline const PC_STOP *pc_get_order_stop(const PC_STOPS *stops,
+                                               const PC_ORDER *order)
+{
+    return order->beach ? &stops->beaches[order->address]
+                        : &stops->addresses[order->address];
+}
 
 /* The open order with the least time left, or -1 if none is. */
 int pc_get_delivery_order(const PC_DELIVERY *d);
