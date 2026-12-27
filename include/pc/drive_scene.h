@@ -257,6 +257,8 @@ typedef struct PC_DRIVE_SCENE {
     PC_INSTRUMENT instrument;
     /* The round's guide; each may be NULL. The fonts: ink, and its shadow. */
     PC_TEXTURE *mark_art[PC_STOP_MARKS], *arrow_art;
+    /* What goes over the arrow, and beside the counts: pizzas and money. */
+    PC_TEXTURE *symbol_art[PC_STOP_MARKS], *count_art[2];
     /*
      * At the pizzerias: the stack of boxes, a sheet of 4 x 4, and the oven, its
      * fire low and bright, with one lit lamp. Each may be NULL.
