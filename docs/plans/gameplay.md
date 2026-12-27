@@ -13,15 +13,20 @@ One state in `PC_WORLD.delivery.state`, stepped by `_pc_step_delivery` after `_p
 | State | The player | Leaves it when | To |
 |---|---|---|---|
 | `PC_JOB_NONE` | drives freely | the level has a pizzeria and an address | `TO_BASE` |
-| `PC_JOB_TO_BASE` | has no pizzas; the guide points to the nearest pizzeria | his van stands on a pizzeria's stop | `LOADING` |
-| `PC_JOB_LOADING` | one pizza every `LOAD_SECONDS` up to the van's capacity | the van leaves the stop with a pizza: one order is drawn for each, and their clocks start | `DELIVERING` |
+| `PC_JOB_TO_BASE` | has no pizzas; the guide points to the nearest pizzeria | he reaches its stop and takes the pizza icon, when the pizzas are cooked | `LOADING` |
+| `PC_JOB_LOADING` | has the pizzas aboard, up to the van's capacity | he leaves the stop with a pizza: one order is drawn for each, and their clocks start | `DELIVERING` |
 | `PC_JOB_DELIVERING` | the guide points to the open order with the least time left | an order is delivered (paid), runs out of time (closed, unpaid) or loses its pizza (section 4); with none open | `TO_BASE` |
 
 - **Delivering:** the van stands on the order's stop for `DROP_SECONDS` (under 3 km/h, nose,
   middle or tail over it, as `world_services.c` does), or the player on foot, pizza in hand,
   reaches the door (section 5). A beach order is delivered on foot only.
 - Pizzas whose orders closed stay aboard, worth nothing, and are cleared by the next load.
-- Proposals: `LOAD_SECONDS` 0.5, `DROP_SECONDS` 1.5.
+- **Cooking:** pizzas take time. The ovens start on the next batch when a round is given out and at
+  the start of the game; a batch is one van's worth, `COOK_SECONDS` 4 for each pizza (proposal), so
+  the drive back counts. Until it is ready the pizzeria shows it cooking, with no icon to take.
+- **Taking them:** a pizza icon appears at the base's stop, as an item does (`world_items.c`). The
+  player takes it by driving or walking over it: all the pizzas at once, up to the van's capacity.
+- Proposal: `DROP_SECONDS` 1.5.
 
 ## 2. The vans (proposals)
 
@@ -94,7 +99,7 @@ One state in `PC_WORLD.delivery.state`, stepped by `_pc_step_delivery` after `_p
 - **Sinking and the tow:** all pizzas and all orders are lost, and the state is `TO_BASE`. On a
   boat, or sailing with the `helm`, nothing is lost. `_pc_step_water` and `_pc_tow_player` tell
   the delivery themselves: `PC_WORLD.sunk` alone does not say which it was.
-- **On foot:** knocked down by a vehicle, the pizza in hand is lost, with its order.
+- **On foot:** knocked down by a vehicle, one of the pizzas in hand is lost, with its order.
 
 ## 5. On foot
 
@@ -105,14 +110,14 @@ people's states, frames and drawing serve him: not a body, never in the solver, 
 | | Rule |
 |---|---|
 | Key | F and the gamepad's top button, which set `boats.asked` today: one request, `PC_WORLD.asked`. In the van: a boat in reach boards it, as now; else he gets out. On foot: a delivery van in reach, he gets in. |
-| Getting out | Under 3 km/h, on the land, not aboard, afloat or in the air. He stands beside the driver's door (left, `y < 0`), or the other side if that is not free; with neither, nothing happens. He takes one pizza in hand if the van has one: the picture with the box, else `_free`. |
-| Getting in | Within `REACH` 24 px of the side of his van, or of a parked `delivery_a`, `_b` or `_c`. No other vehicle. The pizza in hand goes back aboard. |
-| Another van | The parked one and `PC_WORLD.car` change places: `pc_set_player_van` for its kind, and his old van takes its slot of `PC_WORLD.parked`, so the count never changes. Fuel, damage and pizzas stay with each van: `parked_damage` has the damage; new `parked_fuel[]` and `parked_pizzas[]` the rest. Orders stay open while their pizzas wait in a van left behind. |
+| Getting out | Under 3 km/h, on the land, not aboard, afloat or in the air. He stands beside the driver's door (left, `y < 0`), or the other side if that is not free; with neither, nothing happens. He carries all the pizzas aboard: the picture shows a taller stack the more there are (proposal: 1, 2 or 3, 4 or more), and `_free` with none. |
+| Getting in | Within `REACH` 24 px of the side of his van, or of a parked `delivery_a`, `_b` or `_c`. No other vehicle. The pizzas in hand go aboard, as many as fit. |
+| Another van | The parked one and `PC_WORLD.car` change places: `pc_set_player_van` for its kind, and his old van takes its slot of `PC_WORLD.parked`, so the count never changes. Fuel and damage stay with each van, and the pizzas that the player carries come along; those that do not fit stay in the old van: `parked_damage` has the damage; new `parked_fuel[]` and `parked_pizzas[]` the rest. Orders stay open while their pizzas wait in a van left behind. |
 | Where the vans stand | `parked delivery_*` lines beside each pizzeria, written by `tools/map` (the shipped level has one `delivery_a`, five parked in all, of `PC_MAX_PARKED` 16). A van is left where he gets out. |
 | Controls | As the van's: throttle walks and, held fully, runs, at the courier's speeds of `pc_people`; steering turns him 180 degrees/s. No handbrake, horn or items. |
-| Camera | `pc_update_camera` follows a stand-in `PC_VEHICLE` at his place and heading, nearer by 1.5 (proposal). `pc_get_player_place` gives the walker or the van, for the guide, the sound's listener and the people's sight. |
+| Camera | `pc_update_camera` follows a stand-in `PC_VEHICLE` at his place and heading, nearer by 1.5 (proposal); it turns so that where the player runs is up, as it does for the van. `pc_get_player_place` gives the walker or the van, for the guide, the sound's listener and the people's sight. |
 | Collisions | Moved out of buildings, props, rails, vehicles and people after his step, with the people's own search (`_pc_is_free`, `_pc_find_obstacles`). |
-| Vehicles | The traffic stops and slows for him as for people (`traffic_people.c` looks at one more). A vehicle that still hits him knocks him down (the people's fall and rise), and he loses the pizza. People walk around him as around each other; they do not flee him. |
+| Vehicles | The traffic stops and slows for him as for people (`traffic_people.c` looks at one more). A vehicle that still hits him knocks him down (the people's fall and rise), and he loses one pizza. People walk around him as around each other; they do not flee him. |
 | Heights | He is at the land's height where he stands (`pc_get_height`). A step up or down of at most `CLIMB` 18 px (2 m: a beach's wall, at walking pace) is passed; a higher one, such as a sea wall, stops him. Ramps, mounds and piers as land. |
 | Water | The shallows (`PC_SHALLOWS`) slow him to a walk; the deep sea stops him like a wall. He never swims or sinks. |
 | Delivering | With a pizza in hand, within 12 px of an order's door or beach spot, for `DROP_SECONDS`. |
@@ -190,7 +195,7 @@ draws a frame in each state on the CPU.
 ## 8. Issues, in order
 
 1. **#65 Deliver pizzas with La Bola** (existing; body changes). Addresses are also apartments
-   and flats, and deliveries are counted. Still no time, pay, loss or walking.
+   and flats, deliveries are counted, and the pizzas are taken from an icon at the pizzeria. Still no time, pay, loss or walking.
    - Done when: as now, plus "apartments and flats are marked too" and "the count of delivered
      pizzas is shown as text". Depends on nothing.
 2. **Pay each delivery and give it a time limit** (new). The round, the limits, pay, tips and
@@ -226,3 +231,6 @@ draws a frame in each state on the CPU.
 12. **#70 Tune the deliveries on the shipped map** (existing; adds `PACE`, `SPARE`, the pay,
     `LOSS_FROM`, the walker's speeds, and "a van left on a lane does not lock the traffic").
     Depends on all the others but #62 and #69.
+13. **Pizzas take time to cook** (new). The ovens of section 1.
+    - Done when: the icon appears only when the batch is cooked; a player who is slow to come back
+      does not wait. Depends on #65.
