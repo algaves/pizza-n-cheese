@@ -2007,8 +2007,8 @@ How they go together, with every size and each window's layout, is in
 | `#A8160E` | the nameplate's word |
 | `#1E1C20` | the stamped title of a pop-up |
 
-**Portraits:** the couriers' own models, from the front and turned a little to each
-other, in dots as the pieces.
+**Portraits:** realistic faces as a computer of the mid 90s rendered them, modelled by
+`art/render_portraits.py`, from the front and turned a little to each other, in dots as the pieces.
 
 **Logo:** `art/interface/logo.svg`, flat, with no shadow or shine added, over the
 menu. Its slice is the icon, `assets/favicon/`: `favicon.svg` is the source, save the
