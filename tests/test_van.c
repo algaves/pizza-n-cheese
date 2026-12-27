@@ -13,6 +13,48 @@ static const PC_FLEET_KIND kinds[4] = {
     PC_FLEET_DELIVERY_A, PC_FLEET_DELIVERY_B, PC_FLEET_DELIVERY_C,
     PC_FLEET_DELIVERY_D};
 
+/* Of the collider's first side, which lies along the vehicle. */
+static float get_length(void)
+{
+    const PC_POLYGON *p = &world.car.collider;
+
+    return hypotf(p->x[1] - p->x[0], p->y[1] - p->y[0]);
+}
+
+/* The same crash, into a crate that does not give, by a van of each armour. */
+static float crash(PC_FLEET_KIND kind)
+{
+    PC_VEC2 at = {150.0f, 0.0f};
+    PC_CONTROLS drive = {0};
+    PC_BODY *wall;
+    int i;
+
+    pc_init_world(&world);
+    wall = &world.bodies[PC_WORLD_HEAVY_CRATE];
+    pc_set_polygon_position(&wall->shape, at);
+    wall->type = PC_BODY_STATIC;
+    wall->inverse_mass = wall->inverse_inertia = 0.0f;
+    world.car_damage.kind = kind; /* La Bola's size and engine */
+    drive.throttle = 1.0f;
+    for (i = 0; i < 360 && world.car_damage.zones[PC_ZONE_FRONT] == 0.0f;
+         i++) {
+        pc_step_world(&world, &drive);
+    }
+    for (i = 0; i < 12; i++) { /* the whole crash */
+        pc_step_world(&world, &drive);
+    }
+    return world.car_damage.zones[PC_ZONE_FRONT];
+}
+
+static void test_armour(void)
+{
+    const float bola = crash(PC_FLEET_DELIVERY_A);
+    const float nonna = crash(PC_FLEET_DELIVERY_B);
+    const float sedan = crash(PC_FLEET_DELIVERY_D);
+
+    CHECK(nonna > 0.0f && nonna < bola && bola < sedan && sedan < 1.0f);
+}
+
 /* La Bola is the van as it was before there were others. */
 static void test_bola(void)
 {
@@ -41,7 +83,6 @@ static void test_each(void)
         const PC_VAN *van = pc_get_van(kinds[i]);
         const PC_VEC2 at = {300.0f, 200.0f}, way = {0.0f, 1.0f};
         PC_CONTROLS drive = {0};
-        float length = 0.0f;
         int k;
 
         pc_init_world(&world);
@@ -54,10 +95,7 @@ static void test_each(void)
         CHECK(fabsf(world.car.collider.center[0] - at[0]) < 0.01f);
         CHECK(fabsf(world.car.collider.center[1] - at[1]) < 0.01f);
         CHECK(fabsf(world.car.collider.angle - 90.0f) < 0.01f);
-        for (k = 0; k < world.car.collider.count; k++) {
-            length = fmaxf(length, fabsf(world.car.collider.y[k] - at[1]));
-        }
-        CHECK(fabsf(length - size->length / 2.0f) < 0.01f);
+        CHECK(fabsf(get_length() - size->length) < 0.01f);
 
         drive.throttle = 1.0f;
         for (k = 0; k < 120; k++) {
@@ -69,6 +107,7 @@ static void test_each(void)
         _pc_tow_player(&world);
         CHECK(world.car_damage.kind == kinds[i]);
         CHECK(world.handling.mass == size->mass);
+        CHECK(fabsf(get_length() - size->length) < 0.01f);
     }
     CHECK(!pc_set_player_van(&world, PC_FLEET_HATCHBACK));
     CHECK(world.car_damage.kind == PC_FLEET_DELIVERY_D);
@@ -94,6 +133,7 @@ int main(void)
 {
     test_bola();
     test_each();
+    test_armour();
     test_aboard();
 
     return report();

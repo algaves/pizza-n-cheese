@@ -4,6 +4,7 @@
 
 #include "boat_internal.h"
 #include "check.h"
+#include "pc/van.h"
 #include "pc/tracks.h"
 #include "read_level.h"
 
@@ -348,6 +349,16 @@ static void test_boarding(void)
     /* The same boat can be taken again. */
     ask();
     CHECK(pc_is_aboard(&world));
+
+    /* Another van, chosen meanwhile, is the one that he gets off with. */
+    CHECK(pc_set_player_van(&world, PC_FLEET_DELIVERY_C));
+    ask();
+    CHECK(!pc_is_aboard(&world));
+    CHECK(world.car_damage.kind == PC_FLEET_DELIVERY_C);
+    CHECK(world.handling.mass == 1800.0f);
+    CLOSE(hypotf(world.car.collider.x[1] - world.car.collider.x[0],
+                 world.car.collider.y[1] - world.car.collider.y[0]),
+          38.0, 0.01);
 }
 
 int main(void)
