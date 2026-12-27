@@ -119,7 +119,9 @@ void _pc_draw_ovens(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                     const _PC_SCOPE *scope);
 void _pc_draw_delivery_marks(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                              const _PC_SCOPE *scope);
-/* In window pixels, over everything. */
+/* Of the plain shapes, when a picture is missing. */
+extern const PC_COLOR _pc_stop_colors[PC_STOP_MARKS];
+/* draw_guide.c: the arrow and the counts, in window pixels, over everything. */
 void _pc_draw_delivery_guide(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                              const _PC_SCOPE *scope);
 bool _pc_load_items(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);

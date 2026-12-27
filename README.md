@@ -293,7 +293,7 @@ one over, and with the last one gone, go back for more. Each order has a time li
 round it is: in time it pays 10 and a tip of up to 5, out of time nothing. The guide points to the order with the
 least time left, which the instrument counts down, red in its last 10 s. A hard crash loses a pizza and the most urgent order, harder ones more than one;
 the sea and the tow lose them all. When the next stop is out of sight an arrow at the window's edge points to it,
-with the distance.
+with the distance. Above the instrument are the pizzas aboard, out of the van's load, and the money.
 
 ## Camera
 

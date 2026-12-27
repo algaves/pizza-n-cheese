@@ -1,11 +1,9 @@
 /*
  * The round's guide (DESIGN.md, "Delivery markers"): a mark on the ground at
- * each stop to go to, an arrow at the window's edge while the nearest is out of
- * sight, and the counts. Without its pictures, plain shapes. All upright.
+ * each stop to go to, and the pictures and fonts that draw_guide.c uses too.
+ * Without its pictures, plain shapes. All upright.
  */
 #include <math.h>
-#include <stdio.h>
-#include <string.h>
 
 #include "pc/system.h"
 
@@ -14,13 +12,9 @@
 #define BASE_SIDE 48.0f /* world pixels of a mark's picture */
 #define ORDER_SIDE 32.0f
 #define BREATH_STEPS 120 /* a second, from 1 to 1.1 of its size and back */
-#define ARROW_SIDE 48.0f /* pixels of the 640 x 480 screen */
-#define EDGE 40.0f       /* and from the window's edge to its middle */
 #define ROUND 24         /* sides of a plain ring */
-#define PX_PER_M 9.0f
-#define STEPS_PER_S 120
 
-static const PC_COLOR colors[PC_STOP_MARKS] = {
+const PC_COLOR _pc_stop_colors[PC_STOP_MARKS] = {
     [PC_STOP_MARK_BASE] = {0xD4, 0x24, 0x1C, 255},
     [PC_STOP_MARK_DOOR] = {0xFF, 0xB9, 0x30, 255},
 };
@@ -39,6 +33,14 @@ bool _pc_load_delivery(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
         scene->mark_art[i] = _pc_load_picture(g, marks[i], 1, 1.0f, &broken);
     }
     scene->arrow_art = _pc_load_picture(g, "hud/arrow.png", 1, 1.0f, &broken);
+    scene->symbol_art[PC_STOP_MARK_BASE] =
+        _pc_load_picture(g, "hud/arrow_base.png", 2, 1.0f, &broken);
+    scene->symbol_art[PC_STOP_MARK_DOOR] =
+        _pc_load_picture(g, "hud/arrow_door.png", 2, 1.0f, &broken);
+    scene->count_art[0] =
+        _pc_load_picture(g, "hud/count_pizza.png", 2, 1.0f, &broken);
+    scene->count_art[1] =
+        _pc_load_picture(g, "hud/count_money.png", 2, 1.0f, &broken);
     if (pc_get_asset_path(path, sizeof(path), "fonts/tactical_18")) {
         scene->fonts[0] = pc_load_font(g, path, ink);
         scene->fonts[1] = pc_load_font(g, path, shadow);
@@ -56,6 +58,14 @@ void _pc_unload_delivery(PC_DRIVE_SCENE *scene)
     }
     pc_destroy_texture(scene->arrow_art);
     scene->arrow_art = NULL;
+    for (i = 0; i < PC_STOP_MARKS; i++) {
+        pc_destroy_texture(scene->symbol_art[i]);
+        scene->symbol_art[i] = NULL;
+    }
+    for (i = 0; i < 2; i++) {
+        pc_destroy_texture(scene->count_art[i]);
+        scene->count_art[i] = NULL;
+    }
     for (i = 0; i < 2; i++) {
         pc_destroy_font(scene->fonts[i]);
         scene->fonts[i] = NULL;
@@ -107,8 +117,8 @@ static void draw_mark(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 
         pc_draw_sprite(g, &sprite, x, y, 0.0f);
     } else {
-        draw_ring(g, x, y, 0.32f * size, 0.42f * size, colors[kind]);
-        draw_ring(g, x, y, 0.0f, 0.14f * size, colors[kind]);
+        draw_ring(g, x, y, 0.32f * size, 0.42f * size, _pc_stop_colors[kind]);
+        draw_ring(g, x, y, 0.0f, 0.14f * size, _pc_stop_colors[kind]);
     }
     pc_set_graphics_view(g, &scope->view);
 }
@@ -133,90 +143,4 @@ void _pc_draw_delivery_marks(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
             }
         }
     }
-}
-
-static void draw_text(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, float x,
-                      float y, const char *text)
-{
-    if (scene->fonts[0] != NULL && scene->fonts[1] != NULL) {
-        pc_draw_font_text(g, scene->fonts[1], (int)x + 2, (int)y + 2, text);
-        pc_draw_font_text(g, scene->fonts[0], (int)x, (int)y, text);
-    }
-}
-
-/* At the edge of the window, on the line from its middle to the target. */
-static void draw_arrow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
-                       const _PC_SCOPE *scope, const PC_VEC2 target)
-{
-    const float s = fminf(scope->width / 640.0f, scope->height / 480.0f);
-    const float middle_x = scope->width / 2.0f;
-    const float middle_y = scope->height / 2.0f;
-    const PC_STOP_MARK kind = scene->world.delivery.state == PC_JOB_TO_BASE
-                                  ? PC_STOP_MARK_BASE
-                                  : PC_STOP_MARK_DOOR;
-    float x = target[0], y = target[1];
-    float dx, dy, k, angle;
-    PC_VEC2 from;
-    char text[16];
-
-    pc_transform_coordinates(&scope->view, &x, &y);
-    if (x >= 0.0f && y >= 0.0f && x < scope->width && y < scope->height) {
-        return;
-    }
-    dx = x - middle_x;
-    dy = y - middle_y;
-    k = fminf((middle_x - EDGE * s) / fmaxf(fabsf(dx), 1e-3f),
-              (middle_y - EDGE * s) / fmaxf(fabsf(dy), 1e-3f));
-    x = middle_x + k * dx;
-    y = middle_y + k * dy;
-    angle = atan2f(dy, dx);
-    if (scene->arrow_art != NULL) {
-        const PC_SPRITE sprite = {scene->arrow_art, ARROW_SIDE * s,
-                                  ARROW_SIDE * s};
-
-        pc_draw_sprite(g, &sprite, x, y, angle);
-    } else {
-        const float r = 0.45f * ARROW_SIDE * s;
-        const float c = cosf(angle), n = sinf(angle);
-        const PC_VERTEX v[3] = {
-            {x + r * c, y + r * n, 0, 0, colors[kind]},
-            {x - r * c + 0.7f * r * n, y - r * n - 0.7f * r * c, 0, 0,
-             colors[kind]},
-            {x - r * c - 0.7f * r * n, y - r * n + 0.7f * r * c, 0, 0,
-             colors[kind]}};
-
-        pc_draw_geometry(g, NULL, v, 3, NULL, 0);
-    }
-    pc_get_player_place(&scene->world, from);
-    snprintf(text, sizeof(text), "%.0f M",
-             hypotf(target[0] - from[0], target[1] - from[1]) / PX_PER_M);
-    draw_text(g, scene, x - (dx > 0.0f ? 64.0f : -20.0f) * s,
-              y - (dy > 0.0f ? 40.0f : -20.0f) * s, text);
-}
-
-void _pc_draw_delivery_guide(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
-                             const _PC_SCOPE *scope)
-{
-    const PC_DELIVERY *d = &scene->world.delivery;
-    const int order = pc_get_delivery_order(d);
-    PC_VEC2 target;
-    char text[64];
-
-    if (d->state == PC_JOB_NONE) {
-        return;
-    }
-    if (pc_get_delivery_target(&scene->world, target)) {
-        draw_arrow(g, scene, scope, target);
-    }
-    snprintf(text, sizeof(text), "PIZZAS %d  MONEY %d", d->pizzas, d->money);
-    /* Without the instrument's counter. */
-    if (scene->instrument.scale <= 0.0f && d->state == PC_JOB_DELIVERING &&
-        order >= 0) {
-        const int left = (d->orders[order].left + STEPS_PER_S - 1) / STEPS_PER_S;
-        const size_t used = strlen(text);
-
-        snprintf(text + used, sizeof(text) - used, "  TIME %d:%02d", left / 60,
-                 left % 60);
-    }
-    draw_text(g, scene, 12.0f, scope->height - 32.0f, text);
 }
