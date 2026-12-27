@@ -1,0 +1,30 @@
+# The driver's door of delivery_b, La Nonna, closed: render_doors.py opens it.
+# Hinged in front, at (HX, HY). Evaluate it alone, in an empty scene. 1 unit = 1 m,
+# nose to +x, the driver's side to +y. "leaf" parts turn with the door; "gap" parts
+# are the opening left in the body, flat here: the renderer lays them on it.
+HX = 2.6/9
+HY = 6.5/9
+RX = -5.4/9
+# The belt's and the window's heights, how far the window leans in and how
+# thick the leaf is, with its armrest.
+ZB = 1.02
+ZT = 1.5
+LEAN = 0.035
+TH = 0.2
+XX = [RX+(HX-RX)*kk/12 for kk in range(13)]
+# The skin, with a broad crown that shows the body's colour from above.
+paint_leaf = sheet([[(x, HY+d, z) for (d,z) in [(-0.045,0.42),(-0.01,0.6),(0,0.8),(-0.006,ZB-0.1),(-0.02,ZB-0.035),(-0.05,ZB-0.008),(-0.104,ZB+0.004)]] for x in XX], t=0.016) | smooth(60) | mat("paint")
+# The bright edge that tells the leaf from the ground and from the body.
+white_leafrail = box(HX-RX-0.006,0.046,0.05,at=((HX+RX)/2,HY-0.124,ZB)) | bevel(all,0.012,segs=2) | smooth(50) | mat("white")
+enamel_leafshut = union([box(0.026,0.13,0.5,at=(RX+0.013,HY-0.1,ZB-0.262)), box(0.026,0.13,0.5,at=(HX-0.013,HY-0.1,ZB-0.262))]) | bevel(all,0.008) | mat("enamel")
+# Inside: the trim and an armrest.
+cabin_leafpanel = box(HX-RX-0.03,TH-0.145,0.46,at=((HX+RX)/2,HY-0.145-(TH-0.145)/2,ZB-0.29)) | bevel(all,0.02,segs=2) | smooth(50) | mat("cabin")
+trim_leafrest = box((HX-RX)*0.5,0.036,0.05,at=(RX+(HX-RX)*0.4,HY-TH+0.02,ZB-0.03)) | bevel(all,0.016,segs=2) | smooth(50) | mat("trim")
+# The window, in a thin dark frame.
+glass_leaf = sheet([[(RX+0.025+(HX-RX-0.045-0.3*(HX-RX)*u)*(x-RX)/(HX-RX), HY-0.15-LEAN*u, ZB+0.01+(ZT-ZB)*u) for u in [0,0.35,0.7,1]] for x in XX], t=0.008) | smooth(60) | mat("glass")
+trim_leafframe = tube([(RX+0.02,HY-0.15,ZB),(RX+0.03,HY-0.15-LEAN,ZT),(HX-0.02-0.3*(HX-RX),HY-0.15-LEAN,ZT),(HX-0.02,HY-0.15,ZB)], r=0.014) | smooth(50) | mat("trim")
+# The opening: dark, with a pale sill along its outer edge.
+GI = 0.635
+GO = 0.736
+bed_gap = sheet([[(x, GI+(GO-0.043-GI)*kk/12, 0) for kk in range(13)] for x in [RX-0.012+(HX-RX+0.024)*mm/40 for mm in range(41)]], t=0.004) | mat("bed")
+white_gapsill = sheet([[(x, GO-0.045+0.045*kk/4, 0.002) for kk in range(5)] for x in [RX-0.012+(HX-RX+0.024)*mm/40 for mm in range(41)]], t=0.004) | mat("white")
