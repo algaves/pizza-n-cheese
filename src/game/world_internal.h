@@ -164,6 +164,13 @@ void _pc_step_delivery(PC_WORLD *w);
 void _pc_take_pizzas(PC_WORLD *w);
 void _pc_hand_over(PC_WORLD *w);
 void _pc_lose_pizza(PC_WORLD *w);
+/* Back to a pizzeria once no order is open. */
+void _pc_close_round(PC_DELIVERY *d);
+/* delivery_round.c. The drawn orders into a round, each with its time. */
+void _pc_set_round(PC_WORLD *w);
+/* delivery_pay.c. A step of every open order's clock. */
+void _pc_run_clocks(PC_DELIVERY *d);
+void _pc_pay_order(PC_DELIVERY *d, int order);
 /* walker_seat.c. Does what PC_WORLD.asked wants. */
 void _pc_use_request(PC_WORLD *w);
 /* True if the request was a boat's: boarded, or aboard and left or not. */

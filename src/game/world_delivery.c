@@ -24,40 +24,46 @@ void pc_seed_delivery(PC_WORLD *w, uint32_t seed)
 bool pc_get_delivery_target(const PC_WORLD *w, PC_VEC2 out)
 {
     const PC_DELIVERY *d = &w->delivery;
+    const PC_STOP *stop = NULL;
     PC_VEC2 at;
     float best = INFINITY;
-    int i, count;
+    int i;
 
     if (d->state != PC_JOB_TO_BASE && d->state != PC_JOB_DELIVERING) {
         return false;
     }
-    pc_get_player_place(w, at);
-    count = d->state == PC_JOB_TO_BASE ? w->stops.base_count : d->order_count;
-    for (i = 0; i < count; i++) {
-        const PC_STOP *stop;
-        float away;
+    if (d->state == PC_JOB_DELIVERING) {
+        i = pc_get_delivery_order(d);
+        stop = i < 0 ? NULL : &w->stops.addresses[d->orders[i].address];
+    } else {
+        pc_get_player_place(w, at);
+        for (i = 0; i < w->stops.base_count; i++) {
+            const PC_STOP *base = &w->stops.bases[i];
+            const float away = hypotf(base->at[0] - at[0], base->at[1] - at[1]);
 
-        if (d->state == PC_JOB_DELIVERING && !d->orders[i].open) {
-            continue;
-        }
-        stop = d->state == PC_JOB_TO_BASE
-                   ? &w->stops.bases[i]
-                   : &w->stops.addresses[d->orders[i].address];
-        away = hypotf(stop->at[0] - at[0], stop->at[1] - at[1]);
-        if (away < best) {
-            best = away;
-            out[0] = stop->at[0];
-            out[1] = stop->at[1];
+            if (away < best) {
+                best = away;
+                stop = base;
+            }
         }
     }
-    return best < INFINITY;
+    if (stop == NULL) {
+        return false;
+    }
+    out[0] = stop->at[0];
+    out[1] = stop->at[1];
+    return true;
 }
 
 void _pc_step_delivery(PC_WORLD *w)
 {
     PC_DELIVERY *d = &w->delivery;
 
-    d->loaded = d->dropped = false;
+    /* The clocks run wherever he is. */
+    if (d->state == PC_JOB_DELIVERING) {
+        _pc_run_clocks(d);
+        _pc_close_round(d);
+    }
     /* A boat takes him to no door, and neither does the air over one. */
     if (d->state == PC_JOB_NONE || pc_is_aboard(w) ||
         fabsf(pc_is_on_foot(w) ? w->walker.z : w->car_z) > LAND) {
@@ -74,6 +80,7 @@ void _pc_step_delivery(PC_WORLD *w)
             d->state = PC_JOB_DELIVERING;
             d->drop_order = -1;
             _pc_draw_orders(w);
+            _pc_set_round(w);
         }
     } else {
         _pc_hand_over(w);

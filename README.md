@@ -289,7 +289,9 @@ left. Each is there again a minute after it is taken.
 
 A red mark shows a pizzeria's door: walk to it to take the van's load of pizzas. As you leave, as many
 addresses order, marked in amber. Stop the van on a mark, or walk to the door with the pizzas, to hand
-one over, and with the last one gone, go back for more. When the next stop is out of sight an arrow at the window's edge points to it,
+one over, and with the last one gone, go back for more. Each order has a time limit, longer the farther along the
+round it is: in time it pays 10 and a tip of up to 5, out of time nothing. The guide points to the order with the
+least time left. When the next stop is out of sight an arrow at the window's edge points to it,
 with the distance.
 
 ## Camera

@@ -5,6 +5,7 @@
  */
 #include <math.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "pc/system.h"
 
@@ -17,6 +18,7 @@
 #define EDGE 40.0f       /* and from the window's edge to its middle */
 #define ROUND 24         /* sides of a plain ring */
 #define PX_PER_M 9.0f
+#define STEPS_PER_S 120
 
 static const PC_COLOR colors[PC_STOP_MARKS] = {
     [PC_STOP_MARK_BASE] = {0xD4, 0x24, 0x1C, 255},
@@ -196,8 +198,9 @@ void _pc_draw_delivery_guide(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                              const _PC_SCOPE *scope)
 {
     const PC_DELIVERY *d = &scene->world.delivery;
+    const int order = pc_get_delivery_order(d);
     PC_VEC2 target;
-    char text[48];
+    char text[64];
 
     if (d->state == PC_JOB_NONE) {
         return;
@@ -205,7 +208,13 @@ void _pc_draw_delivery_guide(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     if (pc_get_delivery_target(&scene->world, target)) {
         draw_arrow(g, scene, scope, target);
     }
-    snprintf(text, sizeof(text), "PIZZAS %d  DELIVERED %d", d->pizzas,
-             d->delivered);
+    snprintf(text, sizeof(text), "PIZZAS %d  MONEY %d", d->pizzas, d->money);
+    if (d->state == PC_JOB_DELIVERING && order >= 0) {
+        const int left = (d->orders[order].left + STEPS_PER_S - 1) / STEPS_PER_S;
+        const size_t used = strlen(text);
+
+        snprintf(text + used, sizeof(text) - used, "  TIME %d:%02d", left / 60,
+                 left % 60);
+    }
     draw_text(g, scene, 12.0f, scope->height - 32.0f, text);
 }

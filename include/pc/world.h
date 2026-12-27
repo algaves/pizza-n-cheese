@@ -206,8 +206,8 @@ void pc_get_player_place(const PC_WORLD *w, PC_VEC2 out);
 /* Which orders come is drawn from it; set it before the first step. */
 void pc_seed_delivery(PC_WORLD *w, uint32_t seed);
 /*
- * Where the round sends the player: the nearest pizzeria, or the nearest open
- * order. False if nowhere.
+ * Where the round sends the player: the nearest pizzeria, or the open order
+ * with the least time left. False if nowhere.
  */
 bool pc_get_delivery_target(const PC_WORLD *w, PC_VEC2 out);
 
