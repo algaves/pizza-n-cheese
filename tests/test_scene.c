@@ -55,6 +55,16 @@ static void look_at(float x, float y)
     _pc_fill_ground(&state);
 }
 
+/* The scene starts on foot: these drive. */
+static void drive(void)
+{
+    state.world.walker.seat = PC_SEAT_DRIVING;
+    state.world.walker.person.alive = false;
+    pc_init_camera(&state.world.view, &state.world.car);
+    state.previous_view = state.world.view;
+    _pc_fill_ground(&state);
+}
+
 static void test_mirror(void)
 {
     const PC_CONTROLS input = {1.0f, 0.3f, false, 0, false};
@@ -171,6 +181,7 @@ static void test_reload(PC_GRAPHICS *g)
     CHECK(count_baked() == 9);
     pc_stop_stage(&stage);
     CHECK(pc_start_stage(&stage, &pc_drive_scene, &state));
+    drive();
     CHECK(count_baked() == 9);
 }
 
@@ -1068,6 +1079,7 @@ int main(void)
     CHECK(g != NULL);
     CHECK(pc_load_drive_scene(&state, g, NULL));
     CHECK(pc_start_stage(&stage, &scene, &state));
+    drive();
     if (failures == 0) {
         test_ground(g, target);
         test_mirror();

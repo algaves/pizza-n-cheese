@@ -55,6 +55,12 @@ static void draw_traffic(PC_GRAPHICS *g, const PC_STAGE *s,
     }
 }
 
+/* What the heights of the player's van are seen from. */
+static const float *get_from(const _PC_SCOPE *scope, const PC_POSE *van)
+{
+    return scope->on_foot ? scope->walker.position : van->position;
+}
+
 void _pc_draw_player_shadow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                             const _PC_SCOPE *scope)
 {
@@ -75,7 +81,7 @@ void _pc_draw_player_shadow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     pose.position[0] += 0.7f * high;
     pose.position[1] += 0.7f * high;
     if (scene->tracks.sinking[0].count > 0) {
-        _pc_set_height_view(g, &scope->view, pose.position, w->car_z);
+        _pc_set_height_view(g, &scope->view, get_from(scope, &pose), w->car_z);
         _pc_draw_faded_shadow(
             g, scene, w->car_damage.kind, &pose,
             get_sink_shade(pc_get_sink_progress(&scene->tracks.sinking[0])));
@@ -85,11 +91,11 @@ void _pc_draw_player_shadow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         /* On water it barely shows, and lies nearer. */
         pose.position[0] -= 2.0f * wet;
         pose.position[1] -= 2.0f * wet;
-        _pc_set_height_view(g, &scope->view, pose.position, w->car_z);
+        _pc_set_height_view(g, &scope->view, get_from(scope, &pose), w->car_z);
         _pc_draw_faded_shadow(g, scene, w->car_damage.kind, &pose,
                               1.0f - 0.5f * wet);
     } else { /* on what is below, which may be the sea */
-        _pc_set_height_view(g, &scope->view, pose.position,
+        _pc_set_height_view(g, &scope->view, get_from(scope, &pose),
                             pc_get_world_height(w, pose.position[0],
                                                 pose.position[1],
                                                 pc_is_player_low(w)));

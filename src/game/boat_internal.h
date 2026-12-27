@@ -68,8 +68,6 @@ void _pc_look_from_boat(const PC_WORLD *w, int index, _PC_BOAT_VIEW *view);
 /* From the point to the nearest side of the shape. */
 float _pc_get_shape_distance(const PC_POLYGON *p, const PC_VEC2 at);
 
-/* What the player asked for, at the start of a step: on a boat, or off it. */
-void _pc_use_boat(PC_WORLD *w);
 /*
  * Leaves the boat where it is, if he is aboard, with the van's handling back.
  * The caller must then put PC_WORLD.car and car_z somewhere.

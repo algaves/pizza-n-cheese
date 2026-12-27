@@ -48,7 +48,7 @@ bool _pc_get_person_place(const PC_DRIVE_SCENE *scene, const PC_PERSON *p,
     if (is_low(&scene->world.heights, p, at, &z) != low) {
         return false;
     }
-    *size = z < 0.0f ? _pc_lower(at, z, scope->car.position) : 1.0f;
+    *size = z < 0.0f ? _pc_lower(at, z, _pc_get_eye(scope)->position) : 1.0f;
 
     return _pc_is_in_sight(scope, at, REACH);
 }
@@ -119,10 +119,10 @@ static const PC_TEXTURE *find_picture(const PC_DRIVE_SCENE *scene,
 }
 
 /* One person of a kind, if its picture is texture, or any on the CPU. */
-static void draw_person(PC_GRAPHICS *g, const PC_PERSON *p,
-                        const PC_TEXTURE *texture, bool beach, int column,
-                        const PC_VEC2 at, float size, const _PC_SCOPE *scope,
-                        _PC_PERSON_QUADS *quads)
+void _pc_draw_person(PC_GRAPHICS *g, const PC_PERSON *p,
+                     const PC_TEXTURE *texture, bool beach, int column,
+                     const PC_VEC2 at, float size, const _PC_SCOPE *scope,
+                     _PC_PERSON_QUADS *quads)
 {
     const float side = (beach ? BEACH_SIDE : SIDE) * size;
     const int row =
@@ -160,7 +160,7 @@ void _pc_draw_people(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 
             if (_pc_get_person_place(scene, p, scope, low, at, &size) &&
                 (texture = find_picture(scene, p, &column)) != NULL) {
-                draw_person(g, p, texture,
+                _pc_draw_person(g, p, texture,
                             texture == scene->person_art[p->kind][PC_ATLAS_BEACH],
                             column, at, size, scope, NULL);
             }
@@ -180,7 +180,7 @@ void _pc_draw_people(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                 if (p->kind == kind &&
                     _pc_get_person_place(scene, p, scope, low, at, &size) &&
                     find_picture(scene, p, &column) == quads.texture) {
-                    draw_person(g, p, quads.texture, atlas == PC_ATLAS_BEACH,
+                    _pc_draw_person(g, p, quads.texture, atlas == PC_ATLAS_BEACH,
                                 column, at, size, scope, &quads);
                 }
             }
@@ -210,7 +210,7 @@ void _pc_draw_towels(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         }
         size = _pc_lower(at,
                          pc_get_height(&scene->world.heights, at[0], at[1]),
-                         scope->car.position);
+                         _pc_get_eye(scope)->position);
         sprite.width *= size;
         sprite.height *= size;
         if (_pc_is_in_sight(scope, at, REACH)) {

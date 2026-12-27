@@ -229,6 +229,9 @@ typedef struct PC_DRIVE_SCENE {
     PC_TEXTURE *person_art[PC_PERSON_KINDS][PC_PERSON_PICTURES];
     PC_TEXTURE *towels[PC_TOWELS]; /* or NULL */
     PC_TEXTURE *person_shadow; /* or NULL, as on the CPU renderer */
+    /* The courier's, hands free and with a box, walk and run; or NULL. */
+    PC_TEXTURE *walker_art[2][2];
+    PC_TEXTURE *walker_shadow; /* as person_shadow */
     PC_TEXTURE *smoke_texture; /* or NULL */
     PC_TEXTURE *spray_texture; /* or NULL */
     PC_TEXTURE *tracks_texture; /* or NULL */
@@ -263,7 +266,7 @@ typedef struct PC_DRIVE_SCENE {
 
 /*
  * The M key mutes, R repairs every vehicle and B turns the water power-up on and
- * off, and F gets on a boat and off it. PC_EVENT_SENSOR is pushed when world.sensor_hit changes.
+ * off, and F gets on a boat and off it, or out of the van and back in. PC_EVENT_SENSOR is pushed when world.sensor_hit changes.
  */
 extern const PC_SCENE pc_drive_scene;
 

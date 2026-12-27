@@ -129,13 +129,19 @@ software. The program prints which one it got. Change the default with
 
 ## Controls
 
-Keyboard: W throttle, S brake/reverse, A/D steer, Space handbrake, Q/E or the mouse wheel zoom, H horn, R repair, F gets on a boat and off it, B to try sailing on water, M mute, U km/h or mph, F11 or
+Keyboard: W throttle, S brake/reverse, A/D steer, Space handbrake, Q/E or the mouse wheel zoom, H horn, R repair, F gets out of the van and back in (beside a boat, on and off it), B to try sailing on water, M mute, U km/h or mph, F11 or
 Alt+Enter fullscreen, Esc quit. The top left shows the frames per second and
 the milliseconds each frame takes to make. WASD and Space are read by position, so they stay in place on any layout.
 
 The window can be resized: the view scales with it, so the same area is seen,
 larger, and a wider window sees more to the sides. In a browser the game
 fills the tab and F11 is the browser's own fullscreen (Alt+Enter does nothing there).
+
+The game starts with you on foot beside the van. Press F by it to get in (it
+answers after a second), and F again, standing still, to get out. On foot the
+same keys walk and turn you: keep the throttle held to run. Walls, buildings and
+deep water stop you, a beach's wall does not, the traffic waits for you, and a
+vehicle that hits you costs a pizza.
 
 Beside a boat, on land, on a pier or on the water, stop and press F: you drive
 it, with the same keys. To get off, stop beside land or a pier and press F again:
@@ -148,7 +154,7 @@ it is on screen. The sounds are in `assets/sounds/`.
 
 Gamepad: left stick steers, right trigger accelerates, left trigger brakes and
 reverses, the bottom face button (A) or the right shoulder button is the
-handbrake, pressing the left stick sounds the horn, the top face button (Y) gets on a boat and off it, and the right stick zooms. The keyboard and the gamepad are combined: on each axis the larger
+handbrake, pressing the left stick sounds the horn, the top face button (Y) does as the F key, and the right stick zooms. The keyboard and the gamepad are combined: on each axis the larger
 input wins, and either handbrake or horn counts. The first gamepad is used; without one,
 the first joystick, read raw: axis 0 steers, buttons 0 to 3 accelerate,
 brake, handbrake and horn, and the hat zooms. No gamepad has been tested with this version on real
@@ -281,9 +287,9 @@ left. Each is there again a minute after it is taken.
 
 ## Deliveries
 
-A red mark shows a pizzeria's stop: drive onto it to load three pizzas. As the van leaves, three
-addresses order, marked in amber. Stand on a mark to hand a pizza over, and with the last one gone,
-go back for more. When the next stop is out of sight an arrow at the window's edge points to it,
+A red mark shows a pizzeria's door: walk to it to take the van's load of pizzas. As you leave, as many
+addresses order, marked in amber. Stop the van on a mark, or walk to the door with the pizzas, to hand
+one over, and with the last one gone, go back for more. When the next stop is out of sight an arrow at the window's edge points to it,
 with the distance.
 
 ## Camera

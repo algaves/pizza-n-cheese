@@ -78,6 +78,7 @@ void pc_init_camera(PC_CAMERA *c, const PC_VEHICLE *car)
     c->ahead = 0.0f;
     c->zoom = c->zoom_still;
     c->zoom_factor = 1.0f;
+    c->nearness = 1.0f;
     c->angle = (float)(car->chassis.angle - 90.0); /* the car points up */
     c->spin = 0.0f;
 }
@@ -102,7 +103,7 @@ void pc_update_camera(PC_CAMERA *c, const PC_VEHICLE *car, float dt)
     const float fraction = fminf(speed / c->fast_speed, 1.0f);
     const float zoom =
         (c->zoom_still + (c->zoom_fast - c->zoom_still) * fraction) *
-        c->zoom_factor;
+        c->zoom_factor * c->nearness;
     float up_x, up_y, limit, ahead;
 
     c->zoom += (zoom - c->zoom) * blend(c->zoom_rate, dt);

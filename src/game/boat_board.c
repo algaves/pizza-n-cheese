@@ -21,7 +21,7 @@
 #define TRAFFIC_ROOM 100.0f /* px, middle to middle: it has to brake */
 #define LEVEL 4.0f        /* px that the ground under it may differ */
 
-static void board(PC_WORLD *w)
+static bool board(PC_WORLD *w)
 {
     PC_BOATS *boats = &w->boats;
     PC_VEC2 mine, its;
@@ -32,7 +32,7 @@ static void board(PC_WORLD *w)
     pc_get_boat_velocity(&w->car, mine);
     if (hypotf(mine[0], mine[1]) > SLOW * _PC_BOAT_PPM ||
         _pc_is_airborne(w)) {
-        return;
+        return false;
     }
     for (i = 0; i < boats->count; i++) {
         const PC_POLYGON *hull = &boats->items[i].vehicle.collider;
@@ -53,7 +53,7 @@ static void board(PC_WORLD *w)
         }
     }
     if (found < 0) {
-        return;
+        return false;
     }
     b = &boats->items[found];
     b->state = PC_BOAT_BOARDED;
@@ -64,6 +64,8 @@ static void board(PC_WORLD *w)
     w->car_z = -w->heights.drop;
     w->car_vz = 0.0f;
     w->sea_steps = 0;
+
+    return true;
 }
 
 void _pc_drop_boat(PC_WORLD *w)
@@ -153,20 +155,18 @@ static bool find_land(const PC_WORLD *w, PC_VEC2 at, PC_VEC2 way)
     return false;
 }
 
-void _pc_use_boat(PC_WORLD *w)
+bool _pc_use_boat(PC_WORLD *w)
 {
     PC_VEC2 at, way;
 
-    if (!w->boats.asked) {
-        return;
-    }
-    w->boats.asked = false;
     if (w->boats.aboard == 0) {
-        board(w);
-    } else if (pc_get_player_speed(w) <= SLOW * 3.6f && find_land(w, at, way)) {
+        return board(w);
+    }
+    if (pc_get_player_speed(w) <= SLOW * 3.6f && find_land(w, at, way)) {
         _pc_drop_boat(w);
         _pc_stand_vehicle(&w->car, w->car_damage.kind, at, way);
         w->car_z = pc_get_height(&w->heights, at[0], at[1]);
         w->car_vz = 0.0f;
     }
+    return true;
 }

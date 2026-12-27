@@ -23,11 +23,9 @@ bool _pc_get_move_speed(const PC_PERSON *p, float *speed)
     return false;
 }
 
-void _pc_knock_down(PC_WORLD *w, int index, const _PC_MOVER *by,
-                    const PC_VEC2 push, float speed)
+void _pc_fell_person(PC_WORLD *w, PC_PERSON *p, const _PC_MOVER *by,
+                     const PC_VEC2 push)
 {
-    PC_PEOPLE *people = &w->people;
-    PC_PERSON *p = &people->all[index];
     /* Its nearer flank: thrown straight ahead, it would only push p on. */
     const float along = fmaxf(by->speed, 1.0f); /* it may only be turning */
     const float x = -by->velocity[1] / along;
@@ -48,6 +46,14 @@ void _pc_knock_down(PC_WORLD *w, int index, const _PC_MOVER *by,
     p->distance = 0.0f;
     _pc_turn_person(p, atan2f(p->pushed[1], p->pushed[0]) * _PC_DEGREES,
                     360.0f);
+}
+
+void _pc_knock_down(PC_WORLD *w, int index, const _PC_MOVER *by,
+                    const PC_VEC2 push, float speed)
+{
+    PC_PEOPLE *people = &w->people;
+
+    _pc_fell_person(w, &people->all[index], by, push);
     if (people->bump_count < PC_MAX_BUMPS) {
         const int i = people->bump_count++;
 

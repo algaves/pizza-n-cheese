@@ -22,6 +22,7 @@ typedef struct PC_CAMERA {
     float spin;  /* degrees/s */
     float zoom;
     float zoom_factor; /* the player's, times the speed's zoom */
+    float nearness;    /* times that: more for who is on foot */
 
     /* Tuning */
     float turn_stiffness; /* 1/s: lower rotates later and softer */

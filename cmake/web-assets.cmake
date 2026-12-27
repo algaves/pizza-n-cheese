@@ -140,6 +140,14 @@ function(list_web_assets out assets looks)
     find_people_pictures(people ${assets}/level.txt
         ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../src/game/level_statement.c
         ${assets}/sprites)
+    # And the player's own, who is in no cast.
+    foreach(name person_shadow person_courier_woman person_courier_woman_run
+            person_courier_woman_free person_courier_woman_free_run)
+        if(EXISTS ${assets}/sprites/${name}.png)
+            list(APPEND people ${name}.png)
+        endif()
+    endforeach()
+    list(REMOVE_DUPLICATES people)
     foreach(file IN LISTS people)
         list(APPEND files
             "SHELL:--preload-file ${assets}/sprites/${file}@/assets/sprites/${file}")

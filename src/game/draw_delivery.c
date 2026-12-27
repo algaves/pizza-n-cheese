@@ -84,14 +84,18 @@ static void draw_mark(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                       const _PC_SCOPE *scope, const PC_STOP *stop,
                       PC_STOP_MARK kind)
 {
+    /* On foot it is the door that counts. */
+    const float *at = kind == PC_STOP_MARK_BASE || pc_is_on_foot(&scene->world)
+                          ? stop->door
+                          : stop->at;
     const float side = kind == PC_STOP_MARK_BASE ? BASE_SIDE : ORDER_SIDE;
     const float breath =
         1.05f - 0.05f * cosf((float)(scene->world.traffic.step % BREATH_STEPS) /
                              BREATH_STEPS * 6.2831853f);
     const float size = side * breath * scope->zoom;
-    float x = stop->at[0], y = stop->at[1];
+    float x = at[0], y = at[1];
 
-    if (!_pc_is_in_sight(scope, stop->at, side)) {
+    if (!_pc_is_in_sight(scope, at, side)) {
         return;
     }
     pc_transform_coordinates(&scope->view, &x, &y);
