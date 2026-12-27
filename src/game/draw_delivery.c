@@ -209,7 +209,9 @@ void _pc_draw_delivery_guide(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         draw_arrow(g, scene, scope, target);
     }
     snprintf(text, sizeof(text), "PIZZAS %d  MONEY %d", d->pizzas, d->money);
-    if (d->state == PC_JOB_DELIVERING && order >= 0) {
+    /* Without the instrument's counter. */
+    if (scene->instrument.scale <= 0.0f && d->state == PC_JOB_DELIVERING &&
+        order >= 0) {
         const int left = (d->orders[order].left + STEPS_PER_S - 1) / STEPS_PER_S;
         const size_t used = strlen(text);
 

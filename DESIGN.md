@@ -1957,8 +1957,8 @@ Buildings are best left out: the streets read better without them.
 - **The van's sides:** `zones.png` holds three vans of 14 * 26 px side by side,
   sound, dented and wrecked (`pc_get_zone_look`): add 14 px to the left for each
   step.
-- **Delivery's time:** not in use, so the shutter covers its window. To show
-  `m:ss`, leave the shutter out and draw from `digits.png` the minutes at
+- **Delivery's time:** the shutter covers its window while no order is open. To show
+  `m:ss`, leave the shutter out and draw from `digits.png` (red in the last 10 s) the minutes at
   (14.5, 64), the colon (the last 2 px, from 66) at (18.5, 64) and the seconds
   at (22.5, 64) and (28.5, 64). It is opaque, its cells are 6 * 10 px, and
   nothing else needs it.

@@ -12,9 +12,9 @@
 #define ENDING 1200 /* steps: the sign blinks in the last ten seconds, */
 #define BLINK 60    /* twice in one */
 
-/* A picture, or a part of it, upright: width x height about (x, y). */
-static void put(const _PC_DIAL *d, PC_HUD picture, float x, float y, float width,
-                float height, float u0, float v0, float u1, float v1)
+void _pc_put_part(const _PC_DIAL *d, PC_HUD picture, float x, float y,
+                  float width, float height, float u0, float v0, float u1,
+                  float v1)
 {
     const float left = d->x + (x - width / 2.0f) * d->scale;
     const float top = d->y + (y - height / 2.0f) * d->scale;
@@ -64,7 +64,7 @@ static void draw_zones(const _PC_DIAL *d, const PC_DAMAGE *damage)
         const float left =
             parts[i].left + 14.0f * pc_get_zone_look(damage, parts[i].zone);
 
-        put(d, PC_HUD_ZONES, parts[i].x, parts[i].y, parts[i].width,
+        _pc_put_part(d, PC_HUD_ZONES, parts[i].x, parts[i].y, parts[i].width,
             parts[i].height, left / 42.0f, parts[i].top / 26.0f,
             (left + parts[i].width) / 42.0f,
             (parts[i].top + parts[i].height) / 26.0f);
@@ -131,7 +131,7 @@ void _pc_draw_instrument(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         _pc_put_dial(&d, PC_HUD_MPH, 0.0f, 1.0f);
     }
     draw_zones(&d, &w->car_damage);
-    _pc_put_dial(&d, PC_HUD_SHUTTER, 21.5f, 64.0f);
+    _pc_draw_counter(&d, w);
     _pc_turn_dial(&d, PC_HUD_NEEDLE, -53.0f, 53.0f, 8.0f, 30.0f,
                   -100.0f + 200.0f * w->fuel);
     _pc_turn_dial(&d, PC_HUD_NEEDLE, 53.0f, 53.0f, 8.0f, 30.0f,
