@@ -172,23 +172,30 @@ OTHERS = [
                          foot(-0.16, 0.0, 34.0, 0.03)),
          arms=((-22.0, 44.0, 62.0, 10.0), (-40.0, 34.0, 62.0, 10.0)),
          head=(-34.0, 0.0)),
-    # Tumbling head over heels: tripped, on the back with the legs up, sitting
-    # up dizzy. The crouch above comes next.
-    dict(x=-0.37, z=-0.18, lean=50.0, bend=(10.0, 8.0), turn=8.0, twist=-10.0,
-         roll=0.0, feet=(foot(-0.53, 0.10, 62.0, 0.02),
-                         foot(-0.39, 0.36, 84.0, 0.04)),
+    # Tumbling head over heels: down on the hands and knees with the shins flat
+    # behind, on the back with the legs up, sitting dizzy with the legs out, a
+    # hand on the ground behind and one on the head. The knees stay in line
+    # with the hips: a leg folded double turns its knee out sideways, and
+    # nobody lying at full length fits the cell. The crouch above comes next.
+    dict(x=-0.08, z=-0.42, lean=46.0, bend=(8.0, 6.0), turn=5.0, twist=-10.0,
+         roll=0.0, feet=((-0.375, 0.13, 0.07, 155.0),
+                         (-0.415, 0.06, 0.07, 155.0)),
          arms=((-70.0, 36.0, 76.0, 8.0), (-84.0, 30.0, 88.0, 8.0)),
-         head=(-34.0, 6.0)),
+         hands={"l": ((0.42, 0.35, 1.31), (-0.3, 1.0, 0.0)),
+                "r": ((0.42, -0.33, 1.27), (-0.3, -1.0, 0.0))},
+         head=(-14.0, 24.0)),
     dict(x=0.24, z=-0.62, lean=-82.0, bend=(14.0, 8.0), turn=6.0, twist=-8.0,
          roll=0.0, feet=(foot(0.24, 0.72, -52.0, 0.08),
                          foot(0.40, 0.52, -34.0, 0.10)),
          arms=((-14.0, 58.0, 84.0, -40.0), (-20.0, 38.0, 94.0, -34.0)),
          head=(-6.0, 10.0)),
-    dict(x=-0.14, z=-0.74, lean=-16.0, bend=(16.0, 14.0), turn=0.0, twist=8.0,
-         roll=0.0, feet=(foot(0.40, 0.0, -30.0, 0.05),
-                         foot(0.26, 0.0, -6.0, 0.03)),
+    dict(x=-0.20, z=-0.74, lean=-14.0, bend=(4.0, 6.0), turn=0.0, twist=8.0,
+         roll=0.0, feet=((0.42, 0.09, 0.085, -58.0),
+                         (0.39, 0.11, 0.085, -52.0)),
          arms=((24.0, 16.0, 40.0, 0.0), (-104.0, 42.0, 118.0, 10.0)),
-         head=(6.0, 14.0)),
+         hands={"l": ((-0.22, 0.26, 0.88), (-1.0, 0.2, 0.0)),
+                "r": ((0.05, -0.11, 1.68), (0.7, -1.0, -0.3))},
+         head=(10.0, 14.0)),
 ]
 
 
@@ -268,7 +275,7 @@ def hold_parasol(made, pose, frame):
     turn = turned(pose["turn"] + 0.4 * pose["twist"], "Z").to_3x3()
     chest = made["chest"] @ CHEST
     hand, way = {14: ((0.12, -0.10, 0.34), (0.22, -0.10, 0.9)),
-                 13: ((0.22, -0.18, 0.0), (-0.24, -0.10, 0.56)),
+                 13: ((0.15, -0.14, 0.0), (-0.26, -0.04, 0.55)),
                  15: ((0.18, -0.15, 0.03), (-0.29, -0.11, 0.54))}.get(
                      frame, ((0.15, -0.15, 0.0), (-0.29, -0.11, 0.54)))
     hand, way = chest + turn @ Vector(hand), turn @ Vector(way).normalized()
@@ -311,7 +318,7 @@ def hold_hat(made, pose, frame):
     """A hand on the brim when leaping."""
     if frame not in (10, 11):
         return None, {}
-    return None, {"r": (made["head"] @ Vector((0.03, -0.235, 1.6)),
+    return None, {"r": (made["head"] @ Vector((-0.025, -0.155, 1.63)),
                         (0.3, -1, 0.2))}
 
 
@@ -355,6 +362,12 @@ def joints(pose, name, frame):
                              how.get("head", 1.0), 4), HEAD)
     prop, grasp = (how["hold"](made, pose, frame) if "hold" in how else
                    (None, {}))
+    held = set(grasp)
+    grasp = {**{key: (made["chest"] @ Vector(place),
+                      made["chest"].to_3x3() @ Vector(hint))
+                for key, (place, hint) in pose.get("hands", {}).items()},
+             **grasp}
+    told = [key for key in grasp if key not in held]
     for side, key, arm, step in ((1.0, "l", pose["arms"][0], pose["feet"][0]),
                                  (-1.0, "r", pose["arms"][1],
                                   pose["feet"][1])):
@@ -368,8 +381,9 @@ def joints(pose, name, frame):
         fore = upper @ turned(-elbow, "Y")
         if key in grasp:
             yaw = turned(pose["turn"], "Z").to_3x3()
+            hint = Vector(grasp[key][1])
             upper, fore, _ = bent(made["chest"] @ on(SHOULDER), grasp[key][0],
-                                  yaw @ Vector(grasp[key][1]))
+                                  hint if key in told else yaw @ hint)
         made["upper" + key] = moved(made["chest"] @ on(SHOULDER),
                                     upper @ hung, on(SHOULDER))
         made["fore" + key] = moved(made["upper" + key] @ on(ELBOW),
@@ -1457,16 +1471,30 @@ PRINTS = {("kid", "body_red"): (0.82, 0.82, 0.80),
           ("medic_man", "body_orange"): (0.016, 0.034, 0.115),
           ("medic_woman", "body_orange"): RESCUE["cream"]}
 
+# Sitting dizzy, both hands on the ground: what hangs from them stays there.
+SAT = {15: {"hands": {"l": ((-0.22, 0.26, 0.88), (-1.0, 0.2, 0.0)),
+                      "r": ((-0.12, -0.30, 0.88), (-1.0, -0.2, 0.0))}}}
+
+# The tall ones, with the feet closer, or they would leave the cell.
+NEAR = {13: {"x": -0.095, "feet": ((-0.33, 0.11, 0.07, 150.0),
+                                   (-0.37, 0.05, 0.07, 150.0))},
+        15: {"feet": ((0.39, 0.08, 0.085, -58.0),
+                      (0.36, 0.10, 0.085, -52.0))}}
+
 # How each differs from the student. wears: the kind of each garment, and what
 # drape() asks of it. scale: of the whole person, and head: of the head too.
 # hold: what is in the hands. The rest is in GAIT.
+# Sitting in a skirt: the legs together and nearly straight, under the cloth.
+LAP = {15: {"x": -0.24, "feet": ((0.455, 0.01, 0.085, -60.0),
+                                 (0.43, 0.03, 0.085, -56.0))}}
 MANNERS = {
-    # A stroll: narrow steps, hips that swing.
+    # A stroll: narrow steps, hips and arms that swing.
     "sunhat": dict(
-        turn=10.0, twist=13.0, sway=3.0, swing=0.8, lean=0.0, nod=-3.0,
-        wide=-0.022, out=(17.0, 17.0), elbow=(16.0, 16.0), hold=hold_hat,
+        turn=10.0, twist=13.0, sway=3.0, swing=1.15, lean=4.0, nod=-3.0,
+        wide=-0.016, out=(24.0, 24.0), elbow=(36.0, 36.0), pitch=1.25,
+        hold=hold_hat,
         hat=("head_coral", "head_cream", "head_yellow", "head_flower"),
-        slips=82.0, frames={14: {"x": 0.21}},
+        slips=82.0, frames={**LAP, 14: {"x": 0.21}},
         wears={"body_turquoise": ("top", {}), "skirt_turquoise": (
                    "skirt", {"leg": 0.48, "full": 0.018}),
                "body_cream": ("belt", {}), "head_coral": ("straw", {}),
@@ -1477,7 +1505,7 @@ MANNERS = {
     "swimmer": dict(
         scale=1.02, twist=15.0, sway=3.5, swing=1.15, lean=-1.0,
         bend=(0.0, 1.0), nod=-1.0, wide=0.018, out=(26.0, 27.0),
-        elbow=(24.0, 24.0), hold=hold_ring,
+        elbow=(24.0, 24.0), hold=hold_ring, frames=NEAR,
         wears={"body_orange": ("top", {"cuff": 0.17, "hem": 0.875}),
                "body_blue": ("trousers", {"leg": 0.5}),
                "prop_ring": ("ring", {}), "prop_valve": ("plastic", {}),
@@ -1498,6 +1526,7 @@ MANNERS = {
                "shoer_boot": ("rubber", {})}, press="body_green"),
     # Small and stooped, feet that hardly leave the ground.
     "parasol": dict(
+        frames={15: {**LAP[15], "x": -0.215}},
         scale=0.92, twist=5.0, turn=4.0, sway=1.5, swing=0.45, lean=8.0,
         bend=(11.0, 15.0), nod=-24.0, bounce=0.03, lift=0.4, pitch=0.6,
         wide=0.012, out=(18.0, 14.0), elbow=(30.0, 40.0), hangs=0.28,
@@ -1525,6 +1554,7 @@ MANNERS = {
         twist=5.0, turn=5.0, sway=5.5, swing=0.35, lean=-3.0,
         bend=(2.0, 6.0), nod=-7.0, wide=0.045, lift=0.7, pitch=0.8,
         out=(17.0, 17.0), elbow=(9.0, 9.0), hangs=0.45, bulk=0.26,
+        frames=SAT,
         wears={"body_magenta": ("top", {"cuff": 0.40, "hem": 0.85,
                                         "placket": True, "stout": 0.03}),
                "body_magenta_collar": ("neckwear", {}),
@@ -1536,7 +1566,7 @@ MANNERS = {
                "head_skin": ("skin", {"lines": 1.0})}),
     # In a hurry, leaning into it, a hand on the strap.
     "scarf": dict(
-        scale=1.02, twist=12.0, turn=8.0, swing=1.3, lean=6.0, wide=-0.015,
+        frames=NEAR, scale=1.02, twist=12.0, turn=8.0, swing=1.3, lean=6.0, wide=-0.015,
         out=(17.0, 17.0), elbow=(38.0, 38.0),
         wears={"body_coral": ("top", {"placket": True}), "skirt_coral": (
                    "skirt", {"leg": 0.53, "pleats": 7.0, "full": 0.010,
@@ -1562,13 +1592,13 @@ CAP = ("head_red", "head_red_peak", "head_cream", "head_crust",
        "head_cheese", "head_salami")
 # Where the box is from the chest, in the frames where it is not held level
 # in front: any other pose holds it there, unless it has a "box" of its own.
-BOX = {12: {"box": (0.24, 0.0, -0.07)}, 13: {"box": (0.30, 0.0, 0.02)},
+BOX = {12: {"box": (0.24, 0.0, -0.07)}, 13: {"box": (0.20, 0.0, -0.10)},
        14: {"box": (0.13, 0.0, 0.32)}, 15: {"box": (0.32, 0.0, 0.10)}}
 # Tall and heavy, with long rolling steps.
 MANNERS["courier_man"] = dict(
     scale=1.03, twist=7.0, turn=6.0, sway=3.5, lean=2.0, wide=0.022,
     bounce=0.04, out=(16.0, 16.0), hold=hold_box, hat=CAP, slips=24.0,
-    frames=BOX,
+    frames={**BOX, **{k: {**BOX[k], **NEAR[k]} for k in NEAR}},
     wears={**BOXED, "body_red": ("top", {"cuff": 0.46, "hem": 0.90,
                                          "placket": True, "deep": 0.36}),
            "body_charcoal": ("trousers", {}), "head_beard": ("beard", {})})
@@ -1603,7 +1633,8 @@ MANNERS["chef_man"] = dict(
     twist=6.0, turn=5.0, sway=4.5, swing=0.75, lean=-2.0, bend=(1.0, 4.0),
     nod=-4.0, wide=0.034, lift=0.8, out=(20.0, 20.0), elbow=(26.0, 26.0),
     hat=("head_band", "head_toque"), slips=50.0,
-    frames={14: {"x": 0.26, "feet": FEET}},
+    frames={13: {"x": -0.10, "head": (-50.0, 20.0)},
+            14: {"x": 0.26, "feet": FEET}},
     wears={**COOK, "body_white": ("top", {"cuff": 0.44, "hem": 0.83,
                                           "stout": 0.02, "deep": 0.10}),
            "body_green": ("apron", {}),
@@ -1633,7 +1664,7 @@ OFFICER = {"body_midnight": ("trousers", {}), "body_vest": ("vest", {}),
 MANNERS["police_man"] = dict(
     scale=1.02, twist=10.0, turn=6.0, sway=2.0, swing=0.95, lean=0.0,
     bend=(0.0, 1.0), nod=-1.0, wide=0.012, out=(21.0, 21.0),
-    elbow=(22.0, 22.0), slips=30.0,
+    elbow=(22.0, 22.0), slips=30.0, frames=NEAR,
     hat=("head_navy", "head_navy_piping", "head_white", "head_visor",
          "head_gold"),
     wears={**OFFICER, "body_navy": ("top", {"cuff": 0.46, "under": 1.28})},
@@ -1664,6 +1695,7 @@ MANNERS["medic_man"] = dict(
     scale=1.04, twist=9.0, turn=7.0, sway=2.0, roll=3.0, swing=0.9, lean=3.0,
     nod=-4.0, wide=0.005, out=(17.0, 16.0), elbow=(30.0, 12.0), hangs=0.32,
     bulk=0.20, colours=160,
+    frames={13: NEAR[13], 15: {**SAT[15], **NEAR[15]}},
     wears={**MEDIC, "body_orange": ("top", {"cuff": 0.47})},
     press="body_orange")
 # Small and fast, leaning a little away from the case on her left.
@@ -1692,7 +1724,7 @@ MANNERS["postal_man"] = dict(
     twist=6.0, turn=5.0, sway=2.0, roll=-2.0, swing=0.45, lean=4.0,
     bend=(5.0, 7.0), nod=-9.0, wide=0.012, out=(18.0, 18.0),
     elbow=(74.0, 30.0), hold=hold_bag, slips=24.0,
-    frames={11: {"x": -0.19}, 13: {"x": -0.38}},
+    frames={11: {"x": -0.19}, **NEAR},
     hat=("head_mustard", "head_mustard_peak", "head_slate"),
     wears={**POSTAL, "body_slate": ("top", {"cuff": 0.22, "placket": True}),
            "head_skin": ("skin", {"lines": 1.0})}, press="body_slate")
@@ -2031,6 +2063,7 @@ def render(name, samples, out, zoomed, columns):
     studio = vehicle["Studio"](name, None, 0)
     studio.turn(0)
     studio.sun.data.angle = math.radians(18.0)
+    studio.camera.sensor_fit = "HORIZONTAL"     # also when the sheet is tall
     with tempfile.TemporaryDirectory() as temp:
         sheet = studio.frame(
             (len(columns) * CELL * APART, len(rows) * CELL * APART),
