@@ -28,21 +28,24 @@ One state in `PC_WORLD.delivery.state`, stepped by `_pc_step_delivery` after `_p
   player takes it by driving or walking over it: all the pizzas at once, up to the van's capacity.
 - Proposal: `DROP_SECONDS` 1.5.
 
-## 2. The vans (proposals)
+## 2. The delivery vehicles (proposals)
 
-| | `delivery_a` La Bola | `delivery_b` La Nonna | `delivery_c` La Caja |
-|---|---|---|---|
-| Pizzas | 3 | 5 | 8 |
-| `mass` (kg) | 1200 | 1500 | 1800 |
-| `engine_force` (N) | 6000 | 6000 | 6300 |
-| Acceleration (Estimate, force / mass) | 5.0 m/s2 | 4.0 | 3.5 |
-| `engine_power` (W), `drag` | 110000, 0.9 | 90000, 1.2 | 100000, 1.5 |
-| Top speed (Estimate, power = drag v3 + rolling v) | 174 km/h | 148 | 142 |
-| `friction`, `center_height` (m) | 1.0, 0.5 | 0.95, 0.5 | 0.9, 0.7 |
-| Tank at full throttle (s) | 300 | 420 | 240 |
-| Damage taken (`armour`) | 1.0 | 0.7 | 1.0 |
-| Pick it for | short, fast runs; the easiest to drive | long runs and rough driving: it forgives hits, so it keeps its pizzas | the most pay a trip, if driven gently and planned well |
+| | `delivery_a` La Bola | `delivery_b` La Nonna | `delivery_c` La Caja | the red sedan |
+|---|---|---|---|---|
+| Pizzas | 3 | 5 | 8 | 2 |
+| `mass` (kg) | 1200 | 1500 | 1800 | 1000 |
+| `engine_force` (N) | 6000 | 6000 | 6300 | 6000 |
+| Acceleration (Estimate, force / mass) | 5.0 m/s2 | 4.0 | 3.5 | 6.0 |
+| `engine_power` (W), `drag` | 110000, 0.9 | 90000, 1.2 | 100000, 1.5 | 130000, 0.8 |
+| Top speed (Estimate, power = drag v3 + rolling v) | 174 km/h | 148 | 142 | 193 |
+| `friction`, `center_height` (m) | 1.0, 0.5 | 0.95, 0.5 | 0.9, 0.7 | 1.05, 0.45 |
+| Tank at full throttle (s) | 300 | 420 | 240 | 300 |
+| Damage taken (`armour`) | 1.0 | 0.7 | 1.0 | 1.2 |
+| Pick it for | short, fast runs; the easiest to drive | long runs and rough driving: it forgives hits, so it keeps its pizzas | the most pay a trip, if driven gently and planned well | the fastest; urgent orders, but fragile |
 
+- There are four delivery vehicles. The fourth is the red sedan, retired from the game: its
+  atlases, damaged looks, paints and shadow are in `art/retired/sedan/`, and it needs its kind in
+  `pc_fleet` again. Where this plan says "delivery van", the sedan counts too.
 - La Bola is today's van to the number, so nothing that is tuned or tested now changes.
 - Where the numbers live now: `engine_force` and `engine_power` in `init_arcade_handling`
   (`world_init.c`); `friction`, `drag`, `center_height` in `pc_init_handling`; `mass` in `pc_fleet`
@@ -122,6 +125,10 @@ people's states, frames and drawing serve him: not a body, never in the solver, 
 | Water | The shallows (`PC_SHALLOWS`) slow him to a walk; the deep sea stops him like a wall. He never swims or sinks. |
 | Delivering | With a pizza in hand, within 12 px of an order's door or beach spot, for `DROP_SECONDS`. |
 
+- **The engine:** it stops when the player gets out and starts when they get in, with its sound.
+  Getting in takes `START_SECONDS` 1.0 (proposal) before the vehicle answers the controls. It needs
+  a sound for the start and one for the stop (`art/audio/make_sounds.sh`), and `engine_sound.c`
+  silent while the walker is on foot.
 - **#62 (doors, getting in and out):** this plan makes the world's side of it. `walker.seat` has
   `DRIVING`, `GETTING_OUT`, `ON_FOOT`, `GETTING_IN`; here the two middle ones last no step. #62
   gives them a length in steps, the door's and the person's frames, and ignores the controls
@@ -176,7 +183,8 @@ draws a frame in each state on the CPU.
 
 ## 7. Open decisions
 
-1. **Does `boat_pizza` count as a delivery vehicle?** Today any boat that is not a ship is boarded
+1. **Does `boat_pizza` count as a delivery vehicle?** The user names four delivery vehicles: the
+   sedan and the three vans. Today any boat that is not a ship is boarded
    with the van, which stays the vehicle and keeps its pizzas, and the walker cannot board.
    Recommend that for this milestone, and deliveries from the pizza boat to piers and beaches as
    a later one.
