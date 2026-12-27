@@ -2,7 +2,9 @@
 
 Plan for the milestone "Gameplay: pizza delivery". Nothing here is built yet. It comes after the
 open work (#16, #18, #26, #28, #51, #59 to #62). "Proposal" marks numbers to tune; "Estimate"
-marks this plan's arithmetic. Checked against `release/v0.0.1` at 2f4bb68.
+marks this plan's arithmetic. Checked against `release/v0.0.1` at 2f4bb68. Second version: the
+user decided that deliveries are counted, paid and timed, that pizzas are lost in crashes and in
+the sea, that apartments and the beach order too, and that the player walks between delivery vans.
 
 ## 1. The loop
 
@@ -10,17 +12,15 @@ One state in `PC_WORLD.delivery.state`, stepped by `_pc_step_delivery` after `_p
 
 | State | The player | Leaves it when | To |
 |---|---|---|---|
-| `PC_JOB_NONE` | drives freely | the level has a pizzeria and at least one address | `TO_BASE` |
-| `PC_JOB_TO_BASE` | has no pizzas; the guide points to the nearest pizzeria | he stands on a pizzeria's stop | `LOADING` |
-| `PC_JOB_LOADING` | stands there; one pizza every `LOAD_SECONDS` up to the van's capacity; may change van (section 2) | he leaves the stop with at least one pizza: one address is drawn for each pizza | `DELIVERING` |
-| | | he leaves with none | `TO_BASE` |
-| `PC_JOB_DELIVERING` | the guide points to the nearest open order | he stands on an order's stop for `DROP_SECONDS`: one pizza less, `delivered` one more | stays, or `TO_BASE` with none left |
+| `PC_JOB_NONE` | drives freely | the level has a pizzeria and an address | `TO_BASE` |
+| `PC_JOB_TO_BASE` | has no pizzas; the guide points to the nearest pizzeria | his van stands on a pizzeria's stop | `LOADING` |
+| `PC_JOB_LOADING` | one pizza every `LOAD_SECONDS` up to the van's capacity | the van leaves the stop with a pizza: one order is drawn for each, and their clocks start | `DELIVERING` |
+| `PC_JOB_DELIVERING` | the guide points to the open order with the least time left | an order is delivered (paid), runs out of time (closed, unpaid) or loses its pizza (section 4); with none open | `TO_BASE` |
 
-- "Stands" is what the services use: under 3 km/h (`STANDING` in `world_services.c`), with his
-  nose, middle or tail over the stop, on the land (not aboard, afloat or in the air).
-- Choosing the vehicle is not a state of the world: the game starts in La Bola, and the van is
-  changed while `LOADING` with no pizza aboard. The selection screen of #60 calls the same function.
-- Sinking and the tow (`PC_WORLD.sunk`) change nothing in the first version: the pizzas stay.
+- **Delivering:** the van stands on the order's stop for `DROP_SECONDS` (under 3 km/h, nose,
+  middle or tail over it, as `world_services.c` does), or the player on foot, pizza in hand,
+  reaches the door (section 5). A beach order is delivered on foot only.
+- Pizzas whose orders closed stay aboard, worth nothing, and are cleared by the next load.
 - Proposals: `LOAD_SECONDS` 0.5, `DROP_SECONDS` 1.5.
 
 ## 2. The vans (proposals)
@@ -36,164 +36,193 @@ One state in `PC_WORLD.delivery.state`, stepped by `_pc_step_delivery` after `_p
 | `friction`, `center_height` (m) | 1.0, 0.5 | 0.95, 0.5 | 0.9, 0.7 |
 | Tank at full throttle (s) | 300 | 420 | 240 |
 | Damage taken (`armour`) | 1.0 | 0.7 | 1.0 |
-| Pick it for | short, fast runs; the easiest to drive | long runs and rough driving: it forgives hits and seldom refuels | the most pizzas a trip, if you drive it gently |
+| Pick it for | short, fast runs; the easiest to drive | long runs and rough driving: it forgives hits, so it keeps its pizzas | the most pay a trip, if driven gently and planned well |
 
 - La Bola is today's van to the number, so nothing that is tuned or tested now changes.
 - Where the numbers live now: `engine_force` and `engine_power` in `init_arcade_handling`
-  (`world_init.c`); `friction`, `drag` and `center_height` in `pc_init_handling`; `mass` in
-  `pc_fleet` (all three are 1200); the tank is `TANK_SECONDS` in `world_step.c`; damage has no
-  number per vehicle (`FULL_DAMAGE` in `damage.c` is for all).
-- New: `pc_vans[3]` (`pc/van.h`, `van_table.c`), one row a van with the fields above but mass.
-  Mass goes in `pc_fleet`, which `pc_init_world` already reads; a heavier van also loses less
-  speed in a crash, so it is hurt less with no new code. Scale `inertia` and the stiffnesses with
-  the mass as `_pc_get_traffic_handling` does, so that only `friction` and `center_height` change
-  how it corners. `armour` multiplies the change of speed given to `pc_add_damage` for
-  `PC_HIT_CAR` in `world_hits.c` and `boat_hits.c`.
-- `pc_set_player_van(PC_WORLD *, PC_FLEET_KIND)` builds the collider where the van stands
-  (`_pc_stand_vehicle`), sets `handling` (arcade overrides, then the row) and `car_damage.kind`,
-  and keeps the fuel's fraction and the damage.
-- The player's kind is `car_damage.kind` already for the tow, the services and the items, but
-  `PC_PLAYER_KIND` is written in `world_water.c` (`_pc_put_player`), `boat_board.c`,
-  `boat_hits.c`, `world_traffic.c`, `draw_world.c`, `draw_shadows.c`, `draw_hull.c`,
-  `draw_decks.c` and `vehicle_art_load.c`. Those must read the world's. The atlases of all three,
-  with their dented and wrecked looks and shadows, are in `assets/sprites/`.
+  (`world_init.c`); `friction`, `drag`, `center_height` in `pc_init_handling`; `mass` in `pc_fleet`
+  (all 1200); the tank is `TANK_SECONDS` in `world_step.c`; damage has no number per vehicle.
+- New: `pc_vans[3]` (`pc/van.h`, `van_table.c`) with the rows above but the mass, which goes in
+  `pc_fleet`. Scale `inertia` and the stiffnesses with the mass as `_pc_get_traffic_handling`
+  does. `armour` multiplies the change of speed given to `pc_add_damage` for `PC_HIT_CAR`
+  (`world_hits.c`, `boat_hits.c`) and the one that loses pizzas (section 4).
+- `pc_set_player_van(w, kind)` builds the collider where the van stands (`_pc_stand_vehicle`) and
+  sets `handling` and `car_damage.kind`. `PC_PLAYER_KIND` is written in `world_water.c`,
+  `boat_board.c`, `boat_hits.c`, `world_traffic.c`, `draw_world.c`, `draw_shadows.c`,
+  `draw_hull.c`, `draw_decks.c` and `vehicle_art_load.c`: they must read `car_damage.kind`. All
+  three vans have their atlases, damaged looks and shadows in `assets/sprites/`.
 
 ## 3. Delivery points
 
-- **Which buildings:** a base is a building whose look is `pizzeria` (4 on the shipped level); an
-  address is one whose look is `house`, `house_teal`, `house_ochre` or `villa` (66 + 56 + 43 + 5).
-  One function says so, `pc_get_stop`, as `pc_get_service` does for garages.
-- **The stop:** a rectangle before the door, like a forecourt (`middle`, `front`, `right`, `from`,
-  `to`, `half_width`: reuse `PC_SERVICE`'s fields and `pc_get_service_offset`). `front` is the
-  building's facing (angle 0 faces south). `from` is the wall. Walk along `front` from the wall up
-  to `MAX_WALK` (proposal 60 px; the map tool sets fronts 21 px from the road's edge) with
-  `pc_find_road`; `to` is that road's centreline, `half_width` half the building's width.
-- **Never unreachable:** a building is kept only if a track point of a lane of
-  `PC_TRAFFIC_MAP` lies in its stop. The traffic drives there, and `test_map` checks that every
-  lane reaches every other, so the van can always get to it. A building with no such road is no
-  address; a pizzeria with none is an error of `pc_apply_level` (fix it in `tools/map/places.py`).
-  The player may also pull off the lane onto the 21 px before the wall.
-- **Found once, at load:** `pc_apply_level` fills `PC_WORLD.stops` after the traffic map.
-  `PC_MAX_BASES` 8, `PC_MAX_ADDRESSES` 256; more is an error, as with every other limit.
-- **The draw:** on leaving the base, one address for each pizza, all different, from those between
-  `NEAR` (proposal 600 px) and `FAR` (proposal 3000 px) from that pizzeria in a straight line. With
-  too few in the ring, `FAR` doubles until there are enough; with fewer addresses than pizzas in
-  the whole level, the load is capped at their number.
-- **Determinism:** `PC_DELIVERY.random`, a generator of its own (`_pc_get_random`, as the
-  traffic's and the events' have), advanced only by the draw. `pc_init_world` gives it a constant,
-  so a test's two runs agree; `pc_seed_delivery(w, seed)` lets the scene choose another before the
-  first step. The seed is then one of the world's inputs.
+- **Buildings:** a base is a `pizzeria` (4 on the shipped level). An address is a `house`,
+  `house_teal`, `house_ochre`, `villa`, `apartments`, `apartments_mint`, `apartments_blue`,
+  `flats` or `flats_green` (293 there). `pc_get_stop` is the one place that says so.
+- **The stop:** a rectangle before the door, with `PC_SERVICE`'s fields. `front` is the building's
+  facing; walk along it from the wall up to `MAX_WALK` (proposal 60 px; the map tool sets fronts
+  21 px from the road) with `pc_find_road`; it ends at that road's centreline. The door is the
+  middle of the front wall.
+- **Never unreachable:** a building is kept only if a lane's track point of `PC_TRAFFIC_MAP` lies
+  in its stop; `test_map` checks that every lane reaches every other. A pizzeria without one is
+  an error of `pc_apply_level`.
+- **The beach:** the places are `PC_WORLD.people.beach.spots`, which exist already for the towels
+  (sand under the walls, clear of ramps, roads and piers; the shipped cast has bathers). A spot is
+  kept for orders if a straight walk of at most `BEACH_WALK` (proposal 400 px) from a lane's point
+  crosses no building, no deep sea and no drop over `CLIMB` (section 5). The van stops above; the
+  player walks down. One order in five is a beach's when the ring has a spot (proposal).
+- **Found once, at load**, into `PC_WORLD.stops`: `PC_MAX_BASES` 8, `PC_MAX_ADDRESSES` 512,
+  `PC_MAX_BEACH_ORDERS` 128 (indices of spots); more is an error, as with every limit.
+- **The draw:** on leaving the base, one place for each pizza, all different, between `NEAR` (600
+  px) and `FAR` (3000 px) from that pizzeria in a straight line (proposals). With too few, `FAR`
+  doubles; with fewer places than pizzas in the level, the load is capped.
+- **Determinism:** `PC_DELIVERY.random`, its own generator (`_pc_get_random`), advanced only by
+  the draw. `pc_init_world` gives it a constant; `pc_seed_delivery(w, seed)` lets the scene
+  choose another before the first step, so the seed is one of the world's inputs.
 
-## 4. Integration
+## 4. Pay, time and loss (proposals)
+
+- **Time:** the orders are put in a round, nearest first from the base, then nearest from the
+  last. Order i's limit is the round's length up to it (straight lines, px) / `PACE` 110 px/s
+  (44 km/h), plus `SPARE` 12 s for each order up to and with it, plus 20 s if it is a beach's. All
+  clocks start on leaving the base. A fuller van has longer last limits, never shorter first ones.
+- **Pay:** `PRICE` 10 for each pizza delivered in time, plus a tip of up to 5 by the share of the
+  limit that was left, rounded down. `PC_DELIVERY.money` and `delivered` only grow. Out of time,
+  the order closes and pays nothing; nothing is ever charged.
+- **Crashes:** each hit of `PC_WORLD.hits` on `PC_HIT_CAR` whose change of speed (times `armour`)
+  is `LOSS_FROM` 6 m/s (22 km/h into a wall) or more loses one pizza, and one more for each 6 m/s
+  above. A hit under it loses none; `damage.c`'s `HARMLESS` is 2.5. The order with the least time
+  left closes with each pizza. Read the hits in the step, after `_pc_step_bodies`.
+- **Sinking and the tow:** all pizzas and all orders are lost, and the state is `TO_BASE`. On a
+  boat, or sailing with the `helm`, nothing is lost. `_pc_step_water` and `_pc_tow_player` tell
+  the delivery themselves: `PC_WORLD.sunk` alone does not say which it was.
+- **On foot:** knocked down by a vehicle, the pizza in hand is lost, with its order.
+
+## 5. On foot
+
+The van stays `PC_WORLD.car`: standing, solved, damaged and fuelled as now, with no controls.
+The player is `PC_WORLD.walker`, a `PC_PERSON` (a courier's kind) plus `seat` and `z`, so that the
+people's states, frames and drawing serve him: not a body, never in the solver, as they are.
+
+| | Rule |
+|---|---|
+| Key | F and the gamepad's top button, which set `boats.asked` today: one request, `PC_WORLD.asked`. In the van: a boat in reach boards it, as now; else he gets out. On foot: a delivery van in reach, he gets in. |
+| Getting out | Under 3 km/h, on the land, not aboard, afloat or in the air. He stands beside the driver's door (left, `y < 0`), or the other side if that is not free; with neither, nothing happens. He takes one pizza in hand if the van has one: the picture with the box, else `_free`. |
+| Getting in | Within `REACH` 24 px of the side of his van, or of a parked `delivery_a`, `_b` or `_c`. No other vehicle. The pizza in hand goes back aboard. |
+| Another van | The parked one and `PC_WORLD.car` change places: `pc_set_player_van` for its kind, and his old van takes its slot of `PC_WORLD.parked`, so the count never changes. Fuel, damage and pizzas stay with each van: `parked_damage` has the damage; new `parked_fuel[]` and `parked_pizzas[]` the rest. Orders stay open while their pizzas wait in a van left behind. |
+| Where the vans stand | `parked delivery_*` lines beside each pizzeria, written by `tools/map` (the shipped level has one `delivery_a`, five parked in all, of `PC_MAX_PARKED` 16). A van is left where he gets out. |
+| Controls | As the van's: throttle walks and, held fully, runs, at the courier's speeds of `pc_people`; steering turns him 180 degrees/s. No handbrake, horn or items. |
+| Camera | `pc_update_camera` follows a stand-in `PC_VEHICLE` at his place and heading, nearer by 1.5 (proposal). `pc_get_player_place` gives the walker or the van, for the guide, the sound's listener and the people's sight. |
+| Collisions | Moved out of buildings, props, rails, vehicles and people after his step, with the people's own search (`_pc_is_free`, `_pc_find_obstacles`). |
+| Vehicles | The traffic stops and slows for him as for people (`traffic_people.c` looks at one more). A vehicle that still hits him knocks him down (the people's fall and rise), and he loses the pizza. People walk around him as around each other; they do not flee him. |
+| Heights | He is at the land's height where he stands (`pc_get_height`). A step up or down of at most `CLIMB` 18 px (2 m: a beach's wall, at walking pace) is passed; a higher one, such as a sea wall, stops him. Ramps, mounds and piers as land. |
+| Water | The shallows (`PC_SHALLOWS`) slow him to a walk; the deep sea stops him like a wall. He never swims or sinks. |
+| Delivering | With a pizza in hand, within 12 px of an order's door or beach spot, for `DROP_SECONDS`. |
+
+- **#62 (doors, getting in and out):** this plan makes the world's side of it. `walker.seat` has
+  `DRIVING`, `GETTING_OUT`, `ON_FOOT`, `GETTING_IN`; here the two middle ones last no step. #62
+  gives them a length in steps, the door's and the person's frames, and ignores the controls
+  meanwhile. Its "door side with no room" is the rule above; its "when it plays" is this key. Do
+  #62 after the walking; its note "walking freely is not part of this issue" stays true.
+- **Art that exists:** `person_courier_man`, `_woman`, with `_free` and `_run`. The shipped
+  level's cast is full (`PC_MAX_CAST` 10) and has no courier: load the player's apart from it.
+- **A van left on a lane** blocks it; the traffic queues, sounds its horn and, standing long,
+  at a green light takes another way. Accepted for now; see the tuning issue.
+
+## 6. Integration
 
 **`pc_game`, no SDL** (each file about 150 lines or less):
 
 | File | What |
 |---|---|
-| `include/pc/delivery.h` | `PC_JOB_STATE`, `PC_STOP`, `PC_STOPS`, `PC_DELIVERY`, the limits, `pc_get_stop`, `pc_seed_delivery`, `pc_get_delivery_target` |
+| `include/pc/delivery.h` | `PC_JOB_STATE`, `PC_STOP`, `PC_STOPS`, `PC_ORDER`, `PC_DELIVERY`, limits, `pc_get_stop`, `pc_seed_delivery`, `pc_get_delivery_target` |
 | `include/pc/van.h`, `van_table.c` | `PC_VAN`, `pc_vans`, `pc_set_player_van` |
-| `stop_find.c` | which buildings, and a stop from a building and the road network |
-| `world_stops.c` | `_pc_add_stops`, called by `pc_apply_level`: keeps those with a lane, tells of the limits |
-| `delivery_orders.c` | the draw |
-| `world_delivery.c` | `_pc_step_delivery`: the table of section 1 |
+| `stop_find.c`, `world_stops.c` | which buildings and their stops; filled by `pc_apply_level` |
+| `stop_beach.c` | which beach spots take orders |
+| `delivery_orders.c`, `delivery_round.c` | the draw; the round and its limits |
+| `world_delivery.c`, `delivery_pay.c`, `delivery_loss.c` | the loop; pay and expiry; crashes, sea and tow |
+| `include/pc/walker.h`, `walker_step.c`, `walker_block.c`, `walker_seat.c`, `walker_hit.c` | moving; walls, heights and water; in, out and the swap; knocked down |
 
-- `PC_WORLD` gains `PC_STOPS stops` (bases, then addresses) and `PC_DELIVERY delivery`: `state`,
-  `pizzas`, `orders[PC_MAX_PIZZAS]` (indices of addresses, -1 when done), `base`, `standing`
-  (steps on the stop), `delivered` (total), `random`, and `loaded` and `dropped`, true for the
-  step in which it happened, for the scene (as `sunk` is). Plain data: a copy is a whole world.
-- `pc_get_delivery_target(w, out)` gives the stop the guide points to (nearest base, or nearest
-  open order), or false. The drawing and the tests both use it.
-- **Level format:** no change. Stops come from the buildings and the roads.
-- **Traffic:** no change. A van that stands on a lane makes the traffic queue and sound its horn
-  (`horn_sound.c` does that today); the stops are short. Watch it at the pizzeria, where loading
-  La Caja takes 4 s; if it annoys, the map tool gives pizzerias a forecourt like a garage's.
-- **Items, fuel, services, damage:** unchanged but for `TANK_SECONDS` and `armour` above.
+- `PC_WORLD` gains `stops`, `delivery` (`state`, `pizzas`, `orders[PC_MAX_PIZZAS]` each with
+  place, `limit` and `left` in steps, `money`, `delivered`, `random`, and `loaded`, `dropped`,
+  `lost`, `late` for the step in which they happen, as `sunk` is), `walker`, `asked`,
+  `parked_fuel` and `parked_pizzas`. Plain data: a copy is a whole world.
+- **Level format:** no new words; the map tool writes more `parked` lines. **Traffic:** only
+  `traffic_people.c`. **Items, fuel, services:** the van's alone; unchanged but for the tank.
 
 **`pc_demo`:**
 
-- `draw_delivery.c`: a marker on the ground over the target's stop, drawn with the items (under
-  the vehicles, never turned), and, when the target is out of sight, an arrow at the window's edge
-  toward it with the distance in metres (9 px = 1 m) in the bitmap font. Window pixels, after the
-  scene, like the instrument. This is the guide proposed for the first version: it needs no map.
-- `draw_instrument.c`: pizzas aboard over capacity, beside the gauges. The counter under
-  `shutter.png` stays closed until #27.
-- `drive_scene.c`: keys 1, 2, 3 call `pc_set_player_van` while `LOADING` with no pizza (until
-  #60's screen exists); it reads `loaded` and `dropped` in `step_scene` for a sound.
+- `draw_delivery.c`: a marker on the ground at the target, drawn with the items, and an arrow at
+  the window's edge when it is out of sight, with the distance in metres. A closed order's goes.
+- `draw_instrument.c`: pizzas aboard and capacity, the money, and (#27) the time left of the
+  guide's order on the counter under `shutter.png`, red in its last 10 s.
+- `draw_people.c` draws the walker as one more person; `drive_scene.c` sends F as `asked`.
 
-**Art** (each needs its entry in `DESIGN.md` first; until the files exist, the marker and arrow
-are plain shapes through `pc_draw_geometry` and the count is text):
+**Art** (each in `DESIGN.md` first; until then plain shapes and the bitmap font): ground markers
+for base, door and beach; edge arrows; pizza and money icons; sounds for a load, a delivery, a
+lost pizza and an order out of time.
 
-- `assets/icons/stop_base.png`, `stop_house.png` and shadows: the ground markers.
-- `assets/hud/guide_base.png`, `guide_house.png`: the edge arrows. `assets/hud/pizza.png`: the
-  count's icon, lit and unlit.
-- One sound for a pizza loaded and one for a delivery (`art/audio/make_sounds.sh`).
+**Tests** (`test_delivery`, `test_walker`, `pc_game`): on the shipped level every pizzeria has a
+stop, and the numbers of addresses and beach orders are fixed in the test; each stop holds a
+lane's point; a van loads to its capacity; orders differ, lie in the ring, and agree on two runs
+with one seed; limits grow along the round; pay in time, none late; a hard hit loses one pizza
+and a soft one none; the sea and the tow lose all; the walker stops at buildings, sea walls and
+deep water, passes a beach's wall, reaches every beach order from its lane, gets in only delivery
+vans, and a swap keeps each van's fuel, damage and pizzas; traffic stops for him. `test_scene`
+draws a frame in each state on the CPU.
 
-**Tests:** `test_delivery` (`pc_game`). On the shipped level: every pizzeria has a stop; the
-number of addresses, fixed in the test; every stop holds a lane's point and no building or prop
-stands on that point; a van put on the base loads to its capacity and no more; orders are
-different, within the ring, and the same on two runs with one seed, other with another; a van put
-on each order in turn delivers all and the state returns to `TO_BASE`; moving through a stop
-delivers nothing; a tow keeps the pizzas. `pc_set_player_van`: collider, mass and capacity of
-each, place and damage kept. On a level with no pizzeria the state stays `NONE`. `test_scene`
-draws a frame in each state on the CPU. `tests/city.txt` has neither pizzeria nor house: leave it.
+## 7. Open decisions
 
-## 5. Open decisions
+1. **Does `boat_pizza` count as a delivery vehicle?** Today any boat that is not a ship is boarded
+   with the van, which stays the vehicle and keeps its pizzas, and the walker cannot board.
+   Recommend that for this milestone, and deliveries from the pizza boat to piers and beaches as
+   a later one.
+2. **A lost or late pizza costs nothing but its pay.** Recommend so: money that can fall needs a
+   meaning for zero. Alternative: charge the pizza's cost.
+3. **What money is for.** Nothing yet. Recommend a total that is shown; unlocking vans or paying
+   for fuel and repairs once the numbers are tuned.
+4. **The end of a game.** None: rounds go on. Recommend adding a shift (a fixed time, or a number
+   of rounds) with #60's menus, where a result can be shown.
+5. **Terraces, hotels and offices as addresses.** Recommend not yet.
+6. **Vans away from the pizzerias.** Recommend only beside them at first; elsewhere they would
+   need a marker to be found.
+7. **Seed:** recommend from the clock at the start; the tests keep the constant.
+8. **Guide:** recommend marker and edge arrow; the hidden instrument with the map later.
 
-1. **Time limit.** Recommend none that fails a delivery in the first version. Time each round
-   (leaving the base to the last drop) and show it with #27 afterwards; a limit can then be set
-   from measured times.
-2. **Score or money.** Recommend only the count of pizzas delivered for now. Tips by time or by
-   the van's state need decision 1 first.
-3. **Pizzas lost in crashes, sinking or a tow.** Recommend not yet: it punishes before the driving
-   and the guide are tuned. If wanted later, lose one a crash over the dented threshold.
-4. **Flats, apartments and terraces as addresses.** The request says houses; houses and villas are
-   170 places. Recommend houses and villas only, and add
-   the other names to `pc_get_stop` if downtown feels empty.
-5. **The guide.** Recommend marker and edge arrow. The hidden instrument with the map
-   (`PC_INSTRUMENT.with_map`) could show the stops later, at the cost of its drawing on the CPU.
-6. **Which base.** Recommend any of the four pizzerias, the guide pointing to the nearest.
-7. **Seed.** Recommend the scene seeds from the clock at start, so each game differs, and the
-   tests keep the constant. Alternative: always the same orders, good for comparing times.
-8. **Order of the deliveries.** Recommend free: all orders open at once. A fixed order is simpler
-   to read on screen but takes away the route planning that makes capacity matter.
-9. **Changing van.** Recommend free at any pizzeria, when empty. Unlocking vans by deliveries made
-   is an extra for after decision 2.
-10. **The courier.** Recommend the timer on the stop now; the courier walking to the door
-    (`person_courier_*` exist) after #16 and #62.
+## 8. Issues, in order
 
-## 6. Issues, in order
-
-1. **Deliver pizzas with La Bola.** Find the bases and addresses and their stops at load, run the
-   loop of section 1 with a capacity of 3, and guide the player with a plain marker and an edge
-   arrow. This is the first playable delivery.
-   - Done when: the game starts pointing to a pizzeria; standing there loads 3 pizzas; three houses
-     are marked, and standing before each delivers; the guide returns to the pizzeria.
-   - `test_delivery` passes without the van checks; no warning; both renderers draw the guide.
-   - Depends on: nothing in this milestone. May land as two pull requests: stops, then the loop.
-2. **Give the three vans their numbers.** Add `pc_vans` and `pc_set_player_van`, the masses in
-   `pc_fleet`, the tank and `armour`, and make everything that names `PC_PLAYER_KIND` read the
-   world's kind. Capacity comes from the table.
-   - Done when: a world set to each van drives, sinks, is towed, boards a boat and is drawn as that
-     van; La Bola's traces and tests are unchanged; `test_delivery` checks each van.
-   - Depends on: 1. Run `physics-reviewer` on it.
-3. **Choose the van at the pizzeria.** Keys 1 to 3 while loading with no pizza aboard, and a line
-   of text that says so.
-   - Done when: the van changes in place, keeping fuel and damage; it cannot change with pizzas.
-   - Depends on: 2. The selection screen itself belongs to #60 and replaces the keys.
-4. **Show the pizzas on the instrument.** Pizzas aboard and capacity beside the gauges, and a
-   sound for a load and for a delivery.
-   - Done when: the count follows the world on both renderers and after a resize; silent with no
-     file.
-   - Depends on: 1; the pictures of 5 if they are there, else text. #27 is not part of it.
-5. **Draw the guide's pictures.** Describe the markers, arrows and the pizza icon in `DESIGN.md`,
-   make them, and use them in place of the plain shapes.
-   - Done when: the files are in `assets/`, in the web preload, and drawn; no file, plain shapes.
-   - Depends on: 1 and 4. For the art session.
-6. **Tune the deliveries on the shipped map.** Play each van from each pizzeria; set `NEAR`, `FAR`,
-   the times and section 2's table; have `tools/map/check_level.py` report pizzerias and houses
-   with no stop.
-   - Done when: each van has a run where it is the best choice; no address needs a U-turn on a
-     boulevard to reach; the numbers in this plan match the code.
-   - Depends on: 2 and 3.
-7. **After the milestone's core, if decided:** delivery time (#27, decision 1), the courier at the
-   door (decision 10, after #16 and #62), stops on the map (decision 5).
+1. **#65 Deliver pizzas with La Bola** (existing; body changes). Addresses are also apartments
+   and flats, and deliveries are counted. Still no time, pay, loss or walking.
+   - Done when: as now, plus "apartments and flats are marked too" and "the count of delivered
+     pizzas is shown as text". Depends on nothing.
+2. **Pay each delivery and give it a time limit** (new). The round, the limits, pay, tips and
+   orders that close, shown as text.
+   - Done when: every order has a limit that grows along the round; one in time pays and tips; a
+     late one closes unpaid; the guide follows the least time left. Depends on #65.
+3. **#27 Show the delivery time on the instrument** (existing; add to the milestone). Its "done
+   when" holds; add "it shows the guide's order, red in its last 10 s". Depends on 2.
+4. **Lose pizzas in crashes, in the sea and on the tow** (new).
+   - Done when: a hit of 6 m/s loses one pizza and its order; a soft one none; sinking and the
+     tow lose all; a boat and the helm lose none. Depends on #65.
+5. **#66 Give each delivery van its own numbers** (existing; unchanged, plus "`armour` also
+   counts for lost pizzas"). Depends on #65; 4 if it is in.
+6. **Walk: get out of the van and back in** (new). Section 5 without the other vans and the beach.
+   - Done when: F puts the courier beside the door and back in; he walks, runs, stops at walls,
+     buildings and deep water; the traffic stops for him and a hit knocks him down; a pizza
+     carried to a door delivers; boats board as before. Depends on #65; #16 merged.
+7. **#67, new title "Get into another delivery van"** (existing; body replaced). Parked delivery
+   vans beside each pizzeria; on foot, F by one makes it the player's and leaves the old one
+   parked, each with its fuel, damage and pizzas. The keys 1 to 3 are dropped; #60's screen may
+   choose the first van.
+   - Done when: each van can be taken and driven with its numbers; no other vehicle can; a swap
+     and back keeps both vans' state. Depends on #66 and 6.
+8. **Deliver to the beach** (new). Beach spots as orders, on foot only, with their marker.
+   - Done when: beach orders appear among the others; each is reached on foot from its lane; the
+     extra time is given. Depends on 2 and 6.
+9. **#62 Animate the doors, and the player getting in and out** (existing; outside the milestone
+   or last in it). Add: "the sequence is `walker.seat`'s two middle states". Depends on 6.
+10. **#68, new title "Show the pizzas and the money on the instrument"** (existing; adds the
+    money, and sounds for a lost pizza and a late order). Depends on 2 and 4.
+11. **#69 Draw the delivery markers, arrows and icons** (existing; adds the beach marker and the
+    money icon). Depends on 8 and 10.
+12. **#70 Tune the deliveries on the shipped map** (existing; adds `PACE`, `SPARE`, the pay,
+    `LOSS_FROM`, the walker's speeds, and "a van left on a lane does not lock the traffic").
+    Depends on all the others but #62 and #69.
