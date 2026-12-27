@@ -16,7 +16,7 @@ void _pc_add_items(PC_WORLD *w, const PC_LEVEL *level)
     w->item_count = level->item_count;
 }
 
-static bool is_over(const PC_WORLD *w, const PC_VEC2 at)
+bool _pc_is_near_player(const PC_WORLD *w, const PC_VEC2 at, float reach)
 {
     const PC_FLEET_VEHICLE *size = &pc_fleet[w->car_damage.kind];
     const float turn = w->car.collider.angle / _PC_DEGREES;
@@ -24,8 +24,31 @@ static bool is_over(const PC_WORLD *w, const PC_VEC2 at)
     const float y = at[1] - w->car.collider.center[1];
     const float c = cosf(turn), s = sinf(turn);
 
-    return fabsf(x * c + y * s) < size->length / 2.0f + REACH &&
-           fabsf(y * c - x * s) < size->width / 2.0f + REACH;
+    return fabsf(x * c + y * s) < size->length / 2.0f + reach &&
+           fabsf(y * c - x * s) < size->width / 2.0f + reach;
+}
+
+/* True if the nose, the middle or the tail of the player's is over the area. */
+bool _pc_is_on_area(const PC_WORLD *w, const PC_SERVICE *s)
+{
+    const PC_POLYGON *car = &w->car.collider;
+    const float half = pc_fleet[w->car_damage.kind].length / 2.0f;
+    const float turn = car->angle / _PC_DEGREES;
+    int i;
+
+    for (i = -1; i <= 1; i++) {
+        const PC_VEC2 point = {
+            car->center[0] + half * (float)i * cosf(turn),
+            car->center[1] + half * (float)i * sinf(turn)};
+        PC_VEC2 at;
+
+        pc_get_service_offset(s, point, at);
+        if (at[0] >= s->from && at[0] <= s->to &&
+            fabsf(at[1]) <= s->half_width) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void _pc_step_items(PC_WORLD *w)
@@ -43,7 +66,7 @@ void _pc_step_items(PC_WORLD *w)
             continue;
         }
         /* Not from the water under a bridge, nor in the air. */
-        if (fabsf(w->car_z) > LAND || !is_over(w, item->at)) {
+        if (fabsf(w->car_z) > LAND || !_pc_is_near_player(w, item->at, REACH)) {
             continue;
         }
         item->wait = BACK_STEPS;

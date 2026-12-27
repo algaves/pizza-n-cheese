@@ -150,6 +150,15 @@ void _pc_repair_player(PC_WORLD *w, float amount);
  * him before a garage, and tows him there if he has no health left.
  */
 void _pc_step_services(PC_WORLD *w, float dt);
+/* True if at is within reach of the player's vehicle's sides. */
+bool _pc_is_near_player(const PC_WORLD *w, const PC_VEC2 at, float reach);
+/* True if some of the player's vehicle stands on the ground of a PC_SERVICE. */
+bool _pc_is_on_area(const PC_WORLD *w, const PC_SERVICE *s);
+/* After the traffic's map: NULL, or what did not fit. */
+const char *_pc_add_stops(PC_WORLD *w, const PC_LEVEL *level);
+void _pc_step_delivery(PC_WORLD *w);
+/* An order for each pizza aboard, from the pizzeria PC_DELIVERY.base. */
+void _pc_draw_orders(PC_WORLD *w);
 void _pc_add_items(PC_WORLD *w, const PC_LEVEL *level);
 /* Gives the player those that he is over, and counts the others back. */
 void _pc_step_items(PC_WORLD *w);

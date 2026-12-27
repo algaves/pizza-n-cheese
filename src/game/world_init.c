@@ -71,6 +71,9 @@ void pc_init_world(PC_WORLD *w)
     init_boulder(&w->bodies[PC_WORLD_BOULDER]);
     w->building_count = w->rail_count = w->service_count = 0;
     w->item_count = 0;
+    memset(&w->stops, 0, sizeof(w->stops));
+    memset(&w->delivery, 0, sizeof(w->delivery));
+    w->delivery.random = 1;
     memset(w->items, 0, sizeof(w->items));
     w->props.count = w->props.on_road = 0;
     w->parked_count = 0;

@@ -1,0 +1,56 @@
+/*
+ * The game's round: the player takes pizzas at a pizzeria and carries each to
+ * a door (docs/plans/gameplay.md). World pixels, y down. No SDL.
+ */
+#ifndef PC_DELIVERY_H
+#define PC_DELIVERY_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "pc/service.h"
+#include "pc/types.h"
+
+#define PC_MAX_BASES 8
+#define PC_MAX_ADDRESSES 512
+#define PC_MAX_PIZZAS 8
+#define PC_VAN_PIZZAS 3 /* until each vehicle has its own, #66 */
+
+/* Where a van stands for a building: before its door, out to a lane. */
+typedef struct PC_STOP {
+    PC_SERVICE area; /* its kind is not used */
+    PC_VEC2 at;      /* on that lane: the mark, and the pizzas' icon */
+} PC_STOP;
+
+/* The pizzerias and the houses that order, found when the level is applied. */
+typedef struct PC_STOPS {
+    int base_count, address_count;
+    PC_STOP bases[PC_MAX_BASES];
+    PC_STOP addresses[PC_MAX_ADDRESSES];
+} PC_STOPS;
+
+typedef enum PC_JOB_STATE {
+    PC_JOB_NONE,      /* the level has no pizzeria or no address */
+    PC_JOB_TO_BASE,   /* no pizzas: a pizzeria is where to go */
+    PC_JOB_LOADING,   /* aboard, not yet gone from the pizzeria */
+    PC_JOB_DELIVERING
+} PC_JOB_STATE;
+
+typedef struct PC_ORDER {
+    int address; /* in PC_STOPS.addresses */
+    bool open;
+} PC_ORDER;
+
+typedef struct PC_DELIVERY {
+    PC_JOB_STATE state;
+    int base;   /* the one loaded at last */
+    int pizzas; /* aboard */
+    int order_count;
+    PC_ORDER orders[PC_MAX_PIZZAS];
+    int drop_order, drop_steps; /* the one being handed over, and since when */
+    int delivered;              /* since the start */
+    uint32_t random;            /* of the orders alone */
+    bool loaded, dropped;       /* in the last step */
+} PC_DELIVERY;
+
+#endif

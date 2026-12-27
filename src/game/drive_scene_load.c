@@ -112,7 +112,7 @@ bool pc_load_drive_scene(void *state, PC_GRAPHICS *g, PC_AUDIO *audio)
             _pc_load_smoke(scene, g) && _pc_load_tracks(scene, g) &&
            _pc_load_lights(scene, g) &&
             _pc_load_trees(scene, g) && _pc_load_station(scene, g) &&
-            _pc_load_items(scene, g) &&
+            _pc_load_items(scene, g) && _pc_load_delivery(scene, g) &&
             _pc_load_buildings(scene, g) &&
             _pc_load_people(scene, g) && _pc_load_boats(scene, g) &&
             _pc_load_instrument(scene, g))) {
@@ -139,6 +139,7 @@ void pc_unload_drive_scene(void *state)
     _pc_unload_trees(scene);
     _pc_unload_station(scene);
     _pc_unload_items(scene);
+    _pc_unload_delivery(scene);
     _pc_unload_people(scene);
     _pc_unload_boats(scene);
     _pc_unload_buildings(scene);

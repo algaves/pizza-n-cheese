@@ -4,6 +4,7 @@
 
 #include <stdint.h>
 
+#include "pc/delivery.h"
 #include "pc/heights.h"
 #include "pc/boats.h"
 #include "pc/item.h"
@@ -115,6 +116,8 @@ typedef struct PC_WORLD {
      */
     bool sails;
     int sail_steps;
+    PC_STOPS stops; /* what pc_apply_level finds */
+    PC_DELIVERY delivery;
     uint8_t tiles[PC_MAP_SIDE * PC_MAP_SIDE]; /* PC_TERRAIN_TYPE */
 } PC_WORLD;
 
@@ -187,6 +190,16 @@ float pc_get_player_speed(const PC_WORLD *w);
  * spread otherwise; the engine counts as two zones. At 0 the car is towed.
  */
 float pc_get_player_health(const PC_WORLD *w);
+
+/* Where the player is, whatever he drives. */
+void pc_get_player_place(const PC_WORLD *w, PC_VEC2 out);
+/* Which orders come is drawn from it; set it before the first step. */
+void pc_seed_delivery(PC_WORLD *w, uint32_t seed);
+/*
+ * Where the round sends the player: the nearest pizzeria, or the nearest open
+ * order. False if nowhere.
+ */
+bool pc_get_delivery_target(const PC_WORLD *w, PC_VEC2 out);
 
 /* Leaves every vehicle undamaged. */
 void pc_repair_world(PC_WORLD *w);

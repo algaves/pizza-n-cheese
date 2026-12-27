@@ -270,6 +270,7 @@ add_library(pc_game STATIC
     src/game/world_buildings.c src/game/service.c
     src/game/world_services.c src/game/world_tow.c
     src/game/world_items.c src/game/level_items.c
+    src/game/stop_find.c src/game/world_delivery.c src/game/delivery_orders.c
     src/game/world_cells.c
     src/game/world_obstacles.c
     src/game/world_parked.c
@@ -327,7 +328,7 @@ add_library(pc_demo STATIC
     src/game/draw_boats.c src/game/boat_art_load.c
     src/game/draw_strips.c
     src/game/draw_water.c
-    src/game/draw_instrument.c src/game/draw_gauges.c
+    src/game/draw_instrument.c src/game/draw_gauges.c src/game/draw_delivery.c
     src/game/minimap.c src/game/draw_dial_map.c
     src/game/instrument_art.c
     src/game/draw_solid.c
@@ -456,6 +457,10 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
             PC_LEVEL_FILE="${PROJECT_SOURCE_DIR}/tests/city.txt")
     endforeach()
     # The others above keep a small city to test on; this one, what ships.
+    add_project_test(delivery pc_game)
+    target_include_directories(test_delivery PRIVATE src/game)
+    target_compile_definitions(test_delivery PRIVATE
+        PC_MAP_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
     add_project_test(map pc_game)
     target_compile_definitions(test_map PRIVATE
         PC_MAP_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")

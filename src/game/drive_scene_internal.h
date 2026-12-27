@@ -102,6 +102,13 @@ void _pc_draw_pumps(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 void _pc_draw_station_roofs(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                             const PC_VEC2 car, const _PC_SCOPE *scope);
 /* The items on the ground. */
+bool _pc_load_delivery(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
+void _pc_unload_delivery(PC_DRIVE_SCENE *scene);
+void _pc_draw_delivery_marks(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                             const _PC_SCOPE *scope);
+/* In window pixels, over everything. */
+void _pc_draw_delivery_guide(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                             const _PC_SCOPE *scope);
 bool _pc_load_items(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
 void _pc_unload_items(PC_DRIVE_SCENE *scene);
 void _pc_draw_items(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,

@@ -42,6 +42,7 @@ of its own.
 - Boats that sail around the islands or lie at the piers, solid, with their wakes, to be taken and driven (the F key).
 - A van that can sail (the B key, to try): foam, ripples and a wake.
 - Sound placed in space around the listener.
+- Pizza deliveries: load at a pizzeria, take each pizza to its door and come back.
 - Scenes, nodes and events in plain C, with a fixed 120 Hz step.
 
 `pc_slide_vehicle`, `pc_bounce_vehicle`, `pc_push_vehicle` and
@@ -277,6 +278,13 @@ streets: a pump gives half a tank and a wrench repairs half of every part's
 damage. A ship's wheel, before each ramp
 to a beach, lets the van sail for a minute: the arc over the map says how much is
 left. Each is there again a minute after it is taken.
+
+## Deliveries
+
+A red mark shows a pizzeria's stop: drive onto it to load three pizzas. As the van leaves, three
+addresses order, marked in amber. Stand on a mark to hand a pizza over, and with the last one gone,
+go back for more. When the next stop is out of sight an arrow at the window's edge points to it,
+with the distance.
 
 ## Camera
 
