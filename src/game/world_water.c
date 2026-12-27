@@ -84,6 +84,7 @@ void _pc_step_water(PC_WORLD *w, const PC_TERRAIN_MAP *map)
                        : 0;
     w->sunk = w->sea_steps >= PC_SINK_STEPS;
     if (w->sunk) {
+        _pc_lose_all(w);
         _pc_find_road(w, at, way);
         _pc_put_player(w, at, way);
     }

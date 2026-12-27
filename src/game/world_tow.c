@@ -60,6 +60,7 @@ void _pc_tow_player(PC_WORLD *w)
     if (nearest == INFINITY) { /* no garage, or none is free */
         _pc_find_road(w, at, way);
     }
+    _pc_lose_all(w);
     pc_init_damage(&w->car_damage, w->car_damage.kind);
     _pc_put_player(w, at, way);
 }

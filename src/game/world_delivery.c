@@ -64,6 +64,7 @@ void _pc_step_delivery(PC_WORLD *w)
         _pc_run_clocks(d);
         _pc_close_round(d);
     }
+    _pc_lose_in_crashes(w);
     /* A boat takes him to no door, and neither does the air over one. */
     if (d->state == PC_JOB_NONE || pc_is_aboard(w) ||
         fabsf(pc_is_on_foot(w) ? w->walker.z : w->car_z) > LAND) {

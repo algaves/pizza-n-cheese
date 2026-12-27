@@ -47,7 +47,8 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
     moved[0] = -car->center[0];
     moved[1] = -car->center[1];
     _pc_use_request(w);
-    w->delivery.loaded = w->delivery.dropped = w->delivery.late = false;
+    w->delivery.loaded = w->delivery.dropped = false;
+    w->delivery.late = w->delivery.lost = false;
     kept = w->car_damage;
     before = w->car;
 
