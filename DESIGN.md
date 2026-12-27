@@ -1737,19 +1737,22 @@ exception to the 128 * 128 of the others:
 
 | Picture | Size | Cell | What |
 |---|---|---|---|
-| `item_pizza.png` | 512 * 512 | 4 * 4 of 128 texels, 32 px | a turning stack of three pizza boxes, to take |
-| `item_pizza_shadow.png` | 512 * 512 | 4 * 4 of 128 texels, 64 px | its ground shadow, the same cells |
+| `item_pizza.png` | 2048 * 2048 | 16 * 16 of 128 texels, 32 px | a turning stack of three pizza boxes, to take; its sides show as the camera turns |
+| `item_pizza_shadow.png` | 512 * 512 | 4 * 4 of 128 texels, 64 px | its ground shadow, one cell a turn of the boxes |
 | `item_oven.png`, `item_oven_lit.png` | 128 * 128 | 32 px | the oven, in the stack's place while the pizzas cook; lit: its fire bright |
 | `item_oven_shadow.png` | 128 * 128 | 64 px | its ground shadow, one for both |
 | `item_oven_lamp.png` | 32 * 32 | 8 px | one lit lamp with its glow |
 
 - **The stack:** the couriers' boxes: an ivory lid with a tomato border and a small pizza, kraft
-  sides. It leans, so that its thickness shows; the lean and the sun stay with the world, and only
-  the boxes turn. Never turn or flip the picture.
-- **Its loop:** cell `step / 6 % 16`, left to right and then down: 20 frames a second, clockwise.
-  A quarter turn leaves the stack the same, so the 16 frames are a quarter, 0.8 s, and a whole turn
-  takes 3.2 s. Shadow and stack take the same cell. It bobs as the other items do, its own picture
-  only. Cell 0 is the one for a still, as on a counter.
+  sides. It is seen a little from the screen's bottom side, so its front shows, and it is drawn
+  **upright on the screen**. The sun stays with the world.
+- **Its cells:** with `spin = step / 6 % 16 * 5.625` degrees (clockwise in the world) and `t` the
+  angle the camera has turned the world on the screen, clockwise: column
+  `round((spin + t) / 5.625) mod 16`, the stack's yaw on the screen (a quarter turn leaves it the
+  same), and row `round(t / 22.5) mod 16`, which turns the light.
+- **Its shadow** is drawn flat on the ground, turned with the world, with cell `step / 6 % 16` of
+  its own sheet. The stack bobs as the other items do, its own picture only. Cell 0 is the one for
+  a still.
 - **The oven:** a cream dome with a brick mouth and a chimney, a pizza by the fire, on a round
   tomato base with twelve lamps, as the signs' bulbs. It stands on the ground: no bob. Show one of
   the oven and the stack, never both. The two pictures change every 30 steps (0.25 s).
