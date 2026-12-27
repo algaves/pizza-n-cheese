@@ -38,7 +38,7 @@ import sys
 import tempfile
 
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Vector, noise
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -77,10 +77,19 @@ MATERIALS.update({
     "aqua_off": ((0.006, 0.12, 0.14), 0.0, 0.25, 0.7, 0.0),
     "ivory": ((0.95, 0.86, 0.66), 0.0, 0.3, 0.5, 0.12),
     "ivory_off": ((0.42, 0.38, 0.30), 0.0, 0.3, 0.5, 0.0),
-    "orange": ((0.88, 0.20, 0.008), 0.0, 0.25, 0.7, 0.35),
-    "orange_off": ((0.26, 0.055, 0.004), 0.0, 0.25, 0.7, 0.0),
-    "melted": ((1.0, 0.56, 0.02), 0.0, 0.3, 0.5, 0.3),
-    "melted_off": ((0.40, 0.21, 0.012), 0.0, 0.3, 0.5, 0.0),
+    # The cooking one's: the last three take their colours from their points.
+    "coals": ((0.20, 0.018, 0.004), 0.0, 0.3, 0.7, 0.35),
+    "coals_off": ((0.055, 0.010, 0.005), 0.0, 0.3, 0.7, 0.0),
+    "crisp": ((0.26, 0.010, 0.005), 0.0, 0.35, 0.5, 0.0),
+    "salami": ((0.62, 0.030, 0.014), 0.0, 0.42, 0.3, 0.0),
+    "basil": ((0.035, 0.24, 0.020), 0.0, 0.5, 0.15, 0.0),
+    "crisp_off": ((0.12, 0.006, 0.004), 0.0, 0.3, 0.7, 0.0),
+    "salami_off": ((0.24, 0.016, 0.009), 0.0, 0.25, 0.8, 0.0),
+    "basil_off": ((0.018, 0.095, 0.012), 0.0, 0.35, 0.5, 0.0),
+    "baked": ((0.8, 0.5, 0.1), 0.0, 0.3, 0.5, 0.16),
+    "baked_off": ((0.8, 0.5, 0.1), 0.0, 0.28, 0.7, 0.0),
+    "flame": ((1.0, 0.4, 0.05), 0.0, 0.3, 0.6, 0.45),
+    "flame_off": ((1.0, 0.4, 0.05), 0.0, 0.3, 0.6, 0.0),
     "bulb": ((1.0, 0.72, 0.22), 0.0, 0.15, 0.6, 1.1),
     "bulb_off": ((0.16, 0.10, 0.045), 0.0, 0.08, 1.0, 0.0),
 })
@@ -459,11 +468,139 @@ def helm(b, name, at):
                     move(*polar(a, middle, at), 0, -a), bevel=0.4)
 
 
-def bent(points, steps=6):
-    """A closed curve through the points."""
-    points, path = [Vector(p) for p in points], []
-    for i in range(len(points)):
-        a, b, c, d = (points[(i + k) % len(points)] for k in (-1, 0, 1, 2))
+def mix(a, b, t):
+    t = min(max(t, 0.0), 1.0)
+    return tuple(p + (q - p) * t for p, q in zip(a, b))
+
+
+def stain(ob, colours):
+    """Gives a part of its own the colours of its points, its light too."""
+    layer = ob.data.color_attributes.new("own", "FLOAT_COLOR", "POINT")
+    for entry, colour in zip(layer.data, colours):
+        entry.color = (*colour, 1.0)
+    tree = ob.data.materials[0].node_tree
+    if not any(n.type == "VERTEX_COLOR" for n in tree.nodes):
+        source = tree.nodes.new("ShaderNodeVertexColor")
+        source.layer_name = "own"
+        shader = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED")
+        for socket in ("Base Color", "Emission Color"):
+            tree.links.new(source.outputs["Color"], shader.inputs[socket])
+
+
+# A slice: its radius, the cheese's, and half its angle in degrees.
+SLICE, HEART, HALF = 22.6, 18.6, 31.0
+SALAMI = ((15.0, -17.0, 2.7), (13.6, 15.5, 2.55), (8.0, -3.0, 2.3))
+BASIL = ((15.9, 0.5, 35.0), (10.4, -17.5, 70.0))     # radius, angle, turn
+
+
+def baked(radius, x, y):
+    """The height and the colour of a slice, px from its point."""
+    def grain(size, seed):
+        return noise.noise(Vector((x / size, y / size, seed)))
+
+    edge = (radius - HEART) / (SLICE - HEART)
+    if edge > 0:                        # the crust, blistered and browned
+        round_back = math.sqrt(max(0.0, 1.0 - (2 * edge - 0.95) ** 2 / 1.12))
+        blister = grain(3.4, 3.0) + 0.5 * grain(1.5, 5.0)
+        colour = mix((0.82, 0.42, 0.12), (0.50, 0.17, 0.035),
+                     0.3 + 0.8 * grain(4.5, 8.0) + 0.45 * edge)
+        return (1.9 + 3.3 * round_back + 0.75 * blister,
+                mix(colour, (0.12, 0.032, 0.010), 4.0 * (blister - 0.22)))
+    # Sauce at the crust, then cheese that has run, browned here and there.
+    melted = grain(4.0, 1.0) + 0.4 * grain(1.8, 2.0)
+    colour = mix((1.0, 0.80, 0.26), (1.0, 0.60, 0.06), 0.35 + 1.3 * melted)
+    colour = mix(colour, (0.55, 0.15, 0.015), 4.0 * (grain(2.8, 11.0) - 0.28))
+    bare = (radius - HEART + 1.3 + 2.0 * melted) / 0.8
+    return (2.5 + 0.9 * melted - 0.7 * min(max(bare, 0.0), 1.0),
+            mix(colour, (0.50, 0.028, 0.008), bare))
+
+
+def pizza_slice(b, place, dark):
+    """Its point down at the place, its crust up."""
+    points, colours, across, along = [], [], 80, 120
+    for i in range(along + 1):
+        radius = max(0.05, SLICE * i / along)
+        for j in range(-2, across + 3):
+            # The two outermost on each side are its cut flank.
+            t = 2 * min(max(j / across, 0.0), 1.0) - 1
+            half = HALF + 40.0 / (radius + 6) * noise.noise(
+                Vector((radius / 2.6, 9.0 if t < 0 else 4.0, 0.0)))
+            a = math.radians(half * t)
+            x, y = radius * math.sin(a), radius * math.cos(a)
+            height, colour = baked(radius, x, y)
+            # Cheese bends over the cuts, and the crust's end is round.
+            reach = (1 - abs(t)) * math.radians(half) * radius
+            soft = 2.0 if radius > HEART else 0.9
+            height -= (0.5 * height * (1 - min(reach / soft, 1.0)) ** 2)
+            if j in (-2, across + 2) or i == along:
+                height, colour = 0.0, (0.30, 0.09, 0.02)
+            elif j in (-1, across + 1):
+                height, colour = 0.42 * height, (0.42, 0.15, 0.035)
+            points.append((x, y, height))
+            colours.append(tuple((0.4 if dark else 1.0) * c for c in colour))
+    stain(b.add("hud", "baked" + dark, points, parts["bands"](
+        along + 1, across + 5, False), place, 50.0), colours)
+
+    def on(radius, angle, lift, *turned):
+        a = math.radians(angle)
+        x, y = radius * math.sin(a), radius * math.cos(a)
+        return place @ move(x, y, baked(radius, x, y)[0] + lift, *turned)
+
+    for radius, angle, size in SALAMI:
+        # A cup, its rim crisp and dark, with its fat shining in it.
+        at = on(radius, angle, 0.1, 9 * angle, 5)
+        b.lathe("hud", "crisp" + dark, [
+            (size * 0.93, -1.2), (size, 0.5), (size * 0.98, 1.0),
+            (size * 0.90, 1.12), (size * 0.82, 0.9), (size * 0.78, 0.5)],
+            at, 56, False)
+        b.lathe("hud", "salami" + dark, [
+            (size * 0.84, 0.75), (size * 0.6, 0.45), (0.05, 0.35)], at, 56,
+            False)
+    for radius, angle, turn in BASIL:
+        leaf(b, "basil" + dark, on(radius, angle, 0.5, turn))
+
+
+def leaf(b, name, place, long=2.5, wide=1.25):
+    """A basil leaf, folded along its middle."""
+    points = []
+    for i in range(17):
+        t = i / 16
+        half = wide * max(0.0, math.sin(math.pi * t ** 0.8)) ** 0.8 + 0.02
+        points += [(long * (2 * t - 1), side * half, 0.2 + 0.5 * abs(side)
+                    + 0.7 * math.sin(math.pi * t))
+                   for side in (-1.0, -0.5, 0.0, 0.5, 1.0)]
+    b.add("hud", name, points, parts["bands"](17, 5, False), place, 25.0)
+
+
+# The fire's outline, clockwise from its foot; the licks' tips are where one
+# curve ends and the next begins.
+FIRE = (
+    ((-14.6, 9.8), (-12.9, 5.0), (-15.0, -1.0), (-14.4, -7.6), (-10.4, -13.2),
+     (-3.6, -16.4), (3.6, -16.4), (10.4, -13.2), (14.6, -7.6), (15.0, -1.6),
+     (13.6, 3.6), (15.4, 8.6)),
+    ((15.4, 8.6), (12.2, 7.8), (10.0, 5.2), (8.7, 7.8), (9.6, 11.4),
+     (7.8, 15.8)),
+    ((7.8, 15.8), (6.6, 12.6), (3.9, 10.8), (2.8, 13.0), (2.9, 15.6),
+     (0.4, 18.2)),
+    ((0.4, 18.2), (0.3, 15.2), (-2.4, 13.0), (-3.6, 10.6), (-5.4, 12.4),
+     (-8.6, 15.6)),
+    ((-8.6, 15.6), (-7.9, 12.0), (-9.4, 9.0), (-9.4, 6.0), (-11.4, 8.0),
+     (-14.6, 9.8)))
+# Its layers, from the back: width, height, whether mirrored, how deep, how
+# thick, and the colours of its foot and of its tips.
+LAYERS = (
+    (1.0, 1.0, 1, 0.6, 2.4, (1.0, 0.16, 0.004), (0.60, 0.010, 0.002)),
+    (0.85, 0.83, -1, 1.6, 2.4, (1.0, 0.26, 0.008), (1.0, 0.09, 0.003)),
+    (0.68, 0.62, 1, 2.6, 2.2, (1.0, 0.44, 0.020), (1.0, 0.22, 0.006)),
+)
+
+
+def curve(points, steps=10):
+    """A Catmull-Rom curve from the first point up to the last."""
+    points = [Vector(p) for p in points]
+    last, path = len(points) - 1, []
+    for i in range(last):
+        a, b, c, d = (points[max(0, min(last, i + k))] for k in (-1, 0, 1, 2))
         for t in (j / steps for j in range(steps)):
             path.append(0.5 * (2 * b + (c - a) * t
                                + (2 * a - 5 * b + 4 * c - d) * t * t
@@ -471,33 +608,61 @@ def bent(points, steps=6):
     return path
 
 
+def nearest(p, ring):
+    """The ring's nearest point, and whether p is inside it."""
+    best, found, inside = 1e9, None, False
+    for i, a in enumerate(ring):
+        b = ring[i - 1]
+        way = b - a
+        t = min(max((p - a).dot(way) / max(way.length_squared, 1e-9), 0), 1)
+        q = a + t * way
+        if (p - q).length_squared < best:
+            best, found = (p - q).length_squared, q
+        if (a.y > p.y) != (b.y > p.y) and (
+                p.x < a.x + (p.y - a.y) / (b.y - a.y) * way.x):
+            inside = not inside
+    return found, inside
+
+
+def fire(b, place, dark, layer, cell=0.3):
+    """One layer of flames, swollen: round at its edge and flat within."""
+    wide, tall, way, deep, thick, foot, tip = layer
+    low = -16.6
+    ring = [Vector((p.x * wide * way, low + (p.y - low) * tall))
+            for piece in FIRE for p in curve(piece)]
+    seen, points, colours, faces = {}, [], [], []
+    left, columns = -16.5, 110
+    rows = round((18.6 - low) * tall / cell) + 3
+    for row in range(rows):
+        for column in range(columns):
+            p = Vector((left + column * cell, low - cell + row * cell))
+            q, inside = nearest(p, ring)
+            away = (p - q).length
+            if not inside:
+                if away > 1.45 * cell:
+                    continue
+                p, away = q, 0.0        # its rim lies on the outline
+            seen[row, column] = len(points)
+            swell = 1.0 - min(away / 2.6, 1.0)
+            points.append((p.x, p.y, thick * math.sqrt(1 - swell ** 2)))
+            t = (p.y - low) / (tall * 34)
+            colour = mix(foot, tip, 1.5 * t - 0.12 + 0.35 * swell)
+            colours.append(tuple((0.28 if dark else 1.0) * c for c in colour))
+    for row, column in seen:
+        corners = [seen.get((row + y, column + x))
+                   for x, y in ((0, 0), (1, 0), (1, 1), (0, 1))]
+        if None not in corners:
+            faces.append(corners)
+    stain(b.add("hud", "flame" + dark, points, faces,
+                place @ move(0, 0, deep), 80.0), colours)
+
+
 def hot_slice(b, name, at):
-    """A flame with a slice of pizza in it."""
+    """A slice of pizza before the fire."""
     dark = "_off" if name.endswith("_off") else ""
-    place = move(*at, 0)
-    b.prism("hud", name, bent([
-        (0, -16.4), (7.4, -14.2), (11.6, -8.0), (11.6, -1.0), (8.6, 8.6),
-        (6.4, 4.4), (4.0, 9.6), (0.6, 16.4), (-3.4, 10.4), (-6.0, 6.0),
-        (-8.6, 9.4), (-11.4, 0.6), (-11.6, -8.0), (-7.4, -14.2)]), 1, 2.6,
-            place, 0.5)
-
-    def slice_of(colour, grow, low, high):
-        """Its point down, so many px larger all round."""
-        b.prism("hud", colour, [
-            (-7.6 - 1.2 * grow, 1.6), (-7.2 - grow, 3.4 + 0.4 * grow),
-            (-3.8, 5.2 + grow), (0, 5.8 + grow), (3.8, 5.2 + grow),
-            (7.2 + grow, 3.4 + 0.4 * grow), (7.6 + 1.2 * grow, 1.6),
-            (0.8 + 0.6 * grow, -12.0 - grow), (0, -12.6 - 1.4 * grow),
-            (-0.8 - 0.6 * grow, -12.0 - grow)], low, high, place, 0.3)
-
-    slice_of("orange" + dark, 1.3, 2.0, 3.0)
-    slice_of("melted" + dark, 0.0, 2.6, 3.8)
-    b.tube("hud", "tomato", [place @ Vector((
-        7.4 * math.sin(a), 0.6 + 4.6 * math.cos(a), 3.6)) for a in (
-            math.radians(-78 + 156 * i / 20) for i in range(21))], 1.15)
-    for x, y in ((-2.7, 0.8), (2.8, 0.2), (0.0, -5.2)):
-        b.prism("hud", "tomato", [polar(15 * i, 1.5, (x, y))
-                                  for i in range(24)], 3, 4.3, place, 0.3)
+    for layer in LAYERS:
+        fire(b, move(*at, 0.6), dark, layer)
+    pizza_slice(b, move(at[0] + 0.7, at[1] - 13.8, 5.0, 4.0), dark)
 
 
 def sign(b, colour, symbol, word, dark):
@@ -745,9 +910,9 @@ PICTURES = {
     "sign_sail": (lambda b: sign(b, "aqua", helm, "SAIL", ""), SIGN, "still"),
     "sign_sail_off": (lambda b: sign(b, "aqua", helm, "SAIL", "_off"), SIGN,
                       "still"),
-    "sign_cook": (lambda b: sign(b, "orange", hot_slice, "COOK", ""), SIGN,
+    "sign_cook": (lambda b: sign(b, "coals", hot_slice, "COOK", ""), SIGN,
                   "still"),
-    "sign_cook_off": (lambda b: sign(b, "orange", hot_slice, "COOK", "_off"),
+    "sign_cook_off": (lambda b: sign(b, "coals", hot_slice, "COOK", "_off"),
                       SIGN, "still"),
     "sign_bulb": (lambda b: bulb(b, "bulb", (0.0, 0.0)), (8, 8), "still"),
 }
