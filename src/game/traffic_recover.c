@@ -1,6 +1,8 @@
 /* What a vehicle does off its track: it stops, comes back or stays there. */
 #include <math.h>
 
+#include "pc/collision.h"
+
 #include "people_internal.h"
 #include "world_internal.h"
 
@@ -166,6 +168,26 @@ void _pc_update_state(PC_WORLD *w, int index, float offset, float turned)
     }
 }
 
+/*
+ * True if the shape is on the piece itself, from its start plus from. The sweep
+ * takes the box around the shape, which for a building askew is far wider.
+ */
+static bool covers(const _PC_PIECE *piece, float from, float width,
+                   const PC_POLYGON *shape)
+{
+    const float middle = (from + piece->length) / 2.0f;
+    PC_VEC2 at = {piece->at[0] + piece->way[0] * middle,
+                  piece->at[1] + piece->way[1] * middle};
+    PC_POLYGON strip;
+    PC_VEC2 mpv;
+
+    pc_init_rectangle_polygon(&strip, piece->length - from, width);
+    pc_set_polygon_position(&strip, at);
+    pc_set_polygon_angle(&strip,
+                         atan2f(piece->way[1], piece->way[0]) * _PC_DEGREES);
+    return pc_collide_polygons(&strip, shape, mpv);
+}
+
 /* How fast it may go straight along the piece, for walls and trees too. */
 static float look_along(const PC_WORLD *w, int index, const _PC_PIECE *piece)
 {
@@ -193,7 +215,7 @@ static float look_along(const PC_WORLD *w, int index, const _PC_PIECE *piece)
             _pc_get_obstacle(w, refs[i], &body);
             at = _pc_sweep_path(piece, 1, half, size->width / 2.0f,
                                 &body.shape, &hit);
-            if (hit != NULL) {
+            if (hit != NULL && covers(piece, half, size->width, &body.shape)) {
                 speed = fminf(speed,
                               _pc_get_braking_speed(0.0f, at - half - 4.0f));
             }
