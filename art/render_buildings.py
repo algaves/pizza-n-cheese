@@ -153,7 +153,7 @@ def pizzeria(b):
     b.box("roof", "red", 0, 0, deck, 122, 102, 0.5, 0.2, radius=10)
     b.box("roof", "deck", 0, 0, deck, 117, 97, 0.9, 0.2, radius=8)
     b.pizza(-14, 14, deck, 39)
-    b.sign("PIZZA N' CHEESE", 2, -44, deck + 5, 118, 21, "red", "cream", 24)
+    b.sign("PIZZA 'N' CHEESE", 2, -44, deck + 5, 118, 21, "red", "cream", 24)
     b.block("sign", deck, deck + 9, "red")
     b.chimney(47, 38, deck, 20, 19)
     b.fan(48, 3, deck, 8)

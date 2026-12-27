@@ -70,7 +70,7 @@ BOATS = {
                    "paint": (0.85, 0.014, 0.006),
                    "signs": [("signred", "PIZZA", (0.62, 0.0, 1.69), 0.24, 1.2,
                               -90),
-                             ("signred", "N' CHEESE", (1.5, 0.0, 0.945), 0.18,
+                             ("signred", "'N' CHEESE", (1.5, 0.0, 0.945), 0.18,
                               0.86, -90)]},
     "boat_trawler": {**SMALL, "cell": (148, 66), "shadow": (264, 184),
                      "texels": 2.0, "shade": 0.5, "paint": (0.012, 0.2, 0.2),

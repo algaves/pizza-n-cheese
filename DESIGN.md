@@ -1005,7 +1005,7 @@ big pizza on the roof tells it from above.
 - `cream_`, `primer_`, `card_` and the food parts (`crust_`, `cheese_`...) keep
   their colours; only `paint_` is tinted.
 - Crashes break pieces off the pizza (`bites` in `FLEET`) and fold the box lid.
-- "PIZZA N' CHEESE" is set in URW Bookman Demi Italic (AGPL-3 with a font
+- "PIZZA 'N' CHEESE" is set in URW Bookman Demi Italic (AGPL-3 with a font
   exception); the font is not in the repository, only pictures of its letters.
 
 The ambulance and the citizens' cars share that style, old and well used too.
