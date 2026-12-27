@@ -27,6 +27,8 @@ static const struct {
     {"hud/sign_sail.png", 64, 80, true, false, TACHOMETER},
     {"hud/sign_sail_off.png", 64, 80, true, false, TACHOMETER},
     {"hud/sign_bulb.png", 8, 8, true, false, TACHOMETER},
+    {"hud/sign_cook.png", 64, 80, true, false, TACHOMETER},
+    {"hud/sign_cook_off.png", 64, 80, true, false, TACHOMETER},
     {"hud/frame.png", 168, 170, true, false, MAP},
     {"hud/north.png", 14, 14, true, false, MAP},
     {"icons/map_wrench.png", 15, 15, true, false, MAP},

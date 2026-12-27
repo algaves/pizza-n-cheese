@@ -149,6 +149,8 @@ typedef enum PC_HUD {
     PC_HUD_SIGN_SAIL,
     PC_HUD_SIGN_SAIL_OFF,
     PC_HUD_SIGN_BULB,
+    PC_HUD_SIGN_COOK,
+    PC_HUD_SIGN_COOK_OFF,
     PC_HUD_FRAME, /* with the map */
     PC_HUD_NORTH,
     PC_HUD_WRENCH,
@@ -255,6 +257,12 @@ typedef struct PC_DRIVE_SCENE {
     PC_INSTRUMENT instrument;
     /* The round's guide; each may be NULL. The fonts: ink, and its shadow. */
     PC_TEXTURE *mark_art[PC_STOP_MARKS], *arrow_art;
+    /*
+     * At the pizzerias: the stack of boxes, a sheet of 4 x 4, and the oven, its
+     * fire low and bright, with one lit lamp. Each may be NULL.
+     */
+    PC_TEXTURE *stack_art, *stack_shadow, *oven_art[2], *oven_shadow;
+    PC_TEXTURE *lamp_art;
     PC_FONT *fonts[2];
     /* 255 in full light; what the buildings' shadows leave of it */
     uint8_t wall_light[PC_WALL_LIGHT_SIDE * PC_WALL_LIGHT_SIDE];

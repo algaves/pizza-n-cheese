@@ -6,12 +6,6 @@
  */
 #include "instrument_internal.h"
 
-#define SIGN_X -120.0f /* the sign's middle: left of the instrument, */
-#define SIGN_Y 50.0f   /* and on the screen's lower edge */
-#define BULBS 12
-#define ENDING 1200 /* steps: the sign blinks in the last ten seconds, */
-#define BLINK 60    /* twice in one */
-
 void _pc_put_part(const _PC_DIAL *d, PC_HUD picture, float x, float y,
                   float width, float height, float u0, float v0, float u1,
                   float v1)
@@ -91,23 +85,6 @@ static void draw_pointers(const _PC_DIAL *d, float speed, float rpm)
                   -18.0f * cosf(tach * _PC_DEG_TO_RAD), 10.0f, 54.0f, tach);
 }
 
-/* The sailing sign, with a lit bulb for each twelfth of the time left. */
-static void draw_sign(const _PC_DIAL *d, int steps)
-{
-    const bool lit = steps > ENDING || steps / (BLINK / 2) % 2 == 0;
-    const int bulbs = (int)ceilf((float)BULBS * steps / PC_SAIL_STEPS);
-    int i;
-
-    _pc_put_dial(d, lit ? PC_HUD_SIGN_SAIL : PC_HUD_SIGN_SAIL_OFF, SIGN_X,
-                 SIGN_Y);
-    for (i = 0; lit && i < bulbs && i < BULBS; i++) {
-        const float a = 23.5f * (i - 5.5f) * _PC_DEG_TO_RAD;
-
-        _pc_put_dial(d, PC_HUD_SIGN_BULB, SIGN_X + 25.2f * sinf(a),
-                     SIGN_Y - 8.0f - 25.2f * cosf(a));
-    }
-}
-
 void _pc_draw_instrument(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                          const float at[2], float heading, float angle)
 {
@@ -137,7 +114,7 @@ void _pc_draw_instrument(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     _pc_turn_dial(&d, PC_HUD_NEEDLE, 53.0f, 53.0f, 8.0f, 30.0f,
                   100.0f - 200.0f * w->car_damage.engine);
     draw_pointers(&d, pc_get_player_speed(w), scene->sound.engine.rpm);
-    if (!d.in->with_map && w->sail_steps > 0) {
-        draw_sign(&d, w->sail_steps);
+    if (!d.in->with_map) {
+        _pc_draw_signs(&d, w);
     }
 }

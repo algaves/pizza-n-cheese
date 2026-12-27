@@ -24,6 +24,9 @@ void _pc_take_pizzas(PC_WORLD *w)
     PC_DELIVERY *d = &w->delivery;
     int i;
 
+    if (d->oven_age < d->oven_steps) {
+        return; /* still cooking */
+    }
     for (i = 0; i < w->stops.base_count && pc_is_on_foot(w); i++) {
         if (is_at_door(w, &w->stops.bases[i])) {
             d->base = i;

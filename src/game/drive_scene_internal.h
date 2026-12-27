@@ -112,6 +112,11 @@ void _pc_draw_station_roofs(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 /* The items on the ground. */
 bool _pc_load_delivery(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
 void _pc_unload_delivery(PC_DRIVE_SCENE *scene);
+/* draw_oven.c: at each pizzeria, the oven or the stack of boxes to take. */
+bool _pc_load_oven(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
+void _pc_unload_oven(PC_DRIVE_SCENE *scene);
+void _pc_draw_ovens(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                    const _PC_SCOPE *scope);
 void _pc_draw_delivery_marks(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                              const _PC_SCOPE *scope);
 /* In window pixels, over everything. */

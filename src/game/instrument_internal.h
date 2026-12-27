@@ -29,6 +29,9 @@ void _pc_turn_dial(const _PC_DIAL *d, PC_HUD picture, float x, float y,
 /* draw_counter.c: the time of the order that the guide points to, or shut. */
 void _pc_draw_counter(const _PC_DIAL *d, const PC_WORLD *w);
 
+/* draw_signs.c: left of the instrument, what lasts a while: sailing, cooking. */
+void _pc_draw_signs(const _PC_DIAL *d, const PC_WORLD *w);
+
 /*
  * draw_dial_map.c, the version with the map: the glass and what is on it, under
  * the frame.
