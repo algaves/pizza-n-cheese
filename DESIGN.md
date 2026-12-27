@@ -1351,7 +1351,7 @@ stride. A true one would not read. All the frames of a person have one scale.
 | `sprites/person_<name>.png` | Who | Where |
 |---|---|---|
 | `student` | slim teenager, hair in two puffs, yellow hoodie, red backpack | Old Quarter, North Town, Downtown, Cumin Hill |
-| `sunhat` | woman strolling, coral straw hat, turquoise dress | the Crescent and its beach, the keys, Olive Links |
+| `sunhat` | woman strolling, small coral straw hat tipped back, turquoise dress | the Crescent and its beach, the keys, Olive Links |
 | `swimmer` | tall man, red and white swim ring, orange shirt, long blue shorts, goggles | beaches, boardwalk and piers only |
 | `grower` | sturdy farmer, dotted orange headscarf, crate of tomatoes on her hip | Farms, Hills, the market, Caraway |
 | `parasol` | stooped old lady, pink and cream parasol, white shawl, lavender dress | the Crescent, Old Quarter, parks, the keys |
@@ -1371,7 +1371,7 @@ stride. A true one would not read. All the frames of a person have one scale.
 | `onepiece` | full-figured woman in her fifties, raspberry one-piece edged in white, dark bun | beaches, boardwalk and piers only |
 | `trunks` | broad man of thirty, lime green trunks, short fair hair | the same |
 | `twopiece` | lean young woman, violet sports top and swim shorts edged in yellow, black ponytail | the same |
-| `strawhat` | old man with a round belly and a white beard, straw hat, teal spotted trunks | the same |
+| `strawhat` | old man with a round belly and a white beard, small straw hat tipped back, teal spotted trunks | the same |
 
 **Atlas**, the same for all: 1024 * 1024, 16 * 16 cells of 64 * 64 texels, 24 *
 24 px (2.67 texels per px: do not reduce it at load). Straight alpha, RGBA, no
@@ -1399,9 +1399,9 @@ ground shadow. The pivot, between the feet, is the middle of the cell.
 | 10 | leap: pushing off | 0.08 s | 3 px |
 | 11 | leap: in the air | 0.24 s | 13 px |
 | 12 | crouch: landed, or getting up | 0.15 s | 2 px, 0 when getting up |
-| 13 | tumble: tripped | 0.12 s | 6 px |
+| 13 | tumble: flat on the front, limbs thrown out | 0.12 s | 6 px |
 | 14 | tumble: on the back, legs up | 1.1 s | 8 px, slowing down |
-| 15 | tumble: sitting, dizzy | 0.6 s | 0 |
+| 15 | tumble: sitting back, legs out, dizzy | 0.6 s | 0 |
 
 - **Walk:** choose the column from the distance walked, `floor(distance /
   advance) mod 8`, with an advance of 2.5 px, or 2.05 for `kid`: the planted foot
