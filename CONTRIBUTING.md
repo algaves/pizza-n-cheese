@@ -59,8 +59,11 @@ other games are for looking at only, never for copying. The level is
 
 ## Branches
 
-Name a branch `<type>/<short-topic>`, in lowercase with hyphens, and start it
-from `main`. One branch per topic.
+The version being made lives on `release/v<version>`, now `release/v0.0.1`.
+Name a branch `<type>/<short-topic>`, in lowercase with hyphens, start it from
+the release branch, and open a pull request into it when the feature is
+finished. One branch per topic. When the version is ready, it goes to `main`
+with one pull request from the release branch.
 
 | Type           | For                                     | Example                      |
 |----------------|-----------------------------------------|------------------------------|
@@ -70,6 +73,7 @@ from `main`. One branch per topic.
 | `documenting/` | Documentation only                      | `documenting/contributing`   |
 | `testing/`     | Tests only                              | `testing/solver-stacks`      |
 | `designing/`   | Art and level design                    | `designing/city-rooftops`    |
+| `release/`     | A version being made; only pull requests go in | `release/v0.0.1`      |
 
 ## Commits, pull requests and issues
 
@@ -83,7 +87,9 @@ from `main`. One branch per topic.
   - The subject is in the imperative, lowercase, without a final period, at
     most 72 characters: `fix(level): draw thin lines without gaps`.
   - The body, after a blank line and wrapped at 72 characters, says why.
-  - Close issues with `Fixes #<number>`. Mark a breaking change with `!` after
+  - Name issues with `Refs #<number>`. GitHub closes an issue by itself only
+    on a merge into `main`, so close it by hand after merging into a release
+    branch. Mark a breaking change with `!` after
     the type and a `BREAKING CHANGE:` footer.
 - Keep one topic per commit and per pull request.
 - Pull requests and issues follow the templates in `.github/`.

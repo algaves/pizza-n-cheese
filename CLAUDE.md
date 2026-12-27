@@ -140,7 +140,7 @@ emcmake cmake -S . -B build-web -DCMAKE_BUILD_TYPE=Release && cmake --build buil
 
 ## Commits, pull requests and issues
 
-Name branches `<type>/<short-topic>` with the types in `CONTRIBUTING.md` (`development/`, `fixing/`, `refactoring/`, `documenting/`, `testing/`, `designing/`). Use the templates in `.github/` for pull requests and issues. End commit messages with the `Co-Authored-By` line only. Do not add links to the chat session or "Generated with Claude" lines to commits, pull requests or issues.
+Name branches `<type>/<short-topic>` with the types in `CONTRIBUTING.md` (`development/`, `fixing/`, `refactoring/`, `documenting/`, `testing/`, `designing/`). The version being made is `release/v0.0.1`: branch from it and, when a feature is finished, open a pull request into it, never into `main`. Only the finished version goes to `main`. Use the templates in `.github/` for pull requests and issues. End commit messages with the `Co-Authored-By` line only. Do not add links to the chat session or "Generated with Claude" lines to commits, pull requests or issues.
 
 ## Subagents
 
