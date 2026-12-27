@@ -1,0 +1,336 @@
+"""Renders the pizzas' pictures at the pizzeria (DESIGN.md "Icons"), in assets/
+icons/: item_pizza.png, a turning stack of pizza boxes to take, with
+item_pizza_shadow.png; and item_oven.png, the oven that stands in its place
+while they cook, with item_oven_lit.png, item_oven_shadow.png and
+item_oven_lamp.png, one lit lamp of its twelve.
+
+    blender -b --factory-startup --python-exit-code 1 \\
+        -P art/render_pizza_icons.py -- [--out DIR] [--samples N]
+                                        [--only pizza|oven]
+
+It adds two items to render_icons.py, whose own pictures stay as they are.
+"""
+
+import math
+import os
+import sys
+import tempfile
+
+import bpy
+from mathutils import Matrix, Vector
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SCRIPT = os.path.join(HERE, "render_icons.py")
+icons = {"__file__": SCRIPT}
+with open(SCRIPT) as source:
+    exec(source.read().rsplit("\nmain()", 1)[0], icons)
+
+parts, vehicle, METRE = icons["parts"], icons["vehicle"], icons["METRE"]
+rounded, move = icons["rounded"], icons["move"]
+SCALE = icons["ITEM_SCALE"]         # game px of a px of the models
+CELL, TEXELS = icons["ITEM_CELL"], icons["ITEM_TEXELS"]
+SHADOW_CELL = icons["SHADOW_CELL"]
+
+parts["MATERIALS"].update({
+    "lid": ((1.0, 0.93, 0.79), 0.0, 0.45, 0.35, 0.0),
+    "flap": ((0.50, 0.29, 0.12), 0.0, 0.6, 0.1, 0.0),
+    "ink": ((0.62, 0.012, 0.008), 0.0, 0.4, 0.4, 0.0),
+    "crust": ((0.62, 0.25, 0.055), 0.0, 0.4, 0.4, 0.0),
+    "cheese": ((0.98, 0.52, 0.05), 0.0, 0.3, 0.6, 0.0),
+    "salami": ((0.50, 0.022, 0.012), 0.0, 0.3, 0.6, 0.0),
+    "tomato": ((0.52, 0.010, 0.006), 0.0, 0.28, 0.9, 0.0),
+    "plaster": ((0.86, 0.72, 0.50), 0.0, 0.4, 0.5, 0.0),
+    "clay": ((0.50, 0.115, 0.040), 0.0, 0.45, 0.4, 0.0),
+    "hearth": ((0.36, 0.30, 0.24), 0.0, 0.7, 0.0, 0.0),
+    "soot": ((0.030, 0.014, 0.009), 0.0, 0.8, 0.0, 0.0),
+    "dough": ((0.90, 0.66, 0.36), 0.0, 0.5, 0.2, 0.0),
+    "ember": ((1.0, 0.20, 0.015), 0.0, 0.5, 0.0, 0.9),
+    "flame": ((1.0, 0.50, 0.05), 0.0, 0.5, 0.0, 1.0),
+    "brass": ((0.90, 0.55, 0.12), 0.55, 0.2, 0.8, 0.0),
+    "bulb": ((1.0, 0.72, 0.22), 0.0, 0.15, 0.6, 1.1),
+    "bulb_off": ((0.16, 0.10, 0.045), 0.0, 0.08, 1.0, 0.0),
+})
+parts["CLEAN"] = tuple(parts["MATERIALS"])  # stains would not turn
+
+
+def circle(radius, at=(0.0, 0.0), sides=72):
+    return [(at[0] + radius * math.cos(2 * math.pi * i / sides),
+             at[1] + radius * math.sin(2 * math.pi * i / sides))
+            for i in range(sides)]
+
+
+def in_metres(place):
+    """A place in px as one for a finished part."""
+    place = place.copy()
+    place.translation /= METRE
+    return place
+
+
+# --- The stack. A quarter turn leaves it the same, its print too, so a quarter
+# of a turn is a whole loop, and its 16 frames make 64 a turn.
+
+SPIN, ACROSS = 16, 4                # frames, and columns of the atlas
+SIDE, THICK = 20.4, 5.4
+TWISTS = (6.0, -9.0, 0.0)           # degrees, of each box from the lowest
+LEAN = 32.0                         # the north side up, to show its thickness
+
+
+def stack(b):
+    for i, turn in enumerate(TWISTS):
+        place = move(0, 0, i * THICK, turn)
+        b.prism("item", "flap", rounded(SIDE - 1.0, SIDE - 1.0, 0.8), 0,
+                THICK - 1.2, place, 0.3)
+        b.prism("item", "lid", rounded(SIDE, SIDE, 1.1), THICK - 1.9, THICK,
+                place, 0.5)
+    top = len(TWISTS) * THICK
+    b.frame("item", "ink", rounded(SIDE - 2.0, SIDE - 2.0, 1.0),
+            rounded(SIDE - 4.8, SIDE - 4.8, 0.6), top - 0.2, top + 0.12)
+    # The pizza of the couriers' boxes, a little raised.
+    b.prism("item", "crust", circle(6.9), top - 0.1, top + 0.7, bevel=0.35)
+    b.prism("item", "cheese", circle(5.7), top, top + 0.9, bevel=0.2)
+    for i in range(4):
+        for radius, turn in ((3.9, 22.5), (1.5, 67.5)):
+            a = math.radians(90 * i + turn)
+            b.prism("item", "salami", circle(
+                1.05, (radius * math.cos(a), radius * math.sin(a)), 24),
+                top, top + 1.15, bevel=0.2)
+
+
+def spin(frame):
+    """Clockwise on the screen, about the stack's own leaning middle."""
+    half = len(TWISTS) * THICK / 2
+    lean = math.radians(LEAN)
+    lift = (icons["HOVER"] + half * math.cos(lean)
+            + SIDE / math.sqrt(2) * math.sin(lean))
+    return (Matrix.Translation((0, 0, lift)) @ Matrix.Rotation(lean, 4, "X")
+            @ Matrix.Rotation(-math.pi / 2 * frame / SPIN, 4, "Z")
+            @ Matrix.Translation((0, 0, -half)))
+
+
+# --- The oven: a dome that leans back to show its mouth, on a round red base
+# with twelve lamps.
+
+LAMPS, LAMP_AT = 12, 8.4 / SCALE    # as the game places them
+BASE, FLOOR, DOME = 14.9, 3.0, 9.7  # radius, height, radius
+BACK = -48.0                        # how far the dome leans
+MOUTH = (6.0, 8.2)                  # half its width, and its height
+
+
+def arch(half, high, sides=16):
+    """A mouth's outline: upright sides and a round top."""
+    return [(half, 0.0)] + [
+        (half * math.cos(math.pi * i / sides),
+         high - half + half * math.sin(math.pi * i / sides))
+        for i in range(sides + 1)] + [(-half, 0.0)]
+
+
+def lamp(b, name, at, grow=1.0):
+    b.lathe("item", name, [(1.62 * grow, 0.2), (1.55 * grow, 1.0),
+                           (1.2 * grow, 1.75), (0.65 * grow, 2.15),
+                           (0.05, 2.25)], move(*at, FLOOR), 32)
+
+
+def oven(b):
+    b.lathe("item", "tomato", [
+        (BASE - 0.4, 0), (BASE, 0.6), (BASE, FLOOR - 0.9),
+        (BASE - 0.35, FLOOR - 0.25), (BASE - 1.0, FLOOR), (0.05, FLOOR)],
+        move(0, 0, 0), 128)
+    b.frame("item", "brass", circle(10.7), circle(9.7), FLOOR - 0.2,
+            FLOOR + 0.7, 0.3)
+    for i in range(LAMPS):
+        a = 2 * math.pi * i / LAMPS
+        at = (LAMP_AT * math.sin(a), LAMP_AT * math.cos(a))
+        b.lathe("item", "brass", [(2.05, -0.2), (2.0, 0.45), (1.7, 0.6),
+                                  (1.6, 0.3), (1.6, -0.2)],
+                move(*at, FLOOR), 32, False)
+        lamp(b, "bulb_off", at)
+
+    place = move(0, -0.3, FLOOR + 1.0, 0, BACK)
+    south = place @ Matrix.Rotation(math.pi / 2, 4, "X")  # its z is south
+    before = set(b.parts)
+    b.lathe("item", "plaster", [
+        (max(0.05, DOME * math.sin(math.pi * i / 40)),
+         -DOME * math.cos(math.pi * i / 40)) for i in range(41)], place, 96)
+    dome = b.parts[(set(b.parts) - before).pop()]
+    hollow(b, dome, south)
+    # The mouth's bricks, fat, with mortar showing between them.
+    half, high = MOUTH
+    slab(b, "plaster", [arch(half + 1.75, high + 1.75), arch(half, high)],
+         5.6, 9.2, south)
+    for i in range(11):
+        a = math.pi * (i + 0.5) / 11
+        middle = ((half + 0.95) * math.cos(a),
+                  high - half + (half + 0.95) * math.sin(a))
+        b.prism("item", "clay", rounded(2.3, 1.72, 0.4, 4), 5.4, 9.9,
+                south @ move(*middle, 0, math.degrees(a)), 0.35)
+    for side in (-1, 1):
+        b.prism("item", "clay", rounded(2.3, 1.7, 0.4, 4), 5.4, 9.9,
+                south @ move(side * (half + 0.95), 1.15, 0), 0.35)
+    # The hearth, its lip outside, the pizza on it and the fire behind.
+    b.prism("item", "hearth", rounded(14.4, 14.6, 1.6, at=(0, -3.6)), -1.6,
+            0.1, place, 0.4)
+    b.prism("item", "dough", circle(4.3, (0, -7.0), 40), 0.1, 0.9, place, 0.35)
+    b.prism("item", "cheese", circle(3.4, (0, -7.0), 40), 0.4, 1.1, place,
+            0.15)
+    for x, y in ((-1.9, -7.7), (-0.1, -5.4), (1.9, -7.2),
+                 (0.1, -9.4), (0.0, -7.4)):
+        b.prism("item", "salami", circle(0.72, (x, y), 20), 0.6, 1.3, place,
+                0.12)
+    for i, x in enumerate((-4.2, -1.4, 1.5, 4.2)):
+        b.ball("item", "ember", place @ Matrix.Translation(
+            (x, -1.7 - 0.5 * (i % 2), 0.6)), 1.25, 16)
+        b.lathe("item", "flame", [(0.9, 0), (1.15, 0.9), (0.7, 2.4),
+                                  (0.05, 3.9 + 0.8 * (i % 2))],
+                place @ Matrix.Translation((0.86 * x, -1.0, 1.0)), 16)
+    # The chimney, over the mouth as on Naples' ovens.
+    flue = place @ Matrix.Rotation(math.radians(20), 4, "X")
+    b.lathe("item", "clay", [(2.5, DOME - 0.6), (2.5, DOME + 0.8),
+                             (2.1, DOME + 1.1)], flue, 40)
+    b.lathe("item", "steel", [(1.75, DOME), (1.75, DOME + 2.6),
+                              (2.3, DOME + 2.8), (2.3, DOME + 3.5),
+                              (1.5, DOME + 3.5), (1.4, DOME + 2.4)],
+            flue, 40, False)
+    b.lathe("item", "soot", [(1.5, DOME + 2.4), (0.05, DOME + 2.4)], flue, 40,
+            False)
+
+
+def slab(b, name, rings, low, high, place):
+    """What Building.frame makes, at a place."""
+    before = set(b.parts)
+    b.frame("item", name, *rings, low, high, 0.2)
+    b.parts[(set(b.parts) - before).pop()].matrix_world = in_metres(place)
+
+
+def hollow(b, dome, south):
+    """Cuts the mouth into the dome, sooty inside."""
+    before = set(b.parts)
+    b.prism("item", "soot", arch(*MOUTH), 0.4, 20, south)
+    knife = b.parts.pop((set(b.parts) - before).pop())
+    cut = dome.modifiers.new("mouth", "BOOLEAN")
+    cut.object, cut.operation, cut.solver = knife, "DIFFERENCE", "EXACT"
+    cut.material_mode = "TRANSFER"
+    made = bpy.data.meshes.new_from_object(dome.evaluated_get(
+        bpy.context.evaluated_depsgraph_get()))
+    dome.modifiers.clear()
+    dome.data = made
+    made.set_sharp_from_angle(angle=math.radians(40))
+    bpy.data.objects.remove(knife)
+
+
+def stoke(studio):
+    """The fire at its brightest, and its light on the hearth."""
+    for name, strength in (("ember", 2.2), ("flame", 2.6)):
+        shader = next(n for n in bpy.data.materials[name].node_tree.nodes
+                      if n.type == "BSDF_PRINCIPLED")
+        shader.inputs["Emission Strength"].default_value = strength
+    fire = bpy.data.lights.new("fire", "POINT")
+    fire.energy, fire.color = 13.0, (1.0, 0.36, 0.06)
+    fire.shadow_soft_size = 0.15
+    ob = bpy.data.objects.new("fire", fire)
+    ob.location = (move(0, -0.3, FLOOR + 1.0, 0, BACK)
+                   @ Vector((0, -4.2, 4.4))) / METRE
+    studio.scene.collection.objects.link(ob)
+
+
+# --- The pictures.
+
+def studio_of(name, build):
+    def load(spec, given):
+        model = parts["Building"]({})
+        build(model)
+        return model.parts
+
+    # The studio empties the scene before it asks for its model.
+    vehicle["load_car"] = load
+    vehicle["dress"] = lambda *unused: None
+    studio = vehicle["Studio"](name, None, 0)
+    studio.turn(0)
+    return studio
+
+
+def sheet(cells):
+    """The cells, left to right and then down."""
+    width, height = cells[0][:2]
+    rows = [c[2][y * 4 * width:(y + 1) * 4 * width]
+            for first in range(0, len(cells), ACROSS) for y in range(height)
+            for c in cells[first:first + ACROSS]]
+    return (width * ACROSS, height * len(cells) // ACROSS, b"".join(rows))
+
+
+def seen(studio, cell, texels, samples, path):
+    # A camera that sees more than the cell makes the item smaller in it.
+    return studio.frame((cell / SCALE,) * 2, round(cell * texels), samples,
+                        path)
+
+
+def shadow(studio, samples, path):
+    return icons["darken"](vehicle["soften"](seen(
+        studio, SHADOW_CELL, vehicle["SHADOW_TEXELS"], samples, path)))
+
+
+def halo(image, reach=3.7, strength=0.5):
+    """A lit lamp, with its glow under it."""
+    width, height, data = image
+    out = bytearray(data)
+    for i in range(width * height):
+        x = (i % width + 0.5 - width / 2) / TEXELS
+        y = (i // width + 0.5 - height / 2) / TEXELS
+        glow = strength * max(0.0, 1.0 - math.hypot(x, y) / reach) ** 1.6
+        top = out[4 * i + 3] / 255
+        alpha = top + glow * (1 - top)
+        if alpha:
+            for k, c in enumerate((255, 168, 48)):
+                out[4 * i + k] = round((out[4 * i + k] * top
+                                        + c * glow * (1 - top)) / alpha)
+        out[4 * i + 3] = round(255 * alpha)
+    return width, height, bytes(out)
+
+
+def render_pizza(save, samples, path):
+    studio = studio_of("pizza", stack)
+    home = {ob: ob.matrix_world.copy() for ob in studio.parts.values()}
+
+    def turned(picture):
+        cells = []
+        for frame in range(SPIN):
+            for ob, place in home.items():
+                ob.matrix_world = in_metres(spin(frame)) @ place
+            cells.append(picture())
+        return sheet(cells)
+
+    save("item_pizza", turned(
+        lambda: seen(studio, CELL, TEXELS, samples, path)))
+    studio.cast_shadow()
+    save("item_pizza_shadow", turned(lambda: shadow(studio, samples, path)))
+
+
+def render_oven(save, samples, path):
+    studio = studio_of("oven", oven)
+    save("item_oven", seen(studio, CELL, TEXELS, samples, path))
+    stoke(studio)
+    save("item_oven_lit", seen(studio, CELL, TEXELS, samples, path))
+    studio = studio_of("oven", oven)    # its fire out of the shadow
+    studio.cast_shadow()
+    save("item_oven_shadow", shadow(studio, samples, path))
+    studio = studio_of("lamp", lambda b: lamp(b, "bulb", (0, 0), 1.1))
+    save("item_oven_lamp", halo(seen(studio, 8, TEXELS, samples, path)))
+
+
+def main():
+    given = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    options = dict(zip(given[::2], given[1::2]))
+    folder = os.path.abspath(options.get(
+        "--out", os.path.join(HERE, "..", "assets", "icons")))
+    samples, only = int(options.get("--samples", 512)), options.get("--only")
+    os.makedirs(folder, exist_ok=True)
+
+    def save(name, image):
+        vehicle["write_png"](os.path.join(folder, name + ".png"), image)
+
+    with tempfile.TemporaryDirectory() as temp:
+        for name, render in (("pizza", render_pizza), ("oven", render_oven)):
+            if only in (None, name):
+                render(save, samples, os.path.join(temp, "cell.png"))
+
+
+main()

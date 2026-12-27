@@ -1661,7 +1661,7 @@ In `assets/icons/`, as the other items: 128 x 128 for a 32 px cell, never turned
 
 | Picture | What | When |
 |---|---|---|
-| the spinning pizza box (#78) | the one thing to collect | cooked: to take |
+| `item_pizza`, the spinning stack of boxes (#78) | the one thing to collect | cooked: to take |
 | `item_oven`, `item_oven_lit` | a round brick oven, the iron door ajar, twelve small lamps round it; lit, the embers bright | cooking: the two change every 0.25 s |
 | `item_oven_lamp`, 32 x 32 | one lit lamp | one for each twelfth done |
 
@@ -1686,6 +1686,8 @@ the items; the CPU renderer leaves out their shadows.
 | `fuel` | gas station, fuel | red `#D4241C` | red pump, cream face with a drop, black hose, red nozzle |
 | `wrench` | garage, repair | teal `#00808A` | steel, a ring and an open jaw, yellow grip |
 | `helm` | water power-up: the van sails | none yet | ship's wheel, varnished wood, brass ring, hub and caps |
+| `pizza` | the pizzas are cooked: take them | none yet | three pizza boxes, ivory, tomato and kraft, turning |
+| `oven` | the pizzas cook: wait | none yet | cream dome, brick mouth, red base with twelve lamps |
 
 - **Same objects:** they match the giant ones on the roofs of the gas station
   and the garage.
@@ -1698,6 +1700,37 @@ the items; the CPU renderer leaves out their shadows.
   fixed to the world, so draw them at world angle 0, never turned or flipped.
 - **Shadow:** drawn first, at the same middle, with the item 3 px off the road.
   To bob the item, move only its own picture.
+
+### The pizza and the oven
+
+`pizza` and `oven` by `art/render_pizza_icons.py`. `item_pizza.png` and its shadow are sheets, the
+exception to the 128 * 128 of the others:
+
+| Picture | Size | Cell | What |
+|---|---|---|---|
+| `item_pizza.png` | 512 * 512 | 4 * 4 of 128 texels, 32 px | a turning stack of three pizza boxes, to take |
+| `item_pizza_shadow.png` | 512 * 512 | 4 * 4 of 128 texels, 64 px | its ground shadow, the same cells |
+| `item_oven.png`, `item_oven_lit.png` | 128 * 128 | 32 px | the oven, in the stack's place while the pizzas cook; lit: its fire bright |
+| `item_oven_shadow.png` | 128 * 128 | 64 px | its ground shadow, one for both |
+| `item_oven_lamp.png` | 32 * 32 | 8 px | one lit lamp with its glow |
+
+- **The stack:** the couriers' boxes: an ivory lid with a tomato border and a small pizza, kraft
+  sides. It leans, so that its thickness shows; the lean and the sun stay with the world, and only
+  the boxes turn. Never turn or flip the picture.
+- **Its loop:** cell `step / 6 % 16`, left to right and then down: 20 frames a second, clockwise.
+  A quarter turn leaves the stack the same, so the 16 frames are a quarter, 0.8 s, and a whole turn
+  takes 3.2 s. Shadow and stack take the same cell. It bobs as the other items do, its own picture
+  only. Cell 0 is the one for a still, as on a counter.
+- **The oven:** a cream dome with a brick mouth and a chimney, a pizza by the fire, on a round
+  tomato base with twelve lamps, as the signs' bulbs. It stands on the ground: no bob. Show one of
+  the oven and the stack, never both. The two pictures change every 30 steps (0.25 s).
+- **Its lamps:** all are dark in the picture. Lamp `i`, from 0 at the top (north), clockwise, is at
+  `a = 30 i` degrees, `(8.4 sin a, -8.4 cos a)` px from the middle, y down. Draw `item_oven_lamp`
+  over the first `floor(12 * done)`, with `done` from 0 to 1: the last one lights as the pizzas are
+  ready.
+- **CPU renderer:** no shadows, as for the other items; stack, oven and lamps are rectangle copies.
+  The lamps' offsets are in the oven picture's own axes: where it is copied upright on the screen,
+  do not turn them with the camera either.
 
 ## Instrument
 
@@ -1788,6 +1821,19 @@ only while its power-up lasts.
 - **Another power-up** needs only its two pictures: a symbol, a word of at most
   five letters and a colour for the disc, in `sign()` of `art/render_hud.py`. The
   bulb is shared. Aqua is the water's.
+
+The cooking has a sign too:
+
+| Picture `hud/` | Texels | Px | When |
+|---|---|---|---|
+| `sign_cook.png`, 1:1 | 256 * 320 | 64 * 80 | the pizzas cook |
+| `sign_cook_off.png`, 1:1 | 256 * 320 | 64 * 80 | the dark half of a blink |
+
+- A slice of pizza in a flame on an ember orange disc, and the word COOK. Place and bulbs as the
+  others', with `sign_bulb.png`.
+- It is a wait and not a power that ends, so its bulbs **fill**: the first `floor(12 * done)` are
+  lit, as many as on the oven. When the batch is ready all twelve are, and it blinks twice a second
+  for 3 s and goes.
 
 ### The player's health
 
