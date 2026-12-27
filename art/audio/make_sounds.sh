@@ -33,7 +33,7 @@ export TMPDIR
 
 # Another compiler may ask for the random numbers in another order: the sounds
 # are then as good, but not the same files.
-for program in engine tyres crash water horn siren; do
+for program in engine tyres crash water horn siren start delivery; do
     ${CC:-gcc} -std=gnu11 -O2 -Wall -Wextra -ffp-contract=off \
         "$here/$program.c" -o "$program" -lm || exit 1
 done
@@ -106,6 +106,15 @@ shot() {
     done
 }
 
+# once <name> <quality> <kind of check> <generator, and what follows the file>
+once() {
+    name=$1 finer=$2 kind=$3 program=$4
+    shift 4
+    "./$program" "$name.wav" "$@" >> report.txt || exit 1
+    encode "$name" "$finer"
+    must ./check "$kind" "$name.ogg"
+}
+
 engine engine_van_idle van 850 0.1 3.4
 engine engine_van_low van 1250 1 2
 engine engine_van_mid van 1850 1 2
@@ -146,6 +155,17 @@ find_start horn_car horn "420 500" ./horn horn_car.wav car 1.2
 find_start horn_diesel horn "277 330" ./horn horn_diesel.wav diesel 1.2
 find_start horn_boat horn "165 208" ./horn horn_boat.wav boat 1.2
 find_start horn_fire horn "208 311" ./horn horn_fire.wav fire 1.2
+for van in a b c d; do # delivery_a to delivery_d
+    once "engine_start_$van" 0 fall start start "$van"
+    once "engine_stop_$van" 0 shot start stop "$van"
+done
+once pizza_load 2 chime delivery load 1
+shot pizza_deliver deliver 2 delivery
+shot pizza_lost lost 2 delivery
+once pizza_lost_sea 1 shot delivery lost_sea 1
+once pizza_late 2 chime delivery late 1
+once door_open 2 shot delivery open 1
+once door_close 2 shot delivery close 1
 quality=0 # long and played low, or plain notes
 find_start sea_open water "" ./water sea_open.wav sea 8.7
 find_start sea_shore water "" ./water sea_shore.wav shore 11.3
@@ -156,8 +176,8 @@ find_start siren_fire siren "230 440" ./siren siren_fire.wav fire 5
 ./demo . demo.wav || exit 1
 echo "$(ls ./*.ogg | wc -l) files, $(cat ./*.ogg | wc -c) bytes," \
     "$(grep -c MISS report.txt) checks failed"
-[ "$(cat ./*.ogg | wc -c)" -le 950000 ] || {
-    echo "Over 950 kB: the web page loads them all at its start" >&2
+[ "$(cat ./*.ogg | wc -c)" -le 1150000 ] || {
+    echo "Over 1150 kB: the web page loads them all at its start" >&2
     bad=1
 }
 [ "$bad" = 0 ] || exit 1
