@@ -35,8 +35,7 @@ void _pc_take_pizzas(PC_WORLD *w)
     }
 }
 
-/* Back to a pizzeria once no order is open. */
-static void close_round(PC_DELIVERY *d)
+void _pc_close_round(PC_DELIVERY *d)
 {
     int i, left = 0;
 
@@ -73,16 +72,13 @@ void _pc_hand_over(PC_WORLD *w)
     d->drop_steps = at >= 0 && at == d->drop_order ? d->drop_steps + 1 : 0;
     d->drop_order = at;
     if (at >= 0 && d->drop_steps >= DROP_STEPS) {
-        d->orders[at].open = false;
-        d->pizzas--;
-        d->delivered++;
-        d->dropped = true;
+        _pc_pay_order(d, at);
         d->drop_steps = 0;
     }
-    close_round(d);
+    _pc_close_round(d);
 }
 
-/* One of those aboard, and with it the last open order. */
+/* One of those aboard, and with it the order with the least time left. */
 void _pc_lose_pizza(PC_WORLD *w)
 {
     PC_DELIVERY *d = &w->delivery;
@@ -99,11 +95,9 @@ void _pc_lose_pizza(PC_WORLD *w)
         }
         return;
     }
-    for (i = d->order_count - 1; i >= 0; i--) {
-        if (d->orders[i].open) {
-            d->orders[i].open = false;
-            break;
-        }
+    i = pc_get_delivery_order(d);
+    if (i >= 0) {
+        d->orders[i].open = false;
     }
-    close_round(d);
+    _pc_close_round(d);
 }

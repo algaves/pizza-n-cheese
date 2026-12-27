@@ -104,7 +104,9 @@ static void test_round(void)
     stand(&other, away, 2);
     for (i = 0; i < d->order_count; i++) {
         CHECK(other.delivery.orders[i].address == d->orders[i].address);
+        CHECK(i == 0 || d->orders[i].limit > d->orders[i - 1].limit);
     }
+    CHECK(pc_get_delivery_order(d) == 0);
     /* With the van on the stop, and on foot at the door. */
     for (i = d->order_count - 1; i >= 0; i--) {
         const PC_STOP *stop = &world.stops.addresses[d->orders[i].address];
@@ -118,13 +120,39 @@ static void test_round(void)
         }
         CHECK(d->delivered == 3 - i);
     }
+    CHECK(d->money >= 3 * 10 && d->money <= 3 * 15);
     CHECK(d->pizzas == 0);
     CHECK(d->state == PC_JOB_TO_BASE);
+}
+
+/* Out of time an order closes and pays nothing; its pizza stays aboard. */
+static void test_late(void)
+{
+    const PC_DELIVERY *d = &world.delivery;
+    PC_VEC2 away;
+    int i, late = 0, limit;
+
+    load(&world);
+    wait_at(&world, world.stops.bases[0].door, 2);
+    away[0] = world.stops.bases[0].at[0] + 200.0f;
+    away[1] = world.stops.bases[0].at[1];
+    world.walker.seat = PC_SEAT_DRIVING;
+    world.walker.person.alive = false;
+    stand(&world, away, 2);
+    limit = d->orders[d->order_count - 1].left;
+    for (i = 0; i < limit; i++) {
+        stand(&world, away, 1);
+        late += d->late;
+    }
+    CHECK(late == 3);
+    CHECK(d->state == PC_JOB_TO_BASE);
+    CHECK(d->money == 0 && d->pizzas == 3);
 }
 
 int main(void)
 {
     test_stops();
     test_round();
+    test_late();
     return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }

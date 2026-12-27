@@ -37,7 +37,7 @@ void _pc_draw_orders(PC_WORLD *w)
     for (i = 0; i < d->order_count; i++) { /* each taken once */
         const int which = i + (int)(_pc_get_random(&d->random) % (count - i));
 
-        d->orders[i] = (PC_ORDER){found[which], true};
+        d->orders[i] = (PC_ORDER){.address = found[which], .open = true};
         found[which] = found[i];
     }
 }

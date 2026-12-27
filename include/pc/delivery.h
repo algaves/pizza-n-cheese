@@ -42,6 +42,7 @@ typedef enum PC_JOB_STATE {
 typedef struct PC_ORDER {
     int address; /* in PC_STOPS.addresses */
     bool open;
+    int limit, left; /* steps: all it is given, and what remains */
 } PC_ORDER;
 
 typedef struct PC_DELIVERY {
@@ -51,9 +52,12 @@ typedef struct PC_DELIVERY {
     int order_count;
     PC_ORDER orders[PC_MAX_PIZZAS];
     int drop_order, drop_steps; /* the one being handed over, and since when */
-    int delivered;              /* since the start */
+    int delivered, money;       /* since the start */
     uint32_t random;            /* of the orders alone */
-    bool loaded, dropped;       /* in the last step */
+    bool loaded, dropped, late; /* in the last step */
 } PC_DELIVERY;
+
+/* The open order with the least time left, or -1 if none is. */
+int pc_get_delivery_order(const PC_DELIVERY *d);
 
 #endif
