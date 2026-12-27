@@ -160,6 +160,14 @@ bool _pc_is_on_area(const PC_WORLD *w, const PC_SERVICE *s);
 /* After the traffic's map: NULL, or what did not fit. */
 const char *_pc_add_stops(PC_WORLD *w, const PC_LEVEL *level);
 void _pc_step_delivery(PC_WORLD *w);
+/* delivery_hand.c. The pizzas taken at a door, handed over and lost. */
+void _pc_take_pizzas(PC_WORLD *w);
+void _pc_hand_over(PC_WORLD *w);
+void _pc_lose_pizza(PC_WORLD *w);
+/* walker_seat.c. Does what PC_WORLD.asked wants. */
+void _pc_use_request(PC_WORLD *w);
+/* True if the request was a boat's: boarded, or aboard and left or not. */
+bool _pc_use_boat(PC_WORLD *w);
 /* An order for each pizza aboard, from the pizzeria PC_DELIVERY.base. */
 void _pc_draw_orders(PC_WORLD *w);
 void _pc_add_items(PC_WORLD *w, const PC_LEVEL *level);

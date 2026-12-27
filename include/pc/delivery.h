@@ -15,10 +15,14 @@
 #define PC_MAX_ADDRESSES 512
 #define PC_MAX_PIZZAS 8
 
-/* Where a van stands for a building: before its door, out to a lane. */
+/*
+ * Where a van stands for a building: before its door, out to a lane. Pizzas
+ * are taken on foot at the door.
+ */
 typedef struct PC_STOP {
     PC_SERVICE area; /* its kind is not used */
-    PC_VEC2 at;      /* on that lane: the mark, and the pizzas' icon */
+    PC_VEC2 at;      /* on that lane: where the guide leads */
+    PC_VEC2 door;    /* just outside it: where one on foot stands */
 } PC_STOP;
 
 /* The pizzerias and the houses that order, found when the level is applied. */

@@ -53,9 +53,10 @@ static bool is_on_road(const PC_PERSON *p)
 }
 
 /* A bather is on the beach, below the bridges. */
-static void look_at(LOOK *look, const PC_PERSON *p)
+static void look_at(LOOK *look, const PC_PERSON *p, bool player)
 {
-    const bool on_road = is_on_road(p);
+    /* The player walks wherever he likes. */
+    const bool on_road = player || is_on_road(p);
     const float radius = pc_people[p->kind].radius;
     const float room =
         look->half_width + radius + (on_road ? WIDER : 0.0f);
@@ -63,7 +64,8 @@ static void look_at(LOOK *look, const PC_PERSON *p)
     float at = find_on_path(look, p->place, room);
     int i;
 
-    for (i = 1; i <= SOON_COUNT && p->state == PC_PERSON_CROSSING; i++) {
+    for (i = 1; i <= SOON_COUNT && (player || p->state == PC_PERSON_CROSSING);
+         i++) {
         const float steps = (float)i * SOON * STEPS_PER_S;
         const PC_VEC2 then = {
             p->place[0] + (p->place[0] - p->before[0]) * steps,
@@ -144,8 +146,11 @@ float _pc_see_people(const PC_WORLD *w, int index, const _PC_PIECE *pieces,
         if (p->alive && (!pc_is_bather(p) || on_beach) &&
             fabsf(p->place[0] - eye[0]) < _PC_SIGHT + NEAR &&
             fabsf(p->place[1] - eye[1]) < _PC_SIGHT + NEAR) {
-            look_at(&look, p);
+            look_at(&look, p, false);
         }
+    }
+    if (pc_is_on_foot(w)) {
+        look_at(&look, &w->walker.person, true);
     }
     /* Off its lane, its path is not its route. */
     if (w->people.wanted > 0 && car->state == PC_TRAFFIC_DRIVING &&
@@ -159,6 +164,11 @@ bool _pc_has_person_near(const PC_WORLD *w, const PC_VEC2 place, float reach)
 {
     int i;
 
+    if (pc_is_on_foot(w) &&
+        hypotf(w->walker.person.place[0] - place[0],
+               w->walker.person.place[1] - place[1]) <= reach) {
+        return true;
+    }
     for (i = 0; i < PC_MAX_PEOPLE && w->people.wanted > 0; i++) {
         const PC_PERSON *p = &w->people.all[i];
 

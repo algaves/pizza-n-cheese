@@ -9,6 +9,7 @@
 
 #include "boat_internal.h"
 #include "people_internal.h"
+#include "walker_internal.h"
 #include "world_internal.h"
 
 #define ZOOM_NOTCHES_PER_S 6.0f /* with the key or stick held */
@@ -30,6 +31,11 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
     PC_TERRAIN_TYPE under;
     bool spanned;
 
+    if (w->walker.start_steps > 0 || pc_is_on_foot(w)) {
+        w->walker.start_steps -= w->walker.start_steps > 0;
+        controls.throttle = controls.steering = 0.0f;
+        controls.handbrake = true;
+    }
     /* Half sunk it cannot drive out; the zoom is the camera's. */
     if (w->sea_steps >= PC_SEA_CONTROL_STEPS) {
         controls.throttle = controls.steering = 0.0f;
@@ -40,7 +46,7 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
     }
     moved[0] = -car->center[0];
     moved[1] = -car->center[1];
-    _pc_use_boat(w);
+    _pc_use_request(w);
     kept = w->car_damage;
     before = w->car;
 
@@ -86,7 +92,10 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
     }
     _pc_step_water(w, &map); /* before the sensor follows the car */
     _pc_step_services(w, dt);
-    _pc_step_items(w);
+    if (!pc_is_on_foot(w)) { /* they are the van's */
+        _pc_step_items(w);
+    }
+    _pc_step_walker(w, input, dt);
     _pc_step_delivery(w);
 
     moved[0] += car->center[0];
@@ -124,6 +133,6 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
     }
 
     pc_zoom_camera(&w->view, input->zoom * ZOOM_NOTCHES_PER_S * dt);
-    pc_update_camera(&w->view, &w->car, dt);
+    _pc_update_view(w, dt);
     _pc_step_people(w, dt); /* last: it moves them out of everything */
 }

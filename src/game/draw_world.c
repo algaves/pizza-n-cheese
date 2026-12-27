@@ -262,6 +262,16 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
 
     scope.car.position[0] = eye[0];
     scope.car.position[1] = eye[1];
+    scope.on_foot = pc_is_on_foot(&scene->world);
+    if (scope.on_foot) { /* it is over him: the walls lean away from there */
+        const PC_PERSON *p = &scene->world.walker.person;
+
+        eye[0] = p->before[0] + (p->place[0] - p->before[0]) * alpha;
+        eye[1] = p->before[1] + (p->place[1] - p->before[1]) * alpha;
+        scope.walker.position[0] = eye[0];
+        scope.walker.position[1] = eye[1];
+        scope.walker.angle = p->heading;
+    }
     scope.car.angle = car != NULL ? pose.angle : 0.0f;
 
     count = pc_sort_nodes(&s->nodes, order, PC_MAX_NODES);
@@ -281,21 +291,22 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
             /* All over the vehicles' shadows, and under the vehicles. */
             _pc_draw_people_shadows(g, scene, &scope, false);
             _pc_draw_people(g, scene, &scope, false);
+            _pc_draw_walker(g, scene, &scope);
         } else if (node->kind == _PC_DRIVE_EXHAUST ||
                    node->kind == _PC_DRIVE_ENGINE_SMOKE) {
             _pc_draw_smoke(g, scene, node->kind == _PC_DRIVE_ENGINE_SMOKE,
                            alpha);
         } else if (node->kind == _PC_DRIVE_LIGHTS) {
             if (car != NULL) {
-                _pc_draw_station_roofs(g, scene, pose.position, &scope);
-                _pc_draw_canopies(g, scene, pose.position, &scope);
+                _pc_draw_station_roofs(g, scene, eye, &scope);
+                _pc_draw_canopies(g, scene, eye, &scope);
             }
             _pc_draw_cranes(g, scene, false, &scope);
             _pc_draw_lights(g, scene, &scope); /* no tree hides a lamp */
         } else if (node->kind == _PC_DRIVE_BUILDINGS) {
-            /* Walls lean away from where the car is drawn: never over it. */
+            /* Walls lean away from where the player is drawn: never over him. */
             if (car != NULL) {
-                _pc_draw_buildings(g, scene, pose.position, &scope);
+                _pc_draw_buildings(g, scene, eye, &scope);
             }
         } else if (node->kind == _PC_DRIVE_SPRAY ||
                    node->kind == _PC_DRIVE_SPRAY_OVER) {

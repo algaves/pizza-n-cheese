@@ -1,0 +1,217 @@
+/*
+ * The player on foot, on the shipped level: out of the van and back in, what
+ * stops him, the traffic, a hit, and a boat that is asked for far from land.
+ */
+#include <math.h>
+
+#include "check.h"
+#include "pc/world.h"
+
+#include "walker_internal.h"
+
+#define SECOND 120
+
+static PC_LEVEL level;
+static PC_ROAD_NETWORK network;
+static PC_WORLD world;
+static char text[PC_MAX_LEVEL_BYTES];
+
+static void load(void)
+{
+    char error[128] = "";
+    FILE *file = fopen(PC_MAP_FILE, "rb");
+    size_t size = 0;
+
+    CHECK(file != NULL);
+    if (file != NULL) {
+        size = fread(text, 1, sizeof(text) - 1, file);
+        fclose(file);
+    }
+    text[size] = '\0';
+    CHECK(pc_parse_level(&level, text, error, sizeof(error)));
+    CHECK(pc_build_road_network(&network, &level));
+    pc_init_world(&world);
+    CHECK(pc_apply_level(&world, &level, &network) == NULL);
+}
+
+static void run(const PC_CONTROLS *controls, int steps)
+{
+    int i;
+
+    for (i = 0; i < steps; i++) {
+        pc_step_world(&world, controls);
+    }
+}
+
+static void ask(void)
+{
+    static const PC_CONTROLS idle;
+
+    world.asked = true;
+    run(&idle, 1);
+    CHECK(!world.asked);
+}
+
+static void test_seat(void)
+{
+    static const PC_CONTROLS ahead = {.throttle = 1.0f};
+    const float *car = world.car.collider.center;
+    const float *him = world.walker.person.place;
+    PC_VEC2 at;
+
+    load();
+    CHECK(!pc_is_on_foot(&world)); /* the world starts in the van */
+    ask();
+    CHECK(pc_is_on_foot(&world));
+    CHECK(him[1] < car[1] - 8.0f); /* the driver's side, heading east */
+    at[0] = car[0];
+    run(&ahead, 2 * SECOND);
+    CHECK(car[0] == at[0]); /* the van does not answer */
+    CHECK(world.walker.person.move == PC_MOVE_RUN);
+
+    load();
+    ask();
+    ask();
+    CHECK(!pc_is_on_foot(&world));
+    at[0] = car[0];
+    run(&ahead, PC_START_STEPS - 2);
+    CHECK(car[0] == at[0]);
+    run(&ahead, 2 * SECOND);
+    CHECK(car[0] > at[0] + 10.0f);
+    ask(); /* it moves */
+    CHECK(!pc_is_on_foot(&world));
+}
+
+/* Every door has room to stand near enough. */
+static bool has_room(const PC_STOP *stop, const _PC_MOVERS *none)
+{
+    int x, y;
+
+    for (y = -12; y <= 12; y++) {
+        for (x = -12; x <= 12; x++) {
+            const PC_VEC2 at = {stop->door[0] + (float)x,
+                                stop->door[1] + (float)y};
+
+            if (x * x + y * y <= 144 && _pc_can_walk(&world, none, at, at)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+static void test_doors(void)
+{
+    static const _PC_MOVERS none;
+    int i;
+
+    load();
+    world.walker.person.kind = PC_PERSON_COURIER_WOMAN;
+    for (i = 0; i < world.stops.base_count; i++) {
+        CHECK(has_room(&world.stops.bases[i], &none));
+    }
+    for (i = 0; i < world.stops.address_count; i++) {
+        CHECK(has_room(&world.stops.addresses[i], &none));
+    }
+}
+
+/* Up from the towels, over the beach's wall; never from land into the sea. */
+static void test_walls(void)
+{
+    static const _PC_MOVERS none;
+    const PC_TERRAIN_MAP map = pc_get_world_map(&world);
+    int i, k, up = 0, tried = 0;
+
+    load();
+    world.walker.person.kind = PC_PERSON_COURIER_WOMAN;
+    for (i = 0; i < world.people.beach.count; i += 8, tried++) {
+        const PC_BEACH_SPOT *s = &world.people.beach.spots[i];
+        PC_VEC2 at = {s->at[0], s->at[1]};
+
+        for (k = 0; k < 600; k++) {
+            const PC_VEC2 to = {at[0] - s->way[0] * 0.4f,
+                                at[1] - s->way[1] * 0.4f};
+
+            if (!_pc_can_walk(&world, &none, at, to)) {
+                break;
+            }
+            at[0] = to[0];
+            at[1] = to[1];
+            CHECK(pc_get_terrain_at(&map, at[0], at[1]) != PC_TERRAIN_SEA);
+            if (pc_get_height(&world.heights, at[0], at[1]) == 0.0f) {
+                up++;
+                break;
+            }
+        }
+    }
+    CHECK(up * 10 >= tried * 8);
+}
+
+static void test_hit(void)
+{
+    static const PC_CONTROLS idle;
+    PC_DELIVERY *d = &world.delivery;
+    PC_PERSON *p = &world.walker.person;
+    int i;
+
+    load();
+    ask();
+    d->state = PC_JOB_DELIVERING;
+    d->pizzas = d->order_count = 3;
+    for (i = 0; i < 3; i++) {
+        d->orders[i] = (PC_ORDER){i * 50, true};
+    }
+    world.car.chassis.position[0] = (p->place[0] - 40.0f) / world.car.ppu;
+    world.car.chassis.position[1] = p->place[1] / world.car.ppu;
+    pc_set_polygon_position(&world.car.collider,
+                            (PC_VEC2){p->place[0] - 40.0f, p->place[1]});
+    world.car.velocity[0] = 8.0f;
+    for (i = 0; i < SECOND && p->state == PC_PERSON_WALKING; i++) {
+        run(&idle, 1);
+    }
+    CHECK(p->state == PC_PERSON_FALLEN);
+    CHECK(d->pizzas == 2);
+    CHECK((int)d->orders[0].open + d->orders[1].open + d->orders[2].open == 2);
+    run(&idle, 5 * SECOND);
+    CHECK(p->state == PC_PERSON_WALKING);
+    CHECK(d->pizzas == 2);
+}
+
+static void test_traffic(void)
+{
+    static const PC_CONTROLS idle;
+    PC_PERSON *p = &world.walker.person;
+    int i, k;
+
+    load();
+    ask();
+    run(&idle, 3 * SECOND);
+    for (i = 0; i < world.traffic.count; i++) {
+        const PC_TRAFFIC_CAR *car = &world.traffic.cars[i];
+        const float *at = car->vehicle.collider.center;
+        const float angle = car->vehicle.collider.angle / 57.29578f;
+
+        if (car->state != PC_TRAFFIC_DRIVING ||
+            car->vehicle.velocity[0] < 3.0f) {
+            continue;
+        }
+        p->place[0] = p->before[0] = at[0] + cosf(angle) * 130.0f;
+        p->place[1] = p->before[1] = at[1] + sinf(angle) * 130.0f;
+        for (k = 0; k < 4 * SECOND; k++) {
+            run(&idle, 1);
+        }
+        CHECK(p->state == PC_PERSON_WALKING);
+        return;
+    }
+    CHECK(false); /* nothing drove */
+}
+
+int main(void)
+{
+    test_seat();
+    test_doors();
+    test_walls();
+    test_hit();
+    test_traffic();
+    return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
+}

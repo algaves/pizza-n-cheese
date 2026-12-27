@@ -282,9 +282,9 @@ static void ask(void)
 {
     static const PC_CONTROLS idle;
 
-    world.boats.asked = true;
+    world.asked = true;
     pc_step_world(&world, &idle);
-    CHECK(!world.boats.asked);
+    CHECK(!world.asked);
 }
 
 /* On a boat from the quay, out to sea, and back on land with the van. */

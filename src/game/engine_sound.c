@@ -155,6 +155,16 @@ void _pc_step_player_engine(PC_SOUND_MIX *m, const PC_WORLD *w, float quiet)
     if (!pc_get_world_vehicle(w, car, &v)) {
         return;
     }
+    if (pc_is_on_foot(w)) { /* it is off: no sound and no revs */
+        e->rpm = e->target = e->load = 0.0f;
+        for (i = 0; i < PC_VAN_LOOPS; i++) {
+            _pc_set_loop(m, PC_LOOP_ENGINE + i, PC_SOUND_ENGINE_IDLE + i, 0.0f,
+                         1.0f, 0.0f);
+        }
+        _pc_set_loop(m, PC_LOOP_RATTLE, PC_SOUND_ENGINE_RATTLE, 0.0f, 1.0f,
+                     0.0f);
+        return;
+    }
     _pc_get_motion(&v, &f, &r);
     pc_step_engine_sound(e, f, v.throttle, _pc_get_rear_grip(w, v.shape),
                          damage, _pc_is_airborne(w));

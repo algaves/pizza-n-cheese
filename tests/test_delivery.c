@@ -43,6 +43,24 @@ static void stand(PC_WORLD *w, const PC_VEC2 at, int steps)
     }
 }
 
+/* Out of the van, waiting at a pizzeria's door or an order's. */
+static void wait_at(PC_WORLD *w, const PC_VEC2 door, int steps)
+{
+    static const PC_CONTROLS idle;
+    PC_PERSON *p = &w->walker.person;
+    int i;
+
+    w->walker.seat = PC_SEAT_ON_FOOT;
+    p->alive = true;
+    p->kind = PC_PERSON_COURIER_WOMAN;
+    p->state = PC_PERSON_WALKING;
+    p->place[0] = p->before[0] = door[0];
+    p->place[1] = p->before[1] = door[1];
+    for (i = 0; i < steps; i++) {
+        pc_step_world(w, &idle);
+    }
+}
+
 static void test_stops(void)
 {
     load(&world);
@@ -60,11 +78,15 @@ static void test_round(void)
 
     load(&world);
     base = world.stops.bases[0].at;
-    stand(&world, base, 2);
+    stand(&world, base, 2); /* the van takes none */
+    CHECK(d->state == PC_JOB_TO_BASE);
+    wait_at(&world, world.stops.bases[0].door, 2);
     CHECK(d->state == PC_JOB_LOADING);
     CHECK(d->pizzas == 3);
-    away[0] = base[0] + 100.0f;
+    away[0] = base[0] + 200.0f;
     away[1] = base[1];
+    world.walker.seat = PC_SEAT_DRIVING;
+    world.walker.person.alive = false;
     stand(&world, away, 2);
     CHECK(d->state == PC_JOB_DELIVERING);
     CHECK(d->order_count == 3);
@@ -76,13 +98,24 @@ static void test_round(void)
     }
     /* The same seed and the same way there: the same orders. */
     load(&other);
-    stand(&other, base, 2);
+    wait_at(&other, other.stops.bases[0].door, 2);
+    other.walker.seat = PC_SEAT_DRIVING;
+    other.walker.person.alive = false;
     stand(&other, away, 2);
     for (i = 0; i < d->order_count; i++) {
         CHECK(other.delivery.orders[i].address == d->orders[i].address);
     }
+    /* With the van on the stop, and on foot at the door. */
     for (i = d->order_count - 1; i >= 0; i--) {
-        stand(&world, world.stops.addresses[d->orders[i].address].at, 300);
+        const PC_STOP *stop = &world.stops.addresses[d->orders[i].address];
+
+        if (i > 0) {
+            world.walker.seat = PC_SEAT_DRIVING;
+            world.walker.person.alive = false;
+            stand(&world, stop->at, 300);
+        } else {
+            wait_at(&world, stop->door, 300);
+        }
         CHECK(d->delivered == 3 - i);
     }
     CHECK(d->pizzas == 0);

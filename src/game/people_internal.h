@@ -220,6 +220,9 @@ void _pc_start_return(PC_WORLD *w, PC_PERSON *p);
 void _pc_return_person(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p,
                        float dt);
 
+/* The same for one who may not be of the crowd: no bump is noted. */
+void _pc_fell_person(PC_WORLD *w, PC_PERSON *p, const _PC_MOVER *by,
+                     const PC_VEC2 push);
 /* Down p goes, away from and out of the way of what hit it at speed. */
 void _pc_knock_down(PC_WORLD *w, int index, const _PC_MOVER *by,
                     const PC_VEC2 push, float speed);

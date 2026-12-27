@@ -101,6 +101,9 @@ static bool init_scene(PC_STAGE *s)
         fprintf(stderr, "The level: %d boats are not on water, and are left out\n",
                 scene->world.boats.ashore);
     }
+    if (pc_get_out(&scene->world)) { /* he starts beside the van */
+        pc_snap_view(&scene->world);
+    }
     scene->previous_view = scene->world.view;
     pc_init_smoke(&scene->smoke);
     pc_init_tracks(&scene->tracks);
@@ -143,6 +146,8 @@ static void step_scene(PC_STAGE *s, const PC_CONTROLS *input, float dt)
     PC_DRIVE_SCENE *scene = s->state;
     const bool was_hit = scene->world.sensor_hit;
     const int crowded = scene->world.crowded;
+    static const PC_CONTROLS none;
+    const PC_CONTROLS *driven; /* what the van hears of them */
 
     (void)dt; /* always PC_STEP_MS, as pc_step_world's */
     scene->previous_view = scene->world.view;
@@ -153,9 +158,10 @@ static void step_scene(PC_STAGE *s, const PC_CONTROLS *input, float dt)
     if (crowded == 0 && scene->world.crowded > 0) { /* once is enough */
         fprintf(stderr, "More things touch, or are near, than fit\n");
     }
+    driven = pc_is_on_foot(&scene->world) ? &none : input;
     pc_step_tracks(&scene->tracks, &scene->world, &scene->level,
-                   &scene->roads, input);
-    pc_step_sound_mix(&scene->sound, &scene->world, &scene->tracks, input);
+                   &scene->roads, driven);
+    pc_step_sound_mix(&scene->sound, &scene->world, &scene->tracks, driven);
     _pc_step_smoke(scene);
     _pc_step_ground(scene);
     _pc_step_water_picture(scene);
@@ -189,7 +195,7 @@ static void handle_event(PC_STAGE *s, const PC_EVENT *event)
         scene->world.sails = !scene->world.sails;
         scene->world.sail_steps = 0; /* to try, without an end */
     } else if (event->type == PC_EVENT_KEY_DOWN && event->code == 'f') {
-        scene->world.boats.asked = true;
+        scene->world.asked = true;
     } else if (event->type == PC_EVENT_ZOOM) {
         pc_zoom_camera(&scene->world.view, event->value);
     }

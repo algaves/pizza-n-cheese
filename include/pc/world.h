@@ -23,6 +23,7 @@
 #include "pc/terrain.h"
 #include "pc/traffic.h"
 #include "pc/vehicle.h"
+#include "pc/walker.h"
 
 #define PC_MAP_SIDE 896       /* tiles per row and per column */
 #define PC_TILE_SIZE 10.0f    /* pixels */
@@ -80,6 +81,9 @@ typedef struct PC_WORLD {
     PC_PEOPLE people;
     PC_EVENTS events;
     PC_BOATS boats;
+    PC_WALKER walker;
+    /* The F key: the next step gets out, gets in, or on or off a boat. */
+    bool asked;
     float patrol;      /* the boulder's direction along x, 1 or -1 */
     PC_POLYGON sensor; /* follows the car and detects what is ahead */
     bool sensor_hit;
@@ -158,11 +162,17 @@ bool pc_get_world_vehicle(const PC_WORLD *w, PC_HIT_REF ref,
 /*
  * True while the player drives a boat: then PC_WORLD.car is the boat, at the
  * sea's height, and PC_WORLD.handling its. car_damage stays the van's, which
- * goes with him. Set boats.asked to get on or off.
+ * goes with him. Set asked to get on or off.
  */
 static inline bool pc_is_aboard(const PC_WORLD *w)
 {
     return w->boats.aboard > 0;
+}
+
+/* True while the player walks; PC_WORLD.car is then the van that waits. */
+static inline bool pc_is_on_foot(const PC_WORLD *w)
+{
+    return w->walker.seat != PC_SEAT_DRIVING;
 }
 
 /* True if water carries what the player drives. */
@@ -191,7 +201,7 @@ float pc_get_player_speed(const PC_WORLD *w);
  */
 float pc_get_player_health(const PC_WORLD *w);
 
-/* Where the player is, whatever he drives. */
+/* Where the player is, whatever he drives, or walking. */
 void pc_get_player_place(const PC_WORLD *w, PC_VEC2 out);
 /* Which orders come is drawn from it; set it before the first step. */
 void pc_seed_delivery(PC_WORLD *w, uint32_t seed);

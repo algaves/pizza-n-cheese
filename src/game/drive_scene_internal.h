@@ -34,7 +34,15 @@ typedef struct _PC_SCOPE {
     PC_TRANSFORM view;
     float width, height; /* of the screen, screen pixels */
     PC_POSE car;         /* the player's, as drawn */
+    bool on_foot;        /* then the eye is over walker, not the van */
+    PC_POSE walker;
 } _PC_SCOPE;
+
+/* What the player is seen at: the heights and what leans are seen from it. */
+static inline const PC_POSE *_pc_get_eye(const _PC_SCOPE *scope)
+{
+    return scope->on_foot ? &scope->walker : &scope->car;
+}
 
 /* True if something within reach of the point, in any direction, may show. */
 bool _pc_is_in_sight(const _PC_SCOPE *scope, const PC_VEC2 point, float reach);
@@ -274,6 +282,17 @@ typedef struct _PC_PERSON_QUADS {
 void _pc_add_person_quad(_PC_PERSON_QUADS *q, float x, float y, float side,
                          float u0, float v0, float u1, float v1);
 void _pc_flush_person_quads(_PC_PERSON_QUADS *q);
+/*
+ * One person, side world pixels of the cell shown, at at; on an accelerated
+ * renderer it goes into quads, on the CPU quads is NULL.
+ */
+void _pc_draw_person(PC_GRAPHICS *g, const PC_PERSON *p,
+                     const PC_TEXTURE *texture, bool beach, int column,
+                     const PC_VEC2 at, float size, const _PC_SCOPE *scope,
+                     _PC_PERSON_QUADS *quads);
+/* The player on foot and his shadow, over the people. */
+void _pc_draw_walker(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                     const _PC_SCOPE *scope);
 
 /* The lights of those that go on duty; false if a picture is broken. */
 bool _pc_load_beacons(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);

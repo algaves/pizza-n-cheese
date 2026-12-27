@@ -271,6 +271,8 @@ add_library(pc_game STATIC
     src/game/world_services.c src/game/world_tow.c
     src/game/world_items.c src/game/level_items.c
     src/game/stop_find.c src/game/world_delivery.c src/game/delivery_orders.c
+    src/game/delivery_hand.c src/game/walker_block.c src/game/walker_step.c
+    src/game/walker_seat.c
     src/game/world_cells.c
     src/game/world_obstacles.c
     src/game/world_parked.c
@@ -354,7 +356,7 @@ add_library(pc_demo STATIC
     src/game/station_art_load.c src/game/draw_station.c
     src/game/draw_items.c
     src/game/person_art_load.c src/game/draw_people.c
-    src/game/draw_people_shadows.c src/game/draw_beacons.c
+    src/game/draw_people_shadows.c src/game/draw_walker.c src/game/draw_beacons.c
 )
 target_link_libraries(pc_demo PUBLIC pc_game pc_entity pc_hardware)
 set_project_warnings(pc_demo)
@@ -462,6 +464,10 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_project_test(delivery pc_game)
     target_include_directories(test_delivery PRIVATE src/game)
     target_compile_definitions(test_delivery PRIVATE
+        PC_MAP_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
+    add_project_test(walker pc_game)
+    target_include_directories(test_walker PRIVATE src/game)
+    target_compile_definitions(test_walker PRIVATE
         PC_MAP_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
     add_project_test(map pc_game)
     target_compile_definitions(test_map PRIVATE

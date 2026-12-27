@@ -55,6 +55,9 @@ void _pc_put_player(PC_WORLD *w, const PC_VEC2 at, const PC_VEC2 way)
     w->sunk = true;
     w->sea_steps = 0;
     w->car_z = w->car_vz = 0.0f;
+    if (pc_is_on_foot(w)) {
+        return; /* the view is his, not the van's */
+    }
     pc_init_camera(&w->view, &w->car);
     w->view.zoom_factor = zoom;
     w->view.zoom *= zoom;
