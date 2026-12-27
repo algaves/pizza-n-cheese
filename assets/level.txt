@@ -3165,6 +3165,14 @@ parked wagon 2933 747 86
 parked minivan 3133 3053 87
 parked familiar -2220 3393 114
 parked suv -2153 3427 114
+parked delivery_b -53 -313 270
+parked delivery_d -75 -287 270
+parked delivery_c 1388 744 182
+parked delivery_a 1221 756 182
+parked delivery_b -1991 3015 100
+parked delivery_d -2134 2919 100
+parked delivery_c 3247 -3397 0
+parked delivery_a 3257 -3361 90
 
 # Props
 prop lamp 2458 -911 257

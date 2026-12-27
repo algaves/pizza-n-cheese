@@ -1,5 +1,6 @@
 /* The pizzas: taken at a pizzeria's door, handed over at each, or lost. */
 #include <math.h>
+#include <string.h>
 
 #include "pc/van.h"
 
@@ -32,6 +33,8 @@ void _pc_take_pizzas(PC_WORLD *w)
             d->base = i;
             d->pizzas = pc_get_van((PC_FLEET_KIND)w->car_damage.kind)->pizzas;
             d->state = PC_JOB_LOADING;
+            /* What was left in a van is of the round before. */
+            memset(w->parked_pizzas, 0, sizeof(w->parked_pizzas));
             d->loaded = true;
             return;
         }
@@ -61,7 +64,8 @@ void _pc_hand_over(PC_WORLD *w)
     const bool on_foot = pc_is_on_foot(w);
     int i, at = -1;
 
-    if (on_foot || pc_get_player_speed(w) < STANDING) {
+    /* With none aboard, they wait in a van that he left. */
+    if (d->pizzas > 0 && (on_foot || pc_get_player_speed(w) < STANDING)) {
         for (i = 0; i < d->order_count && at < 0; i++) {
             const PC_STOP *stop = &w->stops.addresses[d->orders[i].address];
 

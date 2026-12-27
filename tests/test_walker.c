@@ -240,6 +240,65 @@ static void test_traffic(void)
     CHECK(false); /* nothing drove */
 }
 
+/* The nearest parked one of a kind, and him beside it. */
+static int stand_by(PC_FLEET_KIND kind)
+{
+    int i;
+
+    for (i = 0; i < world.parked_count; i++) {
+        const PC_BODY *van = &world.parked[i];
+        const float a = van->shape.angle * 3.14159265f / 180.0f;
+
+        if (world.parked_damage[i].kind == kind) {
+            world.walker.person.place[0] = van->shape.center[0] + sinf(a) * 14;
+            world.walker.person.place[1] = van->shape.center[1] - cosf(a) * 14;
+            world.walker.z = 0.0f;
+            return i;
+        }
+    }
+    return -1;
+}
+
+/* Into another delivery vehicle and back: each keeps what was its own. */
+static void test_swap(void)
+{
+    PC_VEC2 first;
+    int slot, count;
+
+    load();
+    count = world.parked_count;
+    world.fuel = 0.75f;
+    world.car_damage.engine = 0.25f;
+    first[0] = world.car.collider.center[0];
+    first[1] = world.car.collider.center[1];
+    ask(); /* out */
+    world.delivery.pizzas = 3;
+    slot = stand_by(PC_FLEET_DELIVERY_D);
+    CHECK(slot >= 0);
+    ask();
+    CHECK(!pc_is_on_foot(&world));
+    CHECK(world.parked_count == count);
+    CHECK(world.car_damage.kind == PC_FLEET_DELIVERY_D);
+    CHECK(world.car_damage.engine == 0.0f && world.fuel == 1.0f);
+    CHECK(world.delivery.pizzas == 2 && world.parked_pizzas[slot] == 1);
+    CHECK(world.parked_damage[slot].kind == PC_FLEET_DELIVERY_A);
+    ask(); /* out, and back to the first */
+    CHECK(stand_by(PC_FLEET_DELIVERY_A) >= 0);
+    world.walker.person.place[0] = first[0];
+    world.walker.person.place[1] = first[1] - 14.0f;
+    ask();
+    CHECK(world.car_damage.kind == PC_FLEET_DELIVERY_A);
+    CHECK(world.car_damage.engine == 0.25f && world.fuel == 0.75f);
+    CHECK(world.delivery.pizzas == 3 && world.parked_pizzas[slot] == 0);
+    CHECK(world.parked_damage[slot].kind == PC_FLEET_DELIVERY_D);
+
+    /* No other vehicle can be taken. */
+    ask();
+    CHECK(stand_by(PC_FLEET_WAGON) >= 0);
+    ask();
+    CHECK(pc_is_on_foot(&world));
+}
+
 int main(void)
 {
     test_seat();
@@ -248,5 +307,6 @@ int main(void)
     test_sea_walls();
     test_hit();
     test_traffic();
+    test_swap();
     return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }

@@ -137,7 +137,8 @@ static void draw_node(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         draw_body(g, scene, node->link, &pose);
         break;
     case _PC_DRIVE_PARKED:
-        _pc_draw_vehicle(g, scene, scene->level.parked[node->link].kind, 0,
+        _pc_draw_vehicle(g, scene,
+                         scene->world.parked_damage[node->link].kind, 0,
                          &scene->world.parked_damage[node->link], &pose, zoom);
         break;
     case _PC_DRIVE_TRAFFIC:

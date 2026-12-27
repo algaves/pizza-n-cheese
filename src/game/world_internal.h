@@ -15,6 +15,9 @@
 #define _PC_BOULDER_LANE 200.0f /* y it patrols along */
 
 void _pc_add_parked_bodies(PC_WORLD *w, const PC_LEVEL *level);
+/* A vehicle of that kind standing still in that slot; not its damage. */
+void _pc_put_parked(PC_WORLD *w, int i, PC_FLEET_KIND kind,
+                    const PC_VEC2 at, float angle);
 /* Also the garages and filling stations. What did not fit, or NULL. */
 const char *_pc_add_buildings(PC_WORLD *w, const PC_LEVEL *level);
 /*
@@ -104,6 +107,10 @@ void _pc_get_traffic_handling(PC_HANDLING *h, PC_FLEET_KIND kind);
 
 /* van_table.c. The player's, when he drives that kind. */
 void _pc_get_player_handling(PC_HANDLING *h, PC_FLEET_KIND kind);
+/* True for the delivery vehicles, the only ones that the player takes. */
+bool _pc_is_van(PC_FLEET_KIND kind);
+/* walker_swap.c. The player's van and the parked one in slot i change places. */
+void _pc_swap_van(PC_WORLD *w, int i);
 /* Each vehicle looks around 15 times a second. */
 #define _PC_THINK_STEPS 8
 /*

@@ -275,7 +275,7 @@ add_library(pc_game STATIC
     src/game/delivery_hand.c
     src/game/delivery_round.c src/game/delivery_pay.c
     src/game/delivery_loss.c src/game/delivery_cook.c src/game/walker_block.c src/game/walker_step.c
-    src/game/walker_seat.c src/game/walker_view.c
+    src/game/walker_seat.c src/game/walker_view.c src/game/walker_swap.c
     src/game/world_cells.c
     src/game/world_obstacles.c
     src/game/world_parked.c
