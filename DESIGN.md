@@ -1536,7 +1536,7 @@ person's row. The usual round shadow suits 14 and 15; leave it out in 10 to 13.
 ## Doors and getting in
 
 The format of the art for getting in and out and for the pizzas to collect (#62, #69,
-#74). **Nothing here is rendered yet.** Places are "vehicle axes": px from the pivot, x
+#74). The doors are rendered; the courier's new sheets are not in yet. Places are "vehicle axes": px from the pivot, x
 to the nose, y to the right (as an atlas cell, y down). The driver sits on the left, y < 0.
 
 Decided: the game starts with the player on foot, who must get in, and gets out to collect
@@ -1586,7 +1586,7 @@ Files in `assets/sprites/`, the same for each vehicle:
 - **The shadow** holds only what the door adds to the vehicle's: alpha
   `1 - (1 - with) / (1 - without)`.
 - **Making them:** `art/vehicles/<name>_door.sculta` with its `.obj`, and
-  `render_vehicle.py -- <name> --door assets/sprites`, the vehicle's parts as holdouts that
+  `art/render_doors.py -- <name>`, the vehicle's parts as holdouts that
   still cast shadows and reflect.
 
 ### The courier's sheets
