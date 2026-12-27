@@ -1885,6 +1885,57 @@ Buildings are best left out: the streets read better without them.
   at (22.5, 64) and (28.5, 64). It is opaque, its cells are 6 * 10 px, and
   nothing else needs it.
 
+## Interface
+
+The menus and windows are the front of a 1950s radio in the frame of a theatre's
+sign, as a computer of the mid 90s would have rendered them: hard Phong highlights,
+chrome that reflects a striped sky, few and large pixels with no anti-aliasing, and
+colours of 16 bits. The words and the logo over them are sharp.
+
+    blender -b --factory-startup --python-exit-code 1 -P art/render_interface.py
+    blender -b --factory-startup --python-exit-code 1 -P art/render_portraits.py
+
+How they go together, with every size and each window's layout, is in
+`docs/plans/interface.md`.
+
+- **Pieces, not pictures of windows:** everything in `assets/ui/` is used again in any
+  window. Never bake a word or a value into one.
+- **Dots:** the pieces' own pixels, 480 * 360 on the screen, enlarged a whole number of
+  times and never filtered, turned or stretched by the renderer. What turns has a
+  frame for each angle.
+- **Words and logo:** in the window's pixels, over the pieces, never enlarged. The game
+  behind is as sharp as always, only darker.
+- **Edges are rough on purpose:** outlines that break at a corner are part of it. Do
+  not smooth or repair them.
+- **Windows:** a tomato frame with chrome trims, bulbs and a dark plate. A small cream
+  nameplate in the frame has the only title. No blue or teal, and nothing written
+  over the window.
+- **Pop-ups:** bare brushed tin with a rolled edge and rivets, no bulbs. Their title is
+  stamped in the metal.
+- **What the light says:** a white ring (`focus`) is where the keyboard or the gamepad
+  is, and in a list or on the glass the red plate (`tag`); amber is what is on. The
+  focus never depends on colour alone.
+- **Light** comes from the upper left.
+- **Lettering:** Tactical on keys and lists; the serif `sign_112` on nameplates, the
+  glass and pop-ups only. ASCII, in capitals.
+
+| Colour | Where |
+|---|---|
+| `#FFF4DC` | words on the dark plate |
+| `#342A2E` | words on cream keys |
+| `#5A1206` | words on lit keys |
+| `#3A1604` | words on the glass |
+| `#FFB930` | numbers, values and the heads of a list |
+| `#A8160E` | the nameplate's word |
+| `#1E1C20` | the stamped title of a pop-up |
+
+**Portraits:** the couriers' own models, from the front and turned a little to each
+other, in dots as the pieces.
+
+**Logo:** `art/interface/logo.svg`, flat, with no shadow or shine added, over the
+menu. Its slice is the icon, `assets/favicon/`: `favicon.svg` is the source, save the
+one of 16 px, drawn apart in `art/interface/icon_16.svg`. The icons are not of dots.
+
 ## Sound
 
 Real things, rounder and warmer than life, and a little exaggerated: an even, low
