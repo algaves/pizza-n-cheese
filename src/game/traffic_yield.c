@@ -75,7 +75,9 @@ static bool is_its_turn(const PC_WORLD *w, int index, const _PC_REQUEST *r)
             continue;
         }
         for (k = 0; k < other->held_count; k++) {
-            if (do_conflict(&t->map, r->turn, other->held[k])) {
+            /* One on its turn without it waits for no holder that is stuck. */
+            if (do_conflict(&t->map, r->turn, other->held[k]) &&
+                !(r->lane < 0 && other->stood > PATIENCE)) {
                 return false;
             }
         }
