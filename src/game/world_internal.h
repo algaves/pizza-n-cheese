@@ -164,6 +164,9 @@ void _pc_step_delivery(PC_WORLD *w);
 void _pc_take_pizzas(PC_WORLD *w);
 void _pc_hand_over(PC_WORLD *w);
 void _pc_lose_pizza(PC_WORLD *w);
+/* delivery_loss.c. By the step's crashes; and all, to the sea or the tow. */
+void _pc_lose_in_crashes(PC_WORLD *w);
+void _pc_lose_all(PC_WORLD *w);
 /* Back to a pizzeria once no order is open. */
 void _pc_close_round(PC_DELIVERY *d);
 /* delivery_round.c. The drawn orders into a round, each with its time. */

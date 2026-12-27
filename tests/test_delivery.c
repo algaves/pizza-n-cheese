@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "check.h"
+#include "pc/van.h"
 #include "pc/world.h"
 
 #include "world_internal.h"
@@ -149,10 +150,58 @@ static void test_late(void)
     CHECK(d->money == 0 && d->pizzas == 3);
 }
 
+/* A round under way, and the van into a crate that does not give. */
+static int crash(float speed, PC_FLEET_KIND kind)
+{
+    static const PC_CONTROLS idle;
+    const PC_DELIVERY *d = &world.delivery;
+    PC_BODY *crate;
+    PC_VEC2 at, wall;
+    int i, lost = 0;
+
+    load(&world);
+    CHECK(pc_set_player_van(&world, kind));
+    wait_at(&world, world.stops.bases[0].door, 2);
+    at[0] = world.stops.bases[0].at[0] + 200.0f;
+    at[1] = world.stops.bases[0].at[1];
+    world.walker.seat = PC_SEAT_DRIVING;
+    world.walker.person.alive = false;
+    stand(&world, at, 2);
+    world.traffic.count = world.parked_count = 0;
+    wall[0] = at[0] + 60.0f;
+    wall[1] = at[1];
+    crate = &world.bodies[PC_WORLD_HEAVY_CRATE];
+    pc_set_polygon_position(&crate->shape, wall);
+    crate->type = PC_BODY_STATIC;
+    crate->inverse_mass = crate->inverse_inertia = 0.0f;
+    _pc_stand_vehicle(&world.car, kind, at, (PC_VEC2){1.0f, 0.0f});
+    world.car.velocity[0] = speed * world.handling.pixels_per_meter /
+                            world.car.ppu;
+    world.car.knock = 1.0f;
+    for (i = 0; i < 120; i++) {
+        pc_step_world(&world, &idle);
+        lost += d->lost;
+    }
+    return lost;
+}
+
+static void test_loss(void)
+{
+    CHECK(crash(4.0f, PC_FLEET_DELIVERY_A) == 0);
+    CHECK(crash(8.0f, PC_FLEET_DELIVERY_A) == 1);
+    CHECK(world.delivery.pizzas == 2);
+    CHECK(!world.delivery.orders[0].open);
+    CHECK(crash(7.0f, PC_FLEET_DELIVERY_B) == 0); /* its armour takes it */
+    _pc_lose_all(&world);
+    CHECK(world.delivery.state == PC_JOB_TO_BASE);
+    CHECK(world.delivery.pizzas == 0);
+}
+
 int main(void)
 {
     test_stops();
     test_round();
     test_late();
+    test_loss();
     return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }

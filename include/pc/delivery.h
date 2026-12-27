@@ -54,7 +54,7 @@ typedef struct PC_DELIVERY {
     int drop_order, drop_steps; /* the one being handed over, and since when */
     int delivered, money;       /* since the start */
     uint32_t random;            /* of the orders alone */
-    bool loaded, dropped, late; /* in the last step */
+    bool loaded, dropped, late, lost; /* in the last step */
 } PC_DELIVERY;
 
 /* The open order with the least time left, or -1 if none is. */

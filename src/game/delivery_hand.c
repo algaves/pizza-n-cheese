@@ -88,6 +88,7 @@ void _pc_lose_pizza(PC_WORLD *w)
         return;
     }
     d->pizzas--;
+    d->lost = true;
     d->drop_steps = 0;
     if (d->state == PC_JOB_LOADING) { /* no orders are drawn yet */
         if (d->pizzas == 0) {
