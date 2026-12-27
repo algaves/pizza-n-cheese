@@ -117,7 +117,7 @@ void _pc_draw_low_player(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         return;
     }
     _pc_draw_player_shadow(g, scene, scope);
-    _pc_set_height_view(g, &scope->view, scope->car.position,
+    _pc_set_height_view(g, &scope->view, _pc_get_eye(scope)->position,
                         scene->world.car_z);
     draw_player(g, scene, &scope->car, scope->zoom);
     pc_set_graphics_view(g, &scope->view);
@@ -322,7 +322,12 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
                 PC_POSE at;
 
                 pc_mix_pose(&node->previous, &node->world, alpha, &at);
-                _pc_set_height_view(g, &view, at.position, z);
+                /* His van too is seen from where he is. */
+                _pc_set_height_view(g, &view,
+                                    node->kind == _PC_DRIVE_SPRITE
+                                        ? _pc_get_eye(&scope)->position
+                                        : at.position,
+                                    z);
                 draw_node(g, scene, node, &scope);
                 pc_set_graphics_view(g, &view);
             } else {

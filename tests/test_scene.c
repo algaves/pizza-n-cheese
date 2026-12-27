@@ -62,6 +62,7 @@ static void drive(void)
     state.world.walker.person.alive = false;
     pc_init_camera(&state.world.view, &state.world.car);
     state.previous_view = state.world.view;
+    _pc_fill_ground(&state);
 }
 
 static void test_mirror(void)

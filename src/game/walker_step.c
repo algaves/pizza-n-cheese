@@ -1,4 +1,4 @@
-/* Walking and running, what hits him, and the camera on him. */
+/* Walking and running, and what hits him. */
 #include <math.h>
 
 #include "walker_internal.h"
@@ -7,9 +7,11 @@
 #define TURN 180.0f       /* degrees/s */
 #define FULL 0.9f         /* of the throttle: held so, he runs, */
 #define RUN_AFTER 48      /* after so many steps */
-#define NEARER 1.5f       /* the camera, on foot */
 #define KNOCK 20.0f       /* px/s: a slower hull only shoves */
 #define SHOVE 0.05f       /* px past the hull */
+#define WAYS 16           /* around him, when a shove ends in a wall */
+#define RING 4.0f         /* px from one ring of places to the next, */
+#define RINGS 12
 
 /* px/s and px a frame with the hands free; with boxes, pc_people's. */
 static float get_run_speed(const PC_PERSON *p, bool loaded, float *advance)
@@ -67,11 +69,36 @@ static void walk(PC_WORLD *w, const _PC_MOVERS *movers,
     }
 }
 
+/*
+ * Where a shove leaves him: there, or if something stands there, the nearest
+ * free place around. He stays where he is if there is none.
+ */
+static void settle(PC_WORLD *w, const _PC_MOVERS *movers, const PC_VEC2 to)
+{
+    PC_PERSON *p = &w->walker.person;
+    int ring, i;
+
+    for (ring = 0; ring <= RINGS; ring++) {
+        for (i = 0; i < (ring == 0 ? 1 : WAYS); i++) {
+            const float angle = (float)i * 360.0f / WAYS / _PC_DEGREES;
+            const PC_VEC2 at = {to[0] + cosf(angle) * RING * (float)ring,
+                                to[1] + sinf(angle) * RING * (float)ring};
+
+            if (_pc_can_walk(w, movers, at, at) &&
+                pc_get_height(&w->heights, at[0], at[1]) <=
+                    w->walker.z + 1.0f) {
+                p->place[0] = at[0];
+                p->place[1] = at[1];
+                return;
+            }
+        }
+    }
+}
+
 /* A vehicle that runs into him fells him; a slow one shoves him aside. */
 static void meet_vehicles(PC_WORLD *w, const _PC_MOVERS *movers)
 {
     PC_PERSON *p = &w->walker.person;
-    const PC_TERRAIN_MAP map = pc_get_world_map(w);
     PC_VEC2 push, to;
     float depth;
     const _PC_MOVER *m =
@@ -83,10 +110,7 @@ static void meet_vehicles(PC_WORLD *w, const _PC_MOVERS *movers)
     }
     to[0] = p->place[0] + push[0] * (depth + SHOVE);
     to[1] = p->place[1] + push[1] * (depth + SHOVE);
-    if (pc_get_terrain_at(&map, to[0], to[1]) != PC_TERRAIN_SEA) {
-        p->place[0] = to[0];
-        p->place[1] = to[1];
-    }
+    settle(w, movers, to);
     if (p->state == PC_PERSON_WALKING &&
         m->velocity[0] * push[0] + m->velocity[1] * push[1] >= KNOCK) {
         _pc_fell_person(w, p, m, push);
@@ -118,44 +142,4 @@ void _pc_step_walker(PC_WORLD *w, const PC_CONTROLS *input, float dt)
     }
     meet_vehicles(w, &movers);
     w->walker.z = pc_get_height(&w->heights, p->place[0], p->place[1]);
-}
-
-/* A vehicle that is where he is and goes as he does: what the camera knows. */
-static void stand_in(const PC_WORLD *w, PC_VEHICLE *out)
-{
-    const PC_PERSON *p = &w->walker.person;
-
-    *out = w->car;
-    out->collider.center[0] = p->place[0];
-    out->collider.center[1] = p->place[1];
-    out->chassis.angle = -p->heading;
-    out->velocity[0] = w->walker.speed / out->ppu;
-    out->velocity[1] = 0.0f;
-}
-
-void _pc_update_view(PC_WORLD *w, float dt)
-{
-    PC_VEHICLE him;
-
-    w->view.nearness = pc_is_on_foot(w) ? NEARER : 1.0f;
-    if (!pc_is_on_foot(w)) {
-        pc_update_camera(&w->view, &w->car, dt);
-        return;
-    }
-    stand_in(w, &him);
-    pc_update_camera(&w->view, &him, dt);
-}
-
-void pc_snap_view(PC_WORLD *w)
-{
-    const float zoom = w->view.zoom_factor;
-    PC_VEHICLE him = w->car;
-
-    if (pc_is_on_foot(w)) {
-        stand_in(w, &him);
-    }
-    pc_init_camera(&w->view, &him);
-    w->view.nearness = pc_is_on_foot(w) ? NEARER : 1.0f;
-    w->view.zoom_factor = zoom;
-    w->view.zoom *= zoom * w->view.nearness;
 }

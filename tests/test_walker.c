@@ -115,7 +115,7 @@ static void test_doors(void)
     }
 }
 
-/* Up from the towels, over the beach's wall; never from land into the sea. */
+/* Up from the towels, over the beach's wall, without crossing the sea. */
 static void test_walls(void)
 {
     static const _PC_MOVERS none;
@@ -145,6 +145,40 @@ static void test_walls(void)
         }
     }
     CHECK(up * 10 >= tried * 8);
+}
+
+/* East from land that ends over the sea, he does not get down. */
+static void test_sea_walls(void)
+{
+    static const _PC_MOVERS none;
+    const PC_TERRAIN_MAP map = pc_get_world_map(&world);
+    float x, y;
+    int k, tried = 0;
+
+    load();
+    world.walker.person.kind = PC_PERSON_COURIER_WOMAN;
+    for (y = -4400.0f; y < 4400.0f && tried < 40; y += 37.0f) {
+        for (x = -4400.0f; x < 4400.0f && tried < 40; x += 37.0f) {
+            PC_VEC2 at = {x, y};
+
+            if (pc_get_height(&world.heights, x, y) != 0.0f ||
+                pc_get_terrain_at(&map, x + 30.0f, y) != PC_TERRAIN_SEA ||
+                pc_get_height(&world.heights, x + 30.0f, y) > -30.0f) {
+                continue;
+            }
+            tried++;
+            for (k = 0; k < 80; k++) {
+                const PC_VEC2 to = {at[0] + 0.4f, at[1]};
+
+                if (!_pc_can_walk(&world, &none, at, to)) {
+                    break;
+                }
+                at[0] = to[0];
+            }
+            CHECK(pc_get_terrain_at(&map, at[0], at[1]) != PC_TERRAIN_SEA);
+        }
+    }
+    CHECK(tried > 0);
 }
 
 static void test_hit(void)
@@ -211,6 +245,7 @@ int main(void)
     test_seat();
     test_doors();
     test_walls();
+    test_sea_walls();
     test_hit();
     test_traffic();
     return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;

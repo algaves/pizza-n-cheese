@@ -22,31 +22,39 @@ static bool is_ground(const PC_WORLD *w, const PC_VEC2 from, const PC_VEC2 to)
                  height) <= CLIMB;
 }
 
-static bool is_clear(const PC_WORLD *w, const _PC_MOVERS *movers,
-                     const PC_VEC2 at)
+static bool is_off_vehicles(const PC_WORLD *w, const _PC_MOVERS *movers,
+                            const PC_VEC2 at)
 {
     const float radius = pc_people[w->walker.person.kind].radius;
-    PC_HIT_REF near;
     PC_VEC2 push;
     float depth;
 
     return _pc_find_overlap(movers, at, radius, INFINITY, push, &depth) ==
-               NULL &&
-           _pc_find_obstacles(w, at, radius - GRAZE, &near, 1) == 0;
+           NULL;
+}
+
+static bool is_off_obstacles(const PC_WORLD *w, const PC_VEC2 at)
+{
+    const float radius = pc_people[w->walker.person.kind].radius;
+    PC_HIT_REF near;
+
+    return _pc_find_obstacles(w, at, radius - GRAZE, &near, 1) == 0;
 }
 
 bool _pc_can_walk(const PC_WORLD *w, const _PC_MOVERS *movers,
                   const PC_VEC2 from, const PC_VEC2 to)
 {
-    return is_ground(w, from, to) && is_clear(w, movers, to);
+    return is_ground(w, from, to) && is_off_vehicles(w, movers, to) &&
+           is_off_obstacles(w, to);
 }
 
 void _pc_slide_walker(PC_WORLD *w, const _PC_MOVERS *movers,
                       const PC_VEC2 step)
 {
     PC_PERSON *p = &w->walker.person;
-    /* Caught in something, he may walk out of it, but over no wall. */
-    const bool caught = !is_clear(w, movers, p->place);
+    /* Caught in one, he may walk out of it, but into no other kind. */
+    const bool in_vehicle = !is_off_vehicles(w, movers, p->place);
+    const bool in_obstacle = !is_off_obstacles(w, p->place);
     const float tries[3][2] = {
         {step[0], step[1]}, {step[0], 0.0f}, {0.0f, step[1]}};
     int i;
@@ -57,7 +65,8 @@ void _pc_slide_walker(PC_WORLD *w, const _PC_MOVERS *movers,
 
         if ((tries[i][0] != 0.0f || tries[i][1] != 0.0f) &&
             is_ground(w, p->place, to) &&
-            (caught || is_clear(w, movers, to))) {
+            (in_vehicle || is_off_vehicles(w, movers, to)) &&
+            (in_obstacle || is_off_obstacles(w, to))) {
             p->place[0] = to[0];
             p->place[1] = to[1];
             return;
