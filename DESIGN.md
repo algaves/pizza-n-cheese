@@ -968,6 +968,7 @@ Blender (Cycles, orthographic, no numpy) renders it:
 
     blender -b --factory-startup -P art/render_vehicle.py -- <name>
     blender -b --factory-startup -P art/tint_vehicle.py -- <name> intact OUT.png
+    blender -b --factory-startup -P art/tint_vehicle.py -- <name> dented OUT.png half
 
 Sizes, colour and lettering are in `FLEET` in `render_vehicle.py`, and a part's
 material comes from its name (`paint_`, `glass`, `chrome_`, `trim_`, `white_`,
@@ -1000,8 +1001,14 @@ big pizza on the roof tells it from above.
 | `delivery_a`, La Bola | round one-box van, red and cream | whole pizza with a slice pulled out | a single round one | 41 * 16, 51 * 25.5, 90 * 60 |
 | `delivery_b`, La Nonna | 1930s panel van, green with cream fenders | giant slice | teardrops on the fenders | 42 * 16, 51 * 25.5, 90 * 60 |
 | `delivery_c`, La Caja | small box truck, turquoise | pizza in an open box on rails, with the roof showing round it | slices with three projectors | 38 * 16, 48 * 24, 90 * 60 |
+| `delivery_d`, La Fiera | chunky two-door sedan with wide hips, red with twin cream stripes, a cream spoiler and chrome side pipes | race roundel with a flat pizza slice instead of a number | a big and a small round lens in one frame | 40 * 15, 48 * 24, 90 * 60 |
 
-- For these, evaluate `pizza.sculta` between `common.sculta` and the vehicle.
+- For these, evaluate `pizza.sculta` between `common.sculta` and the vehicle;
+  for `delivery_d`, `pizza` and then `fleet.sculta`.
+- La Fiera has no lettering: the roundel is its sign. The roundel is 7.8 px wide
+  and its middle 2.76 px behind the vehicle's, just inside the cut at 6.75 px;
+  do not move it back. In a crash it and the slice break (`bites`), the spoiler
+  comes loose (`loose`) and in a wreck the hood opens with its stripes and vents.
 - `cream_`, `primer_`, `card_` and the food parts (`crust_`, `cheese_`...) keep
   their colours; only `paint_` is tinted.
 - Crashes break pieces off the pizza (`bites` in `FLEET`) and fold the box lid.
@@ -1195,7 +1202,8 @@ by as much from the sun, which does not show.
 
 With the power-up a van sails as it is, without floats: its picture, its shadow
 and, for the foam, its outline in `docs/plans/tracks.md`. The wake starts under the
-middle of the rear bumper: x -20.5 for `delivery_a`, -20.3 for `_b`, -18.5 for `_c`.
+middle of the rear bumper: x -20.5 for `delivery_a`, -20.3 for `_b`, -18.5 for `_c`,
+-20.0 for `_d`.
 
 ## Sprites
 

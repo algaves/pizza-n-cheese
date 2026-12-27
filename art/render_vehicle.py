@@ -131,6 +131,20 @@ FLEET = {
                                   1.8)],
                    "bites": [(-0.02, 0.5, 0.12, 0.27),
                              (-0.28, -0.51, 0.12, 0.29)]},
+    # No lettering: the roundel on its roof is its sign.
+    "delivery_d": {"collider": (40, 15), "cell": (48, 24),
+                   "model": (40 / 9.0, 15 / 9.0),
+                   "paint": (0.72, 0.006, 0.004), "shadow": (90, 60),
+                   "worn": True, "hood": (0.46, 0.86),
+                   "hooded": ("trim_lines", "trim_vents", "chrome_vents",
+                              "cream_stripes"),
+                   "bends": ("chrome_pipes", "chrome_roundel"),
+                   "bites": [(-0.56, 0.3, 0.12, 0.27),
+                             (-0.02, -0.32, 0.1, 0.25)],
+                   "loose": [(("cream_spoiler", "paint_tips"),
+                              (-2.0, -0.46, 1.2),
+                              ((0.08, 0.0, 0.0), 4.0),
+                              ((0.12, 0.05, -0.06), 15.0))]},
     # Citizens' cars, for traffic. "wear": how much rarer the chips are than on
     # the delivery fleet, and how much dust there is. "tints": other colours.
     # "hooded": what a sprung hood takes along. "loose": pieces that a crash
@@ -238,6 +252,10 @@ MATERIALS = {
     # Printed on cardboard, so without a gloss.
     "print": ((0.5, 0.008, 0.006), 0.0, 0.8, 0.0, 0.0),
     "check": ((0.55, 0.01, 0.008), 0.0, 0.8, 0.0, 0.0),
+    # The slice on delivery_d's roundel, glossy like enamel.
+    "badge_cheese": ((0.88, 0.45, 0.03), 0.0, 0.25, 0.8, 0.0),
+    "badge_crust": ((0.5, 0.2, 0.045), 0.0, 0.3, 0.8, 0.0),
+    "badge_pepperoni": ((0.5, 0.012, 0.008), 0.0, 0.25, 0.8, 0.0),
     # The ambulance and the citizens' cars.
     "signmatte": ((0.55, 0.008, 0.006), 0.0, 0.5, 0.0, 0.0),
     "beacon_dome": ((0.85, 0.004, 0.004), 0.0, 0.08, 1.0, 0.55),
@@ -282,7 +300,9 @@ GRAINED = {"wood": ((0.42, 0.22, 0.09), (0.17, 0.08, 0.035),
                     5.5, 0.38, 0.7, 0.55, 0.15, 0.015)}
 # Plastic, which a crash scratches pale, and what it breaks holes in.
 PLASTIC = ("flare", "roofbox", "luggage")
-BRITTLE = ("roofbox", "canvas")
+# delivery_d's roundel: thin plates that lie on the roof.
+PLATES = ("badge", "cream_roundel", "chrome_roundel")
+BRITTLE = ("roofbox", "canvas", *PLATES)
 
 
 def smooth(low, high, value):
@@ -877,7 +897,10 @@ def smash_food(mesh, name, spec, half, level):
         bmesh.ops.delete(mesh, geom=gone, context="VERTS")
     for vertex in mesh.verts:
         w = max(zones(vertex.co, half).values())
-        vertex.co += 0.05 * level * w * noise.noise_vector(vertex.co * 3.1)
+        push = 0.05 * level * noise.noise_vector(vertex.co * 3.1)
+        if name.startswith(PLATES):     # up only, or the roof shows through
+            push.z = 0.025 + abs(push.z)
+        vertex.co += w * push
 
 
 def crush_lid(mesh, level):
@@ -1014,6 +1037,8 @@ def dress(parts, spec, level):
             edible = name.startswith((*FOOD, *TOPPINGS, *BRITTLE))
             fine = 0.045 if edible or name.startswith(LID) else 0.09
             for _ in range(5):
+                if name.startswith(PLATES):     # a disc's face is one polygon
+                    bmesh.ops.triangulate(mesh, faces=mesh.faces)
                 long = [e for e in mesh.edges if e.calc_length() > fine]
                 bmesh.ops.subdivide_edges(mesh, edges=long, cuts=1,
                                           use_grid_fill=True)
