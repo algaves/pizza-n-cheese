@@ -66,6 +66,7 @@ static void enlist(PC_WORLD *w, int n, int slot, float along)
     now->cars[n] = slot;
     now->kinds[n] = (int)car->kind;
     now->paints[n] = car->paint;
+    now->borrowed[n] = true;
     car->duty = PC_DUTY_RESPONDER;
     kind = now->kind == PC_EMERGENCY_AMBULANCE ? PC_FLEET_AMBULANCE
                                                : PC_FLEET_FIRE_ENGINE;
@@ -123,6 +124,25 @@ static bool start_event(PC_WORLD *w)
     return true;
 }
 
+/* The arrest is over, seen or not: they drive on as anyone does, or whoever
+ * stays to watch keeps their lane shut. Their looks are taken back later. */
+static void let_go(PC_WORLD *w)
+{
+    const PC_EMERGENCY *now = &w->events.now;
+    int i;
+
+    for (i = 0; i < now->car_count; i++) {
+        PC_TRAFFIC_CAR *car = &w->traffic.cars[now->cars[i]];
+
+        if (car->duty != PC_DUTY_NONE) {
+            car->duty = PC_DUTY_NONE;
+            car->aim = 0.0f;
+            car->stood = 0; /* or it would back away from the kerb at once */
+            car->still = 0;
+        }
+    }
+}
+
 static bool may_leave(const PC_WORLD *w, int slot)
 {
     const PC_EMERGENCY *now = &w->events.now;
@@ -165,16 +185,20 @@ void _pc_step_events(PC_WORLD *w)
     if (now->kind == PC_EMERGENCY_CHASE) {
         _pc_step_chase(w);
     }
+    if (now->caught && step - now->caught_at > SHOWN) {
+        let_go(w);
+    }
     for (i = 0; i < now->car_count; i++) {
         PC_TRAFFIC_CAR *car = &w->traffic.cars[now->cars[i]];
 
-        if (car->duty != PC_DUTY_NONE && may_leave(w, now->cars[i])) {
+        if (now->borrowed[i] && may_leave(w, now->cars[i])) {
+            now->borrowed[i] = false;
             car->duty = PC_DUTY_NONE;
             car->aim = 0.0f;
             _pc_change_vehicle(w, now->cars[i], (PC_FLEET_KIND)now->kinds[i],
                                now->paints[i]);
         }
-        left += car->duty != PC_DUTY_NONE;
+        left += now->borrowed[i];
     }
     if (left == 0) {
         now->kind = PC_EMERGENCY_NONE;
