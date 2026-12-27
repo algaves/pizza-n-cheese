@@ -160,6 +160,9 @@ bool _pc_is_on_area(const PC_WORLD *w, const PC_SERVICE *s);
 /* After the traffic's map: NULL, or what did not fit. */
 const char *_pc_add_stops(PC_WORLD *w, const PC_LEVEL *level);
 void _pc_step_delivery(PC_WORLD *w);
+/* delivery_cook.c. A van's worth into the oven, and a step of it there. */
+void _pc_start_batch(PC_WORLD *w);
+void _pc_cook(PC_DELIVERY *d);
 /* delivery_hand.c. The pizzas taken at a door, handed over and lost. */
 void _pc_take_pizzas(PC_WORLD *w);
 void _pc_hand_over(PC_WORLD *w);

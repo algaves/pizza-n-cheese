@@ -29,6 +29,7 @@ static void load(PC_WORLD *w)
     CHECK(pc_build_road_network(&network, &level));
     pc_init_world(w);
     CHECK(pc_apply_level(w, &level, &network) == NULL);
+    w->delivery.oven_age = w->delivery.oven_steps; /* cooked, for the others */
 }
 
 /* Standing at a place for so many steps. */
@@ -197,11 +198,34 @@ static void test_loss(void)
     CHECK(world.delivery.pizzas == 0);
 }
 
+/* Nothing to take until the batch is cooked, and the next one cooks away. */
+static void test_oven(void)
+{
+    const PC_DELIVERY *d = &world.delivery;
+    PC_VEC2 away;
+
+    load(&world);
+    world.delivery.oven_age = 0;
+    CHECK(d->oven_steps == 3 * 4 * 120);
+    wait_at(&world, world.stops.bases[0].door, d->oven_steps - 2);
+    CHECK(d->state == PC_JOB_TO_BASE);
+    wait_at(&world, world.stops.bases[0].door, 4);
+    CHECK(d->state == PC_JOB_LOADING);
+    away[0] = world.stops.bases[0].at[0] + 200.0f;
+    away[1] = world.stops.bases[0].at[1];
+    world.walker.seat = PC_SEAT_DRIVING;
+    world.walker.person.alive = false;
+    stand(&world, away, 2);
+    CHECK(d->state == PC_JOB_DELIVERING);
+    CHECK(d->oven_age < 4);
+}
+
 int main(void)
 {
     test_stops();
     test_round();
     test_late();
     test_loss();
+    test_oven();
     return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }

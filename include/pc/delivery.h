@@ -14,6 +14,7 @@
 #define PC_MAX_BASES 8
 #define PC_MAX_ADDRESSES 512
 #define PC_MAX_PIZZAS 8
+#define PC_OVEN_READY_STEPS 360 /* the sign blinks on once the batch is cooked */
 
 /*
  * Where a van stands for a building: before its door, out to a lane. Pizzas
@@ -53,6 +54,8 @@ typedef struct PC_DELIVERY {
     PC_ORDER orders[PC_MAX_PIZZAS];
     int drop_order, drop_steps; /* the one being handed over, and since when */
     int delivered, money;       /* since the start */
+    /* The batch's steps in the oven, and those it needs: cooked from there. */
+    int oven_age, oven_steps;
     uint32_t random;            /* of the orders alone */
     bool loaded, dropped, late, lost; /* in the last step */
 } PC_DELIVERY;

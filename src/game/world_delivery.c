@@ -59,6 +59,7 @@ void _pc_step_delivery(PC_WORLD *w)
 {
     PC_DELIVERY *d = &w->delivery;
 
+    _pc_cook(d);
     /* The clocks run wherever he is. */
     if (d->state == PC_JOB_DELIVERING) {
         _pc_run_clocks(d);
@@ -82,6 +83,7 @@ void _pc_step_delivery(PC_WORLD *w)
             d->drop_order = -1;
             _pc_draw_orders(w);
             _pc_set_round(w);
+            _pc_start_batch(w); /* for when he is back */
         }
     } else {
         _pc_hand_over(w);
