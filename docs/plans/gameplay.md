@@ -251,7 +251,7 @@ The order to work in is section 9's, which replaces this one.
 
 ## 9. Work list
 
-**Answers reported by the art session** (to be confirmed here): the game starts with the player on
+**Decided** (the owner, confirmed): the game starts with the player on
 foot, who must get in, and gets out to collect the pizzas; boxes do not slow the player; the
 courier, a woman by default or a man, is chosen when the game opens; doors move by themselves,
 and the passenger's is used when traffic is in the way; while cooking there are both the oven and
