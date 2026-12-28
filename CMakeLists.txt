@@ -219,7 +219,8 @@ add_library(pc_game STATIC
     src/game/people_places.c src/game/people_way.c
     src/game/traffic_people.c src/game/traffic_crossing.c
     src/game/events.c src/game/event_route.c src/game/event_way.c
-    src/game/event_chase.c src/game/event_drive.c src/game/siren_sound.c
+    src/game/offences.c src/game/wanted.c src/game/pursuit_route.c
+    src/game/pursuit_drive.c src/game/event_chase.c src/game/event_drive.c src/game/siren_sound.c
     src/game/place_props.c
     src/game/place_rules.c
     src/game/road_bounds.c
@@ -342,7 +343,7 @@ add_library(pc_demo STATIC
     src/game/draw_strips.c
     src/game/draw_water.c
     src/game/draw_instrument.c src/game/draw_gauges.c src/game/draw_delivery.c
-    src/game/draw_counter.c src/game/draw_guide.c src/game/draw_toss.c
+    src/game/draw_counter.c src/game/draw_guide.c src/game/draw_wanted.c src/game/draw_toss.c
     src/game/guide_clear.c
     src/game/draw_oven.c src/game/draw_signs.c
     src/game/minimap.c src/game/draw_dial_map.c
@@ -515,7 +516,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     target_include_directories(test_limits PRIVATE src/game)
     target_include_directories(test_bridges PRIVATE src/game)
     add_project_test(road pc_game)
-    foreach(name walk_map people flee crossings events items)
+    foreach(name walk_map people flee crossings events wanted items)
         add_project_test(${name} pc_game)
         target_include_directories(test_${name} PRIVATE src/game)
         target_compile_definitions(test_${name} PRIVATE

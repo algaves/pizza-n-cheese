@@ -136,5 +136,6 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
 
     pc_zoom_camera(&w->view, input->zoom * ZOOM_NOTCHES_PER_S * dt);
     _pc_update_view(w, dt);
-    _pc_step_people(w, dt); /* last: it moves them out of everything */
+    _pc_step_people(w, dt); /* it moves them out of everything */
+    _pc_note_offences(w, &before);
 }

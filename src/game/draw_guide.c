@@ -29,8 +29,8 @@ static float get_scale(const _PC_SCOPE *scope)
     return fminf(scope->width / 640.0f, scope->height / 480.0f);
 }
 
-static void draw_text(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, float x,
-                      float y, float s, const char *text)
+void _pc_draw_guide_text(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, float x,
+                         float y, float s, const char *text)
 {
     if (scene->fonts[0] != NULL && scene->fonts[1] != NULL) {
         pc_draw_scaled_font_text(g, scene->fonts[1], x + 2.0f * s,
@@ -57,7 +57,7 @@ static void draw_distance(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         left = _pc_clear_text(scene, scope, s, x - width / 2.0f, top, width,
                               2.0f * TEXT_HALF * s);
     }
-    draw_text(g, scene, left, top, s, text);
+    _pc_draw_guide_text(g, scene, left, top, s, text);
 }
 
 static void draw_picture(PC_GRAPHICS *g, const PC_TEXTURE *texture, float x,
@@ -131,10 +131,10 @@ static void draw_count(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 
     draw_picture(g, scene->count_art[which], x, y, COUNT_SIDE * s, 0.0f);
     if (scene->count_art[which] == NULL) {
-        draw_text(g, scene, x - 24.0f * s, y - (TEXT_HALF + 20.0f) * s, s,
+        _pc_draw_guide_text(g, scene, x - 24.0f * s, y - (TEXT_HALF + 20.0f) * s, s,
                   which == 0 ? "PIZZAS" : "MONEY");
     }
-    draw_text(g, scene, x + (COUNT_SIDE / 2.0f + 3.0f) * s,
+    _pc_draw_guide_text(g, scene, x + (COUNT_SIDE / 2.0f + 3.0f) * s,
               y - TEXT_HALF * s, s, number);
 }
 
@@ -162,9 +162,9 @@ void _pc_draw_delivery_guide(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         const float s = get_scale(scope);
 
         snprintf(text, sizeof(text), "DELIVERED %d", d->delivered);
-        draw_text(g, scene, scope->width - (PIZZAS_IN + COUNT_SIDE / 2.0f) * s,
-                  scope->height - (COUNT_UP + DELIVERED_UP + TEXT_HALF) * s, s,
-                  text);
+        _pc_draw_guide_text(
+            g, scene, scope->width - (PIZZAS_IN + COUNT_SIDE / 2.0f) * s,
+            scope->height - (COUNT_UP + DELIVERED_UP + TEXT_HALF) * s, s, text);
     }
     /* Without the instrument's counter. */
     if (scene->instrument.scale <= 0.0f && d->state == PC_JOB_DELIVERING &&
@@ -174,6 +174,6 @@ void _pc_draw_delivery_guide(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         snprintf(text, sizeof(text), "TIME %d:%02d", left / 60, left % 60);
         const float s = get_scale(scope);
 
-        draw_text(g, scene, 12.0f * s, scope->height - 32.0f * s, s, text);
+        _pc_draw_guide_text(g, scene, 12.0f * s, scope->height - 32.0f * s, s, text);
     }
 }
