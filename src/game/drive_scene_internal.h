@@ -192,6 +192,15 @@ bool _pc_set_body_atlas(PC_VEHICLE_ART *art, PC_GRAPHICS *g,
 bool _pc_set_shadow_atlas(PC_VEHICLE_ART *art, PC_GRAPHICS *g,
                           const PC_IMAGE *atlas);
 void _pc_unload_vehicle_art(PC_DRIVE_SCENE *scene);
+/* door_art_load.c: assets/sprites/<name>_door*.png; false if one is broken. */
+bool _pc_load_doors(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
+/* Bit 1 << kind: whose door was loaded, for PC_WALKER.doors. */
+unsigned _pc_get_doors(const PC_DRIVE_SCENE *scene);
+/* The player's van's open door, over its body at pose; or its shadow. */
+void _pc_draw_door(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                   const PC_POSE *pose, float zoom);
+void _pc_draw_door_shadow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                          const PC_POSE *pose);
 /*
  * A vehicle at pose, zoom screen pixels per world pixel, and its shadow.
  * paint 0 is the kind's own colour, else its paints[paint - 1]. damage NULL is intact. On the CPU renderer a vehicle whose zones differ is

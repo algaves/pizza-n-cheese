@@ -276,6 +276,8 @@ add_library(pc_game STATIC
     src/game/delivery_round.c src/game/delivery_pay.c
     src/game/delivery_loss.c src/game/delivery_cook.c src/game/walker_block.c src/game/walker_step.c
     src/game/walker_seat.c src/game/walker_view.c src/game/walker_swap.c
+    src/game/walker_door.c src/game/walker_sequence.c
+    src/game/walker_round.c
     src/game/world_cells.c
     src/game/world_obstacles.c
     src/game/world_parked.c
@@ -324,6 +326,8 @@ add_library(pc_demo STATIC
     src/game/draw_block.c
     src/game/draw_buildings.c
     src/game/draw_damage.c
+    src/game/draw_door.c
+    src/game/door_art_load.c
     src/game/draw_lights.c
     src/game/draw_roof.c
     src/game/draw_rooftop.c

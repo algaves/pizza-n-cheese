@@ -300,8 +300,84 @@ static void test_swap(void)
     CHECK(pc_is_on_foot(&world));
 }
 
+/* Steps until he is at the wheel or on foot; -1 if never. */
+static int run_sequence(const PC_CONTROLS *controls)
+{
+    int steps;
+
+    for (steps = 0; steps < 10 * SECOND; steps++) {
+        if (world.walker.seat == PC_SEAT_DRIVING ||
+            world.walker.seat == PC_SEAT_ON_FOOT) {
+            return steps;
+        }
+        run(controls, 1);
+    }
+    return -1;
+}
+
+/* With a door to show: it takes its time, and nothing is driven meanwhile. */
+static void test_sequence(void)
+{
+    static const PC_CONTROLS ahead = {.throttle = 1.0f};
+    const float *car = world.car.collider.center;
+    float x;
+
+    load();
+    world.walker.doors = 1u << PC_FLEET_DELIVERY_A;
+    x = car[0];
+    ask();
+    CHECK(world.walker.seat == PC_SEAT_GETTING_OUT);
+    ask(); /* again: not heard */
+    CHECK(world.walker.seat == PC_SEAT_GETTING_OUT);
+    CHECK(run_sequence(&ahead) > SECOND);
+    CHECK(world.walker.seat == PC_SEAT_ON_FOOT);
+    CHECK(world.walker.door == 0 && car[0] == x);
+
+    ask();
+    CHECK(world.walker.seat == PC_SEAT_GETTING_IN);
+    CHECK(run_sequence(&ahead) > SECOND);
+    CHECK(!pc_is_on_foot(&world) && !world.walker.person.alive);
+    CHECK(world.walker.door == 0 && car[0] == x);
+    /* The engine started as the door began to close. */
+    CHECK(world.walker.start_steps > 0 &&
+          world.walker.start_steps < PC_START_STEPS);
+    run(&ahead, 2 * SECOND);
+    CHECK(car[0] > x + 10.0f);
+}
+
+/* A vehicle beside a door: the other one; beside both: he stays. */
+static void test_blocked_doors(void)
+{
+    static const PC_CONTROLS idle;
+    int i;
+
+    for (i = 1; i <= 2; i++) {
+        PC_VEC2 at;
+
+        load();
+        world.walker.doors = 1u << PC_FLEET_DELIVERY_A;
+        at[0] = world.car.collider.center[0];
+        at[1] = world.car.collider.center[1] - 18.0f;
+        pc_set_polygon_position(&world.parked[0].shape, at);
+        if (i == 2) {
+            at[1] += 36.0f;
+            pc_set_polygon_position(&world.parked[1].shape, at);
+        }
+        ask();
+        if (i == 1) {
+            CHECK(world.walker.seat == PC_SEAT_GETTING_OUT);
+            CHECK(world.walker.side == 1);
+            CHECK(run_sequence(&idle) > 0);
+        } else {
+            CHECK(!pc_is_on_foot(&world));
+        }
+    }
+}
+
 int main(void)
 {
+    test_sequence();
+    test_blocked_doors();
     test_seat();
     test_doors();
     test_walls();

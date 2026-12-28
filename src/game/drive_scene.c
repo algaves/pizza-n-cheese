@@ -101,6 +101,7 @@ static bool init_scene(PC_STAGE *s)
         fprintf(stderr, "The level: %d boats are not on water, and are left out\n",
                 scene->world.boats.ashore);
     }
+    scene->world.walker.doors = _pc_get_doors(scene);
     if (pc_get_out(&scene->world)) { /* he starts beside the van */
         pc_snap_view(&scene->world);
     }

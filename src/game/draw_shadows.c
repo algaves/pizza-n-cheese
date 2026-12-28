@@ -100,6 +100,7 @@ void _pc_draw_player_shadow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                                                 pose.position[1],
                                                 pc_is_player_low(w)));
         _pc_draw_vehicle_shadow(g, scene, w->car_damage.kind, &pose);
+        _pc_draw_door_shadow(g, scene, &pose);
     }
     pc_set_graphics_view(g, &scope->view);
 }

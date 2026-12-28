@@ -734,6 +734,31 @@ static void test_seat(void)
     CHECK(mix.loops[PC_LOOP_ENGINE].gain > 0.0f);
 }
 
+/* With a door that moves: heard as it moves, and started as it closes. */
+static void test_seat_by_the_door(void)
+{
+    load(ISLAND);
+    world.walker.doors = 1u << PC_FLEET_DELIVERY_A;
+    world.car_damage.kind = PC_FLEET_DELIVERY_A;
+    listen(&none);
+    world.walker.seat = PC_SEAT_GETTING_OUT;
+    listen(&none);
+    CHECK(heard[PC_SOUND_DOOR_OPEN] == 0);
+    world.walker.door = 1;
+    listen(&none);
+    world.walker.door = 0;
+    listen(&none);
+    CHECK(heard[PC_SOUND_DOOR_OPEN] == 1 && heard[PC_SOUND_DOOR_CLOSE] == 1);
+    world.walker.seat = PC_SEAT_GETTING_IN;
+    world.walker.door = 4;
+    listen(&none);
+    CHECK(count(PC_SOUND_ENGINE_START, 4) == 0);
+    world.walker.door = 3;
+    world.walker.start_steps = PC_START_STEPS;
+    listen(&none);
+    CHECK(count(PC_SOUND_ENGINE_START, 4) == 1);
+}
+
 static void test_pizzas(void)
 {
     int i;
@@ -797,6 +822,7 @@ int main(void)
     test_shore();
     test_scrape();
     test_seat();
+    test_seat_by_the_door();
     test_pizzas();
     return report();
 }

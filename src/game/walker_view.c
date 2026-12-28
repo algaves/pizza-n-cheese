@@ -11,7 +11,10 @@ static void stand_in(const PC_WORLD *w, PC_VEHICLE *out)
     *out = w->car;
     out->collider.center[0] = p->place[0];
     out->collider.center[1] = p->place[1];
-    out->chassis.angle = -p->heading;
+    /* At the door he turns about, and the view must not with him. */
+    out->chassis.angle = w->walker.seat == PC_SEAT_ON_FOOT
+                             ? -p->heading
+                             : -w->car.collider.angle;
     out->velocity[0] = w->walker.speed / out->ppu;
     out->velocity[1] = 0.0f;
 }

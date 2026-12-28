@@ -15,18 +15,33 @@ void _pc_draw_walker(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 {
     const PC_PERSON *p = &scene->world.walker.person;
     const PC_PERSON_FRAME frame = pc_get_person_frame(p);
-    const int loaded = scene->world.delivery.pizzas > 0;
+    const PC_WALKER *walker = &scene->world.walker;
+    const bool at_door = walker->seat != PC_SEAT_ON_FOOT;
+    const int loaded =
+        at_door ? walker->boxes : scene->world.delivery.pizzas > 0;
     const PC_TEXTURE *texture =
         scene->walker_art[loaded][frame.atlas == PC_ATLAS_RUN];
     _PC_PERSON_QUADS quads;
     float size;
     PC_VEC2 at;
     int column = frame.column;
+    int sheet = -1; /* the column of the _van sheet */
 
     if (!scope->on_foot) {
         return;
     }
-    if (texture == NULL) { /* no run picture: he walks fast */
+    /* With the stack in hand he stands with it: the sheet is empty-handed. */
+    if (at_door && walker->column >= 0 && scene->walker_van != NULL &&
+        !(walker->boxes && (walker->column <= 1 || walker->column == 6))) {
+        /* Column 5 pokes through a door that is closed or barely open. */
+        sheet = walker->column == 5 && walker->door < 2 ? 4 : walker->column;
+    } else if (at_door && (walker->column == 4 || walker->column == 5)) {
+        return; /* seated: without the sheet, under the roof */
+    }
+    if (sheet >= 0) {
+        texture = scene->walker_van;
+        column = sheet;
+    } else if (texture == NULL) { /* no run picture: he walks fast */
         texture = scene->walker_art[loaded][0];
     }
     at[0] = scope->walker.position[0];

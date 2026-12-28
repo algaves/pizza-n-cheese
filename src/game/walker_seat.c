@@ -10,22 +10,6 @@
 #define REACH 24.0f /* px from its sides, to get in */
 #define LEVEL 9.0f  /* px of height: the van is on the ground there */
 
-/*
- * Beside each delivery vehicle's driver's door, px to its nose and to its
- * right: DESIGN.md, "Getting in and out".
- */
-static void get_door_side(PC_FLEET_KIND kind, PC_VEC2 out)
-{
-    static const float stand[PC_FLEET_KINDS][2] = {
-        [PC_FLEET_DELIVERY_A] = {-2.0f, -13.5f},
-        [PC_FLEET_DELIVERY_B] = {-8.0f, -12.0f},
-        [PC_FLEET_DELIVERY_C] = {4.5f, -12.5f},
-        [PC_FLEET_DELIVERY_D] = {-7.0f, -12.5f}};
-
-    out[0] = stand[kind][0];
-    out[1] = stand[kind][1];
-}
-
 static bool is_standing(const PC_WORLD *w)
 {
     const float *car = w->car.collider.center;
@@ -38,46 +22,84 @@ static bool is_standing(const PC_WORLD *w)
                LEVEL;
 }
 
+/* Has a door that can be drawn moving, so that it takes its time. */
+static bool is_animated(const PC_WORLD *w, int kind)
+{
+    return (w->walker.doors & (1u << kind)) != 0;
+}
+
+static void stand_up(PC_WORLD *w, const PC_VEC2 at)
+{
+    PC_PERSON *p = &w->walker.person;
+
+    memset(p, 0, sizeof(*p));
+    p->kind = PC_PERSON_COURIER_WOMAN;
+    p->alive = true;
+    p->state = PC_PERSON_WALKING;
+    p->move = PC_MOVE_STAND;
+    p->random = 1;
+    p->place[0] = p->before[0] = at[0];
+    p->place[1] = p->before[1] = at[1];
+    w->walker.start_steps = w->walker.held_steps = 0;
+    w->walker.speed = 0.0f;
+}
+
 bool pc_get_out(PC_WORLD *w)
 {
     PC_WALKER *walker = &w->walker;
     PC_PERSON *p = &walker->person;
     const float *car = w->car.collider.center;
-    const float angle = w->car.collider.angle / _PC_DEGREES;
-    const float c = cosf(angle), s = sinf(angle);
     _PC_MOVERS movers;
-    PC_VEC2 stand;
+    PC_VEC2 stand, at;
     int side;
 
     if (pc_is_on_foot(w) || !is_standing(w)) {
         return false;
     }
-    memset(p, 0, sizeof(*p));
-    p->kind = PC_PERSON_COURIER_WOMAN;
+    p->kind = PC_PERSON_COURIER_WOMAN; /* whose radius the room is for */
     _pc_find_movers(w, &movers);
-    get_door_side((PC_FLEET_KIND)w->car_damage.kind, stand);
-    for (side = 0; side < 2; side++, stand[1] = -stand[1]) {
-        const PC_VEC2 at = {car[0] + c * stand[0] - s * stand[1],
-                            car[1] + s * stand[0] + c * stand[1]};
-
+    for (side = 0; side < 2; side++) {
+        _pc_get_door_point((PC_FLEET_KIND)w->car_damage.kind, side,
+                           _PC_DOOR_STAND, stand);
+        _pc_place_beside(car, w->car.collider.angle, stand, at);
         if (!_pc_can_walk(w, &movers, car, at)) {
             continue;
         }
-        p->alive = true;
-        p->state = PC_PERSON_WALKING;
-        p->move = PC_MOVE_STAND;
-        p->random = 1;
-        p->place[0] = p->before[0] = at[0];
-        p->place[1] = p->before[1] = at[1];
+        stand_up(w, at);
         _pc_turn_person(p, w->car.collider.angle + (side == 0 ? -90.0f : 90.0f),
                         360.0f);
         walker->seat = PC_SEAT_ON_FOOT;
-        walker->start_steps = walker->held_steps = 0;
-        walker->speed = 0.0f;
         walker->z = pc_get_height(&w->heights, at[0], at[1]);
         return true;
     }
     return false;
+}
+
+/* The same through the door, if the kind has one to show. */
+static void get_out(PC_WORLD *w)
+{
+    const PC_FLEET_KIND kind = (PC_FLEET_KIND)w->car_damage.kind;
+    _PC_MOVERS movers;
+    PC_VEC2 stand, at;
+    int side;
+
+    if (!is_animated(w, kind)) {
+        pc_get_out(w);
+        return;
+    }
+    if (!is_standing(w)) {
+        return;
+    }
+    w->walker.person.kind = PC_PERSON_COURIER_WOMAN;
+    _pc_find_movers(w, &movers);
+    side = _pc_choose_door(w, &movers, &w->car.collider, kind, 0);
+    if (side < 0) {
+        return;
+    }
+    _pc_get_door_point(kind, side, _PC_DOOR_SEAT, stand);
+    _pc_place_beside(w->car.collider.center, w->car.collider.angle, stand, at);
+    stand_up(w, at);
+    _pc_begin_getting_out(w, side);
 }
 
 /* A parked one is on the land, all but still. */
@@ -125,6 +147,32 @@ static void get_in(PC_WORLD *w)
     if (found == -2) {
         return;
     }
+    w->walker.carrying = w->delivery.pizzas > 0;
+    if (is_animated(w, found < 0 ? (int)w->car_damage.kind
+                                 : (int)w->parked_damage[found].kind)) {
+        const PC_POLYGON *van =
+            found < 0 ? &w->car.collider : &w->parked[found].shape;
+        const PC_FLEET_KIND kind = (PC_FLEET_KIND)(
+            found < 0 ? w->car_damage.kind : w->parked_damage[found].kind);
+        const float a = van->angle / _PC_DEGREES;
+        /* The nearer door: the left of who sits in it is y < 0. */
+        const int near = cosf(a) * (p->place[1] - van->center[1]) -
+                                     sinf(a) * (p->place[0] - van->center[0]) >
+                                 0.0f;
+        _PC_MOVERS movers;
+        int side;
+
+        _pc_find_movers(w, &movers);
+        side = _pc_choose_door(w, &movers, van, kind, near);
+        if (side < 0) {
+            return;
+        }
+        if (found >= 0) {
+            _pc_swap_van(w, found);
+        }
+        _pc_begin_getting_in(w, side);
+        return;
+    }
     if (found >= 0) {
         _pc_swap_van(w, found);
     }
@@ -141,9 +189,9 @@ void _pc_use_request(PC_WORLD *w)
         return;
     }
     w->asked = false;
-    if (pc_is_on_foot(w)) {
+    if (w->walker.seat == PC_SEAT_ON_FOOT) {
         get_in(w);
-    } else if (!_pc_use_boat(w)) {
-        pc_get_out(w);
+    } else if (w->walker.seat == PC_SEAT_DRIVING && !_pc_use_boat(w)) {
+        get_out(w);
     }
 }

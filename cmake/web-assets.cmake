@@ -142,7 +142,8 @@ function(list_web_assets out assets looks)
         ${assets}/sprites)
     # And the player's own, who is in no cast.
     foreach(name person_shadow person_courier_woman person_courier_woman_run
-            person_courier_woman_free person_courier_woman_free_run)
+            person_courier_woman_free person_courier_woman_free_run
+            person_courier_woman_van)
         if(EXISTS ${assets}/sprites/${name}.png)
             list(APPEND people ${name}.png)
         endif()

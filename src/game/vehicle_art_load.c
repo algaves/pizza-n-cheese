@@ -125,7 +125,7 @@ bool _pc_load_vehicle_art(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
             }
         }
     }
-    return !broken;
+    return !broken && _pc_load_doors(scene, g);
 }
 
 static void unload_art(PC_VEHICLE_ART *art)
@@ -148,6 +148,7 @@ void _pc_unload_vehicle_art(PC_DRIVE_SCENE *scene)
 
     for (i = 0; i < PC_FLEET_KINDS; i++) {
         unload_art(&scene->fleet[i]);
+        unload_art(&scene->doors[i]);
     }
     for (i = 0; i < PC_FLEET_KINDS; i++) {
         for (p = 0; p < PC_PAINTS - 1; p++) {

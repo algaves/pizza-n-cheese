@@ -241,6 +241,10 @@ typedef struct PC_DRIVE_SCENE {
     /* The courier's, hands free and with a box, walk and run; or NULL. */
     PC_TEXTURE *walker_art[2][2];
     PC_TEXTURE *walker_shadow; /* as person_shadow */
+    /* Getting in and out, person_courier_woman_van.png; or NULL. */
+    PC_TEXTURE *walker_van;
+    /* The delivery vehicles' doors: looks by level, and the shadow; or NULL. */
+    PC_VEHICLE_ART doors[PC_FLEET_KINDS];
     PC_TEXTURE *smoke_texture; /* or NULL */
     PC_TEXTURE *spray_texture; /* or NULL */
     PC_TEXTURE *tracks_texture; /* or NULL */

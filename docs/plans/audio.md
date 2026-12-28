@@ -339,7 +339,9 @@ sea_open  = -20 dB * (1 - smooth(-160, 140, s))
 ## Deliveries
 For `docs/plans/gameplay.md`; `seat_sound.c` and `pizza_sound.c`. One-shots, not placed (they are the player's), pitch 1 but
 where it is said. They read the world and change nothing in it: `loaded`, `dropped`, `lost` and `late` of
-`PC_WORLD.delivery` are set for one step, and `walker.seat` tells the doors and the engine.
+`PC_WORLD.delivery` are set for one step, and `walker.seat` tells the doors and the engine. The doors have a voice of their own.
+With a door that moves (`walker.doors`), they are heard as `walker.door` leaves and reaches closed, and the engine
+starts as the door begins to close.
 
 | When | File | Gain | Loudest 0.4 s |
 |---|---|---|---|

@@ -142,6 +142,9 @@ answers after a second), and F again, standing still, to get out. On foot the
 same keys walk and turn you: keep the throttle held to run. Walls, buildings and
 deep water stop you, a beach's wall does not, the traffic waits for you, and a
 vehicle that hits you costs a pizza.
+The door opens and closes as you get in and out: the far one if traffic passes
+on the driver's side or there is no room there, and neither if both sides are
+blocked.
 
 Beside each pizzeria wait two more delivery vehicles. On foot, press F by one
 to take it: yours stays parked in its place, and each keeps its fuel, its damage

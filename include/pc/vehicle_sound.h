@@ -150,7 +150,8 @@ enum {
 #define PC_CRASH_VOICES 3
 /* The one-shot voices after the crashes': a new sound replaces the last. */
 enum {
-    PC_VOICE_ENGINE = PC_CRASH_VOICES, /* and the doors */
+    PC_VOICE_ENGINE = PC_CRASH_VOICES,
+    PC_VOICE_DOOR, /* apart: a door moves as the engine stops or starts */
     PC_VOICE_PIZZA,
     PC_SHOT_VOICES
 };
@@ -249,6 +250,7 @@ typedef struct PC_SOUND_MIX {
     float shore, open, shore_pitch; /* where the sea's gains go */
     /* Getting out and in; the pizzas */
     int seat, seat_age; /* 0 unknown, 1 in, 2 on foot; steps since */
+    int door;           /* PC_WALKER.door, as it was */
     int lost_wait;      /* steps to the sound of a loss */
     bool driven;        /* the throttle, since getting in */
 } PC_SOUND_MIX;
