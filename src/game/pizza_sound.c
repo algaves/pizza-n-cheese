@@ -31,13 +31,15 @@ void _pc_step_pizza_sound(PC_SOUND_MIX *m, const PC_WORLD *w)
     } else if (d->lost) {
         m->lost_wait = LOSS_STEPS;
     }
+    if (d->rang) { /* it has arrived: at a door, or on the beach */
+        _pc_queue_shot(m,
+                       d->on_beach ? PC_SOUND_HAND_BELL : PC_SOUND_DOORBELL,
+                       PC_VOICE_BELL, -6.0f, 1.0f);
+    }
     if (d->loaded) {
         play(m, PC_SOUND_PIZZA_LOAD, -6.0f);
     } else if (d->dropped) {
         play(m, _pc_pick_variant(m, PC_SOUND_PIZZA_DELIVER, 2), -6.0f);
-        _pc_queue_shot(m,
-                       d->on_beach ? PC_SOUND_HAND_BELL : PC_SOUND_DOORBELL,
-                       PC_VOICE_BELL, -6.0f, 1.0f);
     } else if (d->late && !d->lost) {
         play(m, PC_SOUND_PIZZA_LATE, -10.0f);
     }

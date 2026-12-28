@@ -107,6 +107,8 @@ decides.
   the delivery themselves: `PC_WORLD.sunk` alone does not say which it was.
 - **On foot:** knocked down by a vehicle, one of the pizzas in hand is lost, with its order.
 
+**From the van** (issue #149, over what is said above of a van that stands on a stop): a press of the horn inside the mark's circle throws the box to the door or to the beach's towel, without stopping. One box a press, the order with the least time left first. On foot the door still works as before.
+
 ## 5. On foot
 
 The van stays `PC_WORLD.car`: standing, solved, damaged and fuelled as now, with no controls.
