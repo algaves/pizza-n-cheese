@@ -1,43 +1,111 @@
 /*
- * A street lamp or a signal with height, over its foot: the pole, the arms,
- * and the globes or the head. The numbers are DESIGN.md's, world pixels.
+ * A street lamp or a signal as solids, over its foot: the pole, the neck and
+ * arm, and the globes or the head. The numbers are DESIGN.md's "Posts as
+ * solids": a corner is x out, y left of x and up in world pixels, then u and v
+ * in texels of a block.
  */
+#include <math.h>
+
 #include "draw_prop_internal.h"
 
-#define STRIP 6.0f /* of a pole's or an arm's width */
-#define POLE_TOP 39.0f
-#define ARM_TOP 45.0f
-#define GLOBE_UP 48.0f
-#define GLOBE_SIDE 12.0f
+#define FOOT_TOP 2.7f
+#define POLE_TOP 39.74f
+#define ARM_FROM 5.84f
+#define SIGNAL_REACH 24.0f
+#define ARM_TURN 90.0f /* from the traffic's way, to its left */
 #define LAMP_REACH 19.5f
 #define DOUBLE_REACH 16.8f
-#define BEND_V 0.556f /* where a lamp's arm bends, in its picture */
-#define SIGNAL_BEND_V 0.682f
 
-static void draw_pole(PC_GRAPHICS *g, const PC_POST_PARTS *art,
-                      const PC_VEC2 foot, float base, const PC_VEC2 eye)
+/* The pole has one side and the foot another, turned round four times. */
+static void add_pole(_PC_FACES *f, float base)
 {
-    const float v[2] = {0.0f, 1.0f - base / POLE_TOP};
-    PC_VEC2 points[2];
-
-    _pc_project_prop(points[0], foot, POLE_TOP, eye);
-    _pc_project_prop(points[1], foot, base, eye);
-    _pc_draw_strip(g, art->pole, (const PC_VEC2 *)points, v, 2, STRIP);
-}
-
-/* From the far end to the pole. */
-static void draw_arm(PC_GRAPHICS *g, const PC_TEXTURE *texture,
-                     const PC_VEC2 foot, float degrees, const _PC_PART *parts,
-                     float bend_v, const PC_VEC2 eye)
-{
-    const float v[3] = {0.0f, bend_v, 1.0f};
-    PC_VEC2 points[3];
+    const float low = fminf(fmaxf(base, FOOT_TOP), POLE_TOP);
+    const float v = 25.0f + (POLE_TOP - low) * 50.0f / 37.04f;
+    const _PC_CORNER side[4] = {{1.7f, -1.7f, POLE_TOP, 118, 25},
+                                {1.7f, 1.7f, POLE_TOP, 127, 25},
+                                {1.7f, 1.7f, low, 127, v},
+                                {1.7f, -1.7f, low, 118, v}};
     int i;
 
-    for (i = 0; i < 3; i++) {
-        _pc_project_part(points[i], foot, degrees, parts[i], eye);
+    for (i = 0; i < 4; i++) {
+        _pc_add_side(f, side, 4, (float)i * 90.0f, 0.0f);
     }
-    _pc_draw_strip(g, texture, (const PC_VEC2 *)points, v, 3, STRIP);
+}
+
+/* From the pole up to the arm; a twin's two meet over the pole's middle. */
+static void add_neck(_PC_FACES *f, float turn, bool twin)
+{
+    const float x = twin ? 0.0f : -1.7f;
+    const float up = twin ? 41.31f : POLE_TOP;
+    const float u = twin ? 57.08f : 51.0f;
+    const float low = twin ? 0.0f : 1.7f;
+    const float low_u = twin ? 51.64f : 54.93f;
+    const float low_v = twin ? 61.93f : 64.98f;
+    const _PC_CORNER top[4] = {{x, 1.7f, up, u, 45},
+                               {ARM_FROM, 1.7f, 46.7f, 77.95f, 45},
+                               {ARM_FROM, -1.7f, 46.7f, 77.95f, 54},
+                               {x, -1.7f, up, u, 54}};
+    const _PC_CORNER right[4] = {{x, -1.7f, up, u, 56},
+                                 {ARM_FROM, -1.7f, 46.7f, 77.95f, 56},
+                                 {7.16f, -1.7f, 43.3f, 74.44f, 64.98f},
+                                 {low, -1.7f, 38.26f, low_u, low_v}};
+    const _PC_CORNER left[4] = {{ARM_FROM, 1.7f, 46.7f, 77.95f, 56},
+                                {x, 1.7f, up, u, 56},
+                                {low, 1.7f, 38.26f, low_u, low_v},
+                                {7.16f, 1.7f, 43.3f, 74.44f, 64.98f}};
+    const _PC_CORNER under[4] = {{7.16f, -1.7f, 43.3f, 74.44f, 56},
+                                 {7.16f, 1.7f, 43.3f, 74.44f, 65},
+                                 {low, 1.7f, 38.26f, low_u, 65},
+                                 {low, -1.7f, 38.26f, low_u, 56}};
+
+    _pc_add_side(f, top, 4, turn, 0.0f);
+    _pc_add_side(f, right, 4, turn, -90.0f);
+    _pc_add_side(f, left, 4, turn, 90.0f);
+    _pc_add_side(f, under, 4, turn, 0.0f);
+}
+
+/* The straight part, to reach: its underside and far end are never seen. */
+static void add_arm(_PC_FACES *f, float turn, float reach)
+{
+    const float u = 1.0f + (reach - ARM_FROM) * 48.0f / 18.2f;
+    const _PC_CORNER top[4] = {{ARM_FROM, 1.7f, 46.7f, 1, 45},
+                               {reach, 1.7f, 46.7f, u, 45},
+                               {reach, -1.7f, 46.7f, u, 54},
+                               {ARM_FROM, -1.7f, 46.7f, 1, 54}};
+    const _PC_CORNER right[4] = {{ARM_FROM, -1.7f, 46.7f, 1, 56},
+                                 {reach, -1.7f, 46.7f, u, 56},
+                                 {reach, -1.7f, 43.3f, u, 65},
+                                 {7.16f, -1.7f, 43.3f, 4.48f, 65}};
+    const _PC_CORNER left[4] = {{reach, 1.7f, 46.7f, u, 56},
+                                {ARM_FROM, 1.7f, 46.7f, 1, 56},
+                                {7.16f, 1.7f, 43.3f, 4.48f, 65},
+                                {reach, 1.7f, 43.3f, u, 65}};
+
+    _pc_add_side(f, top, 4, turn, 0.0f);
+    _pc_add_side(f, right, 4, turn, -90.0f);
+    _pc_add_side(f, left, 4, turn, 90.0f);
+}
+
+void _pc_draw_post_foot(PC_GRAPHICS *g, const PC_POST_PARTS *art,
+                        const PC_VEC2 foot, float degrees, const PC_VEC2 eye)
+{
+    static const _PC_CORNER top[4] = {{-2.9f, 2.9f, FOOT_TOP, 105, 1},
+                                      {2.9f, 2.9f, FOOT_TOP, 121, 1},
+                                      {2.9f, -2.9f, FOOT_TOP, 121, 17},
+                                      {-2.9f, -2.9f, FOOT_TOP, 105, 17}};
+    static const _PC_CORNER side[4] = {{2.9f, -2.9f, FOOT_TOP, 1, 67},
+                                       {2.9f, 2.9f, FOOT_TOP, 17, 67},
+                                       {2.9f, 2.9f, 0.0f, 17, 73},
+                                       {2.9f, -2.9f, 0.0f, 1, 73}};
+    _PC_FACES f;
+    int i;
+
+    _pc_begin_faces(&f, g, art->faces, foot, degrees, eye);
+    for (i = 0; i < 4; i++) {
+        _pc_add_side(&f, side, 4, (float)i * 90.0f, 0.0f);
+    }
+    _pc_add_side(&f, top, 4, 0.0f, 0.0f);
+    _pc_flush_faces(&f);
 }
 
 void _pc_draw_tall_lamp(PC_GRAPHICS *g, const PC_POST_PARTS *art,
@@ -46,38 +114,37 @@ void _pc_draw_tall_lamp(PC_GRAPHICS *g, const PC_POST_PARTS *art,
     const bool twin = lamp->kind == PC_PROP_LAMP_DOUBLE;
     const float reach = twin ? DOUBLE_REACH : LAMP_REACH;
     const int arms = twin ? 2 : 1;
+    _PC_FACES f;
     int i;
 
-    draw_pole(g, art, lamp->foot, base, eye);
+    _pc_begin_faces(&f, g, art->faces, lamp->foot, lamp->angle, eye);
+    add_pole(&f, base);
     for (i = 0; i < arms; i++) {
-        const float way = i == 0 ? 1.0f : -1.0f;
-        const _PC_PART parts[3] = {{0.0f, way * reach, ARM_TOP},
-                                   {0.0f, way * 6.5f, ARM_TOP},
-                                   {0.0f, way * -2.0f, POLE_TOP}};
+        const float turn = i == 0 ? ARM_TURN : -ARM_TURN;
 
-        draw_arm(g, art->lamp_arm, lamp->foot, lamp->angle, parts, BEND_V,
-                 eye);
+        add_neck(&f, turn, twin);
+        add_arm(&f, turn, reach);
     }
     for (i = 0; i < arms; i++) {
-        const _PC_PART globe = {0.0f, i == 0 ? reach : -reach, 0.0f};
-        PC_VEC2 ground;
+        const _PC_PART end = {0.0f, i == 0 ? reach : -reach, 0.0f};
+        PC_VEC2 middle;
 
-        _pc_place_part(ground, lamp->foot, lamp->angle, globe);
-        _pc_draw_at_height(g, art->lamp_head, ground, GLOBE_UP, GLOBE_SIDE,
-                           eye);
+        _pc_place_part(middle, lamp->foot, lamp->angle, end);
+        _pc_add_globe(&f, middle);
     }
+    _pc_flush_faces(&f);
 }
 
 void _pc_draw_tall_signal(PC_GRAPHICS *g, const PC_POST_PARTS *art,
                           const PC_LIGHT *light, int lit, float base,
                           const PC_VEC2 eye)
 {
-    static const _PC_PART parts[3] = {{16.0f, 24.0f, ARM_TOP},
-                                      {3.6f, 5.4f, ARM_TOP},
-                                      {-1.1f, -1.7f, POLE_TOP}};
+    _PC_FACES f;
 
-    draw_pole(g, art, light->foot, base, eye);
-    draw_arm(g, art->signal_arm, light->foot, light->angle, parts,
-             SIGNAL_BEND_V, eye);
-    _pc_draw_signal_head(g, art, light->foot, light->angle, lit, eye);
+    _pc_begin_faces(&f, g, art->faces, light->foot, light->angle, eye);
+    add_pole(&f, base);
+    add_neck(&f, ARM_TURN, false);
+    add_arm(&f, ARM_TURN, SIGNAL_REACH);
+    _pc_add_signal_head(&f, art->lit, lit);
+    _pc_flush_faces(&f);
 }

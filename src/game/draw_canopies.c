@@ -106,7 +106,7 @@ static void draw_trunk(PC_GRAPHICS *g, const PC_TREE_ART *art,
 
     _pc_project_prop(points[0], tree->foot, canopy_heights[tree->kind], eye);
     _pc_project_prop(points[1], tree->foot, TRUNK_FOOT, eye);
-    _pc_draw_strip(g, art->trunk, (const PC_VEC2 *)points, v, 2, TRUNK_WIDTH);
+    _pc_draw_strip(g, art->trunk, (const PC_VEC2 *)points, v, TRUNK_WIDTH);
 }
 
 static void draw_canopy(PC_GRAPHICS *g, const PC_TREE_ART *art,

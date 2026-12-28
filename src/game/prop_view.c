@@ -64,60 +64,29 @@ void _pc_draw_above(PC_GRAPHICS *g, const PC_TREE_PICTURE *art,
     pc_draw_geometry(g, art->texture, quad, 4, indices, 6);
 }
 
-void _pc_draw_at_height(PC_GRAPHICS *g, const PC_TEXTURE *texture,
-                        const PC_VEC2 ground, float height, float side,
-                        const PC_VEC2 eye)
-{
-    const PC_TREE_PICTURE whole = {(PC_TEXTURE *)texture, 0.0f, 0.0f, 1.0f,
-                                   1.0f};
-    PC_VEC2 middle;
-    const float k = _pc_project_prop(middle, ground, height, eye);
-
-    _pc_draw_above(g, &whole, middle, side * k, 0, 1, 1.0f);
-}
-
-/* The way from one point to another, or nothing if they are too near. */
-static void find_way(PC_VEC2 way, const PC_VEC2 from, const PC_VEC2 to)
-{
-    const float x = to[0] - from[0], y = to[1] - from[1];
-    const float length = hypotf(x, y);
-
-    way[0] = length < SHORTEST ? 0.0f : x / length;
-    way[1] = length < SHORTEST ? 0.0f : y / length;
-}
-
 void _pc_draw_strip(PC_GRAPHICS *g, const PC_TEXTURE *texture,
-                    const PC_VEC2 *points, const float *v, int count,
-                    float width)
+                    const PC_VEC2 *points, const float *v, float width)
 {
-    static const int indices[12] = {0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4};
+    static const int indices[6] = {0, 1, 3, 0, 3, 2};
     const PC_COLOR white = {255, 255, 255, 255};
-    PC_VERTEX strip[6];
-    PC_VEC2 ways[2] = {{0.0f, 0.0f}, {0.0f, 0.0f}};
+    const float x = points[1][0] - points[0][0];
+    const float y = points[1][1] - points[0][1];
+    const float length = hypotf(x, y);
+    PC_VERTEX strip[4];
+    float side_x, side_y;
     int i;
 
-    if (count < 2 || count > 3) {
+    if (length < SHORTEST) {
         return;
     }
-    for (i = 0; i < count - 1; i++) {
-        find_way(ways[i], points[i], points[i + 1]);
+    side_x = x * width / 2.0f / length;
+    side_y = y * width / 2.0f / length;
+    for (i = 0; i < 2; i++) {
+        strip[2 * i] = (PC_VERTEX){points[i][0] + side_y,
+                                   points[i][1] - side_x, 0.0f, v[i], white};
+        strip[2 * i + 1] = (PC_VERTEX){points[i][0] - side_y,
+                                       points[i][1] + side_x, 1.0f, v[i],
+                                       white};
     }
-    for (i = 0; i < count; i++) {
-        /* At a bend the two parts share their corners. */
-        const float *before = ways[i > 0 ? i - 1 : 0];
-        const float *after = ways[i < count - 1 ? i : count - 2];
-        float x = before[0] + after[0], y = before[1] + after[1];
-        const float length = hypotf(x, y);
-
-        if (length < SHORTEST) {
-            return;
-        }
-        x *= width / 2.0f / length;
-        y *= width / 2.0f / length;
-        strip[2 * i] = (PC_VERTEX){points[i][0] + y, points[i][1] - x, 0.0f,
-                                   v[i], white};
-        strip[2 * i + 1] = (PC_VERTEX){points[i][0] - y, points[i][1] + x,
-                                       1.0f, v[i], white};
-    }
-    pc_draw_geometry(g, texture, strip, 2 * count, indices, 6 * (count - 1));
+    pc_draw_geometry(g, texture, strip, 4, indices, 6);
 }

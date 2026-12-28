@@ -401,13 +401,13 @@ static void test_traffic(PC_GRAPHICS *g, const PC_IMAGE *target)
 
 /*
  * Where a lamp of the lens shows, seen from over the foot: as in DESIGN.md, on
- * the slanted face, which is 41.8 up at along -2 and 60.2 at along 34.
+ * the slanted face, which is 44.33 up at along -15.55 and 57.67 at along 10.65.
  */
 static void get_lens_place(const PC_LIGHT *light, float along, float left,
                            PC_VEC2 out)
 {
     const _PC_PART part = {along, left,
-                           41.8f + (along + 2.0f) * (60.2f - 41.8f) / 36.0f};
+                           44.33f + (along + 15.55f) * (57.67f - 44.33f) / 26.2f};
 
     _pc_project_part(out, light->foot, light->angle, part, light->foot);
 }
@@ -442,10 +442,10 @@ static PC_COLOR light_pixel_at(PC_GRAPHICS *g, const PC_IMAGE *target,
 static void test_lights(PC_GRAPHICS *g, const PC_IMAGE *target)
 {
     static const float around[4][2] = {{2, 0}, {0, 2}, {-2, 0}, {0, -2}};
-    static const float middles[3] = {24.5f, 15.7f, 7.0f}; /* by PC_LAMP */
+    static const float middles[3] = {6.28f, -2.45f, -11.18f}; /* by PC_LAMP */
     PC_TRAFFIC *t = &state.world.traffic;
     PC_LIGHT *light = &t->map.lights[0];
-    PC_TEXTURE *lens = state.post_parts.signal_lens;
+    PC_TEXTURE *lens = state.post_parts.lit;
     const PC_LIGHT was = *light;
     const uint32_t step = t->step;
     int heading, i;
@@ -470,10 +470,10 @@ static void test_lights(PC_GRAPHICS *g, const PC_IMAGE *target)
                 get_lens_place(light, middles[lamp] + around[i][0],
                                24.0f + around[i][1], at);
                 /* Under it is the unlit lamp, a dim tint of its colour. */
-                state.post_parts.signal_lens = NULL;
+                state.post_parts.lit = NULL;
                 c = light_pixel_at(g, target, at);
                 CHECK(c.r < 180 && c.r + c.g + c.b < 400);
-                state.post_parts.signal_lens = lens;
+                state.post_parts.lit = lens;
                 c = light_pixel_at(g, target, at);
                 r += c.r;
                 green += c.g;
@@ -490,6 +490,35 @@ static void test_lights(PC_GRAPHICS *g, const PC_IMAGE *target)
     *light = was;
     pc_index_world(&state.world);
     t->step = step;
+}
+
+/* A pole that is cut behind a building begins at that height. */
+static void test_cut_pole(PC_GRAPHICS *g, const PC_IMAGE *target)
+{
+    const PC_PROP lamp = {{0.0f, 0.0f}, 0.0f, PC_PROP_LAMP, 0};
+    const PC_VEC2 eye = {0.0f, 300.0f}; /* it leans up the picture */
+    const PC_COLOR white = {255, 255, 255, 255};
+    const float scale = pc_get_height_scale(10.0f);
+    PC_TRANSFORM to_middle;
+    PC_VEC2 at;
+    int i;
+
+    /* 10 up on the pole's near side, in the middle of the picture. */
+    _pc_project_prop(at, lamp.foot, 10.0f, eye);
+    pc_identity_transform(&to_middle);
+    pc_translate_transform(&to_middle, -at[0], -at[1] - 1.7f * scale);
+    pc_scale_transform(&to_middle, 4.0f, 4.0f);
+    pc_translate_transform(&to_middle, WIDTH / 2.0f, HEIGHT / 2.0f);
+    for (i = 0; i < 2; i++) {
+        PC_COLOR c;
+
+        pc_clear_graphics(g, white);
+        pc_set_graphics_view(g, &to_middle);
+        _pc_draw_tall_lamp(g, &state.post_parts, &lamp, i * 30.0f, eye);
+        pc_set_graphics_view(g, NULL);
+        c = pc_get_image_pixel(target, WIDTH / 2, HEIGHT / 2);
+        CHECK((c.r == 255 && c.g == 255 && c.b == 255) == (i == 1));
+    }
 }
 
 /* A building hides of a post only what is under the ray over its edge. */
@@ -1125,6 +1154,7 @@ int main(void)
         test_traffic(g, target);
         test_lights(g, target);
         test_hidden_posts();
+        test_cut_pole(g, target);
         test_trees(g, target);
         test_missing_pictures(g, target);
         test_lamps(g, target);

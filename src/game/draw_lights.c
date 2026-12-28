@@ -9,7 +9,6 @@
 
 #include "draw_prop_internal.h"
 
-#define FOOT_SIDE 7.5f
 #define CPU_LAMPS 12 /* where a level puts its own, there may be many */
 
 /* The shadows of those with height: a square cell each. */
@@ -17,7 +16,7 @@ static const _PC_POST tall_signal_shadow = {140.0f, 140.0f, 17.0f, 23.0f};
 static const _PC_POST tall_lamp_shadows[2] = {{112.0f, 112.0f, 0.0f, 15.0f},
                                           {148.0f, 148.0f, 0.0f, 0.0f}};
 /* Where the heads are, over the ground. */
-static const _PC_PART signal_head = {16.0f, 24.0f, 0.0f};
+static const _PC_PART signal_head = {-2.45f, 24.0f, 0.0f};
 static const _PC_PART lamp_head = {0.0f, 19.5f, 0.0f};
 
 typedef enum PASS {
@@ -44,8 +43,7 @@ static bool draw_tall(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, PASS pass,
         return false;
     }
     if (pass == FEET) {
-        _pc_draw_at_height(g, scene->post_parts.foot, foot, 0.0f, FOOT_SIDE,
-                           eye);
+        _pc_draw_post_foot(g, &scene->post_parts, foot, degrees, eye);
         return false;
     }
     _pc_place_part(at, foot, degrees, head);

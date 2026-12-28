@@ -1551,11 +1551,6 @@ and the brows. The CPU renderer may draw a globe as its outer ring alone, flat
 at 47, with the corners' own `u` and `v`: 6 triangles. Higher, the arm's end
 would show beside it.
 
-Until the engine draws them, `post_foot`, `post_pole`, `lamp_arm`, `lamp_head`,
-`signal_arm`, `signal_head`, `signal_lens` and `signal_sides.png` stay in
-`assets/props/`, made by `art/render_props_3d.py`; then they can go. The shadows
-keep their names, cells and middles, so both can use them.
-
 ### Smoke
 
 No collider and no cast shadow. Straight alpha, 64 px square cells, at least 2
