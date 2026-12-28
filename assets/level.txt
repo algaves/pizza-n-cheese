@@ -2491,7 +2491,7 @@ building windmill -3413 1093 angle 15
 building windmill -2933 1720 angle 0
 building lighthouse 3770 -3891 angle 10
 building pizzeria -2040 2913 angle 10
-building pizzeria 3283 -3479 angle 0
+building pizzeria 3268 -3479 angle 0
 building market -1283 3107 angle 6
 building bakery 2232 -805 angle 260
 building apartments 2184 -906 angle 257

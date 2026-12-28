@@ -170,7 +170,7 @@ LANDMARKS = [
     ("hangar", 2267, 3493, -1), ("clubhouse", -1543, -3787, 8),
     ("lighthouse", 4173, -2200, 20), ("windmill", -3413, 1093, 15),
     ("windmill", -2933, 1720, 0), ("lighthouse", 3867, -3947, 10),
-    ("pizzeria", -1773, 3067, 10), ("pizzeria", 3307, -3493, 0),
+    ("pizzeria", -1773, 3067, 10), ("pizzeria", 3268, -3479, 0),
     ("market", -933, 3107, 6),
 ]
 
