@@ -1536,7 +1536,7 @@ person's row. The usual round shadow suits 14 and 15; leave it out in 10 to 13.
 ## Doors and getting in
 
 The format of the art for getting in and out and for the pizzas to collect (#62, #69,
-#74). The doors are rendered; the courier's new sheets are not in yet. Places are "vehicle axes": px from the pivot, x
+#74). The doors and the courier's sheets are rendered. Places are "vehicle axes": px from the pivot, x
 to the nose, y to the right (as an atlas cell, y down). The driver sits on the left, y < 0.
 
 Decided: the game starts with the player on foot, who must get in, and gets out to collect
@@ -1602,9 +1602,12 @@ For the woman and the man, in the format of "People" and "Moves" (64 texel cells
 | 4 or more | `person_courier_<who>_tower.png` | `..._tower_run.png` | 16, 34 |
 | getting in and out | `person_courier_<who>_van.png`, 512 x 1024 | | |
 
+The run's advance with a pile, in px a frame: `stack` 4.0 (woman) and 3.7 (man), `tower` 3.4
+and 3.2; the walk's is 2.5 for all. `art/render_courier.py` makes these sheets.
+
 - From above, a stack looks like one box, so the number is told by the outline. `stack` is
   three boxes, each turned some 12 degrees on the one below, 8.5 x 8.5 px. `tower` is five,
-  leaning forwards, the arms spread and the head to one side to see past, 9 x 11.5 px,
+  leaning forwards, the arms spread and the head to one side to see past, about 10 x 10 px,
   never more than 11 px from the pivot. The top boxes sway 1 px against the step.
 - `_van` is 8 columns by 16 rows. "Faces" is against the vehicle's heading, clockwise.
 
@@ -1630,6 +1633,8 @@ y and "faces"; the pictures are not mirrored.
 | `delivery_b` | (-8, -12) | (-4.5, -11) | (-3.5, -9) | (-2.5, -6) | (-1.6, -1.3) |
 | `delivery_c` | (4.5, -12.5) | (7, -11.5) | (7.5, -9.5) | (8, -6.5) | (8.5, -1.8) |
 | `delivery_d` | (-7, -12.5) | (-3.5, -11.5) | (-2.5, -9.5) | (-1.2, -6.5) | (0.2, -1.9) |
+
+Column 5 reaches through a closed door: show 4 until the door is at its first opening.
 
 Getting in, the player first runs round to Stand at the nearer door. Steps are the world's,
 120 a second, and the timings are to be tuned.
