@@ -110,7 +110,7 @@ static void test_shore(void)
 /* Sailing it neither sinks nor loses its controls; ending it at sea does. */
 static void test_power_up(void)
 {
-    static const PC_CONTROLS go = {1.0f, 0.0f, false, 0.0f, false};
+    static const PC_CONTROLS go = {.throttle = 1.0f};
     PC_VEC2 at = {1700.0f, 0.0f};
     int i;
 

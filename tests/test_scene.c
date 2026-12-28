@@ -67,7 +67,7 @@ static void drive(void)
 
 static void test_mirror(void)
 {
-    const PC_CONTROLS input = {1.0f, 0.3f, false, 0, false};
+    const PC_CONTROLS input = {.throttle = 1.0f, .steering = 0.3f};
     static PC_WORLD expected;
     int i;
 
@@ -96,7 +96,7 @@ static void test_mirror(void)
 /* The mouse wheel's event reaches the camera. */
 static void test_zoom_event(void)
 {
-    const PC_CONTROLS input = {0.0f, 0.0f, false, 0, false};
+    const PC_CONTROLS input = {.throttle = 0.0f};
     PC_EVENT event = {0};
 
     event.type = PC_EVENT_ZOOM;
@@ -315,7 +315,7 @@ static void test_large(int width, int height)
 /* Drawing a step at alpha 0 repeats the end of the step before it. */
 static void test_blending(PC_GRAPHICS *g, const PC_IMAGE *target)
 {
-    const PC_CONTROLS input = {0.0f, 0.0f, false, 0, false};
+    const PC_CONTROLS input = {.throttle = 0.0f};
     PC_BODY *crate = &state.world.bodies[PC_WORLD_CRATE];
     static PC_COLOR before[HEIGHT][WIDTH];
     int x, y, moved = 0, wrong = 0;
@@ -843,7 +843,7 @@ static int count_smoke(PC_GRAPHICS *g, const PC_IMAGE *target, float x,
 /* The player's exhaust shows, and the scene goes on without its atlas. */
 static void test_exhaust(PC_GRAPHICS *g, const PC_IMAGE *target)
 {
-    const PC_CONTROLS input = {0.0f, 0.0f, false, 0, false};
+    const PC_CONTROLS input = {.throttle = 0.0f};
     const float *car = state.world.car.collider.center;
     int i;
 
@@ -872,7 +872,7 @@ static int count_engine_puffs(void)
 
 static void step_many(int steps)
 {
-    const PC_CONTROLS input = {0.0f, 0.0f, false, 0, false};
+    const PC_CONTROLS input = {.throttle = 0.0f};
 
     while (steps-- > 0) {
         pc_step_stage(&stage, &input);
@@ -1000,7 +1000,7 @@ static void test_roof_edge(PC_GRAPHICS *g, const PC_IMAGE *target)
 
 static void test_events(void)
 {
-    const PC_CONTROLS input = {0.0f, 0.0f, false, 0, false};
+    const PC_CONTROLS input = {.throttle = 0.0f};
     PC_BODY *cone = &state.world.bodies[PC_WORLD_CONE];
     PC_EVENT key = {0};
     PC_VEC2 ahead, away = {-600.0f, 600.0f};

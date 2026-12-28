@@ -344,7 +344,7 @@ static void test_own_props(void)
 /* Those a level places are as solid as the others. */
 static void test_own_tree_hit(void)
 {
-    const PC_CONTROLS throttle = {1.0f, 0.0f, false, 0, false};
+    const PC_CONTROLS throttle = {.throttle = 1.0f};
     int i;
 
     CHECK(apply("prop basil 60 0") == NULL);

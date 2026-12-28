@@ -187,7 +187,7 @@ static void test_specks(void)
 /* From past its foot, the player's car gets up each ramp and mound. */
 static void test_climbs(void)
 {
-    static const PC_CONTROLS go = {1.0f, 0.0f, false, 0.0f, false};
+    static const PC_CONTROLS go = {.throttle = 1.0f};
     int i, k, failed = 0;
 
     world.traffic.count = world.props.count = world.parked_count = 0;
