@@ -13,6 +13,8 @@
 #define PULL_OUT 25.0f      /* pixels/s: from behind one that stands */
 #define BETTER 15.0f        /* pixels/s that passing has to gain */
 #define SLOPE_OUT 0.25f     /* pixels aside for each one ahead, */
+#define ROUND_FROM 12.0f    /* px of aim: more than pulling over */
+#define SLOPE_ROUND 0.4f
 #define SLOPE_BACK 0.12f    /* less until its tail is clear too */
 #define FASTEST_ASIDE 30.0f /* pixels/s */
 
@@ -189,8 +191,12 @@ float _pc_choose_duty_speed(PC_WORLD *w, int index)
 float _pc_get_aside(const PC_TRAFFIC_CAR *car, float seconds)
 {
     const float speed = fmaxf(car->vehicle.velocity[0] * car->vehicle.ppu, 0.0f);
+    /* One that goes round a van that was left has less road to do it in. */
     const float slope =
-        fabsf(car->aim) < fabsf(car->aside) ? SLOPE_BACK : SLOPE_OUT;
+        fabsf(car->aim) < fabsf(car->aside) ? SLOPE_BACK
+        : car->duty == PC_DUTY_NONE && fabsf(car->aim) > ROUND_FROM
+            ? SLOPE_ROUND
+                                            : SLOPE_OUT;
     const float most = fminf(speed * slope, FASTEST_ASIDE) * seconds;
 
     return car->aside + fminf(fmaxf(car->aim - car->aside, -most), most);

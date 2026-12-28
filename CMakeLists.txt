@@ -255,6 +255,7 @@ add_library(pc_game STATIC
     src/game/traffic_drive.c
     src/game/traffic_lights.c
     src/game/traffic_map.c
+    src/game/traffic_pass.c
     src/game/traffic_recover.c
     src/game/traffic_route.c
     src/game/traffic_sense.c

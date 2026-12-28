@@ -268,6 +268,15 @@ typedef struct _PC_MANNER {
 
 float _pc_look_with(const PC_WORLD *w, int index, const _PC_PIECE *pieces,
                     int count, const _PC_MANNER *how);
+/* How fast it may go straight along the piece, for walls and trees too. */
+float _pc_look_along(const PC_WORLD *w, int index, const _PC_PIECE *piece);
+/*
+ * traffic_pass.c: the same as _pc_look_ahead, but going round the van that the
+ * player left on its lane: it sets the vehicle's aim.
+ */
+float _pc_look_past(PC_WORLD *w, int index, const _PC_PIECE *pieces, int count);
+/* True if it stands too near behind that van, or its queue, to go round. */
+bool _pc_is_boxed_in(const PC_WORLD *w, int index);
 
 /* Fills the PC_MAP_SIDE by PC_MAP_SIDE terrain grid of the demo. */
 void _pc_init_tiles(uint8_t *tiles);
