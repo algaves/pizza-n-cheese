@@ -93,5 +93,8 @@ void _pc_draw_signal_head(PC_GRAPHICS *g, const PC_POST_PARTS *art,
     draw_quad(g, art->signal_head, (const PC_VEC2 *)points, frame % FRAMES,
               FRAMES, frame / FRAMES, FRAMES);
     /* It makes its own light. */
-    draw_quad(g, art->signal_lens, (const PC_VEC2 *)points, lit, LENSES, 0, 1);
+    if (art->signal_lens != NULL) {
+        draw_quad(g, art->signal_lens, (const PC_VEC2 *)points, lit, LENSES, 0,
+                  1);
+    }
 }

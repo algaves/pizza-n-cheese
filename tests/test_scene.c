@@ -6,6 +6,7 @@
 #include "pc/drive_scene.h"
 #include "pc/image.h"
 
+#include "draw_prop_internal.h"
 #include "drive_scene_internal.h"
 #include "relief_internal.h"
 
@@ -397,14 +398,17 @@ static void test_traffic(PC_GRAPHICS *g, const PC_IMAGE *target)
     state.world.traffic_damage[0].zones[PC_ZONE_FRONT] = 0.0f;
 }
 
-/* Where the lit lens goes: as in DESIGN.md, from the foot. */
+/*
+ * Where a lamp of the lens shows, seen from over the foot: as in DESIGN.md, on
+ * the slanted face, which is 41.8 up at along -2 and 60.2 at along 34.
+ */
 static void get_lens_place(const PC_LIGHT *light, float along, float left,
                            PC_VEC2 out)
 {
-    const float angle = light->angle / 57.29578f;
+    const _PC_PART part = {along, left,
+                           41.8f + (along + 2.0f) * (60.2f - 41.8f) / 36.0f};
 
-    out[0] = light->foot[0] + cosf(angle) * along + sinf(angle) * left;
-    out[1] = light->foot[1] + sinf(angle) * along - cosf(angle) * left;
+    _pc_project_part(out, light->foot, light->angle, part, light->foot);
 }
 
 /* The lights alone, on white, from so near that a whole pixel is little. */
@@ -414,6 +418,12 @@ static PC_COLOR light_pixel_at(PC_GRAPHICS *g, const PC_IMAGE *target,
     const PC_COLOR white = {255, 255, 255, 255};
     _PC_SCOPE scope = {.zoom = 4.0f, .width = WIDTH, .height = HEIGHT};
 
+    /* The eye over the foot; no building is drawn, so this is all of it. */
+    memcpy(scope.car.position, state.world.traffic.map.lights[0].foot,
+           sizeof(scope.car.position));
+    scope.center[0] = at[0];
+    scope.center[1] = at[1];
+    scope.radius = 100.0f;
     pc_identity_transform(&scope.view);
     pc_translate_transform(&scope.view, -at[0], -at[1]);
     pc_scale_transform(&scope.view, scope.zoom, scope.zoom);
@@ -421,6 +431,7 @@ static PC_COLOR light_pixel_at(PC_GRAPHICS *g, const PC_IMAGE *target,
     pc_clear_graphics(g, white);
     pc_set_graphics_view(g, &scope.view);
     _pc_draw_lights(g, &state, &scope);
+    _pc_draw_near_posts(g, &state, &scope);
     pc_set_graphics_view(g, NULL);
 
     return pc_get_image_pixel(target, WIDTH / 2, HEIGHT / 2);
@@ -430,15 +441,15 @@ static PC_COLOR light_pixel_at(PC_GRAPHICS *g, const PC_IMAGE *target,
 static void test_lights(PC_GRAPHICS *g, const PC_IMAGE *target)
 {
     static const float around[4][2] = {{2, 0}, {0, 2}, {-2, 0}, {0, -2}};
-    static const float middles[3] = {24.1f, 15.2f, 6.4f}; /* by PC_LAMP */
+    static const float middles[3] = {24.5f, 15.7f, 7.0f}; /* by PC_LAMP */
     PC_TRAFFIC *t = &state.world.traffic;
     PC_LIGHT *light = &t->map.lights[0];
-    PC_TEXTURE *lens = state.lens_texture;
+    PC_TEXTURE *lens = state.post_parts.signal_lens;
     const PC_LIGHT was = *light;
     const uint32_t step = t->step;
     int heading, i;
 
-    CHECK(t->map.light_count > 0 && state.signal.post != NULL && lens != NULL);
+    CHECK(t->map.light_count > 0 && state.post_parts.signal && lens != NULL);
     light->foot[0] = -60.0f; /* in the open */
     light->foot[1] = 40.0f;
     pc_index_world(&state.world);
@@ -456,12 +467,12 @@ static void test_lights(PC_GRAPHICS *g, const PC_IMAGE *target)
                 PC_COLOR c;
 
                 get_lens_place(light, middles[lamp] + around[i][0],
-                               24.3f + around[i][1], at);
+                               24.0f + around[i][1], at);
                 /* Under it is the unlit lamp, a dim tint of its colour. */
-                state.lens_texture = NULL;
+                state.post_parts.signal_lens = NULL;
                 c = light_pixel_at(g, target, at);
                 CHECK(c.r < 180 && c.r + c.g + c.b < 400);
-                state.lens_texture = lens;
+                state.post_parts.signal_lens = lens;
                 c = light_pixel_at(g, target, at);
                 r += c.r;
                 green += c.g;
@@ -478,6 +489,26 @@ static void test_lights(PC_GRAPHICS *g, const PC_IMAGE *target)
     *light = was;
     pc_index_world(&state.world);
     t->step = step;
+}
+
+/* A building hides of a post only what is under the ray over its edge. */
+static void test_hidden_posts(void)
+{
+    const PC_BUILDING *b = &state.level.buildings[0];
+    const float top = b->floors * PC_FLOOR_HEIGHT;
+    PC_VEC2 point, eye;
+
+    CHECK(state.level.building_count > 0 && b->angle == 0.0f);
+    /* 10 px west of its wall, the eye 200 px east of the point. */
+    point[0] = b->left - 10.0f;
+    point[1] = b->top + b->height / 2.0f;
+    eye[0] = point[0] + 200.0f;
+    eye[1] = point[1];
+    /* The ray to what is z up passes over the wall at z + (540 - z) / 28.6. */
+    CLOSE(_pc_get_hidden_height(&state, point, eye),
+          (top - PC_EYE_HEIGHT * 0.035f) / (1.0f - 0.035f), 6.0);
+    eye[0] = point[0] - 200.0f; /* now the post is before it */
+    CLOSE(_pc_get_hidden_height(&state, point, eye), 0.0, 0.0);
 }
 
 static int count_bright(const PC_IMAGE *target)
@@ -509,8 +540,11 @@ static void test_trees(PC_GRAPHICS *g, const PC_IMAGE *target)
         i++;
     }
     CHECK(props->items[i].kind == PC_PROP_BASIL && canopy != NULL);
-    x = props->items[i].foot[0] + 11.0f;
-    y = props->items[i].foot[1] - 8.0f;
+    /* The canopy is over the foot, and leans away from the car. */
+    x = props->items[i].foot[0];
+    y = props->items[i].foot[1];
+    car->world.position[0] = car->previous.position[0] = x - 100.0f;
+    car->world.position[1] = car->previous.position[1] = y;
     pixel_at(g, target, x, y);
     alone = count_bright(target);
     car->world.position[0] = car->previous.position[0] = x - 24.0f;
@@ -1087,6 +1121,7 @@ int main(void)
         test_picture(g, target);
         test_traffic(g, target);
         test_lights(g, target);
+    test_hidden_posts();
         test_trees(g, target);
         test_missing_pictures(g, target);
         test_lamps(g, target);
