@@ -82,7 +82,9 @@ void _pc_unload_menu(PC_DRIVE_SCENE *scene)
         menu->letters[i].letters = NULL;
     }
     pc_destroy_image(menu->logo);
+    pc_destroy_image(menu->mark);
     pc_destroy_texture(menu->picture);
     menu->logo = NULL;
+    menu->mark = NULL;
     menu->picture = NULL;
 }

@@ -435,6 +435,8 @@ if(EMSCRIPTEN)
         -sINITIAL_MEMORY=256MB
         -sSTACK_SIZE=1MB
         ${web_assets}
+        # The tab's title, with the signature.
+        "SHELL:--pre-js ${PROJECT_SOURCE_DIR}/cmake/web-title.js"
         "SHELL:--preload-file ${gamepad_db_SOURCE_DIR}/gamecontrollerdb.txt@/assets/gamecontrollerdb.txt"
         "SHELL:--preload-file ${gamepad_db_SOURCE_DIR}/LICENSE@/assets/gamecontrollerdb.LICENSE"
     )

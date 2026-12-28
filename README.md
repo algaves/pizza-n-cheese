@@ -1,5 +1,7 @@
 # Pizza 'n' Cheese
 
+Developed by Algaves™.
+
 ![C99](https://img.shields.io/badge/C-99-A8B9CC?logo=c&logoColor=white)
 [![CMake 3.22+](https://img.shields.io/badge/CMake-3.22%2B-064F8C?logo=cmake&logoColor=white)](https://cmake.org)
 [![SDL 3.4.22](https://img.shields.io/badge/SDL-3.4.22-173C66)](https://libsdl.org)

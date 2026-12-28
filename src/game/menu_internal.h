@@ -130,7 +130,7 @@ void _pc_write_controls(_PC_LINES *lines, const PC_MENU *menu);
 
 /* A piece of assets/ui, loaded once; NULL if there is none so named. */
 PC_IMAGE *_pc_get_menu_piece(PC_MENU *menu, const char *name);
-/* A "text", "sign", "stamped" or "logo" line, over the window's pixels. */
+/* A "text", "sign", "stamped", "logo" or "mark" line, over the window's pixels. */
 void _pc_put_words(PC_MENU *menu, PC_IMAGE *target, _PC_DOTS d,
                    const char *line);
 
