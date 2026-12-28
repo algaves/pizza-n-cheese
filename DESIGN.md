@@ -1598,12 +1598,13 @@ For the woman and the man, in the format of "People" and "Moves" (64 texel cells
 |---|---|---|---|
 | nothing | `person_courier_<who>_free.png` | `..._free_run.png` | 18, 54 (made) |
 | 1 pizza | `person_courier_<who>.png` | `..._run.png` | 18, 48 (made) |
-| 2 or 3 | `person_courier_<who>_stack.png` | `..._stack_run.png` | 18, 42 |
-| 4 or more | `person_courier_<who>_tower.png` | `..._tower_run.png` | 16, 34 |
+| 2 or 3 | `person_courier_<who>_stack.png` | `..._stack_run.png` | as with 1 pizza |
+| 4 or more | `person_courier_<who>_tower.png` | `..._tower_run.png` | as with 1 pizza |
 | getting in and out | `person_courier_<who>_van.png`, 512 x 1024 | | |
 
 The run's advance with a pile, in px a frame: `stack` 4.0 (woman) and 3.7 (man), `tower` 3.4
-and 3.2; the walk's is 2.5 for all. `art/render_courier.py` makes these sheets.
+and 3.2; the walk's is 2.5 for all. A pile does not slow him. `art/render_courier.py` makes
+these sheets.
 
 - From above, a stack looks like one box, so the number is told by the outline. `stack` is
   three boxes, each turned some 12 degrees on the one below, 8.5 x 8.5 px. `tower` is five,
