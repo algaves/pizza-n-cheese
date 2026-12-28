@@ -14,7 +14,7 @@ static const PC_CONTROLS idle;
 static PC_LEVEL level;
 static PC_ROAD_NETWORK network;
 static PC_WORLD world, other, start;
-static char text[PC_MAX_LEVEL_BYTES];
+static char text[PC_MAX_LEVEL_BYTES + 32];
 
 static void load(const char *people)
 {

@@ -10,7 +10,7 @@ static const PC_CONTROLS idle;
 static PC_LEVEL level;
 static PC_ROAD_NETWORK network;
 static PC_WORLD world;
-static char text[PC_MAX_LEVEL_BYTES];
+static char text[PC_MAX_LEVEL_BYTES + 32];
 
 static const PC_TRAFFIC *const traffic = &world.traffic;
 static const PC_TRAFFIC_MAP *const map = &world.traffic.map;
