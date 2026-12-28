@@ -8,7 +8,7 @@
 #define EDGE 3.0f   /* px left to the road or the water */
 #define SWEPT 5.0f  /* and more near a corner: who turns there */
 #define NEAR 60.0f  /* px from it, passes close and would scare them */
-#define GRASS 10   /* the weight of a walk without pavement */
+#define GRASS 5    /* the weight of a walk without pavement */
 #define ZEBRA 5     /* px to each side that a crossing is painted */
 
 /*

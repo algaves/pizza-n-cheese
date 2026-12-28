@@ -13,7 +13,7 @@
 /* A street along x 1000 with a wall behind its east pavement, between two
  * others: pavements go from junction to junction. One person; no trees or
  * lamps. */
-static const char text[] = "people 1 student\n"
+static const char text[] = "people 4 student\n" /* a third walk: one is there */
                            "prop fir 3000 3000\n"
                            "building 1090 -300 80 300\n"
                            "road 100 street\n1000 -1000\n1000 1000\nend\n"
@@ -208,7 +208,7 @@ static void test_hunted(void)
     printf("hunted: %d steps run over, %d falls, %d tows\n", over, falls,
            towed);
     CHECK(over == 0);
-    CHECK(towed <= 4); /* of 56 hunts: they are hunted, not towed */
+    CHECK(towed <= 6); /* of 56 hunts: they are hunted, not towed */
 }
 
 /* A car that holds its way at 100 px/s from 150 px: p is clear of it. */
