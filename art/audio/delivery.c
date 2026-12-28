@@ -1,9 +1,11 @@
 /*
  * What happens to the pizzas, and the doors of the vans, once each.
- * delivery <out.wav> <load|deliver|lost|lost_sea|late|open|close> <variant 1..>
+ * delivery <out.wav> <load|deliver|lost|lost_sea|late|open|close|door_bell|
+ * hand_bell> <variant 1..>
  *
  * All of it is things that are really there: boxes of thick cardboard, coins,
- * the counter's bell, a kitchen timer, a latch and a door of sheet metal.
+ * the counter's bell, a kitchen timer, a latch, a door of sheet metal, the
+ * chime of a house and a brass hand bell.
  * Cardboard is a dull, hollow knock with little over 2 kHz: more is dry paper.
  */
 #include "noise.h"
@@ -213,6 +215,29 @@ static void close_door(double *out)
     free(x);
 }
 
+/* The chime of a house: a hammer on one bar, then on a lower one. */
+static void door_bell(double *out)
+{
+    bell(out, .003, 659.3, .9, .75);
+    bell(out, .34, 523.3, 1.0, .95);
+}
+/* A brass bell swung by its handle: the clapper hits one side, then the other. */
+static void hand_bell(double *out)
+{
+    double at = .003;
+    for (int k = 0; k < 7; k++) {
+        const double note = k % 2 ? 1188 : 1175, size = .9 - .07 * k;
+        const MODE brass[] = {{note, .42, 1.0},        {note * 1.012, .36, .6},
+                              {note * 2.32, .24, .65}, {note * 3.86, .11, .3},
+                              {note * 5.4, .05, .12}};
+        double *x = zeros(n);
+        strike(x, at, .3, 1, brass, 5, 1);
+        mix_rms(out, x, n, 20 * log10(size * uni(&r, .8, 1.1)) - 20);
+        free(x);
+        at += uni(&r, .095, .12);
+    }
+}
+
 int main(int argc, char **argv)
 {
     static const struct {
@@ -222,14 +247,15 @@ int main(int argc, char **argv)
     } events[] = {{"load", 1.35, 1.3, 7000},    {"deliver", 1.15, 1.3, 7000},
                   {"lost", .75, 1.6, 4500},     {"lost_sea", 1.20, 1.4, 4500},
                   {"late", 1.20, 1.2, 5000},    {"open", .60, 1.3, 5000},
-                  {"close", .50, 1.6, 5000}};
+                  {"close", .50, 1.6, 5000},
+                  {"door_bell", 1.20, 1.2, 6000}, {"hand_bell", 1.10, 1.2, 7000}};
     int e = 0, v;
     double *out, most = 0;
     if (argc < 4)
         return 1;
-    while (e < 7 && strcmp(argv[2], events[e].name))
+    while (e < 9 && strcmp(argv[2], events[e].name))
         e++;
-    if (e == 7)
+    if (e == 9)
         return 1;
     v = atoi(argv[3]);
     r.s = 12000 + 97 * (uint64_t)e + 7919 * (uint64_t)v;
@@ -242,7 +268,9 @@ int main(int argc, char **argv)
     case 3: lose_at_sea(out); break;
     case 4: run_out(out); break;
     case 5: open_door(out); break;
-    default: close_door(out);
+    case 6: close_door(out); break;
+    case 7: door_bell(out); break;
+    default: hand_bell(out);
     }
     filter(out, n, biquad(LP, events[e].top, .6, SR), 1);
     for (int i = 0; i < n; i++)
