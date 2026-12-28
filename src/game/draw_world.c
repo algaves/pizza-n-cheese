@@ -106,6 +106,7 @@ static void draw_player(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
             pc_get_sink_progress(&scene->tracks.sinking[0]));
     } else {
         _pc_draw_vehicle(g, scene, damage->kind, 0, damage, pose, zoom);
+        _pc_draw_door(g, scene, pose, zoom);
     }
 }
 

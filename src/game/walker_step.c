@@ -127,6 +127,10 @@ void _pc_step_walker(PC_WORLD *w, const PC_CONTROLS *input, float dt)
     if (!pc_is_on_foot(w)) {
         return;
     }
+    if (w->walker.seat != PC_SEAT_ON_FOOT) { /* nothing hits him there */
+        _pc_step_sequence(w, dt);
+        return;
+    }
     _pc_find_movers(w, &movers);
     p->before[0] = p->place[0];
     p->before[1] = p->place[1];

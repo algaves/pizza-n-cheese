@@ -53,6 +53,10 @@ static bool load_walker(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g, long *bytes)
             }
         }
     }
+    if (!load_picture(&scene->walker_van, g, names[1], "_van", bytes)) {
+        fprintf(stderr, "A picture of the courier is broken\n");
+        return false;
+    }
     return strcmp(pc_get_graphics_name(g), "software") == 0 ||
            load_picture(&scene->walker_shadow, g, "person_shadow", "", bytes);
 }
@@ -126,6 +130,8 @@ void _pc_unload_people(PC_DRIVE_SCENE *scene)
         }
     }
     memset(scene->walker_art, 0, sizeof(scene->walker_art));
+    pc_destroy_texture(scene->walker_van);
+    scene->walker_van = NULL;
     pc_destroy_texture(scene->walker_shadow);
     scene->walker_shadow = NULL;
 }

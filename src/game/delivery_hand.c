@@ -52,7 +52,9 @@ void _pc_take_pizzas(PC_WORLD *w)
     if (d->oven_age < d->oven_steps) {
         return; /* still cooking */
     }
-    for (i = 0; i < w->stops.base_count && pc_is_on_foot(w); i++) {
+    /* Not while he is still getting out or in. */
+    for (i = 0; i < w->stops.base_count && w->walker.seat == PC_SEAT_ON_FOOT;
+         i++) {
         if (is_at_door(w, &w->stops.bases[i])) {
             d->base = i;
             d->pizzas = pc_get_van((PC_FLEET_KIND)w->car_damage.kind)->pizzas;
