@@ -11,6 +11,8 @@
 #define TAIL_LEFT 5.0f  /* pixels of its tail still on a turn it has left */
 #define CHANGE_MIND 240 /* steps standing at a green light */
 #define PATIENCE 3600   /* steps standing, then its exit is kept free */
+#define PATIENCE_DUTY 480 /* the same of who holds it up, for one on a call
+                             that stands on its turn: each may block the other */
 #define GIVE_UP 360     /* steps standing before the line with the right */
 
 void _pc_release_all(PC_TRAFFIC_CAR *car)
@@ -65,6 +67,9 @@ static bool is_its_turn(const PC_WORLD *w, int index, const _PC_REQUEST *r)
 {
     const PC_TRAFFIC *t = &w->traffic;
     const uint32_t arrived = t->cars[index].arrived;
+    const int patience = t->cars[index].duty == PC_DUTY_RESPONDER
+                             ? PATIENCE_DUTY
+                             : PATIENCE;
     _PC_REQUEST wanted;
     int i, k;
 
@@ -77,7 +82,7 @@ static bool is_its_turn(const PC_WORLD *w, int index, const _PC_REQUEST *r)
         for (k = 0; k < other->held_count; k++) {
             /* One on its turn without it waits for no holder that is stuck. */
             if (do_conflict(&t->map, r->turn, other->held[k]) &&
-                !(r->lane < 0 && other->stood > PATIENCE)) {
+                !(r->lane < 0 && other->stood > patience)) {
                 return false;
             }
         }
