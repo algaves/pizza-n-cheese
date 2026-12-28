@@ -48,6 +48,7 @@ void _pc_take_pizzas(PC_WORLD *w)
             d->base = i;
             d->pizzas = pc_get_van((PC_FLEET_KIND)w->car_damage.kind)->pizzas;
             d->state = PC_JOB_LOADING;
+            d->order_count = 0; /* what was still open is given up */
             /* What was left in a van is of the round before. */
             memset(w->parked_pizzas, 0, sizeof(w->parked_pizzas));
             d->loaded = true;

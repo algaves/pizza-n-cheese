@@ -25,8 +25,7 @@ static void step(uint8_t *faded, const float *place, const float *at,
     }
 }
 
-void _pc_step_mark_fade(uint8_t faded[PC_MAX_PIZZAS],
-                        uint8_t base_faded[PC_MAX_BASES], const PC_WORLD *w)
+void _pc_step_mark_fade(uint8_t faded[PC_MAX_PIZZAS], const PC_WORLD *w)
 {
     const PC_DELIVERY *d = &w->delivery;
     PC_VEC2 place;
@@ -45,12 +44,5 @@ void _pc_step_mark_fade(uint8_t faded[PC_MAX_PIZZAS],
         }
         at = _pc_place_order_mark(w, &d->orders[i], &side);
         step(&faded[i], place, at, side);
-    }
-    for (i = 0; i < PC_MAX_BASES; i++) {
-        if (d->state != PC_JOB_TO_BASE || i >= w->stops.base_count) {
-            base_faded[i] = 0;
-            continue;
-        }
-        step(&base_faded[i], place, w->stops.bases[i].door, _PC_BASE_SIDE);
     }
 }

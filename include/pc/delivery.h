@@ -90,6 +90,16 @@ static inline const PC_STOP *pc_get_order_stop(const PC_STOPS *stops,
                         : &stops->addresses[order->address];
 }
 
+/*
+ * No round, or one whose other pizzas wait in a van that he left: a pizzeria
+ * gives, and the guide leads to one.
+ */
+static inline bool pc_is_empty_handed(const PC_DELIVERY *d)
+{
+    return d->state == PC_JOB_TO_BASE ||
+           (d->state == PC_JOB_DELIVERING && d->pizzas == 0);
+}
+
 /* The open order with the least time left, or -1 if none is. */
 int pc_get_delivery_order(const PC_DELIVERY *d);
 

@@ -32,7 +32,7 @@ bool pc_get_delivery_target(const PC_WORLD *w, PC_VEC2 out)
     if (d->state != PC_JOB_TO_BASE && d->state != PC_JOB_DELIVERING) {
         return false;
     }
-    if (d->state == PC_JOB_DELIVERING) {
+    if (!pc_is_empty_handed(d)) {
         i = pc_get_delivery_order(d);
         stop = i < 0 ? NULL : pc_get_order_stop(&w->stops, &d->orders[i]);
         /* On foot, down to him on the sand: it is far from the lane. */
@@ -83,12 +83,14 @@ void _pc_step_delivery(PC_WORLD *w, bool horn)
     if (d->state == PC_JOB_DELIVERING) { /* each stop has its height */
         _pc_toss_pizza(w, horn);
         _pc_hand_over(w);
-        return;
+        if (!pc_is_empty_handed(d)) {
+            return;
+        }
     }
     if (fabsf(pc_is_on_foot(w) ? w->walker.z : w->car_z) > LAND) {
         return;
     }
-    if (d->state == PC_JOB_TO_BASE) {
+    if (pc_is_empty_handed(d)) {
         _pc_take_pizzas(w);
     } else if (d->state == PC_JOB_LOADING) {
         const float *base = w->stops.bases[d->base].door;

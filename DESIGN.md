@@ -1946,7 +1946,7 @@ orange, its bulbs filling as the batch cooks; ready, it blinks for 3 s and goes.
 The guide of a round (#69). By `art/render_markers.py`. Straight
 alpha, the anchor at the middle of each picture. The four kinds are **base** (a
 pizza box, tomato `#D4241C`), **door** (amber `#FFB930`), **beach** (teal
-`#00808A`) and **park** (green `#3C8C28`, for parks and squares). Every mark, the pizzeria's too, is a thin ring in flat colour, by `art/make_halo.py`,
+`#00808A`) and **park** (green `#3C8C28`, for parks and squares). Every mark of a delivery point is a thin ring in flat colour, by `art/make_halo.py`,
 lying on the ground: no wall, no rising rings, no glow. It is a thing of the
 world, turned and zoomed with the view, not upright on the screen. The guide
 arrow keeps the kind's symbol.
@@ -1958,7 +1958,6 @@ two steps, by a half-faded copy.
 
 | Picture | Texels | Drawn at | Where |
 |---|---|---|---|
-| `icons/mark_base.png` | 256 x 256 | 48 px cell, ring 36 px across | on the ground at a pizzeria's door, whenever the round goes back to it |
 | `icons/mark_door.png` | 256 x 256 | 32 px cell, ring 24 px across | on the ground at an order's door |
 | `icons/mark_beach.png` | 256 x 256 | 32 px cell, ring 24 px across | on the ground at a beach order |
 | `icons/mark_park.png` | 256 x 256 | 32 px cell, ring 24 px across | on the ground at a park's or square's order |

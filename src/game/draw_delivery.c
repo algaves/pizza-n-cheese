@@ -87,8 +87,7 @@ static void draw_mark(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                       const _PC_SCOPE *scope, const float *at, float side,
                       PC_STOP_MARK kind, float shown, _PC_MARKS which)
 {
-    const bool door =
-        kind == PC_STOP_MARK_BASE || pc_is_on_foot(&scene->world);
+    const bool door = pc_is_on_foot(&scene->world);
     /* On the sand it is lower, and seen from the eye. */
     const float low =
         kind == PC_STOP_MARK_BEACH
@@ -123,14 +122,7 @@ void _pc_draw_delivery_marks(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     const PC_STOPS *stops = &scene->world.stops;
     int i;
 
-    if (d->state == PC_JOB_TO_BASE) {
-        for (i = 0; i < stops->base_count; i++) {
-            draw_mark(g, scene, scope, stops->bases[i].door, _PC_BASE_SIDE,
-                      PC_STOP_MARK_BASE,
-                      1.0f - (float)scene->base_faded[i] / _PC_FADE_STEPS,
-                      which);
-        }
-    } else if (d->state == PC_JOB_DELIVERING) {
+    if (d->state == PC_JOB_DELIVERING) {
         for (i = 0; i < d->order_count; i++) {
             if (d->orders[i].open) {
                 float side;

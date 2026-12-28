@@ -16,12 +16,13 @@ bool _pc_load_delivery(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
     bool broken = false;
     int i;
 
-    for (i = 0; i < PC_STOP_MARKS; i++) {
+    /* A pizzeria has no circle. */
+    for (i = PC_STOP_MARK_DOOR; i < PC_STOP_MARKS; i++) {
         scene->mark_art[i] = _pc_load_picture(g, marks[i], 2, 1.0f, &broken);
     }
     /* The CPU renderer tints slowly: it fades by a second picture. */
     if (strcmp(pc_get_graphics_name(g), "software") == 0) {
-        for (i = 0; i < PC_STOP_MARKS; i++) {
+        for (i = PC_STOP_MARK_DOOR; i < PC_STOP_MARKS; i++) {
             scene->mark_faded_art[i] =
                 _pc_load_picture(g, marks[i], 2, 0.5f, &broken);
         }
