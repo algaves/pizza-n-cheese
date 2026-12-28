@@ -25,7 +25,7 @@ TILT = math.radians(90.0)           # upright: the lamps look at the traffic
 FACE = (-2.7, 24.0, 47.0)           # of the head, its middle on the arm's end
 HEAD, DEEP = (14.7, 4.8), 5.4       # half its face; how deep
 PITCH = 9.8                         # from lamp to lamp
-BROW, BROW_AT, BROW_OUT = 4.0, (4.0, 4.7), 1.8  # half; over its lamp; how far
+BROW, BROW_AT, BROW_OUT = 4.0, (4.0, 4.7), 0.6  # half; over its lamp; how far
 
 GLOBE = ((2.9, 44.0), (4.1, 47.0), (2.75, 50.5))         # radius, up
 GLOBE_CELL = 8.4
@@ -234,7 +234,7 @@ def block_of(angle, turn, side):
 def main():
     slopes, top = globe_top()
     parts = (("foot", foot()), ("pole", pole()), ("neck", neck()),
-             ("neck, twin", neck(True)), ("arm, to 24", arm(24.0)),
+             ("neck, twin", neck(True)), ("arm, to 19.2", arm(19.2)),
              ("head", head_sides() + head_face()),
              ("brow, red", brow(0)), ("brow, amber", brow(1)),
              ("brow, green", brow(2)),
