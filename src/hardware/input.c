@@ -1,10 +1,28 @@
 #include <SDL3/SDL.h>
 
+#include <stdio.h>
+
 #include "pc/input.h"
+#include "bindings_internal.h"
 #include "input_internal.h"
+
+/* Where the desktop keeps the bindings; on the web it lasts the session. */
+static void load_bindings(void)
+{
+    char *folder = SDL_GetPrefPath("algaves", "pizza-n-cheese");
+    char path[1024];
+
+    if (folder != NULL &&
+        (size_t)snprintf(path, sizeof(path), "%scontrols.txt", folder) <
+            sizeof(path)) {
+        _pc_use_bindings_file(path);
+    }
+    SDL_free(folder);
+}
 
 void pc_install_input(void)
 {
+    load_bindings();
     _pc_install_gamepads();
 }
 

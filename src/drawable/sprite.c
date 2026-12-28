@@ -16,6 +16,13 @@ void pc_init_sprite(PC_SPRITE *sprite, const PC_TEXTURE *texture, float width)
 void pc_draw_sprite(PC_GRAPHICS *g, const PC_SPRITE *sprite, float x, float y,
                     float angle)
 {
+    pc_draw_sprite_part(g, sprite, x, y, angle, 0.0f, 0.0f, 1.0f, 1.0f);
+}
+
+void pc_draw_sprite_part(PC_GRAPHICS *g, const PC_SPRITE *sprite, float x,
+                         float y, float angle, float u0, float v0, float u1,
+                         float v1)
+{
     static const int indices[6] = {0, 1, 2, 0, 2, 3};
     static const float corners[4][2] = {
         {0.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f}, {0.0f, 1.0f}};
@@ -28,8 +35,8 @@ void pc_draw_sprite(PC_GRAPHICS *g, const PC_SPRITE *sprite, float x, float y,
     pc_rotate_transform(&place, angle);
     pc_translate_transform(&place, x, y);
     for (i = 0; i < 4; i++) {
-        vertices[i].u = corners[i][0];
-        vertices[i].v = corners[i][1];
+        vertices[i].u = corners[i][0] > 0.0f ? u1 : u0;
+        vertices[i].v = corners[i][1] > 0.0f ? v1 : v0;
         vertices[i].x = (corners[i][0] - 0.5f) * sprite->width;
         vertices[i].y = (corners[i][1] - 0.5f) * sprite->height;
         vertices[i].color = white;

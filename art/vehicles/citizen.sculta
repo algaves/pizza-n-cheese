@@ -1,0 +1,23 @@
+# What every citizens' car has. Evaluate last: common, pizza, fleet, the car,
+# this. The car sets ZC, B, C (and BD, CD), F0 and R0 (where the roof ends at
+# the front and the rear), FX and FZ (foot of the windscreen), WF and WR (the
+# axles), WY and WH (their half track and radius).
+RD = [r for r in CD if r[0]>R0-0.02 and r[0]<F0+0.02]
+HW = CD[len(CD)-1][1]
+paint_body = hull(BD) | smooth(60) | mat("paint")
+paint_roof = vanshell(RD,ZC,0.02) | smooth(60) | mat("paint")
+glass = screen([r for r in CD if r[0]>F0-0.04],F0,FX-F0) | smooth(60) | mat("glass")
+glass_rear = screen([r for r in CD if r[0]<R0+0.04],9,1) | smooth(60) | mat("glass")
+paint_posts = union([posts([r for r in CD if r[0]>F0-0.04],F0,FX-F0,[0.86,0.9,0.94,0.97]), posts([r for r in CD if r[0]<R0+0.04],9,1,[0.8,0.86,0.92,0.97])]) | smooth(60) | mat("paint")
+trim_seals = union([hoop(RD[len(RD)-1],0.01,0,0.016), hoop(RD[0],-0.01,0,0.016), sill(CD[len(CD)-1],F0,FX-F0,0.022)]) | mat("trim")
+trim_wipers = parked(FX-0.06,HW*0.72) | mat("trim")
+cabin_interior = floorpan([r for r in BD if r[0]>CD[0][0]+0.06 and r[0]<FX-0.05]) | mat("cabin")
+cabin_dash = dashboard(FX-0.1,HW*0.88,FZ+0.02) | mat("dash")
+cabin_wheel = steering(FX-0.5,0.34,FZ+0.1) | mat("wheel")
+cabin_seats = seatpair(FX-0.86,0.34,FZ+0.05) | mat("seats")
+trim_wheels = wheelset(WF,WR,WY,WH) | mat("rubber")
+chrome_hubs = union([cyl(WH*0.54,0.29,axis="y",at=(x,sd*WY,WH)) for x in [WF,WR] for sd in [-1,1]]) | bevel(all,0.02) | smooth(60) | mat("chrome")
+# The hull is open at both ends: dark plugs.
+NOSE = BD[len(BD)-1]
+TAIL = BD[0]
+black_plugs = union([box(0.06,NOSE[1]*2.3,NOSE[2]-0.3,at=(NOSE[0]-0.07,0,0.16+NOSE[2]/2)), box(0.06,TAIL[1]*1.98,TAIL[2]-0.42,at=(TAIL[0]+0.05,0,0.14+TAIL[2]/2))]) | mat("black")

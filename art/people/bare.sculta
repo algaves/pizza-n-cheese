@@ -1,0 +1,7 @@
+# Bodies in swimwear: evaluate common.sculta, this file and then one person, in
+# the same Sculta call. The skin is one shape from the neck to the ankles and
+# wrists; art/render_people_moves.py says where a swimsuit covers it.
+def bare_limb(side,f)=hold(body([(-0.515,0,0,0.026,0.022),(-0.5,0,0,0.027,0.023),(-0.43,0,0,0.033*f,0.031*f),(-0.34,0.002,0,0.043*f,0.040*f),(-0.29,0,0,0.038*f,0.037*f),(-0.25,0,0,0.038*f,0.037*f),(-0.16,0.003,0,0.047*f,0.042*f),(-0.06,0,0,0.052*f,0.048*f),(0.0,0,0,0.044*f,0.043*f),(0.025,0,0,0.024,0.024)],2),side)
+def bare_leg(side,f)=body([(0.05,-0.01,side*0.088,0.03,0.027),(0.085,-0.008,side*0.088,0.034,0.03),(0.15,-0.01,side*0.088,0.037*f,0.034*f),(0.24,-0.018,side*0.088,0.048*f,0.045*f),(0.33,-0.02,side*0.088,0.056*f,0.051*f),(0.42,-0.004,side*0.088,0.05*f,0.047*f),(0.47,0.004,side*0.088,0.053*f,0.049*f),(0.53,0.004,side*0.088,0.056*f,0.053*f),(0.62,0.002,side*0.088,0.068*f,0.064*f),(0.74,0,side*0.087,0.083*f,0.077*f),(0.84,-0.002,side*0.084,0.092*f,0.082*f),(0.89,-0.004,side*0.08,0.085*f,0.075*f)],2)
+# The torso L with its limbs, and what stands out of it: ellipsoids M, soft.
+def flesh(L,M,fa,fl)=body(L,2.25) | sadd(union([ell(a,b,c,x,sd*y,z) for (a,b,c,x,y,z) in M for sd in [-1,1]]),0.04,voxel_size=0.007) | sadd(union([bare_leg(1,fl),bare_leg(-1,fl)]),0.03,voxel_size=0.007) | sadd(union([bare_limb(1,fa),bare_limb(-1,fa)]),0.035,voxel_size=0.007)

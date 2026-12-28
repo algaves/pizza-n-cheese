@@ -1,0 +1,49 @@
+# Evaluate this file and then one vehicle file, in the same Sculta call
+# (Sculta may refuse an include() inside an included file).
+# Shared by the vehicles: include() this first. A vehicle defines the
+# stations B and C, their dense copies BD and CD (see dense()), and rib(x, s).
+# P: point on the lower body; G: on the greenhouse, windscreen bowed forwards;
+# Q: over the body at (x, y). patch() and path() lay details on the body.
+def cr(a,b,c,d,t)=0.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t)
+def st(L,i,j,t)=cr(L[max(i-1,0)][j],L[i][j],L[i+1][j],L[min(i+2,len(L)-1)][j],t)
+def cs(s)=1-0.18*s*s-0.82*pow(abs(s),10)
+def surf(x,s,w,h)=0.35+(h-0.35)*cs(s)+rib(x,s)
+def P(x,s,w,h,dz)=(x, s*w, surf(x,s,w,h)+dz)
+def G(x,s,w,h,dz)=(x-0.17*pow(s,4)*max(0,x-BOW)/0.9, s*w, 0.82+(h-0.82)*(1-0.12*s*s-0.4*pow(abs(s),8))+dz)
+def lin(a,b,t)=a+(b-a)*t
+def at(x,j)=sum([BD[i][j]+(BD[i+1][j]-BD[i][j])*(x-BD[i][0])/(BD[i+1][0]-BD[i][0]) for i in range(len(BD)-1) if x>=BD[i][0] and x<BD[i+1][0]])
+def Q(x,y,dz)=(x, y, surf(x,y/at(x,1),at(x,1),at(x,2))+dz)
+def patch(x0,x1,y0,y1,dz)=sheet([[Q(x0+(x1-x0)*i/4, y0+(y1-y0)*k/4, dz) for k in range(5)] for i in range(5)], t=0.008)
+def path(pts,dz,r)=tube([Q(pts[i][0]+(pts[i+1][0]-pts[i][0])*k/3, pts[i][1]+(pts[i+1][1]-pts[i][1])*k/3, dz) for i in range(len(pts)-1) for k in range(3)] + [Q(pts[len(pts)-1][0],pts[len(pts)-1][1],dz)], r=r)
+def arc(R,dz)=[G(R[0],s,R[1],R[2],dz) for s in SR]
+
+# The parts most vehicles share. A vehicle that uses G sets BOW, the x from
+# which its windscreen bows.
+S = [-1,-0.985,-0.96,-0.92,-0.86,-0.8,-0.74,-0.66,-0.56,-0.44,-0.3,-0.15,0,0.15,0.3,0.44,0.56,0.66,0.74,0.8,0.86,0.92,0.96,0.985,1]
+SC = [(s, cs(s)) for s in S]
+SG = [-1,-0.98,-0.95,-0.9,-0.82,-0.76,-0.6,-0.4,-0.2,0,0.2,0.4,0.6,0.76,0.82,0.9,0.95,0.98,1]
+SR = [-0.76,-0.72,-0.6,-0.4,-0.2,0,0.2,0.4,0.6,0.72,0.76]
+def dense(L)=[(st(L,i,0,k/3),st(L,i,1,k/3),st(L,i,2,k/3)) for i in range(len(L)-1) for k in range(3)] + [L[len(L)-1]]
+def hull(L)=sheet([[(x, s*w, 0.35+(h-0.35)*c) for (s,c) in SC] for (x,w,h) in L], t=0.02)
+def glasshouse(L)=sheet([[G(x,s,w,h,0) for s in SG] for (x,w,h) in L], t=0.008)
+def panel(L,ss,dz)=sheet([[G(x,s,w,h,dz) for s in ss] for (x,w,h) in L], t=0.012)
+def pillars(L,ss,dz)=union([sheet([[G(x,k*s,w,h,dz) for s in ss] for (x,w,h) in L], t=0.012) for k in [-1,1]])
+def arcline(R,r)=tube([G(R[0],s,R[1],R[2],0.02) for s in SR], r=r)
+def edges(L,s0,r,dz)=union([tube([G(x,k*s0,w,h,dz) for (x,w,h) in L], r=r) for k in [-1,1]])
+def floorpan(L)=sheet([[P(x,s,w,h,0.022) for s in [-0.8,-0.66,-0.44,-0.15,0.15,0.44,0.66,0.8]] for (x,w,h) in L], t=0.008)
+# Cabin: x is the foot of the windscreen, w half its width, z the dashboard.
+def dashboard(x,w,z)=extrude2d([(x-0.3,-w),(x-0.1,-w*0.96),(x-0.02,-w*0.5),(x,0),(x-0.02,w*0.5),(x-0.1,w*0.96),(x-0.3,w),(x-0.24,w*0.35),(x-0.24,-w*0.35)], z-0.06, z)
+def steering(x,y,z)=union([torus(0.155,0.027), box(0.045,0.29,0.022), box(0.15,0.045,0.022,at=(-0.075,0,0)), sphere(0.055)]) | rot(0,-32,0) | move(x,y,z)
+def seatpair(x,y,z)=union([union([box(0.3,0.42,0.06,at=(x+0.14,k*y,z-0.06)), box(0.14,0.44,0.16,at=(x-0.06,k*y,z+0.04)), box(0.1,0.2,0.1,at=(x-0.14,k*y,z+0.14))]) for k in [-1,1]])
+def mirrorpair(x,w,z)=union([extrude2d([(x+a,k*(w+b)) for (a,b) in [(0.14,-0.1),(0.1,0.08),(0.01,0.2),(-0.045,0.21),(-0.07,0.18),(-0.03,0.1),(0.02,-0.1)]], z-0.04, z+0.04) for k in [-1,1]])
+def wheelset(xf,xr,y,r)=union([cyl(r,0.26,axis="y",at=(x,k*y,r)) for x in [xr,xf] for k in [-1,1]])
+def wiperpair(x,w,z)=union([tube([(x,w*0.5,z),(x-0.08,0.0,z+0.05),(x-0.2,-w*0.5,z+0.1)],r=0.013), tube([(x,-w*0.45,z),(x-0.11,-w*0.68,z+0.04),(x-0.24,-w*0.82,z+0.07)],r=0.013)])
+# Swept headlamps. rows = [(y, back x, front x)] from the inner end outwards:
+# a black bezel, a bright lens, a LED strip along the back edge and projectors.
+# (The index names matter: a macro's arguments are pasted into its body, so
+# these must not reuse the i, j and k of at() and path().)
+def lens(R,sd,dz)=sheet([[Q(lin(b,f,u/3),sd*y,dz) for u in range(4)] for (y,b,f) in R], t=0.012)
+def lenses(R,dz)=union([lens(R,sd,dz) for sd in [-1,1]])
+def bezel(R)=[(y-0.03 if y==R[0][0] else y+0.025 if y==R[len(R)-1][0] else y, b-0.04, f+0.03) for (y,b,f) in R]
+def leds(R)=union([path([(b+0.03, sd*y) for (y,b,f) in R], 0.045, 0.02) for sd in [-1,1]])
+def projectors(R)=union([sphere(0.055, at=Q(lin(R[m][1],R[m][2],0.64),sd*R[m][0],0.025)) for m in [1,2] for sd in [-1,1]])

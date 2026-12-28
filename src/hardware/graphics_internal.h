@@ -1,4 +1,4 @@
-/* PC_GRAPHICS, shared by graphics.c and graphics_draw.c only. */
+/* PC_GRAPHICS, shared by the graphics_*.c files only. */
 #ifndef _PC_GRAPHICS_INTERNAL_H
 #define _PC_GRAPHICS_INTERNAL_H
 
@@ -10,5 +10,8 @@ struct PC_GRAPHICS {
     bool software; /* see pc_draw_geometry */
     bool to_image; /* flushed after each call: the image is always current */
 };
+
+/* graphics_draw.c: call it after drawing anything. */
+void _pc_flush_image(PC_GRAPHICS *g);
 
 #endif

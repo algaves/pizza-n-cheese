@@ -1,0 +1,36 @@
+# La Duquesa: a varnished launch with a rounded stern, two cockpits with an
+# engine hatch between them, and a picnic on the rear seat.
+B = [(-2.4,0.28,0.5),(-2.3,0.44,0.56),(-1.9,0.66,0.62),(-1.0,0.83,0.68),(0,0.88,0.74),(0.8,0.82,0.8),(1.5,0.6,0.85),(2.0,0.36,0.87),(2.3,0.16,0.86),(2.44,0.03,0.84)]
+PW = 9
+BD = dense(B)
+_wells = union([extrude2d(off(sq(0.42,0.6,0.4),0.26,0), 0.3, 1.4), extrude2d(off(sq(0.4,0.55,0.4),-1.22,0), 0.3, 1.4)])
+mahogany_hull = skin(BD) | cut(_wells) | smooth(50) | mat("mahogany")
+gel_rub = rail(BD,0.0,0.42,0.03) | smooth(60) | mat("gel")
+chrome_rub = rail(BD,0.03,0.42,0.02) | smooth(60) | mat("chrome")
+redwood_wells = union([well(0.42,0.6,0.4,0.2,0.74) | move(0.26,0,0), well(0.4,0.55,0.4,0.2,0.66) | move(-1.22,0,0)]) | smooth(40) | mat("redwood")
+teak_floors = union([extrude2d(sq(0.41,0.59,0.4),0.16,0.2) | move(0.26,0,0), extrude2d(sq(0.39,0.54,0.4),0.16,0.2) | move(-1.22,0,0)]) | mat("teak")
+chrome_rims = union([lip(0.42,0.6,0.4,0.26,0.735,0.785), lip(0.4,0.55,0.4,-1.22,0.66,0.7)]) | smooth(60) | mat("chrome")
+vinyl_seats = union([cushion(0.34,1.06,0.16,0.05) | move(0.09,0,0.46), cushion(0.11,1.06,0.26,0.04) | move(-0.1,0,0.6), cushion(0.32,0.96,0.16,0.05) | move(-1.38,0,0.42), cushion(0.11,0.96,0.26,0.04) | move(-1.55,0,0.54)]) | smooth(50) | mat("vinyl")
+vinylred_piping = union([cushion(0.3,0.05,0.03,0.01) | move(xx,yy,zz) for (xx,zz) in [(0.09,0.545),(-1.38,0.505)] for yy in [-0.36,-0.18,0,0.18,0.36]]) | mat("vinylred")
+redwood_dash = box(0.12,1.0,0.05) | bevel(all,0.015) | move(0.6,0,0.76) | mat("redwood")
+steel_dials = union([cyl(0.045,0.03,at=(0.6,yy,0.79)) for yy in [-0.16,-0.02,0.12]]) | mat("lens")
+gel_wheel = steering(0.42,-0.3,0.76) | mat("gel")
+glass = union([sheet([[(0.94-0.3*tt-0.14*gg, sd*0.62*tt, 0.8+0.2*gg) for tt in [0,0.5,1]] for gg in [0,1]], t=0.012) for sd in [-1,1]]) | mat("glass")
+chrome_screen = union([tube([(0.94-0.3*tt-0.14*gg, sd*0.62*tt, 0.8+0.2*gg) for tt in [0,0.5,1]],r=0.022) for gg in [0,1] for sd in [-1,1]] + [tube([(0.94,0,0.8),(0.8,0,1.0)],r=0.025)]) | smooth(60) | mat("chrome")
+# The engine hatch with its vents, and the chrome spear down the foredeck.
+chrome_hatch = union([tube([D(xx,yy,0.012) for (xx,yy) in [(-0.7,-0.4),(-0.3,-0.4)]],r=0.012), tube([D(xx,yy,0.012) for (xx,yy) in [(-0.7,0.4),(-0.3,0.4)]],r=0.012), tube([D(-0.5,yy/4,0.012) for yy in [-1.8,-0.9,0,0.9,1.8]],r=0.012)]) | mat("chrome")
+chrome_vents = union([sphere(1,segs=24,rings=14) | scale(0.12,0.07,0.07) | move(-0.5,sd*0.6,0.72) for sd in [-1,1]]) | smooth(60) | mat("chrome")
+chrome_spear = tube([D(1.0+1.4*uu/10,0,0.01) for uu in range(11)], r=0.028) | smooth(60) | mat("chrome")
+chrome_cutwater = union([tube([D(2.0+0.4*uu/5,sd*at(2.0+0.4*uu/5,1)*0.93,0.02) for uu in range(6)], r=0.028) for sd in [-1,1]]) | smooth(60) | mat("chrome")
+lamp_bow = sphere(1,segs=32,rings=18) | scale(0.09,0.09,0.07) | move(1.72,0,0.91) | smooth(60) | mat("lens")
+chrome_bow = torus(0.095,0.022,segs=32) | move(1.72,0,0.89) | smooth(60) | mat("chrome")
+tail_port = sphere(0.045,at=(1.55,0.36,0.88)) | smooth(60) | mat("tail")
+green_star = sphere(0.045,at=(1.55,-0.36,0.88)) | smooth(60) | mat("green")
+chrome_cleats = union([cleat(-1.95,sd*0.45,0.62) for sd in [-1,1]]) | smooth(60) | mat("chrome")
+# A pennant on a short staff, and the picnic: a basket, a loaf and a cheese.
+chrome_staff = tube([(-2.2,0,0.6),(-2.36,0,1.0)],r=0.018) | mat("chrome")
+red_pennant = sheet([[(-2.33-0.1*uu, 0.04*sin(uu*2.2)+0.02*vv, 0.97-0.13*vv*(1-uu/4)) for vv in [0,1]] for uu in [0,0.4,0.8]], t=0.01) | mat("red")
+wood_basket = cushion(0.26,0.34,0.18,0.03) | rot(0,0,12) | move(-1.36,-0.26,0.6) | mat("wood")
+gel_cloth = cushion(0.2,0.27,0.03,0.01) | rot(0,0,12) | move(-1.36,-0.26,0.7) | mat("gel")
+crust_loaf = sphere(1,segs=32,rings=16) | scale(0.24,0.055,0.05) | rot(0,0,70) | move(-1.34,-0.24,0.75) | smooth(60) | mat("crust")
+cheese_wheel = cyl(0.12,0.08,segs=32,at=(-1.36,0.2,0.56)) | bevel(all,0.015) | smooth(50) | mat("cheese")

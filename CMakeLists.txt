@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(pizza-n-cheese VERSION 0.1.0 LANGUAGES C)
+project(pizza-n-cheese VERSION 0.0.1 LANGUAGES C)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
@@ -149,15 +149,23 @@ set_project_warnings(pc_entity)
 # Hardware and drawable layers: everything that talks to SDL. One library, as
 # the two share each other's opaque types (src/hardware/sdl_internal.h).
 add_library(pc_hardware STATIC
+    src/drawable/font.c
+    src/drawable/font_image.c
     src/drawable/image.c
     src/drawable/image_reduce.c
     src/drawable/shape.c
     src/drawable/sprite.c
     src/drawable/texture.c
     src/hardware/audio.c
+    src/hardware/bindings.c
+    src/hardware/bindings_file.c
+    src/hardware/bindings_name.c
+    src/hardware/bindings_press.c
     src/hardware/gamepad.c
     src/hardware/graphics.c
     src/hardware/graphics_draw.c
+    src/hardware/graphics_text.c
+    src/hardware/graphics_upright.c
     src/hardware/input.c
     src/hardware/keyboard.c
     src/hardware/listener.c
@@ -176,46 +184,221 @@ set_project_warnings(pc_hardware)
 # Demo simulation without SDL, shared with the tests
 add_library(pc_game STATIC
     src/game/bake_blocks.c
+    src/game/bake_bridge.c
+    src/game/bake_decks.c
+    src/game/bake_cull.c
     src/game/bake_ground.c
     src/game/bake_paint.c
     src/game/bake_lanes.c
+    src/game/bake_marks.c
+    src/game/bake_overview.c
     src/game/bake_roof.c
+    src/game/bake_shade.c
+    src/game/bake_shore.c
+    src/game/bake_surface.c src/game/bake_runway.c
     src/game/bake_tiling.c
+    src/game/bake_wear.c
     src/game/bake_weather.c
+    src/game/building_looks.c
+    src/game/building_view.c
     src/game/camera.c
+    src/game/damage.c
     src/game/ground_at.c
+    src/game/ground_cache.c
+    src/game/level_bridges.c
     src/game/level_parse.c
     src/game/level_statement.c
+    src/game/level_parked.c
     src/game/level_kind.c
+    src/game/level_props.c
+    src/game/level_shape.c
     src/game/noise.c
+    src/game/walk_map.c src/game/walk_corner.c src/game/walk_cross.c
+    src/game/walk_point.c src/game/walk_road.c src/game/walk_trace.c
+    src/game/walk_turns.c src/game/walk_leg.c src/game/walk_room.c src/game/people_table.c src/game/people_frame.c
+    src/game/people_step.c src/game/people_walk.c src/game/people_spawn.c
+    src/game/people_threat.c src/game/people_flee.c src/game/people_fall.c
+    src/game/people_push.c src/game/people_room.c src/game/people_apart.c
+    src/game/people_beach.c src/game/people_bathe.c src/game/people_swim.c
+    src/game/people_places.c src/game/people_way.c
+    src/game/traffic_people.c src/game/traffic_crossing.c
+    src/game/events.c src/game/event_route.c src/game/event_way.c
+    src/game/offences.c src/game/wanted.c src/game/pursuit_route.c
+    src/game/pursuit_drive.c src/game/pursuit_ram.c src/game/pursuit_sight.c
+    src/game/pursuit_call.c
+    src/game/event_chase.c src/game/event_drive.c src/game/siren_sound.c
+    src/game/place_props.c
+    src/game/place_rules.c
     src/game/road_bounds.c
     src/game/road_curve.c
     src/game/road_find.c
+    src/game/road_tee.c
+    src/game/road_lane.c
+    src/game/shape_curve.c
+    src/game/shore_find.c src/game/cover_find.c
+    src/game/smoke.c
+    src/game/smoke_emit.c
+    src/game/cone_fall.c src/game/footprint_order.c
+    src/game/sound_mix.c src/game/sound_table.c
+    src/game/sound_shots.c src/game/sound_pairs.c src/game/tyre_voice.c
+    src/game/seat_sound.c src/game/pizza_sound.c
+    src/game/engine_sound.c src/game/traffic_sound.c
+    src/game/tyre_sound.c src/game/crash_sound.c src/game/scrape_sound.c
+    src/game/horn_sound.c src/game/water_sound.c src/game/sea_sound.c
+    src/game/tracks.c
+    src/game/spray_emit.c
+    src/game/sink.c
+    src/game/tracks_tyre.c
+    src/game/tracks_lay.c
+    src/game/tyre_slip.c
+    src/game/tracks_vehicles.c
+    src/game/wake.c
+    src/game/wake_wave.c
+    src/game/wake_hull.c src/game/boat_wakes.c
+    src/game/water_bank.c
+    src/game/water_places.c
+    src/game/water_life.c
+    src/game/traffic_conflict.c
+    src/game/traffic_cross.c
+    src/game/traffic_drive.c
+    src/game/traffic_lights.c
+    src/game/traffic_split.c
+    src/game/traffic_map.c
+    src/game/pass_side.c
+    src/game/traffic_pass.c
+    src/game/traffic_recover.c
+    src/game/traffic_route.c
+    src/game/traffic_sense.c
+    src/game/traffic_track.c
+    src/game/traffic_turn.c
+    src/game/traffic_way.c
+    src/game/traffic_yield.c
+    src/game/boat_table.c src/game/boat_place.c src/game/boat_route.c
+    src/game/boat_drive.c
+    src/game/boat_sail.c src/game/boat_sense.c src/game/boat_hits.c
+    src/game/boat_board.c
+    src/game/level_routes.c
     src/game/world_level.c
-    src/game/world_buildings.c
+    src/game/world_bodies.c
+    src/game/world_buildings.c src/game/service.c
+    src/game/world_services.c src/game/world_tow.c
+    src/game/world_items.c src/game/level_items.c
+    src/game/stop_door.c src/game/stop_find.c src/game/world_delivery.c src/game/delivery_orders.c
+    src/game/delivery_hand.c src/game/delivery_toss.c src/game/beach_find.c
+    src/game/mark_fade.c src/game/customers.c src/game/customer_act.c
+    src/game/park_find.c
+    src/game/delivery_round.c src/game/delivery_drive.c src/game/delivery_pay.c
+    src/game/delivery_loss.c src/game/delivery_cook.c src/game/walker_block.c src/game/walker_step.c
+    src/game/walker_seat.c src/game/walker_view.c src/game/walker_swap.c
+    src/game/walker_door.c src/game/walker_sequence.c
+    src/game/walker_round.c
+    src/game/world_cells.c
+    src/game/world_obstacles.c
+    src/game/world_parked.c
+    src/game/world_rails.c
+    src/game/spans.c
+    src/game/world_hits.c
     src/game/world_init.c
+    src/game/world_input.c
     src/game/world_map.c
     src/game/world_step.c
+    src/game/world_traffic.c src/game/world_water.c
+    src/game/world_fall.c src/game/heights.c
+    src/game/heights_load.c src/game/heights_fine.c
+    src/game/land_cut.c
+    src/game/van_table.c
+    src/game/world_vehicle.c
 )
 target_link_libraries(pc_game PUBLIC pc_physics pc_controls)
 set_project_warnings(pc_game)
-# The ground's bake runs per texel at load: too slow without optimization.
+# Per texel, or per pair of points, at load: too slow without optimization.
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     set_source_files_properties(
         src/game/bake_ground.c src/game/bake_paint.c src/game/bake_tiling.c
-        src/game/bake_weather.c src/game/road_find.c src/game/ground_at.c
+        src/game/bake_weather.c src/game/road_find.c src/game/road_tee.c
+        src/game/ground_at.c
         src/game/noise.c src/game/bake_lanes.c src/game/bake_roof.c
-        src/game/bake_blocks.c
+        src/game/bake_blocks.c src/game/bake_decks.c src/game/road_lane.c
+        src/game/bake_bridge.c src/game/level_bridges.c
+        src/game/bake_cull.c src/game/bake_overview.c
+        src/game/bake_marks.c src/game/bake_wear.c
+        src/game/bake_shore.c src/game/bake_surface.c src/game/bake_runway.c
+        src/game/bake_shade.c
+        src/game/shore_find.c src/game/cover_find.c
+        src/game/traffic_conflict.c src/game/traffic_cross.c
+        src/game/walk_map.c src/game/walk_corner.c src/game/walk_cross.c
+        src/game/walk_point.c src/game/walk_road.c
+        src/game/walk_trace.c src/game/walk_turns.c src/game/walk_leg.c
+        src/game/walk_room.c src/game/people_beach.c
         PROPERTIES COMPILE_OPTIONS "$<$<CONFIG:Debug>:-O2>")
 endif()
 
 # The demo as a scene: ties the simulation to the drawable and entity layers
 add_library(pc_demo STATIC
+    src/game/vehicle_art.c
+    src/game/vehicle_art_load.c
+    src/game/building_art_load.c
+    src/game/draw_block.c
+    src/game/draw_buildings.c
+    src/game/draw_damage.c
+    src/game/draw_door.c
+    src/game/door_art_load.c
+    src/game/draw_lights.c src/game/draw_flat_posts.c
+    src/game/draw_tall_posts.c src/game/draw_signal_head.c
+    src/game/draw_post_faces.c src/game/draw_globe.c
+    src/game/post_hidden.c src/game/prop_view.c
+    src/game/draw_roof.c
+    src/game/draw_rooftop.c
+    src/game/draw_shadows.c
+    src/game/draw_solids.c src/game/draw_crates.c src/game/draw_cones.c
+    src/game/solid_art_load.c
+    src/game/draw_smoke.c
+    src/game/draw_tracks.c
+    src/game/draw_hull.c
+    src/game/draw_boats.c src/game/boat_art_load.c
+    src/game/draw_strips.c
+    src/game/draw_water.c
+    src/game/draw_instrument.c src/game/draw_gauges.c src/game/draw_delivery.c src/game/delivery_art_load.c
+    src/game/draw_counter.c src/game/draw_guide.c src/game/draw_wanted.c src/game/draw_toss.c
+    src/game/draw_customers.c
+    src/game/guide_clear.c
+    src/game/draw_oven.c src/game/draw_signs.c
+    src/game/minimap.c src/game/draw_dial_map.c
+    src/game/instrument_art.c
+    src/game/draw_solid.c
     src/game/draw_terrain.c
+    src/game/draw_decks.c
+    src/game/draw_piers.c
+    src/game/place_posts.c
+    src/game/draw_relief.c
+    src/game/draw_seawalls.c
+    src/game/relief_light.c
+    src/game/draw_ramps.c
+    src/game/draw_mound.c
+    src/game/draw_trees.c src/game/draw_canopies.c
+    src/game/draw_walls.c
     src/game/draw_world.c
+    src/game/start_window.c
+    src/game/start_bulbs.c
+    src/game/start_compose.c
+    src/game/start_draw.c
+    src/game/ui_piece.c
+    src/game/menu_items.c src/game/menu_input.c src/game/menu_layouts.c
+    src/game/menu_lines.c src/game/menu_controls.c src/game/menu_rows.c
+    src/game/menu_pads.c
+    src/game/menu_click.c src/game/menu_options.c src/game/menu_pieces.c
+    src/game/menu_compose.c src/game/menu_words.c src/game/menu_draw.c
     src/game/drive_scene.c
+    src/game/drive_scene_bake.c
     src/game/drive_scene_load.c
     src/game/drive_scene_ground.c
+    src/game/drive_scene_sound.c
+    src/game/prop_art_load.c src/game/tall_art_load.c
+    src/game/tree_art_load.c
+    src/game/station_art_load.c src/game/draw_station.c
+    src/game/draw_items.c
+    src/game/person_art_load.c src/game/draw_people.c
+    src/game/draw_people_shadows.c src/game/draw_walker.c src/game/draw_beacons.c
 )
 target_link_libraries(pc_demo PUBLIC pc_game pc_entity pc_hardware)
 set_project_warnings(pc_demo)
@@ -227,8 +410,10 @@ string(TOUPPER "${PC_DEFAULT_RENDERER}" default_renderer)
 
 add_executable(${PROJECT_NAME}
     src/hardware/app.c
+    src/hardware/app_counter.c
     src/hardware/app_arguments.c
     src/hardware/app_events.c
+    src/hardware/app_buttons.c
     src/main.c
 )
 set_project_warnings(${PROJECT_NAME})
@@ -239,6 +424,9 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 
 if(EMSCRIPTEN)
     # A .html page; the assets are packed into it at link time, at /assets.
+    include(cmake/web-assets.cmake)
+    list_web_assets(web_assets ${PROJECT_SOURCE_DIR}/assets
+        ${PROJECT_SOURCE_DIR}/src/game/building_looks.c)
     set_target_properties(${PROJECT_NAME} PROPERTIES SUFFIX .html)
     target_link_options(${PROJECT_NAME} PRIVATE
         -sALLOW_MEMORY_GROWTH
@@ -246,7 +434,7 @@ if(EMSCRIPTEN)
         # than the 64 KB Emscripten gives.
         -sINITIAL_MEMORY=256MB
         -sSTACK_SIZE=1MB
-        "SHELL:--preload-file ${PROJECT_SOURCE_DIR}/assets@/assets"
+        ${web_assets}
         "SHELL:--preload-file ${gamepad_db_SOURCE_DIR}/gamecontrollerdb.txt@/assets/gamecontrollerdb.txt"
         "SHELL:--preload-file ${gamepad_db_SOURCE_DIR}/LICENSE@/assets/gamecontrollerdb.LICENSE"
     )
@@ -275,9 +463,12 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     endfunction()
 
     foreach(name physics trace controls terrain bodies contacts ground
-                 vehicle_body)
+                 vehicle_body buildings damage smoke ground_cache shore water
+                 bridges heights sink tracks wake water_sprites services van solids)
         add_project_test(${name} pc_game)
     endforeach()
+    target_include_directories(test_services PRIVATE src/game)
+    target_include_directories(test_van PRIVATE src/game)
     foreach(name node event stage)
         add_project_test(${name} pc_entity)
     endforeach()
@@ -290,11 +481,88 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     target_include_directories(test_arguments PRIVATE include src/hardware)
     set_project_warnings(test_arguments)
     add_test(NAME arguments COMMAND test_arguments)
+    add_executable(test_buttons tests/test_buttons.c src/hardware/app_buttons.c)
+    target_include_directories(test_buttons PRIVATE include src/hardware)
+    target_link_libraries(test_buttons PRIVATE pc_entity pc_hardware
+        SDL3::Headers)
+    set_project_warnings(test_buttons)
+    add_test(NAME buttons COMMAND test_buttons)
+    add_project_test(bindings pc_hardware)
+    target_include_directories(test_bindings PRIVATE src/hardware)
+    target_link_libraries(test_bindings PRIVATE SDL3::Headers)
     add_project_test(scene pc_demo)
-    add_dependencies(test_scene assets) # it loads the pictures
+    target_include_directories(test_scene PRIVATE src/game)
+    # It loads the pictures, and draws places of the tests' city: a folder of
+    # its own, as assets are sought next to the program.
+    add_custom_target(city_assets
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            ${PROJECT_SOURCE_DIR}/assets ${PROJECT_BINARY_DIR}/city/assets
+        COMMAND ${CMAKE_COMMAND} -E copy
+            ${PROJECT_SOURCE_DIR}/tests/city.txt
+            ${PROJECT_BINARY_DIR}/city/assets/level.txt)
+    set_target_properties(test_scene PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/city)
+    add_dependencies(test_scene city_assets)
     add_project_test(level pc_game)
     target_compile_definitions(test_level PRIVATE
-        PC_LEVEL_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
+        PC_LEVEL_FILE="${PROJECT_SOURCE_DIR}/tests/city.txt")
+    target_include_directories(test_level PRIVATE src/game)
+    foreach(name traffic traffic_map junctions recover props)
+        add_project_test(${name} pc_game)
+        target_compile_definitions(test_${name} PRIVATE
+            PC_LEVEL_FILE="${PROJECT_SOURCE_DIR}/tests/city.txt")
+    endforeach()
+    # The others above keep a small city to test on; this one, what ships.
+    add_project_test(delivery pc_game)
+    target_include_directories(test_delivery PRIVATE src/game)
+    target_compile_definitions(test_delivery PRIVATE
+        PC_MAP_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
+    add_project_test(walker pc_game)
+    target_include_directories(test_walker PRIVATE src/game)
+    target_compile_definitions(test_walker PRIVATE
+        PC_MAP_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
+    add_project_test(map pc_game)
+    target_compile_definitions(test_map PRIVATE
+        PC_MAP_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
+    add_project_test(boats pc_game)
+    target_include_directories(test_boats PRIVATE src/game)
+    target_compile_definitions(test_boats PRIVATE
+        PC_MAP_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
+    add_project_test(relief pc_game)
+    target_include_directories(test_relief PRIVATE src/game)
+    target_compile_definitions(test_relief PRIVATE
+        PC_MAP_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
+    add_project_test(decks pc_demo)
+    target_include_directories(test_decks PRIVATE src/game)
+    add_dependencies(test_decks assets)
+    add_project_test(input pc_demo)
+    target_include_directories(test_input PRIVATE src/game)
+    add_dependencies(test_input assets)
+    add_project_test(start pc_demo)
+    add_dependencies(test_start city_assets)
+    target_include_directories(test_start PRIVATE src/game)
+    set_target_properties(test_start PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/city)
+    add_project_test(menu pc_demo)
+    add_dependencies(test_menu city_assets)
+    target_include_directories(test_menu PRIVATE src/game)
+    set_target_properties(test_menu PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/city)
+    add_project_test(vehicle_sound pc_game)
+    target_include_directories(test_vehicle_sound PRIVATE src/game)
+    target_compile_definitions(test_vehicle_sound PRIVATE
+        PC_LEVEL_FILE="${PROJECT_SOURCE_DIR}/tests/city.txt"
+        PC_SOUND_DIR="${PROJECT_SOURCE_DIR}/assets/sounds")
+    add_project_test(limits pc_game)
+    target_include_directories(test_limits PRIVATE src/game)
+    target_include_directories(test_bridges PRIVATE src/game)
     add_project_test(road pc_game)
+    foreach(name walk_map people flee crossings events wanted items)
+        add_project_test(${name} pc_game)
+        target_include_directories(test_${name} PRIVATE src/game)
+        target_compile_definitions(test_${name} PRIVATE
+            PC_LEVEL_FILE="${PROJECT_SOURCE_DIR}/tests/city.txt"
+            PC_MAP_FILE="${PROJECT_SOURCE_DIR}/assets/level.txt")
+    endforeach()
     add_project_test(bake pc_game)
 endif()

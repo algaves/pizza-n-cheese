@@ -4,6 +4,10 @@
 #include "check.h"
 #include "pc/world.h"
 
+#include "bake_internal.h"
+#include "read_level.h"
+#include "world_internal.h"
+
 static PC_LEVEL level;
 static PC_ROAD_NETWORK network; /* too big for the stack */
 static PC_WORLD world;
@@ -21,7 +25,8 @@ static void rejects(const char *text, const char *line)
 
 static void test_parser(void)
 {
-    char error[128], many[4096] = "", line[16];
+    static char many[32768];
+    char error[128], line[16];
     int i;
 
     CHECK(pc_parse_level(&level,
@@ -29,7 +34,7 @@ static void test_parser(void)
                          "road 20\n0 0\n10 0\nclose\nroad 30\n0 0\n5 5\nend",
                          error, sizeof(error)));
     CHECK(level.zone_count == 1 && level.road_count == 2);
-    CHECK(level.zones[0].terrain == PC_TERRAIN_ICE);
+    CHECK(level.zones[0].surface == PC_SURFACE_ICE);
     CHECK(level.zones[0].left == -1.0f && level.zones[0].width == 3.5f);
     CHECK(level.roads[0].closed && !level.roads[1].closed);
     CHECK(level.roads[1].count == 2 && level.roads[1].points[1][1] == 5.0f);
@@ -67,13 +72,30 @@ static void test_parser(void)
     snprintf(line, sizeof(line), "line %d:", PC_MAX_BUILDINGS + 1);
     rejects(many, line);
     rejects("building 0 0 1", "line 1:");
+    rejects("building 0 0 1 1 floors 0", "line 1:");
+    rejects("building 0 0 1 1 floors 5", "line 1:");
+    rejects("building 0 0 1 1 floors 1.5", "line 1:");
+    rejects("building 0 0 1 1 floors", "line 1:");
+    rejects("building 0 0 1 1 castle", "line 1:");
+    rejects("building 0 0 1 1 home floors 2", "line 1:");
+    CHECK(pc_parse_level(&level,
+                         "building 0 0 1 1\nbuilding 0 0 1 1 floors 3 shop\n"
+                         "building 0 0 1 1 market",
+                         error, sizeof(error)));
+    CHECK(level.buildings[0].floors == 1 &&
+          level.buildings[0].kind == PC_BUILDING_PLAIN);
+    CHECK(level.buildings[1].floors == 3 &&
+          level.buildings[1].kind == PC_BUILDING_SHOP);
+    CHECK(level.buildings[2].floors == 1 &&
+          level.buildings[2].kind == PC_BUILDING_MARKET);
     rejects("building 0 0 0 1", "line 1:");
     rejects("road 9\n0 0\n1 1\nbuilding 0 0 1 1", "line 4:");
     strcpy(many, "road 9\n");
     for (i = 0; i <= PC_MAX_ROAD_POINTS; i++) {
         strcat(many, "0 0\n");
     }
-    rejects(many, "line 66:");
+    snprintf(line, sizeof(line), "line %d:", PC_MAX_ROAD_POINTS + 2);
+    rejects(many, line);
     memset(many, ' ', 200);
     many[200] = '\0';
     rejects(many, "line 1:");
@@ -134,7 +156,7 @@ static void test_streets(void)
                          "road 150 boulevard\n-500 0\n500 0\nend\n"
                          "road 100 street parking right\n0 -500\n0 90\nend\n",
                          error, sizeof(error)));
-    CHECK(level.zones[0].square && level.zones[1].paved);
+    CHECK(level.zones[0].square && level.zones[1].surface == PC_SURFACE_PAVING);
     CHECK(level.roads[0].type == PC_ROAD_BOULEVARD);
     CHECK(level.roads[1].parking == PC_PARKING_RIGHT);
     pc_build_road_network(&network, &level);
@@ -181,7 +203,7 @@ static void test_streets(void)
 /* A building is a roof in the picture and a wall to the car. */
 static void test_buildings(void)
 {
-    const PC_CONTROLS throttle = {1.0f, 0.0f, false};
+    const PC_CONTROLS throttle = {.throttle = 1.0f};
     char error[128];
     PC_SPOT spot;
     float farthest = 0.0f;
@@ -200,7 +222,7 @@ static void test_buildings(void)
     pc_apply_level(&world, &level, &network);
     CHECK(world.building_count == 1);
     for (i = 0; i < 600; i++) {
-        pc_step_world(&world, &throttle);
+        pc_step_world(&world, &(PC_INPUT){.controls = throttle});
         farthest = fmaxf(farthest, world.car.collider.center[0]);
     }
     /* It reached the wall at 200 and no more than its own half length. */
@@ -210,16 +232,47 @@ static void test_buildings(void)
     level.building_count = 0;
     for (i = 0; i < 30; i++) { /* posts by the cones */
         level.buildings[level.building_count++] =
-            (PC_BUILDING){100.0f + (float)i * 6.0f, 75.0f, 4.0f, 4.0f};
+            (PC_BUILDING){100.0f + (float)i * 6.0f, 75.0f, 4.0f, 4.0f, 1,
+                           PC_BUILDING_PLAIN, 0.0f, NULL};
     }
     level.buildings[level.building_count++] =
-        (PC_BUILDING){60.0f, -20.0f, 20.0f, 40.0f};
+        (PC_BUILDING){60.0f, -20.0f, 20.0f, 40.0f, 1,
+                       PC_BUILDING_PLAIN, 0.0f, NULL};
     pc_init_world(&world);
     pc_apply_level(&world, &level, &network);
     for (i = 0; i < 360; i++) {
-        pc_step_world(&world, &throttle);
+        pc_step_world(&world, &(PC_INPUT){.controls = throttle});
     }
     CHECK(world.car.collider.center[0] < 60.0f);
+}
+
+/* One by name is as solid as it is turned, and has a soft shadow of its own. */
+static void test_named_buildings(void)
+{
+    const PC_BUILDING *b = &level.buildings[0];
+    char error[128];
+    PC_HIT_REF hit;
+
+    CHECK(pc_parse_level(&level, "building flats 200 100 angle 90", error,
+                         sizeof(error)));
+    CHECK(b->look == pc_find_building_look("flats") && b->angle == 90.0f);
+    CHECK(b->left == 140.0f && b->top == 70.0f && b->width == 120.0f);
+    pc_build_road_network(&network, &level);
+    pc_init_world(&world);
+    CHECK(pc_apply_level(&world, &level, &network) == NULL);
+    /* 120 by 60 before it turned */
+    CHECK(_pc_find_obstacles(&world, (PC_VEC2){200.0f, 158.0f}, 1.0f, &hit,
+                             1) == 1);
+    CHECK(_pc_find_obstacles(&world, (PC_VEC2){200.0f, 162.0f}, 1.0f, &hit,
+                             1) == 0);
+    CHECK(_pc_find_obstacles(&world, (PC_VEC2){232.0f, 100.0f}, 1.0f, &hit,
+                             1) == 0);
+    CHECK(spot_at(200.0f, 100.0f).building == NULL); /* not in the ground's */
+    CHECK(!spot_at(240.0f, 100.0f).shadow);
+    CHECK(_pc_get_shade(&level, 236.0f, 120.0f) > 0.9f);
+    CHECK(_pc_get_shade(&level, 160.0f, 100.0f) == 0.0f); /* to the west */
+    CHECK(_pc_get_shade(&level, 200.0f, 30.0f) == 0.0f);
+    CHECK(_pc_get_shade(&level, 320.0f, 100.0f) == 0.0f);
 }
 
 /* True if no road comes within 4 px of the building, nor is it in the way. */
@@ -246,32 +299,115 @@ static bool is_clear(const PC_BUILDING *b)
              b->top < 230.0f && b->top + b->height > -180.0f);
 }
 
+static void test_split_lines(void)
+{
+    static const char *const bad[] = {"split", "split 1", "split a b",
+                                      "split 1 2 3"};
+    char error[128];
+    size_t k;
+
+    for (k = 0; k < sizeof(bad) / sizeof(bad[0]); k++) {
+        CHECK(!pc_parse_level(&level, bad[k], error, sizeof(error)));
+    }
+    CHECK(pc_parse_level(&level, "split 10 -20", error, sizeof(error)));
+    CHECK(level.split_count == 1 && level.splits[0][0] == 10.0f &&
+          level.splits[0][1] == -20.0f);
+}
+
+/*
+ * Parked vehicles parse, stand still when left alone and are pushed when
+ * rammed.
+ */
+static void test_parked(void)
+{
+    static const char *const bad[] = {
+        "parked", "parked tank 0 0 0", "parked wagon 0 0",
+        "parked wagon 0 0 north", "road 80\n0 0\nparked wagon 0 0 0"};
+    PC_CONTROLS input = {.throttle = 0.0f};
+    char error[128];
+    PC_BODY *body;
+    size_t k;
+    int i;
+
+    for (k = 0; k < sizeof(bad) / sizeof(bad[0]); k++) {
+        CHECK(!pc_parse_level(&level, bad[k], error, sizeof(error)));
+    }
+    {
+        char many[32 * (PC_MAX_PARKED + 1)] = "";
+
+        for (i = 0; i <= PC_MAX_PARKED; i++) {
+            strcat(many, "parked wagon 0 0 0\n");
+        }
+        CHECK(!pc_parse_level(&level, many, error, sizeof(error)));
+    }
+    CHECK(pc_parse_level(&level, "parked delivery_a 100 0 45", error,
+                         sizeof(error)));
+    CHECK(level.parked_count == 1 &&
+          level.parked[0].kind == PC_FLEET_DELIVERY_A);
+    pc_build_road_network(&network, &level);
+    pc_init_world(&world);
+    CHECK(world.parked_count == 0);
+    pc_apply_level(&world, &level, &network);
+    body = &world.parked[0];
+    CHECK(world.parked_count == 1);
+    CLOSE(body->shape.angle, 45.0, 1e-4);
+    /* The inertia of the box, whichever way it is turned. */
+    CLOSE(body->inverse_inertia,
+          12.0 / (1200.0 * (41.0 * 41.0 + 16.0 * 16.0)), 1e-9);
+    for (i = 1; i < PC_WORLD_BODY_COUNT; i++) {
+        PC_VEC2 away = {0.0f, 100000.0f}; /* out of the way */
+
+        pc_translate_polygon(&world.bodies[i].shape, away);
+    }
+    for (i = 0; i < 600; i++) {
+        pc_step_world(&world, &(PC_INPUT){.controls = input});
+    }
+    CLOSE(body->shape.center[0], 100.0, 0.01);
+    CLOSE(body->shape.center[1], 0.0, 0.01);
+
+    input.throttle = 1.0f; /* the car starts west of it, facing east */
+    for (i = 0; i < 240; i++) {
+        pc_step_world(&world, &(PC_INPUT){.controls = input});
+    }
+    CHECK(body->shape.center[0] > 101.0f);
+    CHECK(world.car.collider.center[0] < body->shape.center[0]);
+}
+
+/* No parked vehicle touches a building, another one or the car's start. */
+static void check_parked_room(void)
+{
+    static PC_CONTROLS still;
+    PC_VEC2 at[PC_MAX_PARKED];
+    int i;
+
+    CHECK(level.parked_count >= 3);
+    for (i = 0; i < world.parked_count; i++) {
+        at[i][0] = world.parked[i].shape.center[0];
+        at[i][1] = world.parked[i].shape.center[1];
+    }
+    for (i = 0; i < 600; i++) {
+        pc_step_world(&world, &(PC_INPUT){.controls = still});
+    }
+    for (i = 0; i < world.parked_count; i++) {
+        CHECK(hypotf(world.parked[i].shape.center[0] - at[i][0],
+                     world.parked[i].shape.center[1] - at[i][1]) < 0.1f);
+    }
+}
+
 /* The shipped level. */
 static void test_file(void)
 {
-    static char text[16384];
     char error[128] = "";
-    FILE *file = fopen(PC_LEVEL_FILE, "rb");
     PC_TERRAIN_MAP map;
     int i, j, types = 0, bays = 0, oneways = 0, closed = 0, wide_oneway = 0, junctions = 0, medians = 0, wrong = 0;
 
-    CHECK(file != NULL);
-    if (file == NULL) {
-        return;
-    }
-    text[fread(text, 1, sizeof(text) - 1, file)] = '\0';
-    fclose(file);
-    CHECK(pc_parse_level(&level, text, error, sizeof(error)));
-    pc_build_road_network(&network, &level);
+    CHECK(pc_parse_level(&level, read_level_text(PC_LEVEL_FILE), error,
+                         sizeof(error)));
+    CHECK(pc_build_road_network(&network, &level));
 
     for (i = 0; i < network.count; i++) {
         types |= 1 << network.paths[i].type;
         bays += network.paths[i].parking != 0;
-        for (j = 0; j < network.paths[i].count; j++) { /* clear of the wall */
-            const PC_ROAD_SAMPLE *s = &network.paths[i].samples[j];
-
-            CHECK(hypotf(s->x - 560.0f, s->y + 560.0f) > 220.0f);
-        }
     }
     CHECK(types == 7 && bays > 0);
     CHECK(level.building_count > 10);
@@ -296,7 +432,7 @@ static void test_file(void)
     CHECK(spot_at(0.0f, 0.0f).terrain == PC_TERRAIN_ASPHALT);
 
     pc_init_world(&world);
-    pc_apply_level(&world, &level, &network);
+    CHECK(pc_apply_level(&world, &level, &network) == NULL);
     map = pc_get_world_map(&world);
     for (i = 0; i < PC_MAP_SIDE * PC_MAP_SIDE; i++) {
         const float x = map.origin_x + (i % PC_MAP_SIDE + 0.5f) * PC_TILE_SIZE;
@@ -309,6 +445,7 @@ static void test_file(void)
     }
     CHECK(junctions > 0 && medians > 0);
     CHECK(wrong == 0);
+    check_parked_room();
 }
 
 int main(void)
@@ -318,6 +455,9 @@ int main(void)
     test_spots();
     test_streets();
     test_buildings();
+    test_named_buildings();
+    test_split_lines();
+    test_parked();
     test_file();
 
     return report();

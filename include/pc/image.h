@@ -38,5 +38,12 @@ uint8_t *pc_get_image_pixels(PC_IMAGE *image, int *pitch);
  * darken the edges. NULL on failure.
  */
 PC_IMAGE *pc_create_reduced_image(const PC_IMAGE *image, int max_width);
+/*
+ * A copy of exactly this size: halved as above while both sides stay large
+ * enough, then filtered linearly, weighted by alpha. For a picture that is
+ * then copied at its own size. NULL on failure.
+ */
+PC_IMAGE *pc_create_resized_image(const PC_IMAGE *image, int width,
+                                  int height);
 
 #endif

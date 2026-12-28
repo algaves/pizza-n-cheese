@@ -36,6 +36,18 @@ void pc_combine_controls(PC_CONTROLS *out, const PC_CONTROLS *a,
     combined.steering = fabsf(a->steering) >= fabsf(b->steering) ? a->steering
                                                                  : b->steering;
     combined.handbrake = a->handbrake || b->handbrake;
+    combined.zoom = fabsf(a->zoom) >= fabsf(b->zoom) ? a->zoom : b->zoom;
+    combined.horn = a->horn || b->horn;
+    {
+        const PC_CONTROLS *walks = hypotf(a->walk_x, a->walk_y) >=
+                                           hypotf(b->walk_x, b->walk_y)
+                                       ? a
+                                       : b;
+
+        combined.walk_x = walks->walk_x;
+        combined.walk_y = walks->walk_y;
+    }
+    combined.sprint = a->sprint || b->sprint;
     *out = combined;
 }
 
@@ -48,6 +60,7 @@ void pc_map_gamepad(PC_CONTROLS *out, const PC_GAMEPAD_STATE *pad)
     float steering = pc_apply_response_curve(
         pc_apply_dead_zone(pad->steer, PC_STICK_DEAD_ZONE), PC_STEERING_EXPO);
     bool handbrake = pad->handbrake;
+    float zoom = pc_apply_dead_zone(pad->zoom, PC_STICK_DEAD_ZONE);
 
     /* A negative trigger reading is out of spec; keep throttle in range. */
     if (throttle > 1.0f)
@@ -58,4 +71,15 @@ void pc_map_gamepad(PC_CONTROLS *out, const PC_GAMEPAD_STATE *pad)
     out->throttle = throttle;
     out->steering = steering;
     out->handbrake = handbrake;
+    out->zoom = zoom;
+    out->horn = pad->horn;
+    out->sprint = pad->sprint;
+    {
+        const float length = hypotf(pad->walk_x, pad->walk_y);
+        const float kept = pc_apply_dead_zone(length, PC_STICK_DEAD_ZONE);
+        const float scale = kept > 0.0f ? kept / length : 0.0f;
+
+        out->walk_x = pad->walk_x * scale;
+        out->walk_y = pad->walk_y * scale;
+    }
 }

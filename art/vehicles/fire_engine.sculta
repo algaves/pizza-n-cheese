@@ -1,0 +1,66 @@
+# Fire engine, "La Sirena", a short pumper: a red box behind a white cab and a snub hood. A
+# cream wooden ladder lies in a dark bed on the roof, with the hose coiled ahead
+# of it, a brass bell sits on the hood and the headlamps are flames blown back.
+ZC = 1.3
+B = [(0.245,1.0,1.5),(1.345,1.03,1.54),(1.945,1.0,1.52),(2.445,0.9,1.46),(2.845,0.76,1.36),(3.125,0.58,1.2),(3.265,0.38,1.02)]
+C = [(0.345,0.96,2.3),(0.545,1.03,2.44),(1.045,1.04,2.47),(1.425,1.02,2.42),(1.645,0.98,2.24),(2.065,0.9,1.56)]
+L0 = [(-3.165,0.94,1.98),(-3.105,1.06,2.12),(-2.925,1.13,2.2),(-2.445,1.15,2.22),(-1.0,1.15,2.22),(-0.155,1.15,2.22),(0.125,1.13,2.2),(0.265,1.06,2.12),(0.325,0.94,1.98)]
+BD = dense(B)
+CD = dense(C)
+RD = [r for r in CD if r[0]<1.445]
+paint_body = hull(BD) | smooth(60) | mat("paint")
+paint_box = vanshell([(-3.185,0.02,0.8)]+dense(L0)+[(0.345,0.02,0.8)],0.6,0.03) | smooth(60) | mat("paint")
+enamel_cab = vanshell(RD,1.3,0.02) | smooth(60) | mat("white")
+glass = screen([r for r in CD if r[0]>1.375],1.425,0.64) | smooth(60) | mat("glass")
+enamel_posts = posts([r for r in CD if r[0]>1.375],1.425,0.64,[0.86,0.9,0.94,0.97]) | smooth(60) | mat("white")
+trim_seals = union([hoop(RD[len(RD)-1],0.01,0,0.022), sill(CD[len(CD)-1],1.425,0.64,0.028)]) | mat("trim")
+black_windows = vanstrip([r for r in CD if r[0]>0.595 and r[0]<1.295],1.3,[0.94,0.96,0.975,0.99],0.008) | mat("black")
+paint_arches = union([pod(2.195,0.9,0.78,0.82,0.3,0.6), pod(-1.8,0.98,0.65,0.8,0.22,0.5)]) | smooth(60) | mat("paint")
+trim_lines = union([path([(2.185,-0.55),(2.235,0),(2.185,0.55)],0.01,0.011), path([(2.185,-0.55),(2.945,-0.38)],0.01,0.011), path([(2.185,0.55),(2.945,0.38)],0.01,0.011)]) | mat("trim")
+# The bed of the ladder, sunk by its dark floor and its raised rim.
+flare_bed = box(2.29,0.96,0.08,at=(-1.92,0,2.245)) | bevel(vertical,0.1,segs=4) | mat("trim")
+gold_rim = tube([(-3.065,-0.5,2.285),(-3.065,0.5,2.285),(-0.775,0.5,2.285),(-0.775,-0.5,2.285),(-3.065,-0.5,2.285)],r=0.026) | smooth(60) | mat("gold")
+# The ladder: the lower length, and the fly that slides on it.
+def rungs(x0,x1,n,w,z,r)=union([cyl(r,w,axis="x",segs=12) | rot(0,0,90) | move(x0+(x1-x0)*uu/(n-1),0,z) for uu in range(n)])
+cream_ladder = union([box(2.55,0.09,0.12,at=(-2.0,sd*0.36,2.37)) | bevel(all,0.02) for sd in [-1,1]]+[rungs(-3.12,-0.88,8,0.7,2.37,0.034)]) | smooth(50) | mat("cream")
+cream_fly = union([box(1.75,0.075,0.1,at=(-2.535,sd*0.235,2.49)) | bevel(all,0.02) for sd in [-1,1]]) | smooth(50) | mat("cream")
+steel_hooks = union([box(0.12,0.86,0.1,at=(xx,0,2.35)) | bevel(all,0.02) for xx in [-2.64,-1.36]]) | mat("steel")
+# The coiled hose with its brass nozzle.
+sack_hose = union([torus(rr,0.052,segs=64,rings=16,at=(-0.285,0,2.29+zz)) for (rr,zz) in [(0.42,0),(0.325,0.012),(0.23,0.024)]]) | smooth(60) | mat("sack")
+gold_nozzle = union([cone(0.045,0.085,0.34,segs=28) | rot(0,90,0) | rot(0,0,35) | move(-0.395,-0.08,2.36), sphere(0.095,segs=28,rings=18,at=(-0.405,-0.085,2.36))]) | smooth(50) | mat("gold")
+flare_plate = cyl(0.5,0.02,segs=56,at=(-0.285,0,2.235)) | mat("trim")
+# Along the sides of the roof: a suction hose, and an axe.
+trim_suction = tube([(-2.6,-0.78,2.3),(-1.3,-0.78,2.3)],r=0.085) | smooth(60) | mat("trim")
+gold_couplings = union([cyl(0.1,0.14,axis="x",segs=28,at=(xx,-0.78,2.3)) for xx in [-2.6,-1.3]]) | bevel(all,0.02) | smooth(50) | mat("gold")
+wood_axe = tube([(-2.6,0.78,2.29),(-1.4,0.78,2.29)],r=0.045) | smooth(60) | mat("wood")
+chrome_axe = extrude2d([(-1.57,0.72),(-1.39,0.72),(-1.33,0.62),(-1.25,0.58),(-1.25,0.66),(-1.29,0.78),(-1.35,0.86),(-1.45,0.93),(-1.51,0.93),(-1.55,0.84)],2.26,2.34) | bevel(all,0.01) | mat("chrome")
+chrome_rails = union([tube([(-2.75,sd*1.0,2.24),(-2.69,sd*1.0,2.31),(-0.41,sd*1.0,2.31),(-0.35,sd*1.0,2.24)],r=0.03) for sd in [-1,1]]) | smooth(60) | mat("chrome")
+# Beacons in chrome cups: large ones in front, small ones behind.
+chrome_cups = union([cyl(0.2,0.3,segs=40,at=(-0.055,sd*0.88,2.18)) for sd in [-1,1]]+[cyl(0.155,0.3,segs=40,at=(-2.945,sd*0.88,2.16)) for sd in [-1,1]]) | bevel(all,0.02) | smooth(60) | mat("chrome")
+beacon_offdome = union([dome(0.17,0.19) | move(-0.055,sd*0.88,2.33) for sd in [-1,1]]+[dome(0.128,0.14) | move(-2.945,sd*0.88,2.31) for sd in [-1,1]]) | smooth(60) | mat("red")
+# The bell.
+gold_bell = revolve([(0,0),(0.27,0),(0.275,0.03),(0.225,0.07),(0.185,0.15),(0.165,0.23),(0.11,0.29),(0,0.31)],segs=56) | rot(0,6,0) | move(2.545,0,1.5) | smooth(40) | mat("gold")
+chrome_bell = sphere(0.055,segs=24,rings=16,at=(2.578,0,1.81)) | smooth(60) | mat("chrome")
+# Flames for headlamps, on the fenders: fk is how much larger, sd the side.
+FLAME = [(0.21,0),(0.19,0.09),(0.12,0.16),(0.0,0.19),(-0.12,0.18),(-0.27,0.215),(-0.17,0.1),(-0.4,0.05),(-0.17,-0.04),(-0.29,-0.13),(-0.1,-0.155),(0.03,-0.17),(0.13,-0.14),(0.19,-0.08)]
+def flame(fk,z0,z1,sd)=extrude2d([(xx*fk,sd*yy*fk) for (xx,yy) in (FLAME if sd>0 else [FLAME[len(FLAME)-1-uu] for uu in range(len(FLAME))])],z0,z1) | rot(0,24,0) | move(2.625,sd*0.9,1.27)
+chrome_flames = union([flame(1.2,-0.16,0.0,sd) for sd in [-1,1]]) | bevel(all,0.012) | smooth(40) | mat("chrome")
+lamp_lens = union([flame(0.98,-0.02,0.04,sd) for sd in [-1,1]]) | bevel(all,0.012) | smooth(40) | mat("lens")
+lamp_drl = union([flame(0.5,0.02,0.055,sd) for sd in [-1,1]]) | mat("led")
+black_sockets = union([flame(0.9,-0.02,0.012,sd) for sd in [-1,1]]+[cyl(0.15,0.02,segs=40,at=(-0.055,sd*0.88,2.334)) for sd in [-1,1]]+[cyl(0.115,0.02,segs=40,at=(-2.945,sd*0.88,2.314)) for sd in [-1,1]]) | mat("black")
+chrome_grille = union([path([(xx,-0.3),(xx+0.02,0),(xx,0.3)],0.02,0.024) for xx in [2.945,3.035,3.125]]) | smooth(60) | mat("chrome")
+chrome_bumpers = union([bump(2.445,0.92,1.06,0.62,0.08,1,0.45)]) | smooth(60) | mat("chrome")
+# What is dark between the nose, the fenders and the bumper.
+black_valance = extrude2d([(2.445+0.9*pow(cos(tt*0.095),0.45), 1.03*sin(tt*0.095)) for tt in range(-14,15)],0.5,0.58) | mat("black")
+# The step at the back, where the crew stands, with its handrail.
+steel_step = box(0.34,2.1,0.07,at=(-3.275,0,0.62)) | bevel(vertical,0.06,segs=3) | mat("steel")
+chrome_handrail = tube([(-3.145,-0.8,1.5),(-3.285,-0.78,1.55),(-3.285,0.78,1.55),(-3.145,0.8,1.5)],r=0.032) | smooth(60) | mat("chrome")
+tail = union([dome(0.09,0.07) | rot(0,-60,0) | move(-3.205,sd*0.98,1.3) for sd in [-1,1]]) | smooth(60) | mat("tail")
+enamel_mirrors = eggmirrors(1.865,1.2,1.85,0.09,0.13) | smooth(60) | mat("white")
+trim_wipers = parked(1.995,0.68) | mat("trim")
+cabin_interior = floorpan([r for r in BD if r[0]>0.445 and r[0]<1.995]) | mat("cabin")
+cabin_dash = dashboard(1.945,0.8,1.6) | mat("dash")
+cabin_wheel = steering(1.545,0.48,1.7) | mat("wheel")
+cabin_seats = seatpair(1.195,0.48,1.62) | mat("seats")
+trim_wheels = wheelset(2.195,-1.8,0.95,0.5) | mat("rubber")
+chrome_hubs = union([cyl(0.25,0.29,axis="y",at=(x,sd*0.95,0.5)) for x in [2.195,-1.8] for sd in [-1,1]]) | bevel(all,0.02) | smooth(60) | mat("chrome")

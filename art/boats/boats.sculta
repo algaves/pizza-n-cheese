@@ -1,0 +1,32 @@
+# Macros of the boats: evaluate after common.sculta and pizza.sculta, before a
+# boat. 1 unit = 1 m, the bow to +x, port to +y, the waterline at z = 0. B is
+# the deck's plan: stations (x, half beam, height). ZB is the hull's foot, PW
+# how square its shoulder is.
+ZB = 0.05
+PW = 12
+SB = [-1,-0.995,-0.985,-0.97,-0.95,-0.92,-0.88,-0.82,-0.74,-0.62,-0.46,-0.3,-0.15,0,0.15,0.3,0.46,0.62,0.74,0.82,0.88,0.92,0.95,0.97,0.985,0.995,1]
+def cb(s)=1-0.05*s*s-0.95*pow(abs(s),PW)
+def skin(L)=sheet([[(x, s*w, ZB+(h-ZB)*cb(s)) for s in SB] for (x,w,h) in L], t=0.02)
+# D: a point on the deck at (x, y). cover: a panel over part of the deck.
+def D(x,y,dz)=(x, y, ZB+(at(x,2)-ZB)*cb(y/at(x,1))+dz)
+def cover(x0,x1,ss,dz,tk)=sheet([[(x, s*w, ZB+(h-ZB)*cb(s)+dz) for s in ss] for (x,w,h) in [(x0+(x1-x0)*uu/12, at(x0+(x1-x0)*uu/12,1), at(x0+(x1-x0)*uu/12,2)) for uu in range(13)]], t=tk)
+# A tube round the sheer line; fr: the height on the side, of the deck's.
+def rail(L,out,fr,r)=union([tube([(x, sd*(w+out), ZB+(h-ZB)*fr) for (x,w,h) in L], r=r) for sd in [-1,1]] + [tube([(L[0][0]-out, qq*L[0][1]/4, ZB+(L[0][2]-ZB)*fr) for qq in [-4,-2,0,2,4]], r=r)])
+def sq(a,b,p)=[(a*(1 if cos(tt*pi/24)>=0 else -1)*pow(abs(cos(tt*pi/24)),p), b*(1 if sin(tt*pi/24)>=0 else -1)*pow(abs(sin(tt*pi/24)),p)) for tt in range(48)]
+def off(L,x,y)=[(a+x,b+y) for (a,b) in L]
+# A well: floor and wall inside a hole a x b, about (x, y).
+def well(a,b,p,z0,z1)=extrude2d(sq(a,b,p), z0, z1, holes=[sq(a-0.04,b-0.04,p)])
+def cushion(sx,sy,sz,r)=box(sx,sy,sz) | bevel(all,r,segs=3)
+def cleat(x,y,z)=union([tube([(x-0.09,y,z+0.05),(x+0.09,y,z+0.05)],r=0.022), box(0.06,0.04,0.06,at=(x,y,z+0.02))])
+# Outboard motor, its bracket at x = 0 and its cowl behind.
+def cowl(l,w,h)=sheet([[(-l*uu/10, w*ss*pow(max(1-pow(abs(uu/5-1),3.2),0.02),0.5), h*(1-0.25*uu/10)*pow(max(1-pow(abs(uu/5-1),6),0.02),0.5)*pow(max(1-pow(abs(ss),4),0),0.5)) for ss in [-1,-0.98,-0.93,-0.85,-0.7,-0.5,-0.25,0,0.25,0.5,0.7,0.85,0.93,0.98,1]] for uu in range(11)], t=0.015)
+# A flat rim round a well, from height za at its rear to zf at its front.
+def lip(a,b,p,x,za,zf)=sheet([[(x+gg*qa, gg*qb, za+(zf-za)*(qa+a)/(2*a)) for gg in [0.985,1.035]] for (qa,qb) in sq(a,b,p)+[(a,0)]], t=0.02)
+# A tube bent on its axis: a round body along x with radii RR at stations XX,
+# closed at both ends (the first and last radius are 0).
+def spindle(XX,RR)=revolve([(RR[uu],XX[uu]) for uu in range(len(XX))],segs=40) | rot(0,90,0)
+def band(x,R,r)=torus(R,r,segs=40,rings=10) | rot(0,90,0) | move(x,0,0)
+# A clinched stack of pizza boxes, w wide, n high.
+def boxes(w,n)=union([cushion(w,w,0.075,0.012) | rot(0,0,7*sin(uu*2.3)) | move(0,0,0.04+0.08*uu) for uu in range(n)])
+# A tyre hung on the side as a fender, about (x, y).
+def fender(x,y,z)=torus(0.14,0.055,segs=24,rings=10) | rot(90,0,0) | move(x,y,z)

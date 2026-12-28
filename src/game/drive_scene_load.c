@@ -7,6 +7,7 @@
 #include "pc/system.h"
 
 #include "drive_scene_internal.h"
+#include "relief_internal.h"
 
 #define CAR_SCALE (1.0f / 24.0f)
 /* The car's width on screen at zoom 1; the texture is up to twice as wide. */
@@ -14,7 +15,6 @@
 
 #define BOULDER_HERTZ 110
 #define BOULDER_AMPLITUDE 0.5f
-#define BOULDER_GAIN 0.4f
 
 static bool load_car(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
 {
@@ -98,12 +98,32 @@ bool pc_load_drive_scene(void *state, PC_GRAPHICS *g, PC_AUDIO *audio)
     scene->boulder_sample =
         pc_create_tone_sample(audio, BOULDER_HERTZ, BOULDER_AMPLITUDE);
     scene->boulder_voice = pc_create_voice(audio);
-    pc_set_voice_gain(scene->boulder_voice, BOULDER_GAIN);
+    /* Silent until the scene has placed it: see mirror_world. */
+    pc_set_voice_gain(scene->boulder_voice, 0.0f);
     /* For a reload mid-scene; the scene's init plays it at every start. */
     pc_play_voice(scene->boulder_voice, scene->boulder_sample, true);
 
-    return _pc_load_ground(scene, g) && load_bodies(scene, g) &&
-           load_car(scene, g);
+    _pc_load_sound(scene, audio);
+
+    scene->sand_texture = load_texture(g, "ground/sand.png", 256);
+    if (!(_pc_load_ground(scene, g) && load_bodies(scene, g) &&
+            load_car(scene, g) && _pc_load_vehicle_art(scene, g) &&
+            _pc_load_solids(scene, g) &&
+            _pc_load_beacons(scene, g) &&
+            _pc_load_smoke(scene, g) && _pc_load_tracks(scene, g) &&
+           _pc_load_lights(scene, g) &&
+            _pc_load_trees(scene, g) && _pc_load_station(scene, g) &&
+            _pc_load_items(scene, g) && _pc_load_delivery(scene, g) &&
+            _pc_load_oven(scene, g) &&
+            _pc_load_buildings(scene, g) &&
+            _pc_load_people(scene, g) && _pc_load_customers(scene, g) &&
+            _pc_load_boats(scene, g) &&
+            _pc_load_instrument(scene, g) && _pc_load_start(scene, g))) {
+        return false;
+    }
+    _pc_place_posts(scene);
+
+    return true;
 }
 
 void pc_unload_drive_scene(void *state)
@@ -111,10 +131,30 @@ void pc_unload_drive_scene(void *state)
     PC_DRIVE_SCENE *scene = state;
     int i;
 
+    _pc_unload_sound(scene);
+    _pc_unload_start(scene);
+    _pc_unload_menu(scene);
     pc_destroy_voice(scene->boulder_voice);
     pc_destroy_sample(scene->boulder_sample);
     pc_destroy_texture(scene->car_texture);
+    pc_destroy_texture(scene->smoke_texture);
+    pc_destroy_texture(scene->sand_texture);
+    _pc_unload_tracks(scene);
+    _pc_unload_solids(scene);
+    _pc_unload_lights(scene);
+    _pc_unload_trees(scene);
+    _pc_unload_station(scene);
+    _pc_unload_items(scene);
+    _pc_unload_delivery(scene);
+    _pc_unload_oven(scene);
+    _pc_unload_people(scene);
+    _pc_unload_customers(scene);
+    _pc_unload_boats(scene);
+    _pc_unload_buildings(scene);
+    _pc_unload_vehicle_art(scene);
+    _pc_unload_beacons(scene);
     _pc_unload_ground(scene);
+    _pc_unload_instrument(scene);
     for (i = 0; i < PC_DRIVE_PICTURES; i++) {
         pc_destroy_texture(scene->body_textures[i]);
         scene->body_textures[i] = NULL;
@@ -122,4 +162,6 @@ void pc_unload_drive_scene(void *state)
     scene->boulder_voice = NULL;
     scene->boulder_sample = NULL;
     scene->car_texture = NULL;
+    scene->smoke_texture = NULL;
+    scene->sand_texture = NULL;
 }

@@ -1,0 +1,22 @@
+# A cook of many years: stout, with a grey fringe and moustache; a tall pleated
+# toque, a white double-breasted jacket with red collar and cuffs, a green apron
+# from the waist, checked trousers and black clogs.
+head_skin = face_skin(1)
+head_eyewhite = eyewhites(0.9)
+head_black = pupils(1)
+head_brow = brows(0.0065)
+head_mouth = lips(0.021)
+head_band = body([(1.592,-0.018,0,0.1,0.082),(1.594,-0.018,0,0.11,0.092),(1.63,-0.019,0,0.112,0.094),(1.69,-0.021,0,0.113,0.096),(1.692,-0.021,0,0.104,0.088)],2)
+head_toque = body([(1.68,-0.021,0,0.1,0.085),(1.695,-0.022,0,0.117,0.101),(1.73,-0.026,0,0.135,0.122),(1.77,-0.031,0,0.147,0.136),(1.8,-0.034,0,0.146,0.136),(1.822,-0.036,0,0.128,0.119),(1.835,-0.037,0,0.09,0.084),(1.838,-0.037,0,0.04,0.037)],2)
+body_white = body([(0.8,0.012,0,0.13,0.17),(0.805,0.012,0,0.143,0.185),(0.9,0.026,0,0.164,0.194),(0.99,0.036,0,0.174,0.196),(1.07,0.034,0,0.17,0.194),(1.16,0.024,0,0.155,0.194),(1.25,0.01,0,0.137,0.198),(1.32,-0.003,0,0.115,0.192),(1.37,-0.012,0,0.089,0.156),(1.405,-0.014,0,0.069,0.105),(1.43,-0.011,0,0.06,0.075)],2.3) | sadd(long_sleeve(1,1.15,0.44),0.035,voxel_size=0.007) | sadd(long_sleeve(-1,1.15,0.44),0.035,voxel_size=0.007)
+body_red_collar = collar(0.0165,1.12)
+body_button = union([sphere(1,segs=16) | scale(0.006,0.0115,0.0115) | move(x,sd*0.052,z) for (x,z) in [(0.203,1.03),(0.198,1.1),(0.18,1.17),(0.152,1.24),(0.119,1.31)] for sd in [-1,1]])
+body_green = panel([(0.985-0.023*j, 0.034-0.0016*j, 0.186+0.0014*j, 0.207+0.0012*j) for j in range(21)],1.75,0.006)
+body_green_belt = body([(0.955,0.032,0,0.17,0.192),(0.958,0.032,0,0.184,0.206),(0.99,0.034,0,0.184,0.206),(0.993,0.034,0,0.17,0.192)],2.3)
+body_check = slacks(1.13,0.055,0.06,0.93)
+arml_skin = hand(1)
+armr_skin = hand(-1)
+shoel_clog = upper(1) | scale(1.03,1.06,1.02)
+shoer_clog = upper(-1) | scale(1.03,1.06,1.02)
+shoel_sole = sole(1) | scale(1.03,1.06,1)
+shoer_sole = sole(-1) | scale(1.03,1.06,1)

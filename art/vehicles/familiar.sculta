@@ -1,0 +1,38 @@
+# Family sedan, "El Contador": three honest boxes with round corners, a chrome
+# spear along each flank and modest fins that end in a round tail lamp. Each
+# headlamp is three small lenses in a row, peas in a chrome pod.
+ZC = 0.94
+F0 = 0.38
+R0 = -0.92
+FX = 1.06
+FZ = 1.0
+WF = 1.38
+WR = -1.36
+WY = 0.68
+WH = 0.33
+B = [(-2.26,0.58,0.76),(-2.19,0.71,0.87),(-1.95,0.79,0.94),(-1.3,0.82,0.98),(-0.3,0.83,0.99),(0.7,0.825,0.99),(1.3,0.81,0.97),(1.75,0.76,0.92),(2.05,0.65,0.84),(2.2,0.48,0.74),(2.27,0.28,0.64)]
+C = [(-1.5,0.59,1.0),(-1.22,0.65,1.22),(-0.92,0.7,1.4),(-0.4,0.72,1.47),(0.1,0.72,1.47),(0.38,0.7,1.41),(0.68,0.67,1.24),(1.06,0.6,1.0)]
+BD = dense(B)
+CD = dense(C)
+paint_arches = union([pod(1.38,0.665,0.6,0.66,0.22,0.41), pod(-1.36,0.665,0.6,0.7,0.22,0.41)]) | smooth(60) | mat("paint")
+paint_fins = union([sphere(1,segs=48,rings=28) | scale(0.72,0.095,0.17) | move(-1.6,sd*0.7,0.93) for sd in [-1,1]]) | smooth(60) | mat("paint")
+black_windows = union([windows(-0.3,0.36), windows(-0.88,-0.42)]) | mat("black")
+LN = dense([(1.14,-0.52,0),(1.5,-0.48,0),(1.8,-0.36,0),(1.97,-0.18,0),(2.0,0,0),(1.97,0.18,0),(1.8,0.36,0),(1.5,0.48,0),(1.14,0.52,0)])
+LT = dense([(-1.58,-0.56,0),(-1.95,-0.53,0),(-2.09,-0.44,0),(-2.12,0,0),(-2.09,0.44,0),(-1.95,0.53,0),(-1.58,0.56,0)])
+trim_lines = union([path(LN,0.01,0.009), path(LT,0.01,0.009)]) | mat("trim")
+LP = dense([(1.97,0.7,0.76),(1.75,0.8,0.77),(1.38,0.876,0.78),(0.8,0.84,0.79),(0,0.838,0.8),(-0.8,0.84,0.79),(-1.36,0.876,0.78),(-1.8,0.835,0.77),(-2.1,0.745,0.76)])
+chrome_spears = union([tube([(p[0],sd*p[1],p[2]) for p in LP],r=0.024) for sd in [-1,1]]) | smooth(60) | mat("chrome")
+chrome_crease = union([path([(1.2,0),(1.7,0),(2.05,0)],0.016,0.018), path([(-1.62,0),(-2.1,0)],0.014,0.016)]) | smooth(60) | mat("chrome")
+chrome_handles = union([box(0.16,0.04,0.03,at=(x,sd*0.77,0.95)) for x in [-0.62,0.22] for sd in [-1,1]]) | bevel(all,0.012) | mat("chrome")
+# Peas in a pod.
+PEAS = [(1.72,0.68,0.87),(1.89,0.555,0.85),(2.01,0.4,0.82)]
+chrome_pods = union([tube([(xx,sd*yy,zz) for (xx,yy,zz) in PEAS],r=0.118) for sd in [-1,1]] + [sphere(0.118,segs=32,rings=20,at=(xx,sd*yy,zz)) for (xx,yy,zz) in PEAS for sd in [-1,1]]) | smooth(60) | mat("chrome")
+lamp_bulb = union([sphere(0.088,segs=32,rings=20,at=(xx+0.02,sd*yy,zz+0.062)) for (xx,yy,zz) in PEAS for sd in [-1,1]]) | smooth(60) | mat("lens")
+lamp_drl = union([sphere(0.042,segs=24,rings=16,at=(xx+0.028,sd*yy,zz+0.122)) for (xx,yy,zz) in PEAS for sd in [-1,1]]) | smooth(60) | mat("led")
+# A black socket under each lens shows when a crash takes the lens away.
+black_sockets = union([sphere(0.072,segs=32,rings=20,at=(xx+0.02,sd*yy,zz+0.062)) for (xx,yy,zz) in PEAS for sd in [-1,1]]) | smooth(60) | mat("black")
+chrome_grille = union([path([(gx,-0.2),(gx+0.02,0),(gx,0.2)],0.014,0.017) for gx in [2.1,2.16,2.22]]) | smooth(60) | mat("chrome")
+chrome_bumpers = union([bump(1.5,0.79,0.79,0.46,0.06,1,0.8), bump(-1.5,0.79,0.82,0.46,0.06,-1,0.5)]) | smooth(60) | mat("chrome")
+tail = union([dome(0.085,0.085) | move(-2.2,sd*0.7,0.92) for sd in [-1,1]]) | smooth(60) | mat("tail")
+amber_dots = union([dome(0.036,0.03) | move(1.3,sd*0.76,0.97) for sd in [-1,1]]) | smooth(60) | mat("amber")
+chrome_mirrors = eggmirrors(0.86,0.9,1.13,0.065,0.09) | smooth(60) | mat("chrome")

@@ -29,12 +29,19 @@ void pc_destroy_sample(PC_SAMPLE *sample);
 
 PC_VOICE *pc_create_voice(PC_AUDIO *audio);
 void pc_destroy_voice(PC_VOICE *voice);
+/* A loop fades in over 15 ms; a one-shot starts at once. */
 bool pc_play_voice(PC_VOICE *voice, PC_SAMPLE *sample, bool loop);
-void pc_stop_voice(PC_VOICE *voice);
-void pc_set_voice_gain(PC_VOICE *voice, float gain); /* 1 is unchanged */
+void pc_stop_voice(PC_VOICE *voice); /* fades out over 15 ms */
+void pc_set_voice_pitch(PC_VOICE *voice, float ratio); /* 1 is unchanged; clamped to 0.25 to 4 */
+bool pc_is_voice_playing(const PC_VOICE *voice);       /* false for NULL */
+/*
+ * 1 is unchanged. A playing voice reaches it over 5 ms, so that a gain set
+ * once a frame does not step; one that pc_play_voice starts has it at once.
+ */
+void pc_set_voice_gain(PC_VOICE *voice, float gain);
 /*
  * Position relative to the listener, right handed: x right, y up, z toward
- * the listener's back. SDL_mixer attenuates with distance.
+ * the listener's back. SDL_mixer attenuates with distance. NULL: not placed.
  */
 void pc_set_voice_position(PC_VOICE *voice, const float position[3]);
 

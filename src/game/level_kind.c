@@ -1,8 +1,47 @@
-/* The words that describe a road, after its width. */
+/* The words for what the ground is of, and for what a road is like. */
 #include <stdlib.h>
 #include <string.h>
 
 #include "level_internal.h"
+
+#define NATURAL(word, terrain, picture, painted) \
+    {word, PC_TERRAIN_##terrain, PC_PICTURE_##picture, false, painted}
+#define BUILT(word, picture, painted) \
+    {word, PC_TERRAIN_ASPHALT, PC_PICTURE_##picture, true, painted}
+
+const PC_SURFACE_KIND pc_surfaces[PC_SURFACES] = {
+    /* Ragged, as it was before there were built ones */
+    [PC_SURFACE_ASPHALT] = NATURAL("asphalt", ASPHALT, WANG, false),
+    [PC_SURFACE_DIRT] = NATURAL("dirt", DIRT, DIRT, false),
+    [PC_SURFACE_GRAVEL] = NATURAL("gravel", GRAVEL, GRAVEL, false),
+    [PC_SURFACE_GRASS] = NATURAL("grass", GRASS, GRASS, false),
+    [PC_SURFACE_SAND] = NATURAL("sand", SAND, SAND, false),
+    [PC_SURFACE_MUD] = NATURAL("mud", MUD, MUD, false),
+    [PC_SURFACE_WATER] = NATURAL("water", WATER, WATER, false),
+    [PC_SURFACE_ICE] = NATURAL("ice", ICE, ICE, false),
+    [PC_SURFACE_PAVING] = BUILT("paving", PAVING, false),
+    [PC_SURFACE_MEADOW] = NATURAL("meadow", GRASS, MEADOW, false),
+    [PC_SURFACE_FAIRWAY] = NATURAL("fairway", GRASS, FAIRWAY, true),
+    [PC_SURFACE_GREEN] = NATURAL("green", GRASS, GREEN, true),
+    [PC_SURFACE_BUNKER] = NATURAL("bunker", SAND, BUNKER, false),
+    [PC_SURFACE_WHEAT] = NATURAL("wheat", DIRT, WHEAT, true),
+    [PC_SURFACE_CROP] = NATURAL("crop", DIRT, CROP, true),
+    [PC_SURFACE_CONCRETE] = BUILT("concrete", CONCRETE, true),
+    [PC_SURFACE_QUAY] = BUILT("quay", QUAY, false),
+    [PC_SURFACE_PLANKS] = BUILT("planks", PLANKS, true),
+    [PC_SURFACE_RUNWAY] = BUILT("runway", CONCRETE, true),
+    [PC_SURFACE_LOT] = BUILT("lot", WANG, true),
+};
+
+PC_SURFACE _pc_find_surface(const char *word)
+{
+    int i = 0;
+
+    while (i < PC_SURFACES && strcmp(word, pc_surfaces[i].word) != 0) {
+        i++;
+    }
+    return (PC_SURFACE)i;
+}
 
 #define USAGE                                                                 \
     "expected: road <width> [street|avenue|boulevard] [lanes <n>] "           \

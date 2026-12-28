@@ -6,7 +6,9 @@ bool pc_configure_app(PC_APP *app)
 {
     static PC_DRIVE_SCENE scene;
 
-    app->title = "Pizza n' Cheese";
+    scene.menu.window = PC_MENU_MAIN;
+    scene.start.open = true; /* PLAY first chooses the courier */
+    app->title = "Pizza 'n' Cheese";
     app->scene = &pc_drive_scene;
     app->state = &scene;
     app->load = pc_load_drive_scene;

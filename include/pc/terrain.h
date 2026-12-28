@@ -15,6 +15,7 @@ typedef enum PC_TERRAIN_TYPE {
     PC_TERRAIN_MUD,
     PC_TERRAIN_WATER, /* shallow */
     PC_TERRAIN_ICE,
+    PC_TERRAIN_SEA, /* deep: vehicles sink */
     PC_TERRAIN_COUNT
 } PC_TERRAIN_TYPE;
 
@@ -37,12 +38,13 @@ struct PC_TERRAIN_MAP {
     float tile_size;      /* pixels */
     float origin_x;       /* pixel position of the first tile's corner */
     float origin_y;
+    PC_TERRAIN_TYPE outside; /* what there is past the grid */
 };
 
 /* Unknown types give asphalt. */
 const PC_TERRAIN *pc_get_terrain(PC_TERRAIN_TYPE type);
 
-/* Asphalt outside the map, or when map is NULL. */
+/* map->outside past the grid; asphalt when map is NULL. */
 PC_TERRAIN_TYPE pc_get_terrain_at(const PC_TERRAIN_MAP *map, float x, float y);
 
 #endif

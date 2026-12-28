@@ -1,0 +1,38 @@
+# Minivan, "La Guarderia": one long loaf that tapers to a button nose, under a
+# huge windscreen, with a grey box on the roof for what the children need. One
+# strip of light runs across the whole nose in place of two headlamps.
+ZC = 1.05
+F0 = 0.62
+R0 = -1.92
+FX = 1.72
+FZ = 1.07
+WF = 1.5
+WR = -1.45
+WY = 0.72
+WH = 0.34
+B = [(-2.42,0.68,0.92),(-2.35,0.79,1.04),(-2.0,0.86,1.11),(-1.0,0.89,1.12),(0.3,0.885,1.1),(1.2,0.86,1.06),(1.7,0.8,0.99),(2.05,0.68,0.89),(2.28,0.5,0.77),(2.4,0.32,0.66),(2.44,0.2,0.6)]
+C = [(-2.32,0.62,1.1),(-2.16,0.69,1.44),(-1.92,0.745,1.7),(-1.2,0.78,1.78),(-0.2,0.78,1.78),(0.34,0.77,1.75),(0.62,0.76,1.68),(1.0,0.73,1.5),(1.35,0.68,1.28),(1.72,0.58,1.06)]
+BD = dense(B)
+CD = dense(C)
+paint_arches = union([pod(1.48,0.69,0.6,0.62,0.24,0.42), pod(-1.45,0.7,0.6,0.62,0.235,0.42)]) | smooth(60) | mat("paint")
+black_windows = union([windows(-0.1,0.6), windows(-1.05,-0.22), windows(-1.88,-1.17)]) | mat("black")
+# The sliding doors' tracks, and the shut lines.
+trim_tracks = union([tube([(-0.95,sd*0.862,0.99),(-1.95,sd*0.84,0.98)],r=0.02) for sd in [-1,1]]) | mat("trim")
+chrome_handles = union([box(0.17,0.045,0.03,at=(x,sd*0.835,1.05)) for x in [-0.28,0.1] for sd in [-1,1]]) | bevel(all,0.012) | mat("chrome")
+LN = dense([(1.76,-0.66,0),(1.84,-0.55,0),(1.91,-0.3,0),(1.94,0,0),(1.91,0.3,0),(1.84,0.55,0),(1.76,0.66,0)])
+trim_lines = path(LN,0.01,0.009) | mat("trim")
+# The roof box on two bars, off centre.
+trim_bars = union([tube([RQ(xx,0.7*vv/6,0.05) for vv in range(-6,7)],r=0.022) for xx in [-1.25,-0.05]]) | mat("trim")
+roofbox = loft([(1.84,squircle(0.86,0.27,0.45)),(1.88,squircle(0.93,0.31,0.45)),(1.96,squircle(0.94,0.315,0.45)),(2.05,squircle(0.9,0.29,0.5)),(2.11,squircle(0.8,0.22,0.6)),(2.13,squircle(0.62,0.12,0.7))]) | move(-0.65,0.17,0) | smooth(60) | mat("roofbox")
+trim_boxseam = extrude2d(squircle(0.95,0.325,0.45),1.92,1.94) | move(-0.65,0.17,0) | mat("trim")
+# The strip of light.
+def strip(rr0,dz)=[Q(1.98+rr0+0.32*pow(cos(tt*0.13),0.8),0.62*sin(tt*0.13)/0.97,dz) for tt in range(-10,11)]
+chrome_strip = tube(strip(0,0.0),r=0.092) | smooth(60) | mat("chrome")
+lamp_bulb = tube(strip(0.01,0.045),r=0.068) | smooth(60) | mat("lens")
+lamp_drl = tube(strip(0.015,0.1),r=0.022) | smooth(60) | mat("led")
+# A black socket under the lens shows when a crash takes the lens away.
+black_sockets = tube(strip(0.008,0.042),r=0.058) | smooth(60) | mat("black")
+flare_bumpers = union([bump(1.6,0.86,0.78,0.44,0.085,1,0.8), bump(-1.75,0.68,0.81,0.46,0.08,-1,0.6)]) | smooth(60) | mat("flare")
+tail = union([sphere(1,segs=32,rings=20) | scale(0.09,0.07,0.24) | move(-2.3,sd*0.74,1.05) for sd in [-1,1]]) | smooth(60) | mat("tail")
+amber_dots = union([sphere(1,segs=24,rings=16) | scale(0.09,0.03,0.03) | move(1.62,sd*0.79,0.97) for sd in [-1,1]]) | smooth(60) | mat("amber")
+paint_mirrors = eggmirrors(1.18,0.97,1.27,0.09,0.12) | smooth(60) | mat("paint")

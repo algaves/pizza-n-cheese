@@ -1,78 +1,106 @@
-#include "pc/world.h"
-
 #include <math.h>
 
+#include "pc/world.h"
+
 #include "pc/collision.h"
-#include "pc/contact.h"
 #include "pc/ground.h"
 #include "pc/timestep.h"
-#include "pc/vehicle_body.h"
+#include "pc/van.h"
 
+#include "boat_internal.h"
+#include "people_internal.h"
+#include "walker_internal.h"
 #include "world_internal.h"
 
-#define BOULDER_SPEED 60.0f /* pixels/s */
-#define BOULDER_REACH 250.0f /* turns around at x = +-this */
+#define ZOOM_NOTCHES_PER_S 6.0f /* with the key or stick held */
+#define SENSOR_REACH 40.0f /* farther than its corners from its center */
 
-/* Steps the loose bodies, then collides them and the car. */
-static void step_bodies(PC_WORLD *w, const PC_TERRAIN_MAP *map, float dt)
-{
-    const float ppm = w->handling.pixels_per_meter;
-    PC_BODY *boulder = &w->bodies[PC_WORLD_BOULDER];
-    /* The loose bodies, the buildings near them, and the car last */
-    PC_BODY scratch[PC_WORLD_BODY_COUNT + PC_MAX_BUILDINGS + 1];
-    PC_BODY loaded;
-    PC_CONTACT contacts[PC_MAX_CONTACTS];
-    int i, count, near, total;
-
-    if (boulder->shape.center[0] * w->patrol > BOULDER_REACH) {
-        w->patrol = -w->patrol;
-    }
-    /* Back to its speed and lane every step, so it shoves what it meets. */
-    boulder->velocity[0] = w->patrol * BOULDER_SPEED;
-    boulder->velocity[1] = _PC_BOULDER_LANE - boulder->shape.center[1];
-
-    for (i = 0; i < PC_WORLD_BODY_COUNT; i++) {
-        PC_BODY *b = &w->bodies[i];
-
-        pc_step_body(b,
-                     pc_get_terrain(pc_get_terrain_at(map, b->shape.center[0],
-                                                      b->shape.center[1])),
-                     ppm, dt);
-        scratch[i] = *b;
-    }
-
-    pc_load_vehicle_body(&loaded, &w->car, &w->handling);
-    scratch[PC_WORLD_BODY_COUNT] = loaded; /* to seek buildings around it */
-    near = _pc_find_near_buildings(w, scratch, PC_WORLD_BODY_COUNT + 1,
-                                   scratch + PC_WORLD_BODY_COUNT + 1);
-    /* The last building takes the car's place, and the car goes past them. */
-    scratch[PC_WORLD_BODY_COUNT] = scratch[PC_WORLD_BODY_COUNT + near];
-    total = PC_WORLD_BODY_COUNT + near + 1;
-    scratch[total - 1] = loaded;
-    count = pc_find_contacts(scratch, total, contacts, PC_MAX_CONTACTS);
-    pc_solve_contacts(scratch, contacts, count, ppm);
-    for (i = 0; i < PC_WORLD_BODY_COUNT; i++) {
-        w->bodies[i] = scratch[i];
-    }
-    pc_store_vehicle_body(&scratch[total - 1], &loaded, &w->car,
-                          &w->handling);
-}
-
-void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
+void pc_step_world(PC_WORLD *w, const PC_INPUT *input)
 {
     const float dt = (float)(PC_STEP_MS / 1000.0);
     const PC_TERRAIN_MAP map = pc_get_world_map(w);
     PC_POLYGON *car = &w->car.collider;
     PC_GROUND ground;
+    PC_HANDLING handling; /* as the damage leaves it */
+    PC_HIT_REF refs[_PC_MAX_OBSTACLES];
     PC_VEC2 moved, move;
-    int i;
+    int i, count;
+    PC_CONTROLS controls = input->controls; /* what the car is driven with */
+    PC_DAMAGE kept;                /* the van's, while it is on a boat */
+    PC_VEHICLE before;
+    PC_TERRAIN_TYPE under;
+    bool spanned;
 
+    _pc_use_input(w, input);
+    if (w->walker.start_steps > 0 || pc_is_on_foot(w)) {
+        w->walker.start_steps -= w->walker.start_steps > 0;
+        controls.throttle = controls.steering = 0.0f;
+        controls.handbrake = true;
+    }
+    /* Half sunk it cannot drive out; the zoom is the camera's. */
+    if (w->sea_steps >= PC_SEA_CONTROL_STEPS) {
+        controls.throttle = controls.steering = 0.0f;
+        controls.handbrake = false;
+    }
+    if (!pc_is_aboard(w)) { /* a boat burns none */
+        _pc_limit_empty(w, &controls);
+    }
     moved[0] = -car->center[0];
     moved[1] = -car->center[1];
+    _pc_use_seat(w, input->seat);
+    w->delivery.loaded = w->delivery.dropped = w->delivery.rang = false;
+    w->delivery.tossed = false;
+    w->delivery.late = w->delivery.lost = false;
+    kept = w->car_damage;
+    before = w->car;
 
-    pc_sample_ground(&ground, &w->car, &w->handling, &map);
-    pc_drive_vehicle_on(&w->car, &w->handling, &ground, input, dt);
-    step_bodies(w, &map, dt);
+    pc_apply_damage(&handling, &w->handling, &w->car_damage);
+    pc_sample_ground(&ground, &w->car, &handling, &map);
+    /* Under a clear span it is not on the asphalt that the tiles have there. */
+    spanned = pc_is_player_low(w) &&
+              pc_has_span(&w->heights, car->center[0], car->center[1]);
+    under = pc_get_world_terrain(w, car->center[0], car->center[1], spanned);
+    /* The sea all but stops a car: what sails goes as in the shallows. */
+    if (spanned || (w->sails && under == PC_TERRAIN_SEA)) {
+        const PC_TERRAIN *t =
+            pc_get_terrain(w->sails && under == PC_TERRAIN_SEA
+                               ? PC_TERRAIN_WATER
+                               : under);
+
+        ground = (PC_GROUND){{t->grip, t->grip},
+                             {t->stiffness, t->stiffness},
+                             {t->rolling, t->rolling},
+                             t->drag};
+    }
+    if (pc_is_aboard(w)) {
+        const int kind = w->boats.items[w->boats.aboard - 1].kind;
+
+        _pc_drive_boat(&w->car, (PC_BOAT_KIND)kind, &controls, dt);
+    } else {
+        if (!_pc_is_airborne(w)) {
+            pc_drive_vehicle_on(&w->car, &handling, &ground, &controls, dt);
+        }
+        _pc_step_fall(w, &handling, dt, &before);
+    }
+    w->throttle = controls.throttle;
+    if (!pc_is_aboard(w)) { /* a boat has its own */
+        const float tank = pc_get_van(w->car_damage.kind)->tank_seconds;
+
+        w->fuel = fmaxf(w->fuel - fabsf(controls.throttle) * dt / tank, 0.0f);
+    }
+    _pc_drive_traffic(w, &map, dt);
+    _pc_step_bodies(w, &map, dt);
+    _pc_step_boats(w, &before, dt); /* it adds to the bodies' hits */
+    if (pc_is_aboard(w)) {
+        w->car_damage = kept;
+    }
+    _pc_step_water(w, &map); /* before the sensor follows the car */
+    _pc_step_services(w, dt);
+    if (!pc_is_on_foot(w)) { /* they are the van's */
+        _pc_step_items(w);
+    }
+    _pc_step_walker(w, &input->controls, dt);
+    _pc_step_delivery(w, input->controls.horn);
 
     moved[0] += car->center[0];
     moved[1] += car->center[1];
@@ -85,11 +113,31 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
                         pc_collide_polygons(&w->sensor, &w->bodies[i].shape,
                                             move);
     }
-    for (i = 0; i < w->building_count; i++) {
+    for (i = 0; i < w->parked_count; i++) {
         w->sensor_hit = w->sensor_hit ||
-                        pc_collide_polygons(&w->sensor, &w->buildings[i].shape,
+                        pc_collide_polygons(&w->sensor, &w->parked[i].shape,
                                             move);
     }
+    for (i = 0; i < w->traffic.count; i++) {
+        w->sensor_hit =
+            w->sensor_hit ||
+            (pc_collide_polygons(&w->sensor,
+                                 &w->traffic.cars[i].vehicle.collider, move) &&
+             !_pc_is_above_player(
+                 w, w->traffic.cars[i].vehicle.collider.center));
+    }
+    count = _pc_find_obstacles(w, w->sensor.center, SENSOR_REACH, refs,
+                               _PC_MAX_OBSTACLES);
+    for (i = 0; i < count && !w->sensor_hit; i++) {
+        PC_BODY body;
 
-    pc_update_camera(&w->view, &w->car, dt);
+        _pc_get_obstacle(w, refs[i], &body);
+        w->sensor_hit = pc_collide_polygons(&w->sensor, &body.shape, move) &&
+                        !_pc_is_above_player(w, body.shape.center);
+    }
+
+    pc_zoom_camera(&w->view, input->controls.zoom * ZOOM_NOTCHES_PER_S * dt);
+    _pc_update_view(w, dt);
+    _pc_step_people(w, dt); /* it moves them out of everything */
+    _pc_note_offences(w, &before);
 }

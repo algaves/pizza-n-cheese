@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" role="img" aria-label="Pizza 'n' Cheese">
+<title>Pizza 'n' Cheese</title>
+<path d="M0 8a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z" fill="#260b05"/><path d="M0.8 8a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0 -14.4 0Z" fill="#ff5700"/><path d="M1.9 8a6.1 6.1 0 1 0 12.2 0a6.1 6.1 0 1 0 -12.2 0Z" fill="#ffb800"/>
+<path d="M7 2h2v1.600h-2zM11 11h2v1.600h-2z" fill="#d40a00"/>
+<path id="n" fill="#000" d="M4 4H6V6.300C6.600 5.400 7.400 5 8.300 5C9.500 5 10 5.800 10 7V10L12 6H13L11.200 10.600C10.700 11.600 10.200 12 9.400 12C8.400 12 8 11.300 8 10.200V7.300C8 6.900 7.500 6.900 7.200 7.300L6 9V12H4Z"/>
+</svg>

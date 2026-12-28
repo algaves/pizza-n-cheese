@@ -1,4 +1,6 @@
 /* Contact points between bodies and the impulse solver. */
+#include <string.h>
+
 #include "check.h"
 
 #include "pc/body.h"
@@ -197,6 +199,45 @@ static void test_find_contacts(void)
     CHECK(pc_find_contacts(bodies, 5, contacts, 2) == 2);
     CHECK(pc_find_contacts(bodies, 5, contacts, 0) == 0);
     CHECK(!pc_collide_bodies(&bodies[0], &bodies[3], &contacts[0]));
+}
+
+/* The circles kept per body find what trying every pair does, in order. */
+static void test_pile(void)
+{
+    enum { PILE = 25, FAR = PC_MAX_BODIES };
+    static PC_BODY bodies[PILE + FAR + 1];
+    static PC_CONTACT contacts[PC_MAX_CONTACTS];
+    const int count = COUNT(bodies);
+    int i, j, found, expected = 0, player = 0;
+
+    /* Twenty five parked vehicles shoved together... */
+    for (i = 0; i < PILE; i++) {
+        bodies[i] = make_box(PC_BODY_DYNAMIC, (float)(i % 5) * 38.0f,
+                             (float)(i / 5) * 14.0f, 40, 15, 1200);
+    }
+    /* ...others far away, past those whose circle is kept, and the player. */
+    for (i = 0; i < FAR; i++) {
+        bodies[PILE + i] = make_box(PC_BODY_DYNAMIC, 1000.0f + i * 60.0f, 0,
+                                    40, 15, 1200);
+    }
+    bodies[count - 1] = make_box(PC_BODY_DYNAMIC, 76, 69, 40, 15, 1200);
+
+    found = pc_find_contacts(bodies, count, contacts, PC_MAX_CONTACTS);
+    CHECK(found > 64 && found < PC_MAX_CONTACTS);
+    for (i = 0; i < count; i++) {
+        for (j = i + 1; j < count; j++) {
+            PC_CONTACT c;
+
+            if (pc_collide_bodies(&bodies[i], &bodies[j], &c)) {
+                CHECK(expected < found && contacts[expected].a == i &&
+                      contacts[expected].b == j);
+                expected++;
+                player += j == count - 1;
+            }
+        }
+    }
+    CHECK(expected == found);
+    CHECK(player > 0);
 }
 
 /*
@@ -412,12 +453,64 @@ static void test_mass_ratio(void)
     CHECK(b[0].velocity[0] < 0.0f); /* the light one is thrown back */
 }
 
+/* The measured solve gives the same bodies to the bit, and the impulses. */
+static void test_measured(void)
+{
+    static const PC_CONTACT nowhere = {0, 1, {1.0f, 0.0f}, 2,
+                                       {{0.0f, 0.0f}, {0.0f, 1.0f}},
+                                       {1.0f, 1.0f}};
+    PC_BODY plain[4], measured[4], fixed[2];
+    PC_CONTACT contacts[PC_MAX_CONTACTS];
+    static PC_CONTACT many[PC_MAX_CONTACTS + 1];
+    static float impulses[PC_MAX_CONTACTS + 1][2];
+    int i, count;
+
+    memset(plain, 0, sizeof(plain));
+    plain[0] = make_box(PC_BODY_DYNAMIC, 0, 0, 40, 15, 1200);
+    plain[1] = make_box(PC_BODY_DYNAMIC, 34, 6, 40, 15, 900);
+    plain[2] = make_box(PC_BODY_DYNAMIC, 20, 14, 20, 20, 50);
+    plain[3] = make_box(PC_BODY_STATIC, -28, 0, 20, 100, 0);
+    plain[0].velocity[0] = 90.0f;
+    plain[1].velocity[0] = -70.0f;
+    plain[2].velocity[1] = -30.0f;
+    plain[0].angular_velocity = 2.0f;
+    memcpy(measured, plain, sizeof(plain));
+    count = pc_find_contacts(plain, 4, contacts, PC_MAX_CONTACTS);
+    CHECK(count >= 4);
+    pc_solve_contacts(plain, contacts, count, PPM);
+    pc_solve_contacts_measured(measured, contacts, count, PPM, impulses);
+    CHECK(memcmp(measured, plain, sizeof(plain)) == 0);
+
+    /* A box against a wall: its mass times its change of speed. */
+    plain[0] = make_box(PC_BODY_DYNAMIC, 0, 0, 40, 15, 1200);
+    plain[1] = make_box(PC_BODY_STATIC, 39, 0, 40, 100, 0);
+    plain[0].velocity[0] = 90.0f;
+    count = pc_find_contacts(plain, 2, contacts, PC_MAX_CONTACTS);
+    CHECK(count == 1);
+    pc_solve_contacts_measured(plain, contacts, count, PPM, impulses);
+    CHECK(plain[0].velocity[0] < 0.0f);
+    CLOSE((impulses[0][0] + impulses[0][1]) / 1200.0,
+          90.0 - plain[0].velocity[0], 1e-3);
+
+    /* Nothing is left unset: bodies that cannot move, and past the limit. */
+    fixed[0] = fixed[1] = make_box(PC_BODY_STATIC, 0, 0, 10, 10, 0);
+    for (i = 0; i < COUNT(many); i++) {
+        many[i] = nowhere;
+        impulses[i][0] = impulses[i][1] = NAN;
+    }
+    pc_solve_contacts_measured(fixed, many, COUNT(many), PPM, impulses);
+    for (i = 0; i < COUNT(many); i++) {
+        CHECK(impulses[i][0] == 0.0f && impulses[i][1] == 0.0f);
+    }
+}
+
 int main(void)
 {
     test_face_face();
     test_corner_face();
     test_deep_overlap();
     test_find_contacts();
+    test_pile();
     test_conservation();
     test_restitution();
     test_friction();
@@ -426,6 +519,7 @@ int main(void)
     test_kinematic_push();
     test_resting_overlap();
     test_mass_ratio();
+    test_measured();
 
     return report();
 }

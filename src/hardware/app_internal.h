@@ -10,8 +10,16 @@
 
 #include "pc/app.h"
 #include "pc/audio.h"
+#include "pc/font.h"
 #include "pc/timestep.h"
 #include "pc/window.h"
+
+/* app_counter.c: what it has summed since "since", and the last averages. */
+struct _PC_COUNTER {
+    double since, work; /* seconds */
+    int frames;
+    double fps, ms; /* 0 until the first period ends */
+};
 
 /* Static, so SDL_AppQuit finds zeros for whatever never started. */
 struct _PC_PROGRAM {
@@ -22,6 +30,7 @@ struct _PC_PROGRAM {
     PC_STAGE stage;
     PC_TIMESTEP timestep;
     double last_time;
+    struct _PC_COUNTER counter;
     bool input_installed, load_called, stage_started;
 };
 
@@ -34,5 +43,17 @@ extern struct _PC_PROGRAM _pc_program; /* app.c */
  * false on an unknown --option.
  */
 bool _pc_parse_arguments(PC_APP *app, int argc, char **argv);
+
+/* app_counter.c: draw the numbers, then count the frame from start to end. */
+void _pc_draw_counter(PC_GRAPHICS *g);
+void _pc_unload_counter(void); /* before the graphics go, or are reset */
+void _pc_count_frame(double start, double end);
+
+/*
+ * app_buttons.c: a button of SDL_GamepadButton, or a value of an
+ * SDL_GamepadAxis, pushed to the stage as a key.
+ */
+void _pc_press_button(int button);
+void _pc_press_stick(int axis, int value);
 
 #endif

@@ -1,0 +1,57 @@
+# Ambulance, "La Doctora": a bread-loaf box on a snub orange nose. A giant
+# stethoscope lies on the roof round the name, its chest piece on the cab, a
+# sticking plaster covers a dent and each fender carries one large round lamp.
+ZC = 0.98
+B = [(0.6,0.9,1.15),(1.3,0.92,1.18),(1.9,0.9,1.16),(2.25,0.84,1.08),(2.5,0.72,0.97),(2.66,0.56,0.85),(2.74,0.38,0.73)]
+C = [(0.7,0.8,1.85),(1.0,0.84,1.97),(1.35,0.83,1.93),(1.62,0.8,1.66),(2.02,0.74,1.2)]
+L0 = [(-2.74,0.84,1.92),(-2.68,0.94,2.12),(-2.52,1.01,2.25),(-2.2,1.035,2.3),(-0.8,1.04,2.31),(0.2,1.035,2.3),(0.52,1.01,2.25),(0.7,0.94,2.12),(0.77,0.84,1.92)]
+BD = dense(B)
+CD = dense(C)
+RD = [r for r in CD if r[0]<1.4]
+livery_body = hull(BD) | smooth(60) | mat("paint")
+enamel_cab = vanshell(RD,0.98,0.02) | smooth(60) | mat("white")
+enamel_box = vanshell([(-2.76,0.02,0.7)]+dense(L0)+[(0.79,0.02,0.7)],0.55,0.03) | smooth(60) | mat("white")
+glass = screen([r for r in CD if r[0]>1.33],1.36,0.66) | smooth(60) | mat("glass")
+enamel_posts = posts([r for r in CD if r[0]>1.33],1.36,0.66,[0.86,0.9,0.94,0.97]) | smooth(60) | mat("white")
+trim_seals = union([hoop(RD[len(RD)-1],0.01,0,0.02), sill(CD[len(CD)-1],1.36,0.66,0.024)]) | mat("trim")
+black_windows = vanstrip([r for r in CD if r[0]>0.85 and r[0]<1.3],0.98,[0.94,0.96,0.975,0.99],0.008) | mat("black")
+# Orange belts round the box, with chrome under them, and round fenders.
+livery_belts = union([box(3.0,0.03,0.34,at=(-0.98,sd*1.032,1.25)) for sd in [-1,1]]) | bevel(all,0.012) | mat("paint")
+chrome_belt = union([box(3.0,0.05,0.04,at=(-0.98,sd*1.03,1.05)) for sd in [-1,1]]) | mat("chrome")
+livery_arches = union([pod(1.98,0.79,0.62,0.6,0.25,0.5)]) | smooth(60) | mat("paint")
+enamel_arches = pod(-1.55,0.86,0.55,0.62,0.19,0.42) | smooth(60) | mat("white")
+trim_lines = union([path([(2.09,-0.4),(2.12,0),(2.09,0.4)],0.01,0.009), path([(2.09,-0.4),(2.51,-0.27)],0.01,0.009), path([(2.09,0.4),(2.51,0.27)],0.01,0.009)]) | mat("trim")
+# The stethoscope.
+chrome_chest = revolve([(0,0),(0.3,0),(0.33,0.04),(0.33,0.1),(0.29,0.14),(0.24,0.12),(0,0.12)],segs=56) | rot(0,4,0) | move(1.06,0,1.965) | smooth(50) | mat("chrome")
+steel_membrane = cyl(0.235,0.03,segs=48,at=(1.06,0,2.09)) | mat("steel")
+chrome_neck = union([tube([(0.86,0,2.06),(0.72,0,2.12)],r=0.075), sphere(0.1,at=(0.56,0,2.36))]) | smooth(60) | mat("chrome")
+trim_stem = tube(dense([(0.76,0,2.1),(0.72,0,2.2),(0.66,0,2.32),(0.54,0,2.36)]),r=0.062) | smooth(60) | mat("trim")
+trim_arms = union([tube(dense([(0.56,sd*0.02,2.36),(0.5,sd*0.2,2.36),(0.38,sd*0.44,2.35),(0.14,sd*0.62,2.34),(-0.3,sd*0.68,2.33),(-0.9,sd*0.66,2.33),(-1.4,sd*0.64,2.33)]),r=0.06) for sd in [-1,1]]) | smooth(60) | mat("trim")
+chrome_arms = union([tube(dense([(-1.36,sd*0.64,2.33),(-1.8,sd*0.68,2.33),(-2.2,sd*0.7,2.33),(-2.42,sd*0.62,2.34),(-2.5,sd*0.5,2.34)]),r=0.042) for sd in [-1,1]]) | smooth(60) | mat("chrome")
+trim_eartips = union([sphere(0.085,at=(-2.51,sd*0.47,2.35)) for sd in [-1,1]]) | smooth(60) | mat("trim")
+# Beacons: red in front, amber behind, in chrome cups.
+chrome_cups = union([cyl(0.18,0.4,segs=40,at=(0.42,sd*0.83,2.07)) for sd in [-1,1]]+[cyl(0.13,0.44,segs=40,at=(-2.3,sd*0.88,2.01)) for sd in [-1,1]]) | bevel(all,0.02) | smooth(60) | mat("chrome")
+beacon_dome = union([dome(0.155,0.17) | move(0.42,sd*0.83,2.27) for sd in [-1,1]]) | smooth(60) | mat("red")
+amber_domes = union([dome(0.11,0.12) | move(-2.3,sd*0.88,2.23) for sd in [-1,1]]) | smooth(60) | mat("amber")
+# A sticking plaster on the hood.
+plaster_strip = sheet([[Q(2.28+(uu-0.5)*0.5*0.5-(vv-0.5)*0.17*0.87, 0.02+(uu-0.5)*0.5*0.87+(vv-0.5)*0.17*0.5, 0.012) for uu in [0,0.03,0.1,0.3,0.5,0.7,0.9,0.97,1]] for vv in [0,0.33,0.67,1]], t=0.01) | mat("plaster")
+sack_pad = sheet([[Q(2.28+(uu-0.5)*0.17*0.5-(vv-0.5)*0.15*0.87, 0.02+(uu-0.5)*0.17*0.87+(vv-0.5)*0.15*0.5, 0.028) for uu in [0,0.33,0.67,1]] for vv in [0,0.33,0.67,1]], t=0.014) | mat("sack")
+# One large round lamp a side: a painted bowl grows out of the fender and
+# holds a chrome ring, the lens and a bright inner lens.
+livery_bowls = union([sphere(1,segs=48,rings=28) | scale(0.25,0.245,0.2) | rot(0,34,0) | move(2.08,sd*0.71,0.93) for sd in [-1,1]]) | smooth(60) | mat("paint")
+chrome_rings = union([torus(0.205,0.036,segs=56) | move(0,0,0.185) | rot(0,34,0) | move(2.08,sd*0.71,0.93) for sd in [-1,1]] + [cyl(0.205,0.12,segs=56,at=(0,0,0.13)) | rot(0,34,0) | move(2.08,sd*0.71,0.93) for sd in [-1,1]]) | smooth(50) | mat("chrome")
+lamp_bulb = union([dome(0.18,0.07) | move(0,0,0.19) | rot(0,34,0) | move(2.08,sd*0.71,0.93) for sd in [-1,1]]) | smooth(60) | mat("lens")
+lamp_drl = union([dome(0.09,0.05) | move(0,0,0.23) | rot(0,34,0) | move(2.08,sd*0.71,0.93) for sd in [-1,1]]) | smooth(60) | mat("led")
+# A black socket under each lens shows when a crash takes the lens away.
+black_sockets = union([dome(0.165,0.05) | move(0,0,0.192) | rot(0,34,0) | move(2.08,sd*0.71,0.93) for sd in [-1,1]] + [cyl(0.15,0.02,segs=40,at=(0.42,sd*0.83,2.274)) for sd in [-1,1]] + [cyl(0.105,0.02,segs=40,at=(-2.3,sd*0.88,2.234)) for sd in [-1,1]]) | smooth(60) | mat("black")
+chrome_grille = union([path([(x,-0.24),(x+0.02,0),(x,0.24)],0.02,0.02) for x in [2.5,2.58,2.66]]) | smooth(60) | mat("chrome")
+chrome_bumpers = union([tube([(1.98+0.77*pow(cos(tt*0.095),0.6), 0.93*sin(tt*0.095), 0.52) for tt in range(-14,15)],r=0.07), box(0.1,1.7,0.14,at=(-2.72,0,0.5))]) | smooth(60) | mat("chrome")
+tail = union([dome(0.09,0.09) | move(-2.68,sd*0.72,1.75) for sd in [-1,1]]) | smooth(60) | mat("tail")
+enamel_mirrors = eggmirrors(1.74,1.03,1.42,0.085,0.12) | smooth(60) | mat("white")
+trim_wipers = parked(1.95,0.56) | mat("trim")
+cabin_interior = floorpan([r for r in BD if r[0]>0.75 and r[0]<1.95]) | mat("cabin")
+cabin_dash = dashboard(1.88,0.62,1.22) | mat("dash")
+cabin_wheel = steering(1.5,0.4,1.3) | mat("wheel")
+cabin_seats = seatpair(1.15,0.4,1.25) | mat("seats")
+trim_wheels = wheelset(1.98,-1.55,0.82,0.4) | mat("rubber")
+chrome_hubs = union([cyl(0.2,0.29,axis="y",at=(x,sd*0.82,0.4)) for x in [1.98,-1.55] for sd in [-1,1]]) | bevel(all,0.02) | smooth(60) | mat("chrome")

@@ -3,10 +3,10 @@
 
 #include "bake_internal.h"
 
+#define SLAB 32 /* texels; a paving piece has four */
 #define HEX_SIDE 112.0f /* texels between the centers of two patches */
 
-/* Low and high bits are both well mixed. */
-static uint32_t hash_cell(int x, int y, uint32_t seed)
+uint32_t _pc_hash_cell(int x, int y, uint32_t seed)
 {
     uint32_t h = (uint32_t)x * 0x8da6b343u ^ (uint32_t)y * 0xd8163841u ^ seed;
 
@@ -29,8 +29,8 @@ static int get_cell(int g)
  * more and the weights are sharpened, so the seams follow the grain and few
  * texels are a mix, which would look muddy.
  */
-static void sample_natural(float color[3], const PC_SOURCE *source, int gx,
-                           int gy)
+void _pc_sample_natural(float color[3], const PC_SOURCE *source, int gx,
+                        int gy)
 {
     const float v = (float)gy * (1.1547005f / HEX_SIDE);
     const float u = (float)gx * (1.0f / HEX_SIDE) - v * 0.5f;
@@ -46,7 +46,7 @@ static void sample_natural(float color[3], const PC_SOURCE *source, int gx,
     color[0] = color[1] = color[2] = 0.0f;
     for (i = 0; i < 3; i++) {
         const uint32_t h =
-            hash_cell(column + corners[i][0], row + corners[i][1], 0x51u);
+            _pc_hash_cell(column + corners[i][0], row + corners[i][1], 0x51u);
         const uint8_t *p = _pc_get_texel(source, PC_SOURCE_SIDE,
                                          gx + (int)(h & 0xffff),
                                          gy + (int)(h >> 16));
@@ -68,35 +68,84 @@ static void sample_natural(float color[3], const PC_SOURCE *source, int gx,
 /* The piece whose edge colours are those hashed for the cell's four edges. */
 static int choose_wang_piece(int column, int row)
 {
-    const uint32_t north = hash_cell(column, row, 0x4eu) & 1;
-    const uint32_t south = hash_cell(column, row + 1, 0x4eu) & 1;
-    const uint32_t west = hash_cell(column, row, 0x57u) & 1;
-    const uint32_t east = hash_cell(column + 1, row, 0x57u) & 1;
+    const uint32_t north = _pc_hash_cell(column, row, 0x4eu) & 1;
+    const uint32_t south = _pc_hash_cell(column, row + 1, 0x4eu) & 1;
+    const uint32_t west = _pc_hash_cell(column, row, 0x57u) & 1;
+    const uint32_t east = _pc_hash_cell(column + 1, row, 0x57u) & 1;
 
     return (int)(north | east << 1 | south << 2 | west << 3);
 }
 
-void _pc_sample_ground(float color[3], const PC_GROUND_ART *art,
-                       PC_TERRAIN_TYPE terrain, bool paved, int gx, int gy)
+/* A 40 px slab of the quay: a marked one is rare, each has its own shade. */
+static void sample_cast(float color[3], const PC_SOURCE *source, int gx,
+                        int gy)
 {
+    const uint32_t h = _pc_hash_cell(get_cell(gx), get_cell(gy), 0x51u);
+    const int piece = (h >> 4 & 7) < 2 ? (int)(h & 3) : 0;
+    const float tone = 0.955f + 0.07f * (float)(h >> 12 & 255) / 255.0f;
+    const uint8_t *p =
+        source->pixels + (gy & (PC_PIECE_SIDE - 1)) * source->pitch +
+        (piece * PC_PIECE_SIDE + (gx & (PC_PIECE_SIDE - 1))) * 4;
+
+    color[0] = p[0] * tone;
+    color[1] = p[1] * tone;
+    color[2] = p[2] * tone;
+}
+
+/*
+ * Four slabs of a paving, or one of the large stone's. Each has a shade of its
+ * own, and one in 32 is of a warmer stone, but for brick and stone, where that
+ * showed as orange squares. Marked pieces are rare, or they would show the
+ * repetition.
+ */
+void _pc_sample_paving(float color[3], const PC_GROUND_ART *art,
+                       PC_PICTURE picture, int gx, int gy)
+{
+    const PC_SOURCE *source = &art->pictures[picture];
+    const int side = picture == PC_PICTURE_PAVING_STONE ? PC_PIECE_SIDE : SLAB;
+    const uint32_t h = _pc_hash_cell(get_cell(gx), get_cell(gy), 0x50u);
+    const uint32_t slab =
+        _pc_hash_cell((gx - (gx & (side - 1))) / side,
+                      (gy - (gy & (side - 1))) / side, 0x53u);
+    const float tone = 0.955f + 0.07f * (float)(slab & 255) / 255.0f;
+    const bool warmed = picture != PC_PICTURE_PAVING_STONE &&
+                        picture != PC_PICTURE_PAVING_BRICK;
+    const float warm = warmed && (slab >> 8 & 31) == 0 ? 0.035f : 0.0f;
+    const int piece = (h >> 4 & 7) < 2 ? (int)(h & 3) : 0;
+    const uint8_t *p =
+        source->pixels + (gy & (PC_PIECE_SIDE - 1)) * source->pitch +
+        (piece * PC_PIECE_SIDE + (gx & (PC_PIECE_SIDE - 1))) * 4;
+
+    color[0] = p[0] * (tone + warm);
+    color[1] = p[1] * tone;
+    color[2] = p[2] * (tone - warm);
+}
+
+void _pc_sample_ground(float color[3], const PC_GROUND_ART *art,
+                       PC_SURFACE surface, int gx, int gy)
+{
+    const PC_PICTURE picture = pc_surfaces[surface].picture;
+    const PC_SOURCE *source = &art->pictures[picture];
     const int column = get_cell(gx), row = get_cell(gy);
     const int x = gx & (PC_PIECE_SIDE - 1), y = gy & (PC_PIECE_SIDE - 1);
     const uint8_t *p;
     int piece;
 
-    if (paved) {
-        piece = (int)(hash_cell(column, row, 0x50u) & 3);
-        p = art->paving.pixels + y * art->paving.pitch +
-            (piece * PC_PIECE_SIDE + x) * 4;
-    } else if (terrain == PC_TERRAIN_ASPHALT) {
-        piece = choose_wang_piece(column, row);
-        p = art->wang.pixels +
-            (piece / 4 * PC_PIECE_SIDE + y) * art->wang.pitch +
-            (piece % 4 * PC_PIECE_SIDE + x) * 4;
-    } else {
-        sample_natural(color, &art->terrain[terrain], gx, gy);
+    if (picture == PC_PICTURE_PAVING) {
+        _pc_sample_paving(color, art, picture, gx, gy);
         return;
     }
+    if (picture < PC_NATURAL_PICTURES) {
+        _pc_sample_natural(color, source, gx, gy);
+        return;
+    }
+    if (picture != PC_PICTURE_WANG) { /* boards are laid when painted */
+        sample_cast(color, source, gx, gy);
+        return;
+    }
+    piece = choose_wang_piece(column, row);
+    p = source->pixels + (piece / 4 * PC_PIECE_SIDE + y) * source->pitch +
+        (piece % 4 * PC_PIECE_SIDE + x) * 4;
     color[0] = p[0];
     color[1] = p[1];
     color[2] = p[2];

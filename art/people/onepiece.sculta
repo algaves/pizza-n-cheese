@@ -1,0 +1,13 @@
+# A woman in her fifties at the beach: full figure, a raspberry one-piece with
+# white edges, dark hair in a bun, which is grown in Blender.
+head_skin = face_skin(1)
+head_scalp = ell(0.103,0.083,0.095,-0.016,0,1.574) | sadd(ell(0.04,0.066,0.05,-0.075,0,1.52),0.03,voxel_size=0.006)
+head_eyewhite = eyewhites(1)
+head_black = pupils(1)
+head_brow = brows(0.0038)
+head_mouth = lips(0.026)
+body_skin = flesh([(0.8,-0.01,0,0.09,0.125),(0.83,-0.012,0,0.118,0.168),(0.88,-0.012,0,0.124,0.184),(0.95,0.002,0,0.121,0.172),(1.02,0.012,0,0.115,0.153),(1.09,0.01,0,0.111,0.147),(1.17,0.004,0,0.113,0.156),(1.25,-0.002,0,0.108,0.165),(1.31,-0.006,0,0.092,0.163),(1.355,-0.011,0,0.076,0.146),(1.392,-0.014,0,0.06,0.112),(1.42,-0.013,0,0.046,0.058),(1.46,-0.012,0,0.042,0.045)],[(0.06,0.082,0.08,-0.075,0.072,0.87),(0.05,0.066,0.06,0.085,0.072,1.205)],1.06,1.12)
+arml_skin = hand(1)
+armr_skin = hand(-1)
+shoel_skin = bare_foot(1)
+shoer_skin = bare_foot(-1)

@@ -1,0 +1,3 @@
+# A beach towel, 0.94 x 1.86 m, lying on uneven sand with a fold or two. Alone,
+# without common.sculta. art/render_people_moves.py prints it three ways.
+prop_towel = sheet([[(-0.93+1.86*i/60, (-0.47+0.94*j/30)*(1+0.012*sin(i*0.21+1)) + 0.012*sin(i*0.13), 0.022+0.007*sin(i*0.31+j*0.22)+0.005*sin(i*0.17-j*0.41+2)+0.016*exp(-pow((i-9-0.18*j)/1.7,2))*(j/30)+0.013*exp(-pow((i-47+0.3*j)/1.6,2))*(1-j/30)) for j in range(31)] for i in range(61)], t=0.014)

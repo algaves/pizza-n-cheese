@@ -1,4 +1,4 @@
-/* Roads as polylines along centripetal Catmull-Rom curves. */
+/* Curves as polylines: centripetal Catmull-Rom, through every point. */
 #include <math.h>
 #include <string.h>
 
@@ -11,37 +11,37 @@ typedef struct SPAN {
     PC_VEC2 from, to, leave, arrive;
 } SPAN;
 
-/* False when the path is full. */
-static bool add_sample(PC_ROAD_PATH *path, const PC_VEC2 p)
+/* False when the trace is full. */
+static bool add_sample(_PC_TRACE *trace, const PC_VEC2 p)
 {
-    PC_ROAD_SAMPLE *s = &path->samples[path->count];
+    PC_ROAD_SAMPLE *s = &trace->samples[trace->count];
 
-    if (path->count >= PC_MAX_ROAD_SAMPLES) {
+    if (trace->count >= trace->room) {
         return false;
     }
     s->x = p[0];
     s->y = p[1];
-    s->distance = path->count == 0
+    s->distance = trace->count == 0
                       ? 0.0f
                       : s[-1].distance + hypotf(p[0] - s[-1].x, p[1] - s[-1].y);
-    path->count++;
+    trace->count++;
 
     return true;
 }
 
 /* The point before or after the ends: around a loop, else mirrored. */
-static void get_point(const PC_ROAD *road, int i, PC_VEC2 p)
+static void get_point(const _PC_TRACE *trace, int i, PC_VEC2 p)
 {
-    const int n = road->count;
+    const int n = trace->point_count;
     const int end = i < 0 ? 0 : n - 1;
     const int next = i < 0 ? 1 : n - 2;
 
-    if (road->closed || (i >= 0 && i < n)) {
-        memcpy(p, road->points[(i + n) % n], sizeof(PC_VEC2));
+    if (trace->closed || (i >= 0 && i < n)) {
+        memcpy(p, trace->points[(i + n) % n], sizeof(PC_VEC2));
         return;
     }
-    p[0] = 2.0f * road->points[end][0] - road->points[next][0];
-    p[1] = 2.0f * road->points[end][1] - road->points[next][1];
+    p[0] = 2.0f * trace->points[end][0] - trace->points[next][0];
+    p[1] = 2.0f * trace->points[end][1] - trace->points[next][1];
 }
 
 /* Square root of the distance; never 0, as points may repeat. */
@@ -50,16 +50,16 @@ static float get_knot(const PC_VEC2 a, const PC_VEC2 b)
     return fmaxf(sqrtf(hypotf(b[0] - a[0], b[1] - a[1])), 1e-3f);
 }
 
-static void init_span(SPAN *span, const PC_ROAD *road, int i)
+static void init_span(SPAN *span, const _PC_TRACE *trace, int i)
 {
     PC_VEC2 a, b, c, d;
     float before, inside, after;
     int k;
 
-    get_point(road, i - 1, a);
-    get_point(road, i, b);
-    get_point(road, i + 1, c);
-    get_point(road, i + 2, d);
+    get_point(trace, i - 1, a);
+    get_point(trace, i, b);
+    get_point(trace, i + 1, c);
+    get_point(trace, i + 2, d);
     before = get_knot(a, b);
     inside = get_knot(b, c);
     after = get_knot(c, d);
@@ -88,7 +88,7 @@ static void get_span_point(const SPAN *span, float t, PC_VEC2 p)
 }
 
 /* Walks the span in steps of about a pixel, keeping few enough of them. */
-static bool add_span(PC_ROAD_PATH *path, const SPAN *span)
+static bool add_span(_PC_TRACE *trace, const SPAN *span)
 {
     const int steps = 8 + (int)hypotf(span->to[0] - span->from[0],
                                       span->to[1] - span->from[1]);
@@ -96,29 +96,55 @@ static bool add_span(PC_ROAD_PATH *path, const SPAN *span)
     int i;
 
     for (i = 1; i < steps; i++) {
-        const PC_ROAD_SAMPLE *s = &path->samples[path->count - 1];
+        const PC_ROAD_SAMPLE *s = &trace->samples[trace->count - 1];
 
         get_span_point(span, (float)i / (float)steps, p);
-        if (hypotf(p[0] - s->x, p[1] - s->y) > PC_ROAD_SAMPLE_STEP - 1.0f &&
-            !add_sample(path, last)) {
+        if (hypotf(p[0] - s->x, p[1] - s->y) > trace->step - 1.0f &&
+            !add_sample(trace, last)) {
             return false;
         }
         memcpy(last, p, sizeof(last));
     }
 
-    return add_sample(path, last) && add_sample(path, span->to);
+    return add_sample(trace, last) && add_sample(trace, span->to);
 }
 
-void pc_build_road_network(PC_ROAD_NETWORK *network, const PC_LEVEL *level)
+bool _pc_trace_span(_PC_TRACE *trace, int i)
+{
+    SPAN span;
+
+    init_span(&span, trace, i);
+
+    return (trace->count > 0 || add_sample(trace, span.from)) &&
+           add_span(trace, &span);
+}
+
+/* The box and the runs, from the samples. */
+static void end_path(PC_ROAD_PATH *path, int count)
+{
+    float box[4];
+
+    path->count = count;
+    _pc_set_bounds(path->samples, count, box, path->runs);
+    path->min_x = box[0];
+    path->min_y = box[1];
+    path->max_x = box[2];
+    path->max_y = box[3];
+}
+
+bool pc_build_road_network(PC_ROAD_NETWORK *network, const PC_LEVEL *level)
 {
     int r, i;
 
     network->count = 0;
+    network->bridges_full = network->span_lost = network->bare = false;
+    network->island_count = network->cover_count = network->sample_count = 0;
     for (r = 0; r < level->road_count; r++) {
         const PC_ROAD *road = &level->roads[r];
         const int spans = road->closed ? road->count : road->count - 1;
         PC_ROAD_PATH *path;
-        SPAN span;
+        _PC_TRACE trace = {road->points, road->count, road->closed, NULL, 0,
+                           PC_MAX_ROAD_SAMPLES, PC_ROAD_SAMPLE_STEP};
 
         if (road->count < 2) {
             continue;
@@ -130,15 +156,23 @@ void pc_build_road_network(PC_ROAD_NETWORK *network, const PC_LEVEL *level)
         path->parking = road->parking;
         path->lanes = road->lanes > 0 ? road->lanes : 2;
         path->oneway = road->oneway;
-        path->count = 0;
-        add_sample(path, road->points[0]);
+        path->bridge_count = 0;
+        trace.samples = path->samples;
         for (i = 0; i < spans; i++) {
-            init_span(&span, road, i);
-            if (!add_span(path, &span)) {
+            if (!_pc_trace_span(&trace, i)) {
                 path->closed = false; /* too long: it ends here */
-                break;
+                end_path(path, trace.count);
+                return false;
             }
         }
-        _pc_set_road_bounds(path);
+        end_path(path, trace.count);
     }
+    _pc_find_tees(network);
+    if (!_pc_build_shapes(network, level)) {
+        return false;
+    }
+    if (level->sea) {
+        _pc_find_bridges(network, level);
+    }
+    return true;
 }
