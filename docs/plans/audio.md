@@ -75,6 +75,7 @@ joins without a gap when it is repeated whole. "Made at" is the speed at which i
 | `pizza_late` | a kitchen timer: two ticks and a small muffled bell that runs down | 1.2 s | |
 | `doorbell` | the chime of a house, two notes down: for a pizza handed over at a door | 1.2 s | |
 | `hand_bell` | a brass hand bell, swung: for a pizza handed over on the beach | 1.1 s | |
+| `pizza_toss` | the whoosh of a box thrown from the van | 0.4 s | |
 
 **Size:** 1106 kB in all; the limit is 1150 kB, as the web page preloads them (`cmake/web-assets.cmake` packs
 the directory with no change). Decoded, 130 s: at most 16.6 MB.

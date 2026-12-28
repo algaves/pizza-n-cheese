@@ -61,22 +61,27 @@ bool pc_get_delivery_target(const PC_WORLD *w, PC_VEC2 out)
     return true;
 }
 
-void _pc_step_delivery(PC_WORLD *w)
+void _pc_step_delivery(PC_WORLD *w, bool horn)
 {
     PC_DELIVERY *d = &w->delivery;
 
     _pc_cook(d);
+    _pc_step_tosses(d);
     /* The clocks run wherever he is. */
     if (d->state == PC_JOB_DELIVERING) {
         _pc_run_clocks(d);
         _pc_close_round(d);
     }
     _pc_lose_in_crashes(w);
+    if (d->state != PC_JOB_DELIVERING) {
+        d->horn = horn;
+    }
     /* A boat takes him to no door, and neither does the air over one. */
     if (d->state == PC_JOB_NONE || pc_is_aboard(w)) {
         return;
     }
     if (d->state == PC_JOB_DELIVERING) { /* each stop has its height */
+        _pc_toss_pizza(w, horn);
         _pc_hand_over(w);
         return;
     }

@@ -153,6 +153,9 @@ float _pc_clear_ray(const PC_DRIVE_SCENE *scene, const _PC_SCOPE *scope,
 /* The left side for a text, moved left of what it would cover. */
 float _pc_clear_text(const PC_DRIVE_SCENE *scene, const _PC_SCOPE *scope,
                      float s, float left, float top, float width, float height);
+/* draw_toss.c: the boxes thrown from the van, in the air. */
+void _pc_draw_tosses(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, float alpha,
+                     const _PC_SCOPE *scope);
 /* draw_guide.c: the arrow and the counts, in window pixels, over everything. */
 void _pc_draw_delivery_guide(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                              const _PC_SCOPE *scope);

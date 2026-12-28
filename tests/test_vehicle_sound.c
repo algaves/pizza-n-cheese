@@ -117,7 +117,7 @@ static void test_files(void)
             fclose(file);
         }
     }
-    CHECK(PC_SOUNDS == 79);
+    CHECK(PC_SOUNDS == 80);
 }
 
 static void test_engine_rest(void)
@@ -767,15 +767,23 @@ static void test_pizzas(void)
     world.delivery.loaded = false;
     world.delivery.dropped = true;
     listen(&none);
+    CHECK(heard[PC_SOUND_DOORBELL] == 0); /* the box is in the air */
+    world.delivery.dropped = false;
+    world.delivery.rang = true;
+    listen(&none);
     CHECK(heard[PC_SOUND_DOORBELL] == 1 && heard[PC_SOUND_HAND_BELL] == 0);
     world.delivery.on_beach = true;
     listen(&none);
     CHECK(heard[PC_SOUND_DOORBELL] == 1 && heard[PC_SOUND_HAND_BELL] == 1);
-    world.delivery.dropped = world.delivery.on_beach = false;
+    world.delivery.rang = world.delivery.on_beach = false;
+    world.delivery.tossed = true;
+    listen(&none);
+    CHECK(heard[PC_SOUND_PIZZA_TOSS] == 1);
+    world.delivery.tossed = false;
     world.delivery.late = true;
     listen(&none);
     CHECK(heard[PC_SOUND_PIZZA_LOAD] == 1 && heard[PC_SOUND_PIZZA_LATE] == 1);
-    CHECK(count(PC_SOUND_PIZZA_DELIVER, 2) == 2);
+    CHECK(count(PC_SOUND_PIZZA_DELIVER, 2) == 1);
     world.delivery.lost = true; /* with an expiry: the loss alone */
     listen(&none);
     world.delivery.late = false;

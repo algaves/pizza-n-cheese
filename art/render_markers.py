@@ -291,6 +291,9 @@ PICTURES = {
     "count_money": ("hud", count_money, 24, "edged"),
 }
 
+# The marks of an order are also drawn large, from the van: more texels.
+FINER = {"mark_door": 2, "mark_beach": 2}
+
 
 def edged(image, reach=3.4):
     """What has no plate gets a thin dark line round it, for pale ground."""
@@ -342,7 +345,8 @@ def render(name, samples, path):
     for heading in range(0, 64, 16) if kind == "turns" else (0,):
         studio.turn(heading)
         studio.sun.data.angle = math.radians(4.0)   # crisp at this size
-        images.append(studio.frame((size, size), size * TEXELS, samples, path))
+        images.append(studio.frame(
+            (size, size), size * TEXELS * FINER.get(name, 1), samples, path))
     image = hud["mean"](images)
     return hud["spread"](edged(image) if kind == "edged" else image)
 

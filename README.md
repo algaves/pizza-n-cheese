@@ -129,7 +129,7 @@ software. The program prints which one it got. Change the default with
 
 ## Controls
 
-Keyboard: W throttle, S brake/reverse, A/D steer, Space handbrake (on foot, WASD walks toward the way pressed on the screen and Shift sprints), Q/E or the mouse wheel zoom, H horn, R repair, F gets out of the van and back in (beside a boat, on and off it), B to try sailing on water, M mute, U km/h or mph, F11 or
+Keyboard: W throttle, S brake/reverse, A/D steer, Space handbrake (on foot, WASD walks toward the way pressed on the screen and Shift sprints), Q/E or the mouse wheel zoom, H horn (inside a delivery circle it throws the pizza), R repair, F gets out of the van and back in (beside a boat, on and off it), B to try sailing on water, M mute, U km/h or mph, F11 or
 Alt+Enter fullscreen, Esc quit. The top left shows the frames per second and
 the milliseconds each frame takes to make. WASD and Space are read by position, so they stay in place on any layout.
 

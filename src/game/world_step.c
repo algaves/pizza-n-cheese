@@ -47,7 +47,8 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
     moved[0] = -car->center[0];
     moved[1] = -car->center[1];
     _pc_use_request(w);
-    w->delivery.loaded = w->delivery.dropped = false;
+    w->delivery.loaded = w->delivery.dropped = w->delivery.rang = false;
+    w->delivery.tossed = false;
     w->delivery.late = w->delivery.lost = false;
     kept = w->car_damage;
     before = w->car;
@@ -98,7 +99,7 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
         _pc_step_items(w);
     }
     _pc_step_walker(w, input, dt);
-    _pc_step_delivery(w);
+    _pc_step_delivery(w, input->horn);
 
     moved[0] += car->center[0];
     moved[1] += car->center[1];

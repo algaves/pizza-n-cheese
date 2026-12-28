@@ -49,10 +49,18 @@ typedef enum PC_JOB_STATE {
 
 typedef struct PC_ORDER {
     int address; /* in PC_STOPS.addresses, or in beaches */
-    bool beach;  /* delivered on foot alone */
+    bool beach;  /* to a towel on the sand */
     bool open;
     int limit, left; /* steps: all it is given, and what remains */
 } PC_ORDER;
+
+/* A box thrown from the van, in the air; steps 0: none. */
+typedef struct PC_TOSS {
+    PC_VEC2 from, to;
+    float from_z, to_z; /* px from the land */
+    int age, steps;
+    bool beach;
+} PC_TOSS;
 
 typedef struct PC_DELIVERY {
     PC_JOB_STATE state;
@@ -66,7 +74,10 @@ typedef struct PC_DELIVERY {
     int oven_age, oven_steps;
     uint32_t random;            /* of the orders alone */
     bool loaded, dropped, late, lost; /* in the last step */
-    bool on_beach;                    /* where the dropped one was */
+    bool tossed;                      /* thrown from the van in it */
+    bool rang, on_beach; /* one arrived in the last step, and where */
+    bool horn;           /* was held */
+    PC_TOSS tosses[PC_MAX_PIZZAS];
 } PC_DELIVERY;
 
 static inline const PC_STOP *pc_get_order_stop(const PC_STOPS *stops,

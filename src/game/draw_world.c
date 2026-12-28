@@ -344,6 +344,7 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
             }
         }
     }
+    _pc_draw_tosses(g, scene, alpha, &scope); /* in the air, over all */
     pc_set_graphics_view(g, NULL);
     if (car != NULL) {
         _pc_draw_instrument(g, scene, pose.position, pose.angle, camera.angle);

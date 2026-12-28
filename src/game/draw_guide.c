@@ -1,7 +1,8 @@
 /*
  * Over everything (DESIGN.md, "Delivery markers"): an arrow at the window's
  * edge while the stop that the guide leads to is out of sight, with its symbol
- * and the distance, and above the instrument the pizzas aboard and the money.
+ * and the distance, and above the instrument the pizzas aboard and the money,
+ * and over those the pizzas delivered.
  */
 #include <math.h>
 #include <stdio.h>
@@ -15,6 +16,7 @@
 #define EDGE 40.0f       /* and from the window's edge to its middle */
 #define COUNT_SIDE 24.0f
 #define COUNT_UP 188.0f /* a count's middle from the window's lower edge, */
+#define DELIVERED_UP 22.0f /* the line over the counts, this much higher, */
 #define PIZZAS_IN 150.0f /* and each picture's from its right one */
 #define MONEY_IN 80.0f
 #define TEXT_HALF 9.0f /* of the font's height */
@@ -156,6 +158,14 @@ void _pc_draw_delivery_guide(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     draw_count(g, scene, scope, 0, PIZZAS_IN, text);
     snprintf(text, sizeof(text), "%d", d->money);
     draw_count(g, scene, scope, 1, MONEY_IN, text);
+    if (d->delivered > 0) {
+        const float s = get_scale(scope);
+
+        snprintf(text, sizeof(text), "DELIVERED %d", d->delivered);
+        draw_text(g, scene, scope->width - (PIZZAS_IN + COUNT_SIDE / 2.0f) * s,
+                  scope->height - (COUNT_UP + DELIVERED_UP + TEXT_HALF) * s, s,
+                  text);
+    }
     /* Without the instrument's counter. */
     if (scene->instrument.scale <= 0.0f && d->state == PC_JOB_DELIVERING &&
         order >= 0) {

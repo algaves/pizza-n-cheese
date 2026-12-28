@@ -7,8 +7,7 @@
 #include "world_internal.h"
 
 #define DOOR_REACH 14.0f /* px from a door, on foot */
-#define STANDING 3.0f    /* km/h: slower than this */
-#define DROP_STEPS 180   /* standing there, to hand a pizza over */
+#define DROP_STEPS 180   /* standing at a door, to hand a pizza over */
 #define LAND 9.0f        /* px of height: not from under a bridge */
 
 static bool is_at_door(const PC_WORLD *w, const PC_STOP *stop)
@@ -20,27 +19,17 @@ static bool is_at_door(const PC_WORLD *w, const PC_STOP *stop)
     return hypotf(at[0] - stop->door[0], at[1] - stop->door[1]) <= DOOR_REACH;
 }
 
-/*
- * True on an order's stop: the van on a house's, standing, or he at its door;
- * on a beach's he alone, down on the sand.
- */
+/* On foot at an order's door; on a beach's, down on the sand. */
 static bool is_delivering(const PC_WORLD *w, const PC_ORDER *order)
 {
     const PC_STOP *stop = pc_get_order_stop(&w->stops, order);
-    const bool on_foot = pc_is_on_foot(w);
     const float ground =
         order->beach
             ? pc_get_height(&w->heights, stop->door[0], stop->door[1])
             : 0.0f;
 
-    if (fabsf((on_foot ? w->walker.z : w->car_z) - ground) > LAND) {
-        return false;
-    }
-    if (on_foot) {
-        return is_at_door(w, stop);
-    }
-    return !order->beach && pc_get_player_speed(w) < STANDING &&
-           _pc_is_on_area(w, &stop->area);
+    return pc_is_on_foot(w) && fabsf(w->walker.z - ground) <= LAND &&
+           is_at_door(w, stop);
 }
 
 /* Only on foot: the van does not fit at the door. */
@@ -80,7 +69,7 @@ void _pc_close_round(PC_DELIVERY *d)
     }
 }
 
-/* He has the pizzas with him, so the van that he left delivers nothing. */
+/* On foot, with the pizzas; from the van they are thrown (delivery_toss.c). */
 void _pc_hand_over(PC_WORLD *w)
 {
     PC_DELIVERY *d = &w->delivery;
@@ -95,6 +84,8 @@ void _pc_hand_over(PC_WORLD *w)
     d->drop_steps = at >= 0 && at == d->drop_order ? d->drop_steps + 1 : 0;
     d->drop_order = at;
     if (at >= 0 && d->drop_steps >= DROP_STEPS) {
+        d->rang = true;
+        d->on_beach = d->orders[at].beach;
         _pc_pay_order(d, at,
                       pc_get_van((PC_FLEET_KIND)w->car_damage.kind)->price);
         d->drop_steps = 0;
