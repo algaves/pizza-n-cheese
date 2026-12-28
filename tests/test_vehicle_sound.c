@@ -20,8 +20,8 @@ static int heard[PC_SOUNDS];
     "-1200 1200 0\nclose\n"
 
 static const PC_CONTROLS none = {0};
-static const PC_CONTROLS go = {1.0f, 0.0f, false, 0.0f, false};
-static const PC_CONTROLS tap = {0.0f, 0.0f, false, 0.0f, true};
+static const PC_CONTROLS go = {.throttle = 1.0f};
+static const PC_CONTROLS tap = {.horn = true};
 
 static void restart(void)
 {
@@ -117,7 +117,7 @@ static void test_files(void)
             fclose(file);
         }
     }
-    CHECK(PC_SOUNDS == 77);
+    CHECK(PC_SOUNDS == 79);
 }
 
 static void test_engine_rest(void)
@@ -185,9 +185,7 @@ static void test_drive(void)
         load(ISLAND);
         put(-600.0f, 0.0f, 0.0f, 0.0f, 0.0f);
         for (i = 0; i < 600; i++) {
-            const PC_CONTROLS drive = {i < 400 ? 1.0f : -1.0f,
-                                       i > 200 ? 0.5f : 0.0f, i > 300, 0.0f,
-                                       false};
+            const PC_CONTROLS drive = {.throttle = i < 400 ? 1.0f : -1.0f, .steering = i > 200 ? 0.5f : 0.0f, .handbrake = i > 300};
 
             step(&drive);
             for (k = 0; k < PC_SOUND_LOOPS; k++) {
@@ -682,7 +680,7 @@ static void test_shore(void)
 
 static void test_scrape(void)
 {
-    const PC_CONTROLS lean = {1.0f, -0.3f, false, 0.0f, false};
+    const PC_CONTROLS lean = {.throttle = 1.0f, .steering = -0.3f};
     int i, touched = 0, scraped = 0;
 
     load("building -1000 -200 2000 160\n");
@@ -696,7 +694,7 @@ static void test_scrape(void)
     CHECK(scraped > 300);
     put(-600.0f, -26.0f, 0.0f, 270.0f, 0.0f);
     for (i = 0; i < 360; i++) {
-        const PC_CONTROLS push = {0.3f, 0.0f, false, 0.0f, false};
+        const PC_CONTROLS push = {.throttle = 0.3f};
 
         step(&push);
     }
@@ -769,11 +767,15 @@ static void test_pizzas(void)
     world.delivery.loaded = false;
     world.delivery.dropped = true;
     listen(&none);
-    world.delivery.dropped = false;
+    CHECK(heard[PC_SOUND_DOORBELL] == 1 && heard[PC_SOUND_HAND_BELL] == 0);
+    world.delivery.on_beach = true;
+    listen(&none);
+    CHECK(heard[PC_SOUND_DOORBELL] == 1 && heard[PC_SOUND_HAND_BELL] == 1);
+    world.delivery.dropped = world.delivery.on_beach = false;
     world.delivery.late = true;
     listen(&none);
     CHECK(heard[PC_SOUND_PIZZA_LOAD] == 1 && heard[PC_SOUND_PIZZA_LATE] == 1);
-    CHECK(count(PC_SOUND_PIZZA_DELIVER, 2) == 1);
+    CHECK(count(PC_SOUND_PIZZA_DELIVER, 2) == 2);
     world.delivery.lost = true; /* with an expiry: the loss alone */
     listen(&none);
     world.delivery.late = false;

@@ -67,6 +67,8 @@ typedef enum PC_SOUND {
     PC_SOUND_PIZZA_LOST = PC_SOUND_PIZZA_DELIVER + 2,
     PC_SOUND_PIZZA_LOST_SEA = PC_SOUND_PIZZA_LOST + 2,
     PC_SOUND_PIZZA_LATE,
+    PC_SOUND_DOORBELL,  /* a pizza handed over at a door, */
+    PC_SOUND_HAND_BELL, /* or on the beach */
     PC_SOUNDS
 } PC_SOUND;
 
@@ -153,6 +155,7 @@ enum {
     PC_VOICE_ENGINE = PC_CRASH_VOICES,
     PC_VOICE_DOOR, /* apart: a door moves as the engine stops or starts */
     PC_VOICE_PIZZA,
+    PC_VOICE_BELL, /* over the pizza's own sound */
     PC_SHOT_VOICES
 };
 #define PC_SOUND_QUEUE 8

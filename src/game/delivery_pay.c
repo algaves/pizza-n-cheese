@@ -40,4 +40,5 @@ void _pc_pay_order(PC_DELIVERY *d, int order, int price)
     d->pizzas--;
     d->delivered++;
     d->dropped = true;
+    d->on_beach = o->beach;
 }
