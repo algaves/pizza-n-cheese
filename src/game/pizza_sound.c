@@ -36,6 +36,9 @@ void _pc_step_pizza_sound(PC_SOUND_MIX *m, const PC_WORLD *w)
                        d->on_beach ? PC_SOUND_HAND_BELL : PC_SOUND_DOORBELL,
                        PC_VOICE_BELL, -6.0f, 1.0f);
     }
+    if (d->tossed) {
+        _pc_queue_shot(m, PC_SOUND_PIZZA_TOSS, PC_VOICE_BELL, -8.0f, 1.0f);
+    }
     if (d->loaded) {
         play(m, PC_SOUND_PIZZA_LOAD, -6.0f);
     } else if (d->dropped) {

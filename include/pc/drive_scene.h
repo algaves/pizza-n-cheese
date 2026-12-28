@@ -108,6 +108,18 @@ typedef struct PC_POST_ART {
     PC_TEXTURE *post, *shadow;
 } PC_POST_ART;
 
+/*
+ * The parts of the posts with height, DESIGN.md "Props with height". lamps and
+ * signal say that all of a set is there: else the flat picture is drawn.
+ */
+typedef struct PC_POST_PARTS {
+    PC_TEXTURE *foot, *pole;
+    PC_TEXTURE *lamp_arm, *lamp_head;
+    PC_TEXTURE *signal_arm, *signal_head, *signal_lens, *signal_sides;
+    PC_TEXTURE *lamp_shadows[2], *signal_shadow; /* or NULL */
+    bool lamps, signal;
+} PC_POST_PARTS;
+
 /* PC_TREE_SHAPES cells in a row, mostly empty. */
 typedef struct PC_TREE_PICTURE {
     PC_TEXTURE *texture;            /* or NULL */
@@ -117,6 +129,8 @@ typedef struct PC_TREE_PICTURE {
 typedef struct PC_TREE_ART {
     PC_TREE_PICTURE canopy, base, shadow;
     PC_TREE_PICTURE faded; /* the canopy over the car, on the CPU renderer */
+    /* If not NULL the tree has height, and base is its pot, one cell. */
+    PC_TEXTURE *trunk;
 } PC_TREE_ART;
 
 /* A filling station's canopy, DESIGN.md. Each may be NULL. */
@@ -275,6 +289,7 @@ typedef struct PC_DRIVE_SCENE {
     PC_POST_ART signal, lamps[2]; /* for the curb, for medians */
     PC_TEXTURE *lens_texture;     /* the signal's lit lamps, or NULL */
     PC_TREE_ART trees[PC_TREE_KINDS];
+    PC_POST_PARTS post_parts;
     PC_CANOPY_ART canopy;
     PC_TEXTURE *item_art[PC_ITEM_KINDS], *item_shadows[PC_ITEM_KINDS];
     /* By quarters turned clockwise, those that the level uses. */
@@ -291,6 +306,7 @@ typedef struct PC_DRIVE_SCENE {
     PC_TEXTURE *mark_art[PC_STOP_MARKS], *arrow_art;
     /* What goes over the arrow, and beside the counts: pizzas and money. */
     PC_TEXTURE *symbol_art[PC_STOP_MARKS], *count_art[2];
+    PC_TEXTURE *toss_art; /* the closed box that is thrown */
     /*
      * At the pizzerias: the stack of boxes, a sheet of 4 x 4, and the oven, its
      * fire low and bright, with one lit lamp. Each may be NULL.

@@ -8,7 +8,7 @@
 #include "pc/building_view.h"
 #include "pc/system.h"
 
-#include "drive_scene_internal.h"
+#include "draw_prop_internal.h"
 
 #define BASE_SIDE 48.0f /* world pixels of a mark's picture */
 #define ORDER_SIDE 32.0f
@@ -42,6 +42,8 @@ bool _pc_load_delivery(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
         _pc_load_picture(g, "hud/arrow_door.png", 2, 1.0f, &broken);
     scene->symbol_art[PC_STOP_MARK_BEACH] =
         _pc_load_picture(g, "hud/arrow_beach.png", 2, 1.0f, &broken);
+    scene->toss_art =
+        _pc_load_picture(g, "effects/pizza_toss.png", 2, 1.0f, &broken);
     scene->count_art[0] =
         _pc_load_picture(g, "hud/count_pizza.png", 2, 1.0f, &broken);
     scene->count_art[1] =
@@ -61,6 +63,8 @@ void _pc_unload_delivery(PC_DRIVE_SCENE *scene)
         pc_destroy_texture(scene->mark_art[i]);
         scene->mark_art[i] = NULL;
     }
+    pc_destroy_texture(scene->toss_art);
+    scene->toss_art = NULL;
     pc_destroy_texture(scene->arrow_art);
     scene->arrow_art = NULL;
     for (i = 0; i < PC_STOP_MARKS; i++) {
@@ -99,7 +103,7 @@ static void draw_ring(PC_GRAPHICS *g, float x, float y, float inner,
 
 static void draw_mark(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                       const _PC_SCOPE *scope, const PC_STOP *stop,
-                      PC_STOP_MARK kind, bool doors)
+                      PC_STOP_MARK kind, _PC_MARKS which)
 {
     /* On foot it is the door, or the place on the sand, that counts. */
     const bool door =
@@ -120,7 +124,14 @@ static void draw_mark(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     const float size = side * breath * scope->zoom * low;
     float x = at[0], y = at[1];
 
-    if (door != doors || !_pc_is_in_sight(scope, at, side)) {
+    if (door == (which == _PC_MARKS_GROUND) ||
+        !_pc_is_in_sight(scope, at, side)) {
+        return;
+    }
+    if (door && (which == _PC_MARKS_BEHIND) !=
+                    (_pc_get_hidden_height(scene, at,
+                                           _pc_get_eye(scope)->position) >
+                     0.0f)) {
         return;
     }
     pc_transform_coordinates(&scope->view, &x, &y);
@@ -145,7 +156,7 @@ static void draw_mark(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 }
 
 void _pc_draw_delivery_marks(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
-                             const _PC_SCOPE *scope, bool doors)
+                             const _PC_SCOPE *scope, _PC_MARKS which)
 {
     const PC_DELIVERY *d = &scene->world.delivery;
     const PC_STOPS *stops = &scene->world.stops;
@@ -156,7 +167,8 @@ void _pc_draw_delivery_marks(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         (d->oven_age < d->oven_steps ? scene->oven_art[0]
                                      : scene->stack_art) == NULL) {
         for (i = 0; i < stops->base_count; i++) {
-            draw_mark(g, scene, scope, &stops->bases[i], PC_STOP_MARK_BASE, doors);
+            draw_mark(g, scene, scope, &stops->bases[i], PC_STOP_MARK_BASE,
+                      which);
         }
     } else if (d->state == PC_JOB_DELIVERING) {
         for (i = 0; i < d->order_count; i++) {
@@ -165,7 +177,7 @@ void _pc_draw_delivery_marks(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                           pc_get_order_stop(stops, &d->orders[i]),
                           d->orders[i].beach ? PC_STOP_MARK_BEACH
                                              : PC_STOP_MARK_DOOR,
-                          doors);
+                          which);
             }
         }
     }

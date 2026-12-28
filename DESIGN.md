@@ -1299,6 +1299,112 @@ pot, in px east and south.
 - **Fade:** draw only the canopy at about 40% while the player's car is under
   it. The base stays opaque, so the obstacle never disappears.
 
+### Props with height
+
+Street lamps, traffic signals and trees built of parts at their real heights
+(#145). They replace the three sets above, which stay until the engine draws
+these. Everything stands upright, and leans only with the view: a point at
+height `h` shows at `eye + (p - eye) * 540 / (540 - h)`, as walls do. Pictures
+are in `assets/props/`, made by `art/render_props_3d.py`, straight alpha, at the
+density they are drawn at: do not reduce them at load.
+
+"Along" and "left" are as for the old signal: the travel of the traffic, and
+that driver's left, from the middle of the foot, in px. "Up" is the height.
+
+| Picture `props/` | Texels | Covers, px | What |
+|---|---|---|---|
+| `post_foot.png` | 20 * 20 | 7.5 * 7.5 | the foot of every post, from above |
+| `post_pole.png` | 16 * 52 | 6 wide, 39 high | the pole of every post |
+| `lamp_arm.png` | 16 * 62 | 6 wide, 23.4 long | a lamp's arm |
+| `lamp_head.png` | 32 * 32 | 12 * 12 | a lamp's globe, from above |
+| `signal_arm.png` | 16 * 87 | 6 wide, 32.7 long | the signal's arm |
+| `signal_head.png` | 384 * 192, 4 * 4 headings | cell 36 along * 18 left | the head's face, lamps off |
+| `signal_lens.png` | 288 * 48, 3 * 1: red, amber, green | the same cell | the lit lamp |
+| `signal_sides.png` | 80 * 64, 4 rows: near, far, left, right | a side of the box | the head's sides, opaque |
+| `tree_<name>_pot.png` | 48 * 48 | 18 * 18 | pot and soil, from above |
+| `tree_<name>_trunk.png` | 24 * see below | 9 wide | trunk |
+| `tree_<name>_canopy.png` | 640 * 160, 4 shapes | cell 60 * 60 | canopy, from straight above |
+
+**Strips** (pole, trunk, arm): `u` goes across, `v` from the top, or the arm's
+far end, at 0 to the foot, or the pole, at 1. Project the points of the axis,
+then widen on the screen by half the width to each side, square to the
+projected axis. They are the same on both sides of the axis, so they turn to
+the eye unnoticed. One shorter than about 0.1 px is not drawn. Where an arm
+bends, share the two corners between its parts, square to the mean of their
+directions.
+
+**From above** (foot, pot, globe, canopy): a square at its height, its middle
+projected and its side times the same scale. Draw them at world angle 0, never
+turned: the light is the world's. Only `signal_head` turns, with a frame for
+each heading, chosen as for the old signal.
+
+| Part | Along, left, up |
+|---|---|
+| foot | (0, 0, 0) |
+| pole | (0, 0, 0) to (0, 0, 39) |
+| lamp's arm | v 1 at (0, -2, 39), v 0.556 at (0, 6.5, 45), v 0 at (0, 19.5, 45) |
+| lamp's globe | (0, 19.5, 48) |
+| double lamp | the same pole, and two arms and globes: this one, but ending at 16.8 instead of 19.5, and its mirror image, every left negated |
+| signal's arm | v 1 at (-1.1, -1.7, 39), v 0.682 at (3.6, 5.4, 45), v 0 at (16, 24, 45) |
+
+The arm begins 2 px behind the pole's middle with a round end, which covers the
+pole's top when the eye is right over it.
+
+**Signal's head:** a box slanted 27 degrees to show its face to the driver and
+the sky, so its corners are at different heights. Project each corner by its
+own.
+
+| Corner | Face | Back |
+|---|---|---|
+| near left | (2.9, 28.8, 44.3) | (5.3, 28.8, 39.5) |
+| near right | (2.9, 19.2, 44.3) | (5.3, 19.2, 39.5) |
+| far left | (29.1, 28.8, 57.7) | (31.6, 28.8, 52.9) |
+| far right | (29.1, 19.2, 57.7) | (31.6, 19.2, 52.9) |
+
+- **Sides:** each a row of `signal_sides.png`, seen from outside with the face
+  above: `v` 0 on the face's edge and 1 on the back's. `u` 0 to 1 is left to
+  right for who looks at it: near side, from the left corners to the right
+  ones; far side, right to left; left side, far to near; right side, near to
+  far. Draw a side only if its projected corners go round the way they do seen
+  from outside. The back is never seen.
+- **Face and lens:** the cell lies in the face's plane, around its middle
+  (16, 24, 51): its corners are at along -2 and 34, left 15 and 33, and up 41.8
+  at along -2 and 60.2 at along 34. The picture's right is along, its top left.
+  The face is always seen. The lens goes over it at the same four corners. The
+  lamps' middles are at along 24.5 (red, the highest and farthest), 15.7 and 7.
+
+**Trees**, all upright over the foot; the canopy hides the pot from right above:
+
+| Tree | Pot, up | Trunk, up | Trunk's texels | Canopy, up |
+|---|---|---|---|---|
+| basil | 6 | 5 to 48 | 24 * 57 | 48 |
+| fir | 6 | 5 to 40 | 24 * 47 | 40 |
+| palm | 6 | 5 to 60 | 24 * 73 | 60 |
+
+Foliage is about 45 px wide, a palm's 52, before the scale of its height.
+
+**Shadows** lie on the ground, under the vehicles, from the upright models: 0.84
+px to the south east for each px of height. Trees: 4 shapes in a row, never
+turned. Posts: 4 * 4 headings as before, turned.
+
+| Picture `props/` | Texels | Cell | Middle of the cell from the foot |
+|---|---|---|---|
+| `tree_<name>_shadow.png` | 512 * 128 | 96 px, 128 texels | (24, 24) east, south |
+| `signal_shadow.png` | 560 * 560 | 140 px, 140 texels | (17, 23) along, left |
+| `lamp_shadow.png` | 448 * 448 | 112 px, 112 texels | (0, 15) along, left |
+| `lamp_double_shadow.png` | 592 * 592 | 148 px, 148 texels | (0, 0) |
+
+- **Order:** shadows, then feet and pots, under the vehicles; over them the
+  trunks and canopies, then each post: pole, arms, and the head's sides, face
+  and lens, or the globes. A trunk or a pole goes over the vehicles, as they
+  pass behind it as seen from the eye.
+- **Colliders** do not change: a radius of 7 px for a pot and 3 px for a post,
+  at the foot. The foot is 5.8 px wide.
+- **Fade:** measure from the car to the canopy where it is drawn. Fade the
+  canopy alone: the trunk and the pot stay.
+- **In sight:** a part shows up to `h / (540 - h)` of its distance from the eye
+  farther out than its foot: 0.13 at the most.
+
 ### Smoke
 
 No collider and no cast shadow. Straight alpha, 64 px square cells, at least 2
@@ -2041,7 +2147,7 @@ near -2 dBFS, 1150 kB in all at most. `docs/plans/audio.md` says which plays whe
 ## Asset pipeline
 
 The game ships and loads only `assets/`: `car_image.png`, `level.txt`,
-`sprites/*.png`, `ground/*.png` and `buildings/*.png`. Generators and their
+`sprites/*.png`, `props/*.png`, `ground/*.png` and `buildings/*.png`. Generators and their
 working pictures stay in `art/` (vehicles: see "Vehicles").
 
     python3 -I art/render_tiles.py SCAN_DIR     # download the scans

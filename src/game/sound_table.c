@@ -44,6 +44,7 @@ static const struct {
     {"pizza_deliver_2", 1.15f}, {"pizza_lost_1", 0.75f},
     {"pizza_lost_2", 0.75f}, {"pizza_lost_sea", 1.20f},
     {"pizza_late", 1.20f}, {"doorbell", 1.20f}, {"hand_bell", 1.10f},
+    {"pizza_toss", 0.40f},
 };
 
 const char *pc_get_sound_name(PC_SOUND sound)

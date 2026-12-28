@@ -98,6 +98,15 @@ void _pc_draw_lights(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 /* Nothing on the CPU renderer. */
 void _pc_draw_light_shadows(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                             const _PC_SCOPE *scope);
+/* The feet of the posts with height, under the vehicles. */
+void _pc_draw_post_feet(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                        const _PC_SCOPE *scope);
+/*
+ * After the buildings: the posts with height that none of them hides.
+ * _pc_draw_lights, before the buildings, draws all the others.
+ */
+void _pc_draw_near_posts(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                         const _PC_SCOPE *scope);
 
 #define _PC_FADED 0.4f /* how much of a canopy is left over the car */
 /* The trees, as the lights: no shadows on the CPU renderer either. */
@@ -129,8 +138,18 @@ bool _pc_load_oven(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
 void _pc_unload_oven(PC_DRIVE_SCENE *scene);
 void _pc_draw_ovens(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                     const _PC_SCOPE *scope);
+/*
+ * The marks on the ground; those at a door or on the sand are drawn over the
+ * posts and the canopies, in two calls: before the buildings those that one
+ * hides, after them the others.
+ */
+typedef enum _PC_MARKS {
+    _PC_MARKS_GROUND, /* where the van throws, under everything */
+    _PC_MARKS_BEHIND,
+    _PC_MARKS_NEAR
+} _PC_MARKS;
 void _pc_draw_delivery_marks(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
-                             const _PC_SCOPE *scope, bool doors);
+                             const _PC_SCOPE *scope, _PC_MARKS which);
 /* Of the plain shapes, when a picture is missing. */
 extern const PC_COLOR _pc_stop_colors[PC_STOP_MARKS];
 /* draw_signs.c: how many signs are beside the instrument. */
