@@ -207,6 +207,15 @@ static void handle_event(PC_STAGE *s, const PC_EVENT *event)
 {
     PC_DRIVE_SCENE *scene = s->state;
     const bool key = event->type == PC_EVENT_KEY_DOWN;
+    PC_EVENT in_window;
+
+    /* A button that is Enter or Back in a window, and an action in play. */
+    if (key && event->value != 0.0f &&
+        (scene->menu.window != PC_MENU_NONE || scene->start.open)) {
+        in_window = *event;
+        in_window.code = (int32_t)event->value;
+        event = &in_window;
+    }
 
     if (event->type != PC_EVENT_KEY_UP) { /* a release shows nothing */
         scene->menu.stale = true;
