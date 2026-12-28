@@ -31,8 +31,9 @@ degrees from straight overhead. The screen turns; the light stays with the world
 - Ground pictures are never rotated or flipped.
 - A vehicle atlas has the sun and reflections fixed to the world: one picture
   per heading.
-- Bodies turn, so sprites are lit from overhead or symmetrically. Only the cone
-  and the boulder have a slight north-west touch.
+- Bodies turn, so flat sprites are lit from overhead or symmetrically. The
+  crates' and the cone's sheets (see "Crates and cones") have a picture for each
+  heading's light instead.
 
 ## Palette
 
@@ -1208,8 +1209,8 @@ middle of the rear bumper: x -20.5 for `delivery_a`, -20.3 for `_b`, -18.5 for `
 ## Sprites
 
 Realistic, rendered from above by `art/render_props_real.py`, on a transparent
-background. The game casts a flat shadow of each body's outline 5 px to the
-south east.
+background. The game casts a flat shadow of the boulder's outline 5 px to the
+south east, and of any of these that is drawn flat.
 
 The collider spans 15/16 of a body's canvas, centred, so the picture is drawn
 16/15 as wide as the collider:
@@ -1221,6 +1222,8 @@ The collider spans 15/16 of a body's canvas, centred, so the picture is drawn
 | boulder | 34 px | 256 * 256 | `art/render_props_real.py` |
 | heavy crate | 56 px | 256 * 256 | `art/render_props_real.py` |
 
+The cone's and the crates' are only the flat stand-ins of the pictures in "Crates and cones".
+
 Without the atlas the car is `car_image.png` (996 * 522), drawn at 1/24 of its
 size, about 41.5 px wide. Pictures are reduced at load; there are no mipmaps.
 
@@ -1229,11 +1232,10 @@ size, about 41.5 px wide. Pictures are reduced at load; there are no mipmaps.
 A striped post with an arm over the lane, and a yellow head of three equal
 square sections: red at the top, amber, and green at the bottom, nearest the
 driver. Each lamp has LEDs, a dark ring and a deep round hood, and lights in
-its own place. The head is slanted 27 degrees from facing the sky, so that
-none hides another from above. `art/render_traffic_signal.py` renders it with
-the vehicles' sky and sun. Straight alpha; "along" is the travel of the traffic
-it controls, "left" is that driver's left, both from the middle of the foot, in
-px.
+its own place. The head stands upright and its lamps look at the traffic.
+`art/render_traffic_signal.py` renders it with the vehicles' sky and sun.
+Straight alpha; "along" is the travel of the traffic it controls, "left" is that
+driver's left, both from the middle of the foot, in px.
 
 | Picture `sprites/` | Size, grid | Cell | Middle of the cell (along, left) |
 |---|---|---|---|
@@ -1370,7 +1372,7 @@ that driver's left, in degrees. So `along = x cos(turn) - y sin(turn)` and
 | Post | Its parts, with their turn, in the order they are drawn |
 |---|---|
 | every one | foot 0, under the vehicles; the rest over them, from pole 0 |
-| signal | neck 90, arm to 24 at 90, head 0: sides, face, lit lens, then the three brows |
+| signal | neck 90, arm to 19.2 at 90, head 0: see "Signal order" |
 | lamp | neck 90, arm to 19.5 at 90, globe |
 | double lamp | twin neck and arm to 16.8 at 90, the same at -90, then both globes |
 
@@ -1379,13 +1381,18 @@ that driver's left, in degrees. So `along = x cos(turn) - y sin(turn)` and
   between them. The far end is inside the globe or under the head. The pole
   begins on top of the foot and not at the ground, or it would cover the
   foot's near side, which is drawn before the vehicles.
-- **Head:** 29.4 * 9.6 px and 5.4 deep, its face's middle at (-2.45, 24, 51), so that the arm runs straight to the middle of it,
-  slanted 27 degrees from facing the sky. The slant stays: upright, the lamps
-  would be a sliver to an eye that is nearly overhead, and hide one another. Red
-  is the highest and farthest, then amber, and green is the lowest.
-- **Brows:** one flat, short visor over each lamp, in place of the deep round
-  hoods, which hid the lamps from the far side. From right above one hides 1 px
-  of a lens 7.6 px wide.
+- **Signal order:** the arm, the head's sides, its face, the lit lens, the
+  brows. With `head_face` turned away, the brows go before the head, which then
+  hides what is behind it, and there is no lit lens. With `head_side -90` in
+  sight, the arm goes after everything, as it is nearer than that side.
+- **Head:** 29.4 * 9.6 px and 5.4 deep, its face's middle at (-2.7, 24, 47), so that
+  the arm runs straight to the middle of it. It is upright, its lamps looking at
+  the traffic, red over amber over green, as a real signal. They are seen
+  foreshortened, the more the nearer the eye is to overhead, and not at all from
+  behind, where the back is plain.
+- **Brows:** one flat visor over each lamp, 0.6 px deep, in place of the deep
+  round hoods, which hid the lamps. A deeper one covers most of an upright lamp
+  from a nearly overhead eye.
 - **Globe:** its middle is at the arm's far end. It has eight sides that narrow
   downwards, eight slopes above them and a flat top, the last two of one
   picture from above, as for a building's dome. It never turns with its post:
@@ -1415,9 +1422,8 @@ texels inside a block, from its top left.
   lit lamp's `brow_under` comes from `posts_lit.png` too, in place of
   its own: the same corners, `u - 80 + 36 * column` and `v - 27`. Neither has
   a block.
-- **Left out**, as they are never seen, or too thin to be missed: the back of
-  the head (only from over 960 px ahead of it), the ends of the brows, the far
-  end of an arm and the underside of its straight part.
+- **Left out**, as they are never seen, or too thin to be missed: the ends of
+  the brows, the far end of an arm and the underside of its straight part.
 
     foot
       foot_top 0:
@@ -1470,62 +1476,64 @@ texels inside a block, from its top left.
       neck_side 0:
         7.16,-1.7,43.3@74.44,56 7.16,1.7,43.3@74.44,65 0,1.7,38.26@51.64,65
         0,-1.7,38.26@51.64,56
-    arm, to 24
+    arm, to 19.2
       arm_top 0:
-        5.84,1.7,46.7@1,45 24,1.7,46.7@48.89,45 24,-1.7,46.7@48.89,54
+        5.84,1.7,46.7@1,45 19.2,1.7,46.7@36.24,45 19.2,-1.7,46.7@36.24,54
         5.84,-1.7,46.7@1,54
       arm_side -90:
-        5.84,-1.7,46.7@1,56 24,-1.7,46.7@48.89,56 24,-1.7,43.3@48.89,65
+        5.84,-1.7,46.7@1,56 19.2,-1.7,46.7@36.24,56 19.2,-1.7,43.3@36.24,65
         7.16,-1.7,43.3@4.48,65
       arm_side 90:
-        24,1.7,46.7@48.89,56 5.84,1.7,46.7@1,56 7.16,1.7,43.3@4.48,65
-        24,1.7,43.3@48.89,65
+        19.2,1.7,46.7@36.24,56 5.84,1.7,46.7@1,56 7.16,1.7,43.3@4.48,65
+        19.2,1.7,43.3@36.24,65
     head
       head_near 180:
-        -15.55,28.8,44.33@81,41 -15.55,19.2,44.33@107,41
-        -13.1,19.2,39.51@107,55 -13.1,28.8,39.51@81,55
+        -2.7,28.8,32.3@81,41 -2.7,19.2,32.3@107,41 2.7,19.2,32.3@107,55
+        2.7,28.8,32.3@81,55
       head_far 0:
-        10.65,19.2,57.67@81,25 10.65,28.8,57.67@107,25 13.1,28.8,52.86@107,39
-        13.1,19.2,52.86@81,39
+        -2.7,19.2,61.7@81,25 -2.7,28.8,61.7@107,25 2.7,28.8,61.7@107,39
+        2.7,19.2,61.7@81,39
       head_side -90:
-        -15.55,19.2,44.33@1,29 10.65,19.2,57.67@79,29 13.1,19.2,52.86@79,43
-        -13.1,19.2,39.51@1,43
+        -2.7,19.2,32.3@1,29 -2.7,19.2,61.7@79,29 2.7,19.2,61.7@79,43
+        2.7,19.2,32.3@1,43
       head_side 90:
-        10.65,28.8,57.67@79,29 -15.55,28.8,44.33@1,29 -13.1,28.8,39.51@1,43
-        13.1,28.8,52.86@79,43
-      head_face 0:
-        -15.55,28.8,44.33@1,1 10.65,28.8,57.67@79,1 10.65,19.2,57.67@79,27
-        -15.55,19.2,44.33@1,27
+        -2.7,28.8,61.7@79,29 -2.7,28.8,32.3@1,29 2.7,28.8,32.3@1,43
+        2.7,28.8,61.7@79,43
+      head_side 0:
+        2.7,19.2,61.7@79,29 2.7,28.8,61.7@79,43 2.7,28.8,32.3@1,43
+        2.7,19.2,32.3@1,29
+      head_face 180:
+        -2.7,28.8,32.3@1,1 -2.7,28.8,61.7@79,1 -2.7,19.2,61.7@79,27
+        -2.7,19.2,32.3@1,27
     brow, red
       brow_out 0:
-        9.65,20,59.19@81,57 9.65,28,59.19@103,57 10.47,28,57.58@103,63
-        10.47,20,57.58@81,63
+        -3.3,20,61.5@81,57 -3.3,28,61.5@103,57 -2.7,28,61.5@103,63
+        -2.7,20,61.5@81,63
       brow_under 180:
-        9.03,28,58.87@81,65 9.03,20,58.87@103,65 9.84,20,57.27@103,71
-        9.84,28,57.27@81,71
-      brow_front 0:
-        9.65,28,59.19@81,73 9.65,20,59.19@103,73 9.03,20,58.87@103,75
-        9.03,28,58.87@81,75
+        -3.3,28,60.8@81,65 -3.3,20,60.8@103,65 -2.7,20,60.8@103,71
+        -2.7,28,60.8@81,71
+      brow_front 180:
+        -3.3,28,61.5@81,73 -3.3,20,61.5@103,73 -3.3,20,60.8@103,75
+        -3.3,28,60.8@81,75
     brow, amber
       brow_out 0:
-        0.92,20,54.74@81,57 0.92,28,54.74@103,57 1.74,28,53.13@103,63
-        1.74,20,53.13@81,63
+        -3.3,20,51.7@81,57 -3.3,28,51.7@103,57 -2.7,28,51.7@103,63
+        -2.7,20,51.7@81,63
       brow_under 180:
-        0.3,28,54.42@81,65 0.3,20,54.42@103,65 1.11,20,52.82@103,71
-        1.11,28,52.82@81,71
-      brow_front 0:
-        0.92,28,54.74@81,73 0.92,20,54.74@103,73 0.3,20,54.42@103,75
-        0.3,28,54.42@81,75
+        -3.3,28,51@81,65 -3.3,20,51@103,65 -2.7,20,51@103,71 -2.7,28,51@81,71
+      brow_front 180:
+        -3.3,28,51.7@81,73 -3.3,20,51.7@103,73 -3.3,20,51@103,75
+        -3.3,28,51@81,75
     brow, green
       brow_out 0:
-        -7.81,20,50.29@81,57 -7.81,28,50.29@103,57 -7,28,48.68@103,63
-        -7,20,48.68@81,63
+        -3.3,20,41.9@81,57 -3.3,28,41.9@103,57 -2.7,28,41.9@103,63
+        -2.7,20,41.9@81,63
       brow_under 180:
-        -8.44,28,49.97@81,65 -8.44,20,49.97@103,65 -7.62,20,48.37@103,71
-        -7.62,28,48.37@81,71
-      brow_front 0:
-        -7.81,28,50.29@81,73 -7.81,20,50.29@103,73 -8.44,20,49.97@103,75
-        -8.44,28,49.97@81,75
+        -3.3,28,41.2@81,65 -3.3,20,41.2@103,65 -2.7,20,41.2@103,71
+        -2.7,28,41.2@81,71
+      brow_front 180:
+        -3.3,28,41.9@81,73 -3.3,20,41.9@103,73 -3.3,20,41.2@103,75
+        -3.3,28,41.2@81,75
     globe
       globe_side 0:
         3.79,-1.57,47@20,67 3.79,1.57,47@29,67 2.68,1.11,44@27.68,76
@@ -1539,17 +1547,126 @@ texels inside a block, from its top left.
         -2.54,-1.05,50.5@85.35,14.76 -2.54,1.05,50.5@85.35,9.24
         -1.05,2.54,50.5@89.24,5.35 1.05,2.54,50.5@94.76,5.35
     lit lenses
-      red: 0.49,30.5,52.5 12.07,30.5,58.4 12.07,17.5,58.4 0.49,17.5,52.5
-      amber: -8.24,30.5,48.05 3.34,30.5,53.95 3.34,17.5,53.95 -8.24,17.5,48.05
-      green: -16.97,30.5,43.6 -5.39,30.5,49.5 -5.39,17.5,49.5 -16.97,17.5,43.6
+      red: -2.7,30.5,50.3 -2.7,30.5,63.3 -2.7,17.5,63.3 -2.7,17.5,50.3
+      amber: -2.7,30.5,40.5 -2.7,30.5,53.5 -2.7,17.5,53.5 -2.7,17.5,40.5
+      green: -2.7,30.5,30.7 -2.7,30.5,43.7 -2.7,17.5,43.7 -2.7,17.5,30.7
 
-**Cost:** a signal is 13 to 20 faces, a lamp 12 to 19 and a double one 23 to
+**Cost:** a signal is 8 to 19 faces, a lamp 12 to 19 and a double one 23 to
 33, of which a globe takes 9 to 11: 8 slopes, a top of 6 triangles, and at most
 4 sides that hardly show. The rest are quads. All but the lit parts is one
 opaque texture, so a lamp is one draw call; the lit lens comes between the face
 and the brows. The CPU renderer may draw a globe as its outer ring alone, flat
 at 47, with the corners' own `u` and `v`: 6 triangles. Higher, the arm's end
 would show beside it.
+
+### Crates and cones
+
+The crate and the heavy crate are solids, drawn as the posts are; the cone is a sprite that changes
+with the side it is seen from and falls when it is hit (#176). Both lean from the same eye as the
+walls: a point at height `h` shows at `eye + (p - eye) * 540 / (540 - h)`. All of it is a picture:
+bodies, masses and colliders stay as they are. `art/crate_parts.py` has the numbers and prints the
+table below; `art/render_crates.py` makes the pictures. They are at the density they are drawn at:
+do not reduce them at load. Without them, draw `sprites/` flat, as before.
+
+| Picture `props/` | Texels | What |
+|---|---|---|
+| `crate.png`, opaque | 784 * 278: 8 * 2 blocks of 98 * 139 | its top and its side, once for each of 16 lights |
+| `heavy_crate.png`, opaque | 1360 * 452: 8 * 2 blocks of 170 * 226 | the same |
+| `cone_stand.png`, straight alpha | 1056 * 528: 16 * 8 cells of 66, 22 px | columns: lights. Rows 0 to 6: the cone without its base, leaning more each row; row 7: the base |
+| `cone_fall.png`, straight alpha | 1800 * 1200: 24 * 16 cells of 75, 25 px | 3 * 2 blocks of 8 * 8, one a pose: columns are lights, rows the side the eye is on |
+
+**Crates.** The crate is 32 px square and 26 high, the heavy one 56 and 36: the footprint is the
+collider, not the 16/15 of the flat pictures. The table is in the posts' form: a picture, its side,
+and corners `x,y,up@u,v`, clockwise from the top left as seen from outside, `x` along the body and
+`y` to the left of it, `u` and `v` in texels of a block. The four sides share one picture.
+
+- **Block:** `floor((angle - side) / 22.5 + 0.5) mod 16`, with the body's angle in degrees
+  clockwise from east, and `side` 0 for the top; column `block mod 8`, row `block / 8`. 16 lights
+  and not the posts' 8, because a crate spins.
+- **Which faces:** only those whose projected corners go round clockwise on the screen (`y` down).
+  A box hides no face of its own, so no order is needed: the top and at most two sides, 3 quads in
+  one draw call, 6 triangles.
+- **Pictures** have a border of one texel of their own colours: use the corners with no inset. A
+  side has 1.5 texels for each px up and 3 across, as it is seen aslant.
+
+**Shadow** of a crate: one flat polygon in the shade of today's outlines, the outline (convex hull)
+of the footprint and of the footprint moved by `0.594 * height` px both east and south: 15.4 px for
+the crate, 21.4 for the heavy one. At most 6 corners, on both renderers.
+
+**Order.** Crates and standing cones go over all vehicles and people, and under the engine's smoke,
+trees, posts and buildings: they lean away from the player, so they cover only what is behind them
+and never him. A fallen cone stays under the vehicles, as today, since its ends pass its collider.
+Among crates and standing cones, of each two draw last the one on the eye's side: of the 8 lines
+along the sides of both footprints take the one that keeps them farthest apart (or overlaps least);
+the eye is on one side of it, and what is on that side goes last. The distance of their middles is
+not enough beside the heavy crate.
+
+**The cone** is 10 px wide, as its collider, and 16 high. Its pictures are drawn with their middle
+on the body's, but for what follows, and turned.
+
+- **Standing**, two sprites of 22 px. First the base: row 7, its middle
+  projected as a point 1.2 px up (or its shade shows beside a far cone's foot), turned by the
+  body's `angle`, column `floor(angle / 22.5 + 0.5) mod 16`. Then the cone: with `away` the direction from the eye to the
+  body, in degrees clockwise from east, and `d` their distance, turned by `away`, column
+  `floor(away / 22.5 + 0.5) mod 16`, row `min(6, floor(d / 45.9))`.
+- **It falls** when it stands and its body moves faster than 18 px/s (2 m/s); slower, it slides
+  standing. Then note `turn = 90 * floor((course - angle) / 90 + 0.5)`, with `course` the direction
+  it moves in: it falls over the nearest side of its base, and its square does not turn. From then on its
+  heading is `angle + turn`, and it follows the body's spin.
+- **Fallen**, one sprite of 25 px turned by `heading`, the tip ahead. Block by the pose of the next
+  table (block mod 3 across, block / 3 down); in it, column `floor(heading / 45 + 0.5) mod 8` and
+  row `floor((away + 180 - heading) / 45 + 0.5) mod 8`.
+- **While it falls** draw it, and its shadow, `3.8 * (1 - steps / 25)` px ahead of the body along
+  `heading`, down to 0 at step 25: the first pose's base is then where it stood, and the lying cone
+  ends with its middle on the body's.
+- **Afterwards** it lies until the world starts again, or its body is put elsewhere: another hit
+  makes it slide and roll, not fall. The state is one of the scene, stepped with the world: the
+  steps since it fell, `turn` and `slid`.
+
+| Pose | Block | When, in steps of 1/120 s since it began to fall |
+|---|---|---|
+| falling, 28 degrees | 0 | 0 to 10 |
+| falling, 56 | 1 | 11 to 18 |
+| falling, 84 | 2 | 19 to 24 |
+| rolling, on the base's corner | 3 | from 25, while it moves faster than 5 px/s and `slid mod 10` is from 2.5 to 7.5 |
+| lying, seen from near | 4 | from 25, otherwise, with `d` under 140 px |
+| lying, seen from far | 5 | the same, from 140 px |
+
+`slid` is the way it has gone sideways, in px: add `abs(velocity across the heading) / 120` each
+step, but 0.6 at the most, or a fast one flickers between the two pictures. A quarter turn takes 10 px, so a cone that slides along its own axis does not roll, and one
+that goes across it tumbles over the corners of its base.
+
+**Shadow** of a cone: the outline of the six points of its pose in the table, `x,y,up` along the
+heading (standing: along the angle), each moved by `0.594 * up` px both east and south.
+
+    crate, block 98 * 139
+      top 0: -16,16,26@1,1 16,16,26@97,1 16,-16,26@97,97 -16,-16,26@1,97
+      side 0: 16,-16,26@1,99 16,16,26@97,99 16,16,0@97,138 16,-16,0@1,138
+      side 90: 16,16,26@1,99 -16,16,26@97,99 -16,16,0@97,138 16,16,0@1,138
+      side 180: -16,16,26@1,99 -16,-16,26@97,99 -16,-16,0@97,138 -16,16,0@1,138
+      side -90: -16,-16,26@1,99 16,-16,26@97,99 16,-16,0@97,138 -16,-16,0@1,138
+    heavy_crate, block 170 * 226
+      top 0: -28,28,36@1,1 28,28,36@169,1 28,-28,36@169,169 -28,-28,36@1,169
+      side 0: 28,-28,36@1,171 28,28,36@169,171 28,28,0@169,225 28,-28,0@1,225
+      side 90: 28,28,36@1,171 -28,28,36@169,171 -28,28,0@169,225 28,28,0@1,225
+      side 180: -28,28,36@1,171 -28,-28,36@169,171 -28,-28,0@169,225 -28,28,0@1,225
+      side -90: -28,-28,36@1,171 28,-28,36@169,171 28,-28,0@169,225 -28,-28,0@1,225
+    cone's shadow
+      standing:
+        -4.8,-4.8,0 4.8,-4.8,0 4.8,4.8,0 -4.8,4.8,0 0,-0.8,16 0,0.8,16
+      falling 1:
+        -8,-4.8,4.6 0.5,-4.8,0.1 0.5,4.8,0.1 -8,4.8,4.6 3.8,-0.8,16.5 3.8,0.8,16.5
+      falling 2:
+        -9.3,-4.8,8.1 -3.9,-4.8,0.2 -3.9,4.8,0.2 -9.3,4.8,8.1 6.6,-0.8,13.1 6.6,0.8,13.1
+      falling 3:
+        -8.5,-4.8,9.7 -7.5,-4.8,0.2 -7.5,4.8,0.2 -8.5,4.8,9.7 8,-0.8,6.6 8,0.8,6.6
+      rolling:
+        -7.5,-6.8,6.7 -9.9,0,0.3 -7.5,6.8,6.7 -5,0,13 7.3,-0.6,0.4 7.7,0.6,1.5
+      lying, near:
+        -6.5,-4.8,9.8 -9,-4.8,0.5 -9,4.8,0.5 -6.5,4.8,9.8 7.7,-0.8,0.9 7.7,0.8,0.9
+
+**Cost:** 6 triangles a crate, 4 a standing cone and 2 a fallen one, and up to 4 for each shadow.
+The four textures take 14 MB.
 
 ### Smoke
 
@@ -1941,31 +2058,107 @@ orange, its bulbs filling as the batch cooks; ready, it blinks for 3 s and goes.
 The guide of a round (#69). By `art/render_markers.py`. Straight
 alpha, the anchor at the middle of each picture. The four kinds are **base** (a
 pizza box, tomato `#D4241C`), **door** (amber `#FFB930`), **beach** (teal
-`#00808A`) and **park** (green `#3C8C28`, for parks and squares). An order's
-mark is a plain circle: a glossy ring with its inside lightly tinted. The guide
+`#00808A`) and **park** (green `#3C8C28`, for parks and squares). Every mark of a delivery point is a thin ring in flat colour, by `art/make_halo.py`,
+lying on the ground: no wall, no rising rings, no glow. It is a thing of the
+world, turned and zoomed with the view, not upright on the screen. The guide
 arrow keeps the kind's symbol.
 
-**It goes away when the player is on it:** an order's mark fades out in a
+**It goes away when the player is on it:** a mark fades out in a
 quarter of a second while the player's place (the van, or the courier on foot)
 is inside its circle, and comes back on leaving. On the CPU renderer it fades in
 two steps, by a half-faded copy.
 
 | Picture | Texels | Drawn at | Where |
 |---|---|---|---|
-| `icons/mark_base.png` | 192 x 192 | 48 px cell, ring 40 px across | on the ground at a pizzeria's door; only if the oven's or the stack's picture is missing |
 | `icons/mark_door.png` | 256 x 256 | 32 px cell, ring 24 px across | on the ground at an order's door |
 | `icons/mark_beach.png` | 256 x 256 | 32 px cell, ring 24 px across | on the ground at a beach order |
 | `icons/mark_park.png` | 256 x 256 | 32 px cell, ring 24 px across | on the ground at a park's or square's order |
-| `effects/pizza_toss.png` | 96 x 96 | the box fills 94%; scaled by the engine | the box in flight, closed, from straight above; `art/render_toss.py` |
+| `effects/pizza_flight.png` | 1536 x 768 | see "The box in flight" | the box thrown from the van; `art/render_toss.py` |
+| `effects/pizza_toss.png` | 96 x 96 | the box fills 94%; spun and scaled by the engine | the earlier flat box; shown only while `pizza_flight.png` is missing |
 | `hud/arrow.png` | 128 x 128 | 48 x 48 px times the instrument's scale `s` | at the window's edge; points to +x, turned to the target |
 | `hud/arrow_base.png`, `arrow_door.png`, `arrow_beach.png`, `arrow_park.png` | 128 x 128 | the same | the symbol, over the arrow, never turned |
 | `hud/count_pizza.png`, `count_money.png` | 96 x 96 | 24 x 24 px times `s` | beside the numbers: a pizza box, a gold coin with a slice |
 
-- A ground mark is drawn with the items, under the vehicles, always upright on the screen; its middle is the
-  stop. A mark at a door is drawn over the posts' arms and the trees' leaves, so that they do not hide it. It may breathe between 1 and 1.1 of its size, once a second.
+- A ground mark is drawn with the items, under the vehicles; its middle is the
+  stop. The engine halves its picture at load. A mark at a door is drawn over the posts' arms and the trees' leaves, so that they do not hide it. It may breathe between 1 and 1.1 of its size, once a second.
 - An order that closes takes its mark and arrow away.
 - Without a picture the plain shape is drawn.
 - Over the counts, once there is one, the pizzas delivered since the start: the words "DELIVERED n".
+
+### The box in flight
+
+`effects/pizza_flight.png` (#175): the closed box as a solid, an ivory lid with the pizza
+and a red line round it, its sides and the kraft tray under it. It spins once on the way
+and sways, up to 46 degrees, so that its sides come into view. Indexed, straight alpha;
+4.7 MB once loaded.
+
+- **Sheet:** 16 columns by 8 rows of 96 x 96 texels. The box's middle is the cell's.
+- **Row, heading:** row `r` is a flight towards `r * 45` degrees clockwise from east *in the
+  world*: `r = round(heading / 45) mod 8`. Draw the cell as a quad in world axes, turned
+  only by what is left, `heading - 45 r`, 22.5 degrees at most. The sun stays right, and the
+  camera's turn is the quad's own.
+- **Column, way gone:** `min(15, floor(16 t))`, `t` from 0 at the van to 1 in the hands. No
+  other spin: the engine's own is for the flat picture alone. Column 0 is level and square
+  to the way, and follows 15, so a long flight may go round twice, `floor(32 t) mod 16`:
+  use it from 100 steps on.
+- **Size:** the cell is 1.5 times the box's side. The side is 7 px, as in the hands, at both
+  ends and 17.5 half way: `7 * (1 + 6 t (1 - t))`, times the height's scale. So the cell is
+  10.5 to 26.3 px. It must not land larger than 7, or it shrinks when it is caught.
+- **Where it ends:** in the customer's hands, 6.5 px from the feet towards the thrower. The
+  step in which it lands it is not drawn any more, and the customer shows column 4.
+- **Shadow:** `sprites/person_shadow.png`, 10 px, on the ground under it, (2.5, 2.5) px south
+  east at the ends and up to 6 px more half way. On the CPU renderer the plain diamond.
+- **CPU renderer:** an upright copy, never turned, the row from the heading *on the screen*,
+  as with people.
+
+### The customers
+
+Somebody waits at every order and catches the box (#175). By `art/render_catch.py`:
+
+    blender -b --factory-startup -P art/render_catch.py -- [NAME ...]
+
+`sprites/person_<name>_catch.png`: 512 x 1024, 8 columns by 16 rows, in the format of
+"People" (64 texel cells of 24 px, pivot between the feet, the same rows, light, renderers
+and shadow). The sheets stand alone: nobody needs their walk to be a customer.
+
+| Who | Where | Why |
+|---|---|---|
+| `shopper`, without his bags | doors | at home, his empty hands show; magenta reads on paving |
+| `parasol`, without parasol or bag | doors | small and white-haired, unlike him; lavender |
+| `student`, without her backpack | doors, parks | young; yellow reads on grass and paving |
+| `sunhat` | parks | dressed to be outdoors; coral and turquoise |
+| `twopiece`, `strawhat` | beaches | in swimwear; both sunbathe in the shipped level, so one can get up from the towel |
+
+An order keeps its customer, chosen from its place and not at random each time. 2 MB each
+once loaded, 12 MB for all six; a level without beach orders does not need the last two. The
+web page must preload them by name, as the couriers'.
+
+The person looks at the thrower: the heading is from the feet to the van, or to the courier
+on foot, and while a box is in the air it is the flight's plus 180 degrees, and stays so.
+
+| Column | Frame | Shown |
+|---|---|---|
+| 0 | waiting | while the order is open |
+| 1 | waving, the right arm out | in turn with 0, 0.3 s each, four times, when the van comes within 200 px and every 4 s while it is near |
+| 2 | ready: knees bent, both hands out | from the throw |
+| 3 | reaching up, on the toes | the last 16 steps of the flight |
+| 4 | caught, the box at arm's length | from the step it lands, for 10 steps |
+| 5 | its weight taken, knees bent, leaning back | 20 steps |
+| 6 | holding it, looking at the pizza | 1.5 s |
+| 7 | holding it, looking up at the player | then, in turn with 6, 1.5 s each |
+
+- **Timing:** 2 and 3 are counted back from the landing, so they fit the shortest flight, 48
+  steps. The throw, its length and the pay do not change.
+- **The box's middle**, px ahead of the feet for everybody whatever their size: 6.5 in column
+  4, 5.4 in 5 and 5.8 in 6 and 7. It is level and square to the heading, 7 px a side.
+- **Where:** the feet at the order's place (the door's, or the towel's middle; there leave
+  the sunbather out). The box flies to 6.5 px before them.
+- **Before and after:** the order closes at the throw, but its customer stays, holding the
+  box, until out of sight. There is no picture of leaving with it.
+- **On foot:** the courier hands it over with 2 as he comes within 30 px, then 5, 6 and 7;
+  nothing flies. He is stopped 11 px short of the customer: they hardly overlap, and he is
+  in the mark's ring (12 px), which fades.
+- **Missing picture:** nobody is drawn, and the box still lands.
 
 ## Icons
 

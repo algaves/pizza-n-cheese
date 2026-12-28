@@ -15,6 +15,7 @@ static int pushed(void)
         return 0;
     }
     CHECK(event.type == PC_EVENT_KEY_DOWN);
+    CHECK(event.value == 0.0f);
     return event.code;
 }
 

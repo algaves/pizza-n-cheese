@@ -37,6 +37,8 @@ static void click_elsewhere(PC_DRIVE_SCENE *scene, float x, float y)
             _pc_scroll_menu(menu, -1);
         } else if (is_in(x, y, _PC_ARROW_X, _PC_ARROW_DOWN, 20, 20)) {
             _pc_scroll_menu(menu, 1);
+        } else {
+            _pc_click_controls(menu, x, y);
         }
     }
 }

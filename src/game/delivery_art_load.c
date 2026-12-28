@@ -16,14 +16,15 @@ bool _pc_load_delivery(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
     bool broken = false;
     int i;
 
-    for (i = 0; i < PC_STOP_MARKS; i++) {
-        scene->mark_art[i] = _pc_load_picture(g, marks[i], 1, 1.0f, &broken);
+    /* A pizzeria has no circle. */
+    for (i = PC_STOP_MARK_DOOR; i < PC_STOP_MARKS; i++) {
+        scene->mark_art[i] = _pc_load_picture(g, marks[i], 2, 1.0f, &broken);
     }
     /* The CPU renderer tints slowly: it fades by a second picture. */
     if (strcmp(pc_get_graphics_name(g), "software") == 0) {
         for (i = PC_STOP_MARK_DOOR; i < PC_STOP_MARKS; i++) {
             scene->mark_faded_art[i] =
-                _pc_load_picture(g, marks[i], 1, 0.5f, &broken);
+                _pc_load_picture(g, marks[i], 2, 0.5f, &broken);
         }
     }
     scene->arrow_art = _pc_load_picture(g, "hud/arrow.png", 1, 1.0f, &broken);
@@ -35,8 +36,12 @@ bool _pc_load_delivery(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
         _pc_load_picture(g, "hud/arrow_beach.png", 2, 1.0f, &broken);
     scene->symbol_art[PC_STOP_MARK_PARK] =
         _pc_load_picture(g, "hud/arrow_park.png", 2, 1.0f, &broken);
-    scene->toss_art =
-        _pc_load_picture(g, "effects/pizza_toss.png", 2, 1.0f, &broken);
+    scene->flight_art =
+        _pc_load_picture(g, "effects/pizza_flight.png", 1, 1.0f, &broken);
+    if (scene->flight_art == NULL) {
+        scene->toss_art =
+            _pc_load_picture(g, "effects/pizza_toss.png", 2, 1.0f, &broken);
+    }
     scene->count_art[0] =
         _pc_load_picture(g, "hud/count_pizza.png", 2, 1.0f, &broken);
     scene->count_art[1] =
@@ -58,6 +63,8 @@ void _pc_unload_delivery(PC_DRIVE_SCENE *scene)
         pc_destroy_texture(scene->mark_faded_art[i]);
         scene->mark_faded_art[i] = NULL;
     }
+    pc_destroy_texture(scene->flight_art);
+    scene->flight_art = NULL;
     pc_destroy_texture(scene->toss_art);
     scene->toss_art = NULL;
     pc_destroy_texture(scene->arrow_art);

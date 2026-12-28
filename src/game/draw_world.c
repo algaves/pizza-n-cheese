@@ -7,7 +7,7 @@
 
 #include "pc/building_view.h"
 
-#include "drive_scene_internal.h"
+#include "draw_solid_internal.h"
 
 #define DEG_TO_RAD (3.14159265358979323846f / 180.0f)
 
@@ -39,10 +39,18 @@ void _pc_draw_posed_polygon(PC_GRAPHICS *g, const PC_POLYGON *shape,
 }
 
 static void draw_body(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, int body,
-                      const PC_POSE *pose)
+                      const PC_POSE *pose, const _PC_SCOPE *scope)
 {
     int picture;
 
+    if (_pc_has_solid_art(scene, body)) {
+        /* A fallen cone stays under the vehicles; the rest go over them. */
+        if (_pc_is_cone(body) && scene->cones[body - PC_WORLD_CONE].fallen) {
+            _pc_draw_fallen_cone(g, scene, body, pose,
+                                 _pc_get_eye(scope)->position);
+        }
+        return;
+    }
     switch (body) {
     case PC_WORLD_CRATE:
         picture = PC_DRIVE_CRATE;
@@ -135,7 +143,7 @@ static void draw_node(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     }
     switch (node->kind) {
     case _PC_DRIVE_BODY:
-        draw_body(g, scene, node->link, &pose);
+        draw_body(g, scene, node->link, &pose, scope);
         break;
     case _PC_DRIVE_PARKED:
         _pc_draw_vehicle(g, scene,
@@ -298,11 +306,14 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
             /* All over the vehicles' shadows, and under the vehicles. */
             _pc_draw_people_shadows(g, scene, &scope, false);
             _pc_draw_people(g, scene, &scope, false);
+            _pc_draw_customers(g, scene, &scope, false);
             _pc_draw_walker(g, scene, &scope);
         } else if (node->kind == _PC_DRIVE_EXHAUST ||
                    node->kind == _PC_DRIVE_ENGINE_SMOKE) {
             _pc_draw_smoke(g, scene, node->kind == _PC_DRIVE_ENGINE_SMOKE,
                            alpha);
+        } else if (node->kind == _PC_DRIVE_SOLIDS) {
+            _pc_draw_solids(g, s, &scope);
         } else if (node->kind == _PC_DRIVE_LIGHTS) {
             if (car != NULL) {
                 _pc_draw_station_roofs(g, scene, eye, &scope);

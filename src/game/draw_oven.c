@@ -130,7 +130,7 @@ void _pc_draw_ovens(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         atan2f(scope->view.b, scope->view.a) * 57.295779f;
     int i;
 
-    if (d->state == PC_JOB_NONE || (!cooks && d->state != PC_JOB_TO_BASE)) {
+    if (d->state == PC_JOB_NONE || (!cooks && !pc_is_empty_handed(d))) {
         return;
     }
     for (i = 0; i < scene->world.stops.base_count; i++) {

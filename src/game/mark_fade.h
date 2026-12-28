@@ -1,4 +1,4 @@
-/* An order's mark goes away while the player is in its ring (mark_fade.c). */
+/* A mark goes away while the player is in its ring (mark_fade.c). */
 #ifndef _PC_MARK_FADE_H
 #define _PC_MARK_FADE_H
 
@@ -16,8 +16,8 @@ const float *_pc_place_order_mark(const PC_WORLD *w, const PC_ORDER *order,
                                   float *side);
 
 /*
- * One step of each order's counter, up to _PC_FADE_STEPS (gone) while the
- * player is in the ring. A picture only: the world is read.
+ * One step of each order's counter, up to _PC_FADE_STEPS (gone)
+ * while the player is in the ring. A picture only: the world is read.
  */
 void _pc_step_mark_fade(uint8_t faded[PC_MAX_PIZZAS], const PC_WORLD *w);
 

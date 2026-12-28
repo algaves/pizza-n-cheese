@@ -1,7 +1,7 @@
 /*
  * The round's guide (DESIGN.md, "Delivery markers"): a mark on the ground at
  * each stop to go to, its pictures loaded in delivery_art_load.c. Without
- * them, plain shapes. All upright.
+ * them, plain shapes. Flat in the world, so they turn and zoom with the view.
  */
 #include <math.h>
 #include <string.h>
@@ -11,7 +11,6 @@
 #include "draw_prop_internal.h"
 #include "mark_fade.h"
 
-#define BASE_SIDE 48.0f /* world pixels of a mark's picture */
 #define BREATH_STEPS 120 /* a second, from 1 to 1.1 of its size and back */
 #define ROUND 24         /* sides of a plain ring */
 
@@ -29,7 +28,7 @@ PC_STOP_MARK _pc_get_order_mark(const PC_STOPS *stops, const PC_ORDER *order)
                                                    : PC_STOP_MARK_BEACH;
 }
 
-/* A band between two radii about (x, y), in window pixels. */
+/* A band between two radii about (x, y). */
 static void draw_ring(PC_GRAPHICS *g, float x, float y, float inner,
                       float outer, PC_COLOR color)
 {
@@ -88,8 +87,7 @@ static void draw_mark(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                       const _PC_SCOPE *scope, const float *at, float side,
                       PC_STOP_MARK kind, float shown, _PC_MARKS which)
 {
-    const bool door =
-        kind == PC_STOP_MARK_BASE || pc_is_on_foot(&scene->world);
+    const bool door = pc_is_on_foot(&scene->world);
     /* On the sand it is lower, and seen from the eye. */
     const float low =
         kind == PC_STOP_MARK_BEACH
@@ -99,8 +97,7 @@ static void draw_mark(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     const float breath =
         1.05f - 0.05f * cosf((float)(scene->world.traffic.step % BREATH_STEPS) /
                              BREATH_STEPS * 6.2831853f);
-    const float size = side * breath * scope->zoom * low;
-    float x = at[0], y = at[1];
+    PC_VEC2 spot = {at[0], at[1]};
 
     if (shown <= 0.0f || door == (which == _PC_MARKS_GROUND) ||
         !_pc_is_in_sight(scope, at, side)) {
@@ -112,18 +109,10 @@ static void draw_mark(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                      0.0f)) {
         return;
     }
-    pc_transform_coordinates(&scope->view, &x, &y);
     if (low != 1.0f) {
-        const float *eye = _pc_get_eye(scope)->position;
-        float eye_x = eye[0], eye_y = eye[1];
-
-        pc_transform_coordinates(&scope->view, &eye_x, &eye_y);
-        x = eye_x + low * (x - eye_x);
-        y = eye_y + low * (y - eye_y);
+        pc_project_point(spot, at, _pc_get_eye(scope)->position, low);
     }
-    pc_set_graphics_view(g, NULL);
-    draw_shape(g, scene, kind, x, y, size, shown);
-    pc_set_graphics_view(g, &scope->view);
+    draw_shape(g, scene, kind, spot[0], spot[1], side * breath * low, shown);
 }
 
 void _pc_draw_delivery_marks(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
@@ -133,15 +122,7 @@ void _pc_draw_delivery_marks(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     const PC_STOPS *stops = &scene->world.stops;
     int i;
 
-    /* The oven or the stack, then on a box of its own, marks the pizzeria. */
-    if (d->state == PC_JOB_TO_BASE &&
-        (d->oven_age < d->oven_steps ? scene->oven_art[0]
-                                     : scene->stack_art) == NULL) {
-        for (i = 0; i < stops->base_count; i++) {
-            draw_mark(g, scene, scope, stops->bases[i].door, BASE_SIDE,
-                      PC_STOP_MARK_BASE, 1.0f, which);
-        }
-    } else if (d->state == PC_JOB_DELIVERING) {
+    if (d->state == PC_JOB_DELIVERING) {
         for (i = 0; i < d->order_count; i++) {
             if (d->orders[i].open) {
                 float side;

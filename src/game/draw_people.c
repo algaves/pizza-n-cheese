@@ -40,7 +40,7 @@ bool _pc_get_person_place(const PC_DRIVE_SCENE *scene, const PC_PERSON *p,
 {
     float z;
 
-    if (!p->alive) {
+    if (!p->alive || (pc_is_bather(p) && _pc_is_towel_taken(scene, p))) {
         return false;
     }
     at[0] = p->before[0] + (p->place[0] - p->before[0]) * scope->alpha;
@@ -84,8 +84,7 @@ void _pc_flush_person_quads(_PC_PERSON_QUADS *q)
     }
 }
 
-/* The heading, degrees clockwise from east, as the view shows it. */
-static float turn_heading(const PC_TRANSFORM *view, float heading)
+float _pc_turn_heading(const PC_TRANSFORM *view, float heading)
 {
     const float c = cosf(heading * DEG_TO_RAD), s = sinf(heading * DEG_TO_RAD);
 
@@ -126,7 +125,7 @@ void _pc_draw_person(PC_GRAPHICS *g, const PC_PERSON *p,
 {
     const float side = (beach ? BEACH_SIDE : SIDE) * size;
     const int row =
-        get_row(quads == NULL ? turn_heading(&scope->view, p->heading)
+        get_row(quads == NULL ? _pc_turn_heading(&scope->view, p->heading)
                               : p->heading);
     const float u = (float)(beach ? BEACH_TEXELS : TEXELS) /
                     (float)pc_get_texture_width(texture);
@@ -215,7 +214,7 @@ void _pc_draw_towels(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         sprite.height *= size;
         if (_pc_is_in_sight(scope, at, REACH)) {
             if (software) { /* as the one on it, who turns by rows */
-                const float seen = turn_heading(&scope->view, heading);
+                const float seen = _pc_turn_heading(&scope->view, heading);
 
                 heading += get_row(seen) * 360.0f / ROWS - seen;
             }

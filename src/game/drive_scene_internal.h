@@ -20,6 +20,7 @@ enum {
     _PC_DRIVE_SENSOR,
     _PC_DRIVE_SPRITE, /* the car's picture, over the sensor's near end */
     _PC_DRIVE_SPRAY_OVER, /* what water shuts over a vehicle */
+    _PC_DRIVE_SOLIDS,     /* the crates and standing cones */
     _PC_DRIVE_ENGINE_SMOKE,
     _PC_DRIVE_LIGHTS,
     _PC_DRIVE_BUILDINGS /* over everything: they are tall */
@@ -85,6 +86,14 @@ void _pc_draw_menu(PC_GRAPHICS *g, PC_DRIVE_SCENE *scene);
 /* Frees its pictures; the window stays open. */
 void _pc_unload_menu(PC_DRIVE_SCENE *scene);
 
+/* The crates' and the cone's pictures; false if one is broken. */
+bool _pc_load_solids(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
+void _pc_unload_solids(PC_DRIVE_SCENE *scene);
+void _pc_draw_solids(PC_GRAPHICS *g, const PC_STAGE *s, const _PC_SCOPE *scope);
+/* False if the body has no such pictures, and casts its plain outline. */
+bool _pc_draw_solid_shadow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                           int body, const PC_POSE *pose,
+                           const _PC_SCOPE *scope);
 void _pc_draw_shadows(PC_GRAPHICS *g, const PC_STAGE *s,
                       const _PC_SCOPE *scope);
 /* The player's own; nothing aboard. */
@@ -372,6 +381,16 @@ void _pc_draw_person(PC_GRAPHICS *g, const PC_PERSON *p,
                      const PC_TEXTURE *texture, bool beach, int column,
                      const PC_VEC2 at, float size, const _PC_SCOPE *scope,
                      _PC_PERSON_QUADS *quads);
+/* A heading, degrees clockwise from east, as the view shows it. */
+float _pc_turn_heading(const PC_TRANSFORM *view, float heading);
+/* draw_customers.c: who catches the pizzas; false if a picture is broken. */
+bool _pc_load_customers(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
+void _pc_unload_customers(PC_DRIVE_SCENE *scene);
+/* With their shadows, over the people of the same layer. */
+void _pc_draw_customers(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                        const _PC_SCOPE *scope, bool low);
+/* True if a customer stands on this bather's towel: then he is not drawn. */
+bool _pc_is_towel_taken(const PC_DRIVE_SCENE *scene, const PC_PERSON *bather);
 /* The player on foot and his shadow, over the people. */
 void _pc_draw_walker(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                      const _PC_SCOPE *scope);

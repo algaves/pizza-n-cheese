@@ -157,6 +157,10 @@ add_library(pc_hardware STATIC
     src/drawable/sprite.c
     src/drawable/texture.c
     src/hardware/audio.c
+    src/hardware/bindings.c
+    src/hardware/bindings_file.c
+    src/hardware/bindings_name.c
+    src/hardware/bindings_press.c
     src/hardware/gamepad.c
     src/hardware/graphics.c
     src/hardware/graphics_draw.c
@@ -220,7 +224,8 @@ add_library(pc_game STATIC
     src/game/traffic_people.c src/game/traffic_crossing.c
     src/game/events.c src/game/event_route.c src/game/event_way.c
     src/game/offences.c src/game/wanted.c src/game/pursuit_route.c
-    src/game/pursuit_drive.c src/game/pursuit_sight.c src/game/pursuit_call.c
+    src/game/pursuit_drive.c src/game/pursuit_ram.c src/game/pursuit_sight.c
+    src/game/pursuit_call.c
     src/game/event_chase.c src/game/event_drive.c src/game/siren_sound.c
     src/game/place_props.c
     src/game/place_rules.c
@@ -233,6 +238,7 @@ add_library(pc_game STATIC
     src/game/shore_find.c src/game/cover_find.c
     src/game/smoke.c
     src/game/smoke_emit.c
+    src/game/cone_fall.c src/game/footprint_order.c
     src/game/sound_mix.c src/game/sound_table.c
     src/game/sound_shots.c src/game/sound_pairs.c src/game/tyre_voice.c
     src/game/seat_sound.c src/game/pizza_sound.c
@@ -278,7 +284,7 @@ add_library(pc_game STATIC
     src/game/world_items.c src/game/level_items.c
     src/game/stop_door.c src/game/stop_find.c src/game/world_delivery.c src/game/delivery_orders.c
     src/game/delivery_hand.c src/game/delivery_toss.c src/game/beach_find.c
-    src/game/mark_fade.c
+    src/game/mark_fade.c src/game/customers.c src/game/customer_act.c
     src/game/park_find.c
     src/game/delivery_round.c src/game/delivery_pay.c
     src/game/delivery_loss.c src/game/delivery_cook.c src/game/walker_block.c src/game/walker_step.c
@@ -343,6 +349,8 @@ add_library(pc_demo STATIC
     src/game/draw_roof.c
     src/game/draw_rooftop.c
     src/game/draw_shadows.c
+    src/game/draw_solids.c src/game/draw_crates.c src/game/draw_cones.c
+    src/game/solid_art_load.c
     src/game/draw_smoke.c
     src/game/draw_tracks.c
     src/game/draw_hull.c
@@ -351,6 +359,7 @@ add_library(pc_demo STATIC
     src/game/draw_water.c
     src/game/draw_instrument.c src/game/draw_gauges.c src/game/draw_delivery.c src/game/delivery_art_load.c
     src/game/draw_counter.c src/game/draw_guide.c src/game/draw_wanted.c src/game/draw_toss.c
+    src/game/draw_customers.c
     src/game/guide_clear.c
     src/game/draw_oven.c src/game/draw_signs.c
     src/game/minimap.c src/game/draw_dial_map.c
@@ -374,7 +383,8 @@ add_library(pc_demo STATIC
     src/game/start_draw.c
     src/game/ui_piece.c
     src/game/menu_items.c src/game/menu_input.c src/game/menu_layouts.c
-    src/game/menu_lines.c src/game/menu_controls.c
+    src/game/menu_lines.c src/game/menu_controls.c src/game/menu_rows.c
+    src/game/menu_pads.c
     src/game/menu_click.c src/game/menu_options.c src/game/menu_pieces.c
     src/game/menu_compose.c src/game/menu_words.c src/game/menu_draw.c
     src/game/drive_scene.c
@@ -453,7 +463,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
 
     foreach(name physics trace controls terrain bodies contacts ground
                  vehicle_body buildings damage smoke ground_cache shore water
-                 bridges heights sink tracks wake water_sprites services van)
+                 bridges heights sink tracks wake water_sprites services van solids)
         add_project_test(${name} pc_game)
     endforeach()
     target_include_directories(test_services PRIVATE src/game)
@@ -472,9 +482,13 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_test(NAME arguments COMMAND test_arguments)
     add_executable(test_buttons tests/test_buttons.c src/hardware/app_buttons.c)
     target_include_directories(test_buttons PRIVATE include src/hardware)
-    target_link_libraries(test_buttons PRIVATE pc_entity SDL3::Headers)
+    target_link_libraries(test_buttons PRIVATE pc_entity pc_hardware
+        SDL3::Headers)
     set_project_warnings(test_buttons)
     add_test(NAME buttons COMMAND test_buttons)
+    add_project_test(bindings pc_hardware)
+    target_include_directories(test_bindings PRIVATE src/hardware)
+    target_link_libraries(test_bindings PRIVATE SDL3::Headers)
     add_project_test(scene pc_demo)
     target_include_directories(test_scene PRIVATE src/game)
     # It loads the pictures, and draws places of the tests' city: a folder of

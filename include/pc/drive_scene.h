@@ -10,6 +10,7 @@
 #include "pc/audio.h"
 #include "pc/bake.h"
 #include "pc/camera.h"
+#include "pc/customer.h"
 #include "pc/damage.h"
 #include "pc/font.h"
 #include "pc/graphics.h"
@@ -17,6 +18,7 @@
 #include "pc/image.h"
 #include "pc/node.h"
 #include "pc/smoke.h"
+#include "pc/solids.h"
 #include "pc/sprite.h"
 #include "pc/stage.h"
 #include "pc/texture.h"
@@ -264,6 +266,8 @@ typedef struct PC_MENU {
     int depth;
     int focus;   /* of the window's entries */
     int scroll;  /* of the controls' rows */
+    int row, side; /* theirs in focus, and which of its two keys */
+    unsigned revision; /* of the bindings that the picture shows */
     int channel; /* whose volume the knob shows: master, engines, effects */
     int quieter[3]; /* their steps below 10 */
     bool quit_asked;
@@ -295,6 +299,7 @@ typedef struct PC_DRIVE_SCENE {
     PC_CAMERA previous_view; /* world.view one step ago */
     PC_SMOKE smoke;
     PC_TRACKS tracks;
+    PC_CUSTOMERS customers;
     PC_SOUND_MIX sound;
     PC_SOUND_DEVICE speakers;
     PC_NODE_ID bodies[PC_WORLD_BODY_COUNT];
@@ -348,11 +353,14 @@ typedef struct PC_DRIVE_SCENE {
     /* The round's guide; each may be NULL. The fonts: ink, and its shadow. */
     PC_TEXTURE *mark_art[PC_STOP_MARKS], *arrow_art;
     PC_TEXTURE *mark_faded_art[PC_STOP_MARKS]; /* on the CPU renderer */
-    /* How far each order's mark has faded, with the player in its ring. */
+    /* How far each mark has faded, with the player in its ring. */
     uint8_t mark_faded[PC_MAX_PIZZAS];
     /* What goes over the arrow, and beside the counts: pizzas and money. */
     PC_TEXTURE *symbol_art[PC_STOP_MARKS], *count_art[2];
-    PC_TEXTURE *toss_art; /* the closed box that is thrown */
+    /* The box that is thrown: 16 x 8 cells of its flight, or without them the
+     * flat one. Each may be NULL. */
+    PC_TEXTURE *flight_art, *toss_art;
+    PC_TEXTURE *catch_art[PC_PERSON_KINDS]; /* the customers', or NULL */
     /*
      * At the pizzerias: the stack of boxes, a sheet of 4 x 4, and the oven, its
      * fire low and bright, with one lit lamp. Each may be NULL.
@@ -364,6 +372,9 @@ typedef struct PC_DRIVE_SCENE {
     uint8_t wall_light[PC_WALL_LIGHT_SIDE * PC_WALL_LIGHT_SIDE];
     PC_TEXTURE *body_textures[PC_DRIVE_PICTURES];
     PC_SPRITE body_sprites[PC_DRIVE_PICTURES];
+    /* props/crate.png and heavy_crate.png, and the cone's; or NULL. */
+    PC_TEXTURE *crate_art[2], *cone_stand, *cone_fall;
+    PC_CONE cones[PC_WORLD_CONES]; /* which have fallen: a picture only */
     PC_AUDIO *audio; /* not owned; it and the next two may be NULL */
     PC_SAMPLE *boulder_sample;
     PC_VOICE *boulder_voice;
