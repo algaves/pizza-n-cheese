@@ -19,9 +19,11 @@ POLE, POLE_TOP = 1.7, 39.74         # half the width of the pole and the arms
 BEND, ARM = (0.0, 39.0), 45.0       # the middle of the neck's two ends: out, up
 OUT = 6.5
 REACH = {"signal": 24.0, "lamp": 19.5, "lamp_double": 16.8}
-SIGNAL_TURN = math.degrees(math.atan2(24.0, 16.0))
+SIGNAL_TURN = 90.0                  # the arm goes straight across, as a lamp's
 
-FACE, TILT = (16.0, 24.0, 51.0), math.radians(27.0)     # of the head
+TILT = math.radians(27.0)
+# Of the head's face, so that the middle of its underside is on the arm's end.
+FACE = (-5.4 * math.sin(TILT), 24.0, 51.0)
 HEAD, DEEP = (14.7, 4.8), 5.4       # half its face; how deep
 PITCH = 9.8                         # from lamp to lamp
 BROW, BROW_AT, BROW_OUT = 4.0, (4.0, 4.7), 1.8  # half; over its lamp; how far
