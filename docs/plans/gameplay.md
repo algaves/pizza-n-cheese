@@ -40,17 +40,15 @@ One state in `PC_WORLD.delivery.state`, stepped by `_pc_step_delivery` after `_p
 | `friction`, `center_height` (m) | 1.0, 0.5 | 0.95, 0.5 | 0.9, 0.7 | 1.05, 0.45 |
 | Tank at full throttle (s) | 300 | 420 | 240 | 300 |
 | Damage taken (`armour`) | 1.0 | 0.7 | 1.0 | 1.2 |
-| Paid for a pizza in time (`price`) | 12 | 11 | 10 | 13 |
+| Paid for a pizza in time (`price`) | 14 | 11 | 10 | 16 |
 | Pick it for | the steady choice, never far behind | rough driving: it forgives hits, so it keeps its pizzas | the most pay a trip, if driven gently and planned well | the fastest; the best pay a pizza, but fragile |
 
 Which one earns the most was checked in #70 with a model of the drive (speeds by engine, drag and
 curves over the lane graph, no traffic; the game's own draw and limits; 200 rounds a pizzeria, at
-top cruising speeds of 50, 75 and 110 km/h). Driven without crashes each of the four earns the most
-somewhere: La Bola at the first pizzeria from 75 km/h, La Nonna at the northern one (and at the
-first at 50), La Caja at the second, the sedan at the third; mostly by a few percent. With one
-crash every 90 s of driving, La Nonna wins everywhere at 8 m/s (its `armour` keeps every pizza);
-at 10 m/s La Bola, La Nonna and La Caja share the wins and the sedan has none. It is a model: play
-decides.
+top cruising speeds of 50, 75 and 110 km/h: 12 cases). Driven without crashes the sedan earns the
+most in 8 of them, La Bola in 3 and La Caja in 1 (the northern one at 50), by at most 5%. With one
+crash every 90 s of driving, La Nonna wins them all at 8 m/s (its `armour` keeps every pizza); at
+10 m/s La Bola wins 8 and La Caja 4. It is a model: play decides.
 
 - There are four delivery vehicles. The fourth is the pizza sedan (#77): red with cream stripes,
   a spoiler and a slice on the roof, `delivery_d`. It was designed but has no atlases yet; the
@@ -68,7 +66,8 @@ decides.
 - **The stop:** a rectangle before the door, out to a lane within 120 px (`MAX_WALK`) of the front
   wall. On a boulevard it reaches on across the median to the far lanes, so that no door needs a
   U-turn there. The door, where one on foot stands, is up to 28 px (`OUTSIDE`) from the wall, out from under
-  the awning, but on the pavement: 4 px short of the kerb and at least 7 (`stop_door.c`). Where
+  the awning, but on the pavement: 4 px short of the kerb and at least 7 (`stop_door.c`). At a
+  pizzeria the people keep 20 px off it where the pavement allows (`people_room.c`). Where
   something stands there, it moves along the wall or back toward it.
 - **Never unreachable:** a building is kept only if a lane passes before it (a pizzeria, before
   any of its sides); `test_map` checks that every lane reaches every other. The shipped level has 4
@@ -91,11 +90,13 @@ decides.
 ## 4. Pay, time and loss
 
 - **Time:** the orders are put in a round, nearest first from the base, then nearest from the
-  last. Order i's limit is the round's length up to it (straight lines, px) / `PACE` 70 px/s
-  (28 km/h: the streets are some 1.6 times as long as the line), plus `SPARE` 13 s for each order
+  last, in straight lines. Order i's limit is the drive along the lanes up to it (`delivery_drive.c`:
+  px, never turning round) / `PACE` 115 px/s (46 km/h), plus `SPARE` 13 s for each order
   up to and with it, plus, for each beach up to and with it, the walk down and back at 48 px/s
   (`ON_SAND`) and 4 s (`BOARD`). All clocks start on leaving the base. A fuller van has longer
-  last limits, never shorter first ones.
+  last limits, never shorter first ones. While the limits were of the straight lines, whose drives
+  are 1 to 5 times as long, the model above was late with up to 42% of the orders at 50 km/h, and
+  now with at most 8% (at 75 km/h: 32% and 3%).
 - **Pay:** the van's `price` for each pizza delivered in time (section 2), plus a tip of up to 5 by
   the share of the limit that was left, rounded down. `PC_DELIVERY.money` and `delivered`
   grow. Out of time, the order closes and pays nothing; only the fine below is ever charged.
@@ -148,7 +149,9 @@ people's states, frames and drawing serve him: not a body, never in the solver, 
   10 minutes at 18 stops: without this the queue stood for as long as the van did. With it the
   queue does not grow (at most 5 vehicles stand over 30 s at once). Where there is little room
   beside the van fewer get by, and the others take another way. One case stayed stuck: on a
-  one-way lane a fire engine on a call waited behind the van for all of 30 minutes.
+  one-way lane a fire engine on a call waited behind the van for all of 30 minutes, with the player
+  beside it: it is 22 px wide and there is no room. Once he is far away it is moved like any other
+  that stands for a minute.
 
 ## 6. Integration
 

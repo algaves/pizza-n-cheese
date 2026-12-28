@@ -143,7 +143,7 @@ static void test_round(void)
         }
         CHECK(d->delivered == 3 - i);
     }
-    CHECK(d->money >= 3 * 12 && d->money <= 3 * 17);
+    CHECK(d->money >= 3 * 14 && d->money <= 3 * 19);
     CHECK(d->pizzas == 0);
     CHECK(d->state == PC_JOB_TO_BASE);
 }
@@ -209,6 +209,75 @@ static void test_open(bool park)
 }
 
 /* The mark goes while the player is in its ring, and comes back. */
+/* px/s that an order's limit asks for along the streets, without its spare. */
+#define ASKED 115.0f
+
+/*
+ * A door that is near in a straight line may be far by the streets: its order
+ * is given the time to drive there.
+ */
+static void test_long_way(void)
+{
+    PC_DELIVERY *d = &world.delivery;
+    const float *from;
+    float farthest = 0.0f;
+    int i, far = 0;
+
+    load(&world);
+    from = world.stops.bases[0].at;
+    for (i = 0; i < world.stops.address_count; i++) {
+        const float *at = world.stops.addresses[i].at;
+        const float straight = hypotf(at[0] - from[0], at[1] - from[1]);
+        const float drive = _pc_get_drive(&world.traffic.map, from, at);
+
+        CHECK(drive > straight * 0.95f && drive < 20000.0f);
+        if (straight > 600.0f && drive / straight > farthest) {
+            farthest = drive / straight;
+            far = i;
+        }
+    }
+    CHECK(farthest > 2.5f);
+    d->base = 0;
+    d->order_count = d->pizzas = 1;
+    d->orders[0] = (PC_ORDER){.address = far, .open = true};
+    _pc_set_round(&world);
+    CHECK((float)d->orders[0].limit / 120.0f >
+          _pc_get_drive(&world.traffic.map, from,
+                        world.stops.addresses[far].at) / ASKED);
+}
+
+/*
+ * People walk by a pizzeria's door, but not over the pizzas. The second's is
+ * by a corner, where most pass.
+ */
+static void test_clear_door(void)
+{
+    static const PC_INPUT idle;
+    const PC_STOP *stop = &world.stops.bases[1];
+    int step, i, passed = 0, over = 0;
+
+    load(&world);
+    stand(&world, stop->at, 1);
+    pc_snap_view(&world);
+    for (step = 0; step < 120 * 180; step++) {
+        bool near = false, on = false;
+
+        pc_step_world(&world, &idle);
+        for (i = 0; i < PC_MAX_PEOPLE; i++) {
+            const PC_PERSON *p = &world.people.all[i];
+            const float away = hypotf(p->place[0] - stop->door[0],
+                                      p->place[1] - stop->door[1]);
+
+            near = near || (p->alive && away < 30.0f);
+            on = on || (p->alive && away < 14.0f);
+        }
+        passed += near;
+        over += on;
+    }
+    CHECK(passed > 600);
+    CHECK(over < passed / 20);
+}
+
 static void test_mark_fade(void)
 {
     static const PC_CONTROLS held = {.handbrake = true};
@@ -685,6 +754,8 @@ int main(void)
     test_open(true);
     test_park_drawn();
     test_mark_fade();
+    test_long_way();
+    test_clear_door();
     test_late();
     test_loss();
     test_oven();
