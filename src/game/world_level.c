@@ -185,6 +185,8 @@ const char *pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
     _pc_clear_doors(w);
     full = _pc_add_beach_stops(w);
     problem = problem == NULL ? full : problem;
+    full = _pc_add_park_stops(w, level, network);
+    problem = problem == NULL ? full : problem;
     _pc_init_events(w, level->events);
 
     return problem;

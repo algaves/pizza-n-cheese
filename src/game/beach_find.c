@@ -1,6 +1,7 @@
 /*
- * Which places on the beaches order: those that one on foot reaches straight
- * from a lane, and back, spread so that they are few enough.
+ * Which places in the open order: those that one on foot reaches straight from
+ * a lane, and back, spread so that they are few enough. The beaches' are here,
+ * the parks' in park_find.c.
  */
 #include <math.h>
 
@@ -75,44 +76,48 @@ static int find_lanes(const PC_TRAFFIC_MAP *map, const PC_VEC2 spot,
     return count;
 }
 
+bool _pc_add_open_stop(PC_WORLD *w, const PC_VEC2 spot, bool park)
+{
+    PC_STOPS *stops = &w->stops;
+    PC_VEC2 lanes[TRIES];
+    int count, k;
+
+    for (k = 0; k < stops->beach_count; k++) {
+        if (hypotf(stops->beaches[k].door[0] - spot[0],
+                   stops->beaches[k].door[1] - spot[1]) < APART) {
+            return true;
+        }
+    }
+    count = find_lanes(&w->traffic.map, spot, lanes);
+    for (k = 0; k < count; k++) {
+        if (is_walk(w, lanes[k], spot) && is_walk(w, spot, lanes[k])) {
+            break;
+        }
+    }
+    if (k == count) {
+        return true;
+    }
+    if (stops->beach_count == PC_MAX_BEACH_ORDERS) {
+        return false;
+    }
+    stops->beaches[stops->beach_count++] =
+        (PC_STOP){.at = {lanes[k][0], lanes[k][1]},
+                  .door = {spot[0], spot[1]},
+                  .park = park};
+    return true;
+}
+
 const char *_pc_add_beach_stops(PC_WORLD *w)
 {
     const PC_BEACH *beach = &w->people.beach;
-    PC_STOPS *stops = &w->stops;
-    int i, k;
+    int i;
 
-    stops->beach_count = 0;
+    w->stops.beach_count = 0;
     w->walker.person.kind = PC_PERSON_COURIER_WOMAN; /* who walks there */
     for (i = 0; i < beach->count; i++) {
-        const float *spot = beach->spots[i].at;
-        PC_VEC2 lanes[TRIES];
-        PC_STOP *stop;
-        int count;
-
-        for (k = 0; k < stops->beach_count; k++) {
-            if (hypotf(stops->beaches[k].door[0] - spot[0],
-                       stops->beaches[k].door[1] - spot[1]) < APART) {
-                break;
-            }
-        }
-        if (k < stops->beach_count) {
-            continue;
-        }
-        count = find_lanes(&w->traffic.map, spot, lanes);
-        for (k = 0; k < count; k++) {
-            if (is_walk(w, lanes[k], spot) && is_walk(w, spot, lanes[k])) {
-                break;
-            }
-        }
-        if (k == count) {
-            continue;
-        }
-        if (stops->beach_count == PC_MAX_BEACH_ORDERS) {
+        if (!_pc_add_open_stop(w, beach->spots[i].at, false)) {
             return "too many places on the beaches";
         }
-        stop = &stops->beaches[stops->beach_count++];
-        *stop = (PC_STOP){.at = {lanes[k][0], lanes[k][1]},
-                          .door = {spot[0], spot[1]}};
     }
     return NULL;
 }

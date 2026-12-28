@@ -25,12 +25,15 @@ typedef struct PC_STOP {
     PC_SERVICE area; /* its kind is not used */
     PC_VEC2 at;      /* on that lane: where the guide leads */
     PC_VEC2 door;    /* just outside it: where one on foot stands */
+    bool park;       /* of those in the open: on a park's or square's ground */
 } PC_STOP;
 
 /*
- * The pizzerias, the houses and the places on the beaches that order, found
- * when the level is applied. A beach's door is on the sand, its at on the lane
- * that one walks from, and its area is not used.
+ * The pizzerias, the houses and the places in the open that order, found when
+ * the level is applied. Those in the open are in `beaches`: the towels on the
+ * beaches first, then the places in parks and squares (park). Their door is
+ * where one waits, their at on the lane that one walks from, and their area is
+ * not used.
  */
 typedef struct PC_STOPS {
     int base_count, address_count;
@@ -49,7 +52,7 @@ typedef enum PC_JOB_STATE {
 
 typedef struct PC_ORDER {
     int address; /* in PC_STOPS.addresses, or in beaches */
-    bool beach;  /* to a towel on the sand */
+    bool beach;  /* in the open: to a towel, or into a park or square */
     bool open;
     int limit, left; /* steps: all it is given, and what remains */
 } PC_ORDER;

@@ -11,7 +11,7 @@
 /* The drive is some 1.6 times the straight line: the pace is that of the line. */
 #define PACE 70.0f  /* px/s along the round, 28 km/h */
 #define SPARE 13.0f /* seconds more for each order up to and with it */
-#define ON_SAND 48.0f /* px/s: the walk from the van to a beach and back, */
+#define ON_SAND 48.0f /* px/s: the walk from the van to the open and back, */
 #define BOARD 4.0f    /* s: and getting out and in */
 
 static float get_away(const PC_WORLD *w, const float *from, int order)

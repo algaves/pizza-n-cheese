@@ -80,6 +80,7 @@ static void test_stops(void)
     load(&world);
     CHECK(world.stops.base_count == 4);
     CHECK(world.stops.address_count == 256);
+    CHECK(world.stops.beach_count >= 20);
     CHECK(world.delivery.state == PC_JOB_TO_BASE);
 }
 
@@ -144,29 +145,44 @@ static void test_round(void)
     CHECK(d->state == PC_JOB_TO_BASE);
 }
 
-/* A beach's order: thrown from its lane, or on foot down on the sand. */
-static void test_beach(void)
+/* One order alone, to the given place in the open, with the van gone. */
+static PC_ORDER *order_open(int address)
 {
-    const PC_DELIVERY *d = &world.delivery;
     PC_ORDER *order = &world.delivery.orders[0];
-    const PC_STOP *stop;
     PC_VEC2 away;
     int i;
 
     load(&world);
-    CHECK(world.stops.beach_count >= 20);
     wait_at(&world, world.stops.bases[0].door, 2);
     away[0] = world.stops.bases[0].at[0] + 200.0f;
     away[1] = world.stops.bases[0].at[1];
     world.walker.seat = PC_SEAT_DRIVING;
     world.walker.person.alive = false;
     stand(&world, away, 2);
-    for (i = 1; i < d->order_count; i++) {
+    for (i = 1; i < world.delivery.order_count; i++) {
         world.delivery.orders[i].open = false;
     }
     order->beach = true;
-    order->address = 0;
-    stop = pc_get_order_stop(&world.stops, order);
+    order->address = address;
+    return order;
+}
+
+/* A beach's order or a park's: thrown from its lane, or handed over on foot. */
+static void test_open(bool park)
+{
+    const PC_DELIVERY *d = &world.delivery;
+    const PC_STOP *stop;
+    PC_VEC2 target;
+    int i, address = 0;
+
+    load(&world);
+    while (address < world.stops.beach_count &&
+           world.stops.beaches[address].park != park) {
+        address++;
+    }
+    CHECK(address < world.stops.beach_count);
+
+    stop = pc_get_order_stop(&world.stops, order_open(address));
     stand(&world, stop->at, 300);
     CHECK(d->delivered == 0);
     honk(&world, stop->at);
@@ -174,19 +190,38 @@ static void test_beach(void)
     stand(&world, stop->at, 200);
     CHECK(d->tosses[0].steps == 0); /* landed */
 
-    load(&world);
-    wait_at(&world, world.stops.bases[0].door, 2);
-    world.walker.seat = PC_SEAT_DRIVING;
-    world.walker.person.alive = false;
-    stand(&world, away, 2);
-    for (i = 1; i < d->order_count; i++) {
-        world.delivery.orders[i].open = false;
-    }
-    order->beach = true;
-    order->address = 0;
+    order_open(address);
+    world.walker.seat = PC_SEAT_ON_FOOT;
+    CHECK(pc_get_delivery_target(&world, target));
+    CHECK(target[0] == stop->door[0] && target[1] == stop->door[1]);
     wait_at(&world, stop->door, 300);
-    CHECK(world.walker.z < -9.0f);
+    CHECK(park ? fabsf(world.walker.z) < 1.0f : world.walker.z < -9.0f);
     CHECK(d->delivered == 1);
+    for (i = 0; park && i < world.stops.beach_count; i++) {
+        const PC_STOP *s = &world.stops.beaches[i];
+
+        CHECK(!s->park || hypotf(s->door[0] - s->at[0],
+                                 s->door[1] - s->at[1]) <= 400.0f);
+    }
+}
+
+/* Some rounds have a place in a park or square. */
+static void test_park_drawn(void)
+{
+    int seed, i, parks = 0;
+
+    order_open(0);
+    for (seed = 1; seed <= 20; seed++) {
+        pc_seed_delivery(&world, (uint32_t)seed);
+        world.delivery.pizzas = 3;
+        _pc_draw_orders(&world);
+        for (i = 0; i < world.delivery.order_count; i++) {
+            const PC_ORDER *o = &world.delivery.orders[i];
+
+            parks += o->beach && pc_get_order_stop(&world.stops, o)->park;
+        }
+    }
+    CHECK(parks > 0 && parks < 40);
 }
 
 /* Out of time an order closes and pays nothing; its pizza stays aboard. */
@@ -286,7 +321,9 @@ int main(void)
 {
     test_stops();
     test_round();
-    test_beach();
+    test_open(false);
+    test_open(true);
+    test_park_drawn();
     test_late();
     test_loss();
     test_oven();

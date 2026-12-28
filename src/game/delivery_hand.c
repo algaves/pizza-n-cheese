@@ -19,7 +19,7 @@ static bool is_at_door(const PC_WORLD *w, const PC_STOP *stop)
     return hypotf(at[0] - stop->door[0], at[1] - stop->door[1]) <= DOOR_REACH;
 }
 
-/* On foot at an order's door; on a beach's, down on the sand. */
+/* On foot at an order's door; in the open, at the ground's height. */
 static bool is_delivering(const PC_WORLD *w, const PC_ORDER *order)
 {
     const PC_STOP *stop = pc_get_order_stop(&w->stops, order);
