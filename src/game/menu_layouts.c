@@ -8,7 +8,9 @@
 
 #define MAIN_MENU \
     "dim 128\n" \
-    "logo 133.1 3.75 213.8 120\n" \
+    "logo 145 2 190 106.7\n" \
+    "mark 190 110 100 17\n" \
+    "text 380 118.5 m #FFF4DC " PC_VERSION " BETA\n" \
     "shadow 30 134 420 222\n" \
     "window 30 129 420 222\n" \
     "bulbs 30 129 420 222 0\n" \
