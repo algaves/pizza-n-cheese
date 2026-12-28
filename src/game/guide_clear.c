@@ -13,6 +13,7 @@
 #define SIGNS_IN 172.0f    /* and each sign's left side beyond it */
 #define SIGN_WIDTH 68.0f
 #define SIGN_UP 80.0f
+#define GAP 2.0f /* between a text and what it keeps off */
 
 typedef struct BOX {
     float left, top, bottom; /* up to the window's right side */
@@ -64,18 +65,18 @@ float _pc_clear_ray(const PC_DRIVE_SCENE *scene, const _PC_SCOPE *scope,
     return k;
 }
 
-bool _pc_is_covered(const PC_DRIVE_SCENE *scene, const _PC_SCOPE *scope,
-                    float s, float left, float top, float right, float bottom)
+float _pc_clear_text(const PC_DRIVE_SCENE *scene, const _PC_SCOPE *scope,
+                     float s, float left, float top, float width, float height)
 {
     BOX boxes[2];
     const int count = get_boxes(scene, scope, s, boxes);
     int i;
 
     for (i = 0; i < count; i++) {
-        if (right > boxes[i].left && bottom > boxes[i].top &&
-            top < boxes[i].bottom && left < scope->width) {
-            return true;
+        if (left + width > boxes[i].left && top + height > boxes[i].top &&
+            top < boxes[i].bottom) {
+            left = boxes[i].left - width - GAP * s;
         }
     }
-    return false;
+    return left;
 }

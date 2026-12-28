@@ -49,10 +49,11 @@ static void draw_distance(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     float left = x - (dx > 0.0f ? 64.0f : -20.0f) * s;
     float top = y - (dy > 0.0f ? 40.0f : -20.0f) * s;
 
-    if (moved || _pc_is_covered(scene, scope, s, left, top, left + width,
-                                top + 2.0f * TEXT_HALF * s)) {
-        left = x - width / 2.0f;
+    if (moved || _pc_clear_text(scene, scope, s, left, top, width,
+                                2.0f * TEXT_HALF * s) != left) {
         top = y - 44.0f * s;
+        left = _pc_clear_text(scene, scope, s, x - width / 2.0f, top, width,
+                              2.0f * TEXT_HALF * s);
     }
     draw_text(g, scene, left, top, s, text);
 }
