@@ -292,7 +292,7 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
         } else if (node->kind == _PC_DRIVE_SHADOWS) {
             _pc_draw_shadows(g, s, &scope);
             _pc_draw_items(g, scene, &scope);
-            _pc_draw_delivery_marks(g, scene, &scope);
+            _pc_draw_delivery_marks(g, scene, &scope, false);
             _pc_draw_ovens(g, scene, &scope);
             /* All over the vehicles' shadows, and under the vehicles. */
             _pc_draw_people_shadows(g, scene, &scope, false);
@@ -309,6 +309,8 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
             }
             _pc_draw_cranes(g, scene, false, &scope);
             _pc_draw_lights(g, scene, &scope); /* no tree hides a lamp */
+            /* A door's mark: no post's arm or tree's leaves cover it. */
+            _pc_draw_delivery_marks(g, scene, &scope, true);
         } else if (node->kind == _PC_DRIVE_BUILDINGS) {
             /* Walls lean away from where the player is drawn: never over him. */
             if (car != NULL) {

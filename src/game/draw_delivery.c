@@ -98,12 +98,12 @@ static void draw_ring(PC_GRAPHICS *g, float x, float y, float inner,
 
 static void draw_mark(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                       const _PC_SCOPE *scope, const PC_STOP *stop,
-                      PC_STOP_MARK kind)
+                      PC_STOP_MARK kind, bool doors)
 {
     /* On foot it is the door, or the place on the sand, that counts. */
-    const float *at = kind == PC_STOP_MARK_BASE || pc_is_on_foot(&scene->world)
-                          ? stop->door
-                          : stop->at;
+    const bool door =
+        kind == PC_STOP_MARK_BASE || pc_is_on_foot(&scene->world);
+    const float *at = door ? stop->door : stop->at;
     /* On the sand it is lower, and seen from the eye. */
     const float low =
         kind == PC_STOP_MARK_BEACH
@@ -117,7 +117,7 @@ static void draw_mark(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     const float size = side * breath * scope->zoom * low;
     float x = at[0], y = at[1];
 
-    if (!_pc_is_in_sight(scope, at, side)) {
+    if (door != doors || !_pc_is_in_sight(scope, at, side)) {
         return;
     }
     pc_transform_coordinates(&scope->view, &x, &y);
@@ -142,7 +142,7 @@ static void draw_mark(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 }
 
 void _pc_draw_delivery_marks(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
-                             const _PC_SCOPE *scope)
+                             const _PC_SCOPE *scope, bool doors)
 {
     const PC_DELIVERY *d = &scene->world.delivery;
     const PC_STOPS *stops = &scene->world.stops;
@@ -153,7 +153,7 @@ void _pc_draw_delivery_marks(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         (d->oven_age < d->oven_steps ? scene->oven_art[0]
                                      : scene->stack_art) == NULL) {
         for (i = 0; i < stops->base_count; i++) {
-            draw_mark(g, scene, scope, &stops->bases[i], PC_STOP_MARK_BASE);
+            draw_mark(g, scene, scope, &stops->bases[i], PC_STOP_MARK_BASE, doors);
         }
     } else if (d->state == PC_JOB_DELIVERING) {
         for (i = 0; i < d->order_count; i++) {
@@ -161,7 +161,8 @@ void _pc_draw_delivery_marks(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                 draw_mark(g, scene, scope,
                           pc_get_order_stop(stops, &d->orders[i]),
                           d->orders[i].beach ? PC_STOP_MARK_BEACH
-                                             : PC_STOP_MARK_DOOR);
+                                             : PC_STOP_MARK_DOOR,
+                          doors);
             }
         }
     }
