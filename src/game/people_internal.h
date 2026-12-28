@@ -366,12 +366,26 @@ void _pc_find_pursuit_costs(PC_WORLD *w, float *cost);
 void _pc_plan_pursuit(PC_WORLD *w, int index);
 /* pursuit_sight.c. Where he is, and his velocity in pixels/s; on foot he has none. */
 void _pc_get_player_motion(const PC_WORLD *w, PC_VEC2 at, PC_VEC2 going);
+/*
+ * True if it is after the player in his van: it is faster, does not brake for
+ * him, and goes on after a hit.
+ */
+bool _pc_is_hunting(const PC_WORLD *w, int index);
+/*
+ * Pixels/s faster than he that it hits him: enough to feel it, and nothing if
+ * he stands or lets go, or it would push him along and never catch him.
+ */
+float _pc_get_ram(const PC_WORLD *w);
+/* pursuit_ram.c. How fast it may come, on its lane, to him if he stands. */
+float _pc_get_arrival_speed(const PC_WORLD *w, int index);
+/* The engine and the tires that it hunts him with. */
+void _pc_tune_pursuit(PC_HANDLING *h);
 /* True if a police car can go straight there. */
 bool _pc_is_line_open(const PC_WORLD *w, const PC_TRAFFIC_CAR *car,
                       const PC_VEC2 to);
 /* pursuit_drive.c. Lane, straight at him, or back to a lane. */
 void _pc_think_pursuit(PC_WORLD *w, int index);
-/* The steering and the target speed of one that is off its lane. */
+/* pursuit_ram.c. The steering and the target speed of one off its lane. */
 void _pc_pursue(PC_WORLD *w, int index, float offset, PC_CONTROLS *controls);
 
 /* True if it drives on duty, and has not been standing for long. */

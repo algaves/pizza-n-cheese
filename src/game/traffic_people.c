@@ -133,19 +133,20 @@ float _pc_see_people(const PC_WORLD *w, int index, const _PC_PIECE *pieces,
                  size->width / 2.0f,
                  fabsf(car->vehicle.velocity[0]) * car->vehicle.ppu,
                  _PC_NO_HIT,
-                 _pc_get_braking(car),
+                 _pc_get_braking(w, index),
                  car->duty != PC_DUTY_NONE ? RUSHED : CAREFUL};
     const bool on_beach = w->people.beach.count > 0 &&
                           pc_get_height(&w->heights, eye[0], eye[1]) <
                               -w->heights.drop / 2.0f;
+    const float reach = _pc_get_sight(w, index) + NEAR;
     int i;
 
     for (i = 0; i < PC_MAX_PEOPLE && w->people.wanted > 0; i++) {
         const PC_PERSON *p = &w->people.all[i];
 
         if (p->alive && (!pc_is_bather(p) || on_beach) &&
-            fabsf(p->place[0] - eye[0]) < _PC_SIGHT + NEAR &&
-            fabsf(p->place[1] - eye[1]) < _PC_SIGHT + NEAR) {
+            fabsf(p->place[0] - eye[0]) < reach &&
+            fabsf(p->place[1] - eye[1]) < reach) {
             look_at(&look, p, false);
         }
     }
