@@ -1704,6 +1704,7 @@ not by colour alone: **base** (a pizza box, tomato `#D4241C`), **door** (a house
   stop. A mark at a door is drawn over the posts' arms and the trees' leaves, so that they do not hide it. It may breathe between 1 and 1.1 of its size, once a second.
 - An order that closes takes its mark and arrow away.
 - Without a picture the plain shape is drawn.
+- Over the counts, once there is one, the pizzas delivered since the start: the words "DELIVERED n".
 
 ## Icons
 
