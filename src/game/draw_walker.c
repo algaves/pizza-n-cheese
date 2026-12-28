@@ -2,6 +2,7 @@
  * The player on foot: the courier, empty-handed or with as many boxes as the
  * pizzas with him show, over the people.
  */
+#include <math.h>
 #include <string.h>
 
 #include "draw_tracks_internal.h"
@@ -9,6 +10,8 @@
 
 #define SHADOW_SIDE 16.0f /* world pixels */
 #define SOUTH_EAST 2.5f   /* from the feet, in the world */
+#define TUCKED 4.0f       /* px back, seated in a wrecked La Caja */
+#define DEG_TO_RAD (3.14159265f / 180.0f)
 
 /* Which pile so many pizzas make. */
 static int get_pile(int pizzas)
@@ -29,6 +32,44 @@ static PC_PERSON_FRAME get_frame(const PC_PERSON *p, int pile)
                            run[pile - 2][p->kind == PC_PERSON_COURIER_MAN];
     }
     return pc_get_person_frame(&stride);
+}
+
+/* The worst look of any zone: the CPU renderer draws the whole body with it. */
+static PC_DAMAGE_LOOK get_worst_look(const PC_DAMAGE *damage)
+{
+    PC_DAMAGE_LOOK look = PC_INTACT;
+    int i;
+
+    for (i = 0; i < PC_DAMAGE_ZONES; i++) {
+        const PC_DAMAGE_LOOK of = pc_get_zone_look(damage, (PC_DAMAGE_ZONE)i);
+
+        look = of > look ? of : look;
+    }
+    return look;
+}
+
+/* Column 5 reaches out: through a door that is not wide open or is crumpled
+ * short, and on the passenger's side of all but La Bola through the driver's. */
+static int get_sheet_column(const PC_WALKER *walker, const PC_DAMAGE *damage)
+{
+    const bool pokes =
+        walker->door < 4 || get_worst_look(damage) == PC_WRECKED ||
+        (walker->side != 0 && damage->kind != PC_FLEET_DELIVERY_A);
+
+    return walker->column == 5 && pokes ? 4 : walker->column;
+}
+
+/* La Caja's crumpled front no longer hides the feet of who sits in it. */
+static bool shows_feet(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene)
+{
+    const PC_DAMAGE *damage = &scene->world.car_damage;
+    const int column = scene->world.walker.column;
+    const bool software = strcmp(pc_get_graphics_name(g), "software") == 0;
+
+    return damage->kind == PC_FLEET_DELIVERY_C &&
+           (column == 4 || column == 5) &&
+           (software ? get_worst_look(damage)
+                     : pc_get_zone_look(damage, PC_ZONE_FRONT)) == PC_WRECKED;
 }
 
 void _pc_draw_walker(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
@@ -54,8 +95,7 @@ void _pc_draw_walker(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     /* With the stack in hand he stands with it: the sheet is empty-handed. */
     if (at_door && walker->column >= 0 && scene->walker_van != NULL &&
         !(walker->boxes && (walker->column <= 1 || walker->column == 6))) {
-        /* Column 5 pokes through a door that is closed or barely open. */
-        sheet = walker->column == 5 && walker->door < 2 ? 4 : walker->column;
+        sheet = get_sheet_column(walker, &scene->world.car_damage);
     } else if (at_door && (walker->column == 4 || walker->column == 5)) {
         return; /* seated: without the sheet, under the roof */
     }
@@ -73,6 +113,10 @@ void _pc_draw_walker(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     }
     at[0] = scope->walker.position[0];
     at[1] = scope->walker.position[1];
+    if (at_door && shows_feet(g, scene)) {
+        at[0] -= TUCKED * cosf(p->heading * DEG_TO_RAD);
+        at[1] -= TUCKED * sinf(p->heading * DEG_TO_RAD);
+    }
     size = scene->world.walker.z < 0.0f
                ? pc_get_height_scale(scene->world.walker.z)
                : 1.0f; /* the eye is over him: only smaller */
