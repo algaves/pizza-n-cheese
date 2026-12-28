@@ -400,6 +400,8 @@ add_library(pc_demo STATIC
     src/game/person_art_load.c src/game/draw_people.c
     src/game/draw_people_shadows.c src/game/draw_walker.c src/game/draw_beacons.c
 )
+# The menu shows the version.
+target_compile_definitions(pc_demo PRIVATE PC_VERSION="${PROJECT_VERSION}")
 target_link_libraries(pc_demo PUBLIC pc_game pc_entity pc_hardware)
 set_project_warnings(pc_demo)
 
