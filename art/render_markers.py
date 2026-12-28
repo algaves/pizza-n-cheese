@@ -1,5 +1,5 @@
 """Renders the guide of a round (DESIGN.md "Delivery markers"): in
-assets/icons/ mark_base.png, which lies on the ground at a stop, always upright on the screen; in assets/hud/ arrow.png, which
+in assets/hud/ arrow.png, which
 turns to the target, with arrow_base.png, arrow_door.png and arrow_beach.png and
 arrow_park.png to lay over it, never turned, and count_pizza.png and count_money.png for beside
 the numbers.
@@ -8,8 +8,8 @@ the numbers.
         -P art/render_markers.py -- [--out DIR] [--samples N] [--only NAME ...]
 
 DIR is assets/ by default. The symbols are small models that lean back to show
-their front, on a plate of domed enamel that takes their shadow. An order's mark is
-make_halo.py's. Uses the
+their front, on a plate of domed enamel that takes their shadow. The marks
+on the ground are make_halo.py's. Uses the
 instrument's shapes and studio (render_hud.py). Needs Blender 4.3; no numpy, no
 downloads.
 """
@@ -222,23 +222,6 @@ def plate(b, kind, radius):
     symbol(b, (x * unit, y * unit, rise + 4.4 * unit), size * unit)
 
 
-def hoop(b, name, inner, outer, low, high):
-    """A ring as round as a tube."""
-    middle, half = (inner + outer) / 2, (outer - inner) / 2
-    ring(b, name, [(inner, low)] + [
-        (middle - half * math.cos(math.pi * i / 16),
-         high - half + half * math.sin(math.pi * i / 16))
-        for i in range(17)] + [(outer, low)])
-
-
-def mark(b, kind, radius, line):
-    wide = 0.12 * radius + 0.5
-    b.lathe("hud", "ink", [(radius, -2), (radius, -0.6), (0.05, -0.6)],
-            move(0, 0, 0), 160)
-    hoop(b, "cream", radius - line - wide, radius - line, -1, 0.95 * wide)
-    plate(b, kind, radius - line - wide + 0.2)
-
-
 BADGE = 7.6                         # an arrow's symbol's radius, in its units
 
 
@@ -294,7 +277,6 @@ def count_money(b):
 # Name: its folder, its builder, its size in units, and whether it stands still
 # or turns.
 PICTURES = {
-    "mark_base": ("icons", lambda b: mark(b, "base", 20.0, 0.8), 48, "still"),
     "arrow": ("hud", arrow, 32, "turns"),
     "arrow_base": ("hud", lambda b: arrow_symbol(b, "base"), 32, "still"),
     "arrow_door": ("hud", lambda b: arrow_symbol(b, "door"), 32, "still"),

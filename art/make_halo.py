@@ -1,6 +1,6 @@
 """Draws an order's mark as a faint halo (DESIGN.md "Delivery markers"): in
-assets/icons/, mark_door.png, mark_beach.png and mark_park.png, the thin ring
-on the ground, and halo_door.png, halo_beach.png and halo_park.png, the faint
+assets/icons/, mark_base.png, mark_door.png, mark_beach.png and mark_park.png, the thin ring
+on the ground, and halo_base.png, halo_door.png, halo_beach.png and halo_park.png, the faint
 wall that stands on it, unrolled.
 
     python3 art/make_halo.py [DIR]
@@ -14,7 +14,7 @@ import sys
 
 from PIL import Image
 
-KINDS = {"door": (0xFF, 0xB9, 0x30), "beach": (0x2A, 0xB4, 0xC0),
+KINDS = {"base": (0xD4, 0x24, 0x1C), "door": (0xFF, 0xB9, 0x30), "beach": (0x2A, 0xB4, 0xC0),
          "park": (0x62, 0xC0, 0x46)}
 RING = 0.75                     # the ring's diameter in its cell
 
