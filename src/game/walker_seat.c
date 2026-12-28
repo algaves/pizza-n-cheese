@@ -97,6 +97,7 @@ static void get_out(PC_WORLD *w)
         return;
     }
     w->walker.person.kind = courier(w);
+    w->walker.carrying = w->delivery.pizzas > 0; /* the room depends on it */
     _pc_find_movers(w, &movers);
     side = _pc_choose_door(w, &movers, &w->car.collider, kind, 0);
     if (side < 0) {

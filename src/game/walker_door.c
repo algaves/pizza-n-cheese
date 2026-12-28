@@ -63,6 +63,14 @@ bool _pc_has_door_room(const PC_WORLD *w, const _PC_MOVERS *movers,
     float x;
 
     _pc_get_door_point(kind, side, _PC_DOOR_STAND, stand);
+    if (w->walker.carrying) { /* where he will stand with the boxes */
+        local[0] = stand[0];
+        local[1] = stand[1] + (side == 0 ? -PILED : PILED);
+        _pc_place_beside(van->center, van->angle, local, at);
+        if (!_pc_can_walk(w, movers, van->center, at)) {
+            return false;
+        }
+    }
     for (x = stand[0] - BEHIND;; x = fminf(x + SPACING, end)) {
         local[0] = x;
         local[1] = y;
