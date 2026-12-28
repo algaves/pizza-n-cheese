@@ -52,4 +52,7 @@ void _pc_step_walker(PC_WORLD *w, const PC_CONTROLS *input, float dt);
 /* The camera follows him, or else the van. */
 void _pc_update_view(PC_WORLD *w, float dt);
 
+/* Where he stands outside a door: farther out with the boxes. */
+void _pc_get_stand(const PC_WORLD *w, int side, int point, PC_VEC2 out);
+
 #endif

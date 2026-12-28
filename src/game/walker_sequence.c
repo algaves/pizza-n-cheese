@@ -73,7 +73,6 @@ static void pose(PC_WORLD *w, const PHASE *phases)
     PC_WALKER *walker = &w->walker;
     PC_PERSON *p = &walker->person;
     const PHASE *f = &phases[walker->phase];
-    const PC_FLEET_KIND kind = (PC_FLEET_KIND)w->car_damage.kind;
     const float side = walker->side == 0 ? 1.0f : -1.0f;
     const float t = (float)(walker->step + 1) / (float)f->steps;
     const bool getting_in = walker->seat == PC_SEAT_GETTING_IN;
@@ -81,11 +80,11 @@ static void pose(PC_WORLD *w, const PHASE *phases)
     float length;
 
     /* From where the phase before left him: one skipped goes nowhere. */
-    _pc_get_door_point(kind, walker->side,
-                       walker->phase > 0 ? phases[walker->phase - 1].point
-                                         : f->point,
-                       from);
-    _pc_get_door_point(kind, walker->side, f->point, to);
+    _pc_get_stand(w, walker->side,
+                  walker->phase > 0 ? phases[walker->phase - 1].point
+                                    : f->point,
+                  from);
+    _pc_get_stand(w, walker->side, f->point, to);
     local[0] = from[0] + (to[0] - from[0]) * t;
     local[1] = from[1] + (to[1] - from[1]) * t;
     put(w, local);

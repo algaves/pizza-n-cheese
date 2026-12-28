@@ -39,15 +39,17 @@ static bool load_picture(PC_TEXTURE **texture, PC_GRAPHICS *g,
 /* The player's own, apart from the level's cast: the chosen courier's. */
 bool _pc_load_walker(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
 {
-    static const char *const names[2][2] = {
-        {"person_courier_woman_free", "person_courier_woman"},
-        {"person_courier_man_free", "person_courier_man"}};
+    static const char *const names[2][PC_PILES] = {
+        {"person_courier_woman_free", "person_courier_woman",
+         "person_courier_woman_stack", "person_courier_woman_tower"},
+        {"person_courier_man_free", "person_courier_man",
+         "person_courier_man_stack", "person_courier_man_tower"}};
     static const char *const suffixes[2] = {"", "_run"};
     long bytes = 0;
     int i, atlas;
 
     _pc_unload_walker(scene);
-    for (i = 0; i < 2; i++) {
+    for (i = 0; i < PC_PILES; i++) {
         for (atlas = 0; atlas < 2; atlas++) {
             if (!load_picture(&scene->walker_art[i][atlas], g,
                               names[scene->start.man][i], suffixes[atlas],
@@ -70,7 +72,7 @@ void _pc_unload_walker(PC_DRIVE_SCENE *scene)
 {
     int i, atlas;
 
-    for (i = 0; i < 2; i++) {
+    for (i = 0; i < PC_PILES; i++) {
         for (atlas = 0; atlas < 2; atlas++) {
             pc_destroy_texture(scene->walker_art[i][atlas]);
         }
