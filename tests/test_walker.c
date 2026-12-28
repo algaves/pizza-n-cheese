@@ -161,7 +161,9 @@ static void test_sea_walls(void)
         for (x = -4400.0f; x < 4400.0f && tried < 40; x += 37.0f) {
             PC_VEC2 at = {x, y};
 
+            /* Beside a deck the sea counts as high as the deck. */
             if (pc_get_height(&world.heights, x, y) != 0.0f ||
+                pc_get_terrain_at(&map, x, y) == PC_TERRAIN_SEA ||
                 pc_get_terrain_at(&map, x + 30.0f, y) != PC_TERRAIN_SEA ||
                 pc_get_height(&world.heights, x + 30.0f, y) > -30.0f) {
                 continue;
