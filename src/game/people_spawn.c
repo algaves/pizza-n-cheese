@@ -17,14 +17,16 @@
 
 static void remove_far(PC_WORLD *w, float limit)
 {
+    const PC_PLAYER *player = &w->players[0];
     PC_PEOPLE *people = &w->people;
     int i;
 
     for (i = 0; i < PC_MAX_PEOPLE; i++) {
         PC_PERSON *p = &people->all[i];
 
-        if (p->alive && hypotf(p->place[0] - w->view.position[0],
-                               p->place[1] - w->view.position[1]) > limit) {
+        if (p->alive &&
+            hypotf(p->place[0] - player->view.position[0],
+                   p->place[1] - player->view.position[1]) > limit) {
             _pc_set_person_state(w, p, PC_PERSON_WALKING); /* off a crossing */
             p->alive = false;
             people->count--;
@@ -55,6 +57,7 @@ static int find_walk(const PC_WALK_MAP *map, int point)
  */
 static int count_target(const PC_WORLD *w, float reach)
 {
+    const PC_PLAYER *p = &w->players[0];
     const PC_WALK_MAP *map = &w->people.map;
     uint32_t sum = 0, found = 0;
     int i, k;
@@ -66,8 +69,8 @@ static int count_target(const PC_WORLD *w, float reach)
             continue; /* nobody appears on a road */
         }
         for (k = walk->first; k < walk->first + walk->count; k++) {
-            const float dx = map->points[k][0] - w->view.position[0];
-            const float dy = map->points[k][1] - w->view.position[1];
+            const float dx = map->points[k][0] - p->view.position[0];
+            const float dy = map->points[k][1] - p->view.position[1];
 
             if (dx * dx + dy * dy <= reach * reach) {
                 sum += map->weight[k];
@@ -94,19 +97,20 @@ static int count_walkers(const PC_PEOPLE *people)
 static bool place_person(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p,
                          int point, float nearest, float farthest)
 {
+    const PC_PLAYER *player = &w->players[0];
     PC_PEOPLE *people = &w->people;
     const PC_WALK_MAP *map = &people->map;
     PC_VEC2 travel; /* the player's, also on a boat, which is no mover */
     const float *at = map->points[point];
-    const float dx = at[0] - w->view.position[0];
-    const float dy = at[1] - w->view.position[1];
+    const float dx = at[0] - player->view.position[0];
+    const float dy = at[1] - player->view.position[1];
     const float away = hypotf(dx, dy);
     uint32_t random;
     PC_VEC2 push, place, way;
     float depth, along = 0.0f;
     int walk, kind, i;
 
-    pc_get_boat_velocity(&w->car, travel);
+    pc_get_boat_velocity(&player->car, travel);
     if (away < nearest || away > farthest ||
         _pc_get_random(&p->random) % 100u >= map->weight[point] ||
         (nearest > 0.0f && hypotf(travel[0], travel[1]) > TRAVELLING &&
@@ -151,11 +155,12 @@ static bool place_person(PC_WORLD *w, const _PC_MOVERS *movers, PC_PERSON *p,
 void _pc_spawn_people(PC_WORLD *w, const _PC_MOVERS *movers,
                       const _PC_MOVERS *beach)
 {
+    const PC_PLAYER *player = &w->players[0];
     PC_PEOPLE *people = &w->people;
-    const float sight = pc_get_people_sight(&w->view);
+    const float sight = pc_get_people_sight(&player->view);
     const bool first = people->all[0].random == 0;
     /* What nobody has seen yet may be full of people. */
-    const bool cut = first || w->sunk;
+    const bool cut = first || player->sunk;
     int tries = cut ? FIRST_TRIES : TRIES, left = cut ? PC_MAX_PEOPLE : A_STEP;
     int walkers, i;
 

@@ -43,15 +43,16 @@ static bool is_at_hand(const PC_WORLD *w, const PC_TRAFFIC_CAR *car, int lane)
 float _pc_choose_pass_side(const PC_WORLD *w, int index, float away,
                            const _PC_PIECE *there)
 {
+    const PC_PLAYER *p = &w->players[0];
     const PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
     const float length = (pc_fleet[car->kind].length +
-                          pc_fleet[w->car_damage.kind].length) /
+                          pc_fleet[p->car_damage.kind].length) /
                          2.0f;
     const float need = (pc_fleet[car->kind].width +
-                        pc_fleet[w->car_damage.kind].width) /
+                        pc_fleet[p->car_damage.kind].width) /
                            2.0f +
                        _PC_PASS_ROOM;
-    const float *van = w->car.collider.center;
+    const float *van = p->car.collider.center;
     const int lane = find_lane(w, car, away);
     int side;
 

@@ -34,20 +34,22 @@ static bool is_cooking(const PC_DELIVERY *job)
 
 int _pc_count_signs(const PC_WORLD *w)
 {
-    return (w->sail_steps > 0) + is_cooking(&w->delivery);
+    const PC_PLAYER *p = &w->players[0];
+    return (p->sail_steps > 0) + is_cooking(&p->delivery);
 }
 
 void _pc_draw_signs(const _PC_DIAL *d, const PC_WORLD *w)
 {
-    const PC_DELIVERY *job = &w->delivery;
-    const bool sails = w->sail_steps > 0;
+    const PC_PLAYER *p = &w->players[0];
+    const PC_DELIVERY *job = &p->delivery;
+    const bool sails = p->sail_steps > 0;
     const bool cooks = is_cooking(job);
     /* Which began first, by how long each has been there. */
     const bool cook_first =
-        cooks && (!sails || job->oven_age > PC_SAIL_STEPS - w->sail_steps);
+        cooks && (!sails || job->oven_age > PC_SAIL_STEPS - p->sail_steps);
 
     if (sails) {
-        const int left = w->sail_steps;
+        const int left = p->sail_steps;
         const bool lit = left > ENDING || left / (BLINK / 2) % 2 == 0;
 
         draw_sign(d, cook_first ? 1 : 0,

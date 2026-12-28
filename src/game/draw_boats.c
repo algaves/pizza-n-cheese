@@ -127,6 +127,7 @@ void _pc_draw_boats(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 {
     const PC_BOATS *boats = &scene->world.boats;
     const float z = -scene->world.heights.drop;
+    const int aboard = scene->world.players[0].aboard;
     int pass, i;
 
     for (pass = 0; pass < 2; pass++) { /* every shadow under every boat */
@@ -134,7 +135,7 @@ void _pc_draw_boats(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
             PC_POSE pose;
 
             if (_pc_get_boat_pose(&boats->items[i], eye, z, scope, &pose)) {
-                if (boats->aboard == i + 1) { /* right under the eye */
+                if (aboard == i + 1) { /* right under the eye */
                     pose = scope->car;
                 }
                 _pc_set_height_view(g, &scope->view, pose.position, z);

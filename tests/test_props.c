@@ -10,6 +10,7 @@
 static PC_LEVEL level;
 static PC_ROAD_NETWORK network;
 static PC_WORLD world, again;
+static PC_PLAYER *const player = &world.players[0];
 
 static void read_file(void)
 {
@@ -69,7 +70,7 @@ static void check_places(const PC_WORLD *w)
         /* The boulder's way, and half of it. */
         CHECK(fabsf(prop->foot[0]) > 270.0f + 17.0f + radius ||
               fabsf(prop->foot[1] - 200.0f) > 17.0f + radius);
-        CHECK(is_far(prop, w->car.collider.center, 100.0f));
+        CHECK(is_far(prop, w->players[0].car.collider.center, 100.0f));
         for (k = 0; k < PC_WORLD_BODY_COUNT; k++) {
             CHECK(is_far(prop, w->bodies[k].shape.center, 50.0f));
         }
@@ -120,7 +121,7 @@ static void check_lights(const PC_WORLD *w)
                    foot[0], foot[1], road.edge);
             failures++;
         }
-        CHECK(is_far(&post, w->car.collider.center, 100.0f));
+        CHECK(is_far(&post, w->players[0].car.collider.center, 100.0f));
         for (k = 0; k < PC_WORLD_BODY_COUNT; k++) {
             CHECK(is_far(&post, w->bodies[k].shape.center, 40.0f));
         }
@@ -210,7 +211,7 @@ static void test_hit(void)
     /* Beside the way: not what the hit names. */
     const PC_PROP lamp = {{560.0f, 480.0f}, 0.0f, PC_PROP_LAMP, 0};
     PC_VEC2 start = {530.0f, 450.0f};
-    PC_VEHICLE *car = &world.car;
+    PC_VEHICLE *car = &player->car;
     bool hit = false;
     int i;
 
@@ -239,7 +240,7 @@ static void test_hit(void)
         pc_step_world(&world, &(PC_INPUT){.controls = idle});
         CHECK(car->collider.center[0] < 580.0f);
     }
-    CHECK(world.car_damage.zones[PC_ZONE_FRONT] > 0.0f);
+    CHECK(player->car_damage.zones[PC_ZONE_FRONT] > 0.0f);
 }
 
 /* A lamp's post and a traffic light's stop the car too. */
@@ -248,7 +249,7 @@ static void test_post_hit(PC_HIT_CLASS type)
     const PC_CONTROLS idle = {0};
     const PC_PROP lamp = {{600.0f, 450.0f}, 0.0f, PC_PROP_LAMP, 0};
     PC_VEC2 start = {530.0f, 450.0f};
-    PC_VEHICLE *car = &world.car;
+    PC_VEHICLE *car = &player->car;
     bool hit = false;
     int i;
 
@@ -275,7 +276,7 @@ static void test_post_hit(PC_HIT_CLASS type)
     CHECK(world.hits[0].b.type == PC_HIT_CAR);
     CHECK(world.hits[0].severity[1] > 5.0f);
     CLOSE(car->collider.center[0], 600.0 - 3.0 - 20.0, 3.0);
-    CHECK(world.car_damage.zones[PC_ZONE_FRONT] > 0.0f);
+    CHECK(player->car_damage.zones[PC_ZONE_FRONT] > 0.0f);
 }
 
 static const char *apply(const char *text)
@@ -351,7 +352,7 @@ static void test_own_tree_hit(void)
     for (i = 0; i < 360; i++) {
         pc_step_world(&world, &(PC_INPUT){.controls = throttle});
     }
-    CHECK(world.car.collider.center[0] < 60.0f);
+    CHECK(player->car.collider.center[0] < 60.0f);
 }
 
 int main(void)

@@ -24,10 +24,11 @@ static const PC_CONTROLS idle;
 static PC_LEVEL level;
 static PC_ROAD_NETWORK network;
 static PC_WORLD ready, world;
+static PC_PLAYER *const player = &world.players[0];
 
 static void put_car(float x, float y, float heading, float speed)
 {
-    PC_VEHICLE *v = &world.car;
+    PC_VEHICLE *v = &player->car;
     PC_VEC2 at = {x, y};
 
     v->chassis.position[0] = x / v->ppu;
@@ -83,7 +84,7 @@ static void load(void)
     pc_init_world(&world);
     CHECK(pc_apply_level(&world, &level, &network) == NULL);
     put_car(1000.0f, -500.0f, 90.0f, 0.0f);
-    pc_init_camera(&world.view, &world.car);
+    pc_init_camera(&player->view, &player->car);
     pc_step_world(&world, &(PC_INPUT){.controls = idle});
     CHECK(world.people.count == 1);
     ready = world;
@@ -101,7 +102,7 @@ static bool is_run_over(const PC_PERSON *p)
 
     pc_init_polygon(&shape, points, 8, center);
     pc_set_polygon_position(&shape, at);
-    if (pc_collide_polygons(&shape, &world.car.collider, move)) {
+    if (pc_collide_polygons(&shape, &player->car.collider, move)) {
         return true;
     }
     for (i = 0; i < world.traffic.count; i++) {
@@ -126,7 +127,7 @@ static bool is_run_over(const PC_PERSON *p)
 /* Full of will to run them down: steers after p, at speed or faster. */
 static void hunt(const PC_PERSON *p, float speed)
 {
-    PC_VEHICLE *v = &world.car;
+    PC_VEHICLE *v = &player->car;
     const float bearing = atan2f(p->place[1] - v->collider.center[1],
                                  p->place[0] - v->collider.center[0]) *
                           _PC_DEGREES;
@@ -137,7 +138,7 @@ static void hunt(const PC_PERSON *p, float speed)
     controls.throttle = speed < 0.0f ? -1.0f : 1.0f;
     controls.steering = fminf(fmaxf(left / 15.0f, -1.0f), 1.0f) *
                         controls.throttle;
-    world.car_damage = (PC_DAMAGE){0}; /* a wreck would be towed away */
+    player->car_damage = (PC_DAMAGE){0}; /* a wreck would be towed away */
     if (fabsf(v->velocity[0]) * v->ppu < fabsf(speed)) {
         v->velocity[0] = speed / v->ppu;
     }
@@ -182,13 +183,13 @@ static void test_hunted(void)
             aim_car(p, away, heading, speeds[s]);
             for (i = 0; i < 6 * SECOND; i++) {
                 /* It missed: at them again, before they are left behind. */
-                if (hypotf(p->place[0] - world.car.collider.center[0],
-                           p->place[1] - world.car.collider.center[1]) >
+                if (hypotf(p->place[0] - player->car.collider.center[0],
+                           p->place[1] - player->car.collider.center[1]) >
                     away + 200.0f) {
                     aim_car(p, away, heading, speeds[s]);
                 }
                 hunt(p, speeds[s]);
-                if (world.sunk) {
+                if (player->sunk) {
                     /*
                      * One crash into the wall was enough for the tow, which
                      * leaves everybody behind: again, from the other side.

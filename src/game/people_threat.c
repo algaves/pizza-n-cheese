@@ -60,7 +60,7 @@ void _pc_find_movers(const PC_WORLD *w, _PC_MOVERS *out)
     out->count = 0;
     /* Else below the piers and the bridges that they walk on. */
     if (!pc_is_aboard(w) && !pc_is_player_under_span(w)) {
-        add_vehicle(out, PC_HIT_CAR, 0, &w->car);
+        add_vehicle(out, PC_HIT_CAR, 0, &w->players[0].car);
     }
     for (i = 0; i < w->traffic.count; i++) {
         const PC_TRAFFIC_CAR *car = &w->traffic.cars[i];
@@ -82,6 +82,7 @@ void _pc_find_movers(const PC_WORLD *w, _PC_MOVERS *out)
 
 void _pc_add_boat_movers(const PC_WORLD *w, _PC_MOVERS *out)
 {
+    const PC_PLAYER *p = &w->players[0];
     int i;
 
     for (i = 0; i < out->count; i++) {
@@ -97,8 +98,8 @@ void _pc_add_boat_movers(const PC_WORLD *w, _PC_MOVERS *out)
         const float *at = v->collider.center;
         PC_VEC2 velocity;
 
-        if (hypotf(at[0] - w->view.position[0], at[1] - w->view.position[1]) <
-            pc_get_people_sight(&w->view) + BOATS) {
+        if (hypotf(at[0] - p->view.position[0], at[1] - p->view.position[1]) <
+            pc_get_people_sight(&p->view) + BOATS) {
             pc_get_boat_velocity(v, velocity);
             add_mover(out, PC_HIT_BOAT, i, &v->collider, velocity,
                       (float)v->angular_velocity);

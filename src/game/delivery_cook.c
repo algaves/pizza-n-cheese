@@ -7,9 +7,10 @@
 
 void _pc_start_batch(PC_WORLD *w)
 {
-    w->delivery.oven_age = 0;
-    w->delivery.oven_steps =
-        pc_get_van((PC_FLEET_KIND)w->car_damage.kind)->pizzas * COOK_STEPS;
+    PC_PLAYER *p = &w->players[0];
+    p->delivery.oven_age = 0;
+    p->delivery.oven_steps =
+        pc_get_van((PC_FLEET_KIND)p->car_damage.kind)->pizzas * COOK_STEPS;
 }
 
 /* Counts on past cooked only for as long as the sign says so. */

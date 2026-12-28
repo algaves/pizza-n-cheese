@@ -15,7 +15,7 @@ static bool is_in_sea(const PC_TERRAIN_MAP *map, const PC_VEHICLE *v)
 void _pc_find_road(const PC_WORLD *w, PC_VEC2 at, PC_VEC2 way)
 {
     const PC_TRAFFIC_MAP *map = &w->traffic.map;
-    const float *car = w->car.collider.center;
+    const float *car = w->players[0].car.collider.center;
     float nearest = _PC_NO_HIT;
     int i, k;
 
@@ -48,24 +48,26 @@ void _pc_find_road(const PC_WORLD *w, PC_VEC2 at, PC_VEC2 way)
 
 void _pc_put_player(PC_WORLD *w, const PC_VEC2 at, const PC_VEC2 way)
 {
-    const float zoom = w->view.zoom_factor;
+    PC_PLAYER *p = &w->players[0];
+    const float zoom = p->view.zoom_factor;
 
     _pc_drop_boat(w); /* first: it takes the car's place for the boat's */
-    _pc_stand_vehicle(&w->car, w->car_damage.kind, at, way);
-    w->sunk = true;
-    w->sea_steps = 0;
-    w->car_z = w->car_vz = 0.0f;
+    _pc_stand_vehicle(&p->car, p->car_damage.kind, at, way);
+    p->sunk = true;
+    p->sea_steps = 0;
+    p->car_z = p->car_vz = 0.0f;
     if (pc_is_on_foot(w)) {
         return; /* the view is his, not the van's */
     }
-    pc_init_camera(&w->view, &w->car);
-    w->view.zoom_factor = zoom;
-    w->view.zoom *= zoom;
+    pc_init_camera(&p->view, &p->car);
+    p->view.zoom_factor = zoom;
+    p->view.zoom *= zoom;
 }
 
 void _pc_step_water(PC_WORLD *w, const PC_TERRAIN_MAP *map)
 {
-    const float *car = w->car.collider.center;
+    PC_PLAYER *p = &w->players[0];
+    const float *car = p->car.collider.center;
     PC_VEC2 at, way;
     int i;
 
@@ -76,14 +78,14 @@ void _pc_step_water(PC_WORLD *w, const PC_TERRAIN_MAP *map)
             is_in_sea(map, &other->vehicle) ? other->sea_steps + 1 : 0;
     }
     /* One that falls sinks only once it is down; also under a clear span. */
-    w->sea_steps = pc_get_world_terrain(w, car[0], car[1],
+    p->sea_steps = pc_get_world_terrain(w, car[0], car[1],
                                         pc_is_player_low(w)) ==
                                PC_TERRAIN_SEA &&
                            !pc_is_afloat(w) && !_pc_is_airborne(w)
-                       ? w->sea_steps + 1
+                       ? p->sea_steps + 1
                        : 0;
-    w->sunk = w->sea_steps >= PC_SINK_STEPS;
-    if (w->sunk) {
+    p->sunk = p->sea_steps >= PC_SINK_STEPS;
+    if (p->sunk) {
         _pc_lose_all(w);
         _pc_find_road(w, at, way);
         _pc_put_player(w, at, way);

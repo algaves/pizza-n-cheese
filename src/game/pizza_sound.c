@@ -14,14 +14,15 @@ static void play(PC_SOUND_MIX *m, PC_SOUND sample, float db)
 
 void _pc_step_pizza_sound(PC_SOUND_MIX *m, const PC_WORLD *w)
 {
-    const PC_DELIVERY *d = &w->delivery;
+    const PC_PLAYER *p = &w->players[0];
+    const PC_DELIVERY *d = &p->delivery;
 
     /* A cut: the tow has no sound, and the sea's has played. */
-    if (w->sunk) {
+    if (p->sunk) {
         m->lost_wait = 0;
         return;
     }
-    if (w->sea_steps == SEA_STEPS && d->pizzas > 0 && !pc_is_on_foot(w)) {
+    if (p->sea_steps == SEA_STEPS && d->pizzas > 0 && !pc_is_on_foot(w)) {
         play(m, PC_SOUND_PIZZA_LOST_SEA, -12.0f);
     }
     if (m->lost_wait > 0) { /* once, however many follow */

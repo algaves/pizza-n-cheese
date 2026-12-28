@@ -14,6 +14,7 @@ static const PC_CONTROLS idle;
 static PC_LEVEL level;
 static PC_ROAD_NETWORK network;
 static PC_WORLD world, other, start;
+static PC_PLAYER *const player = &world.players[0];
 static char text[PC_MAX_LEVEL_BYTES + 32];
 
 static void load(const char *people)
@@ -77,7 +78,7 @@ static void test_minute(void)
         controls.throttle = i > 30 * SECOND ? 0.4f : 0.0f;
         memcpy(last, world.people.all, sizeof(last));
         pc_step_world(&world, &(PC_INPUT){.controls = controls});
-        sight = pc_get_people_sight(&world.view);
+        sight = pc_get_people_sight(&player->view);
         for (k = 0; k < PC_MAX_PEOPLE; k++) {
             const PC_PERSON *p = &world.people.all[k];
 
@@ -85,8 +86,8 @@ static void test_minute(void)
             /* Before the step or after it: it may have been counted. */
             off += (p->alive && is_off(p)) ||
                    (last[k].alive && is_off(&last[k]));
-            if (p->alive != last[k].alive && !world.sunk) {
-                CHECK(get_distance(p, &world.view) > sight + 50.0f);
+            if (p->alive != last[k].alive && !player->sunk) {
+                CHECK(get_distance(p, &player->view) > sight + 50.0f);
             }
             if (!p->alive) {
                 continue;
@@ -139,7 +140,8 @@ static void test_same_twice(void)
         pc_step_world(&other, &(PC_INPUT){.controls = controls});
     }
     CHECK(memcmp(&world.people, &other.people, sizeof(world.people)) == 0);
-    CHECK(memcmp(&world.car, &other.car, sizeof(world.car)) == 0);
+    CHECK(memcmp(&player->car, &other.players[0].car, sizeof(player->car)) ==
+          0);
 }
 
 /* People change nothing for who has none of them. */

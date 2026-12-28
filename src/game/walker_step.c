@@ -28,7 +28,8 @@ static float get_run_speed(const PC_PERSON *p, bool loaded, float *advance)
 static void walk(PC_WORLD *w, const _PC_MOVERS *movers,
                  const PC_CONTROLS *input, float dt)
 {
-    PC_WALKER *walker = &w->walker;
+    PC_PLAYER *player = &w->players[0];
+    PC_WALKER *walker = &player->walker;
     PC_PERSON *p = &walker->person;
     const PC_PERSON_LOOK *look = &pc_people[p->kind];
     const PC_TERRAIN_MAP map = pc_get_world_map(w);
@@ -38,13 +39,13 @@ static void walk(PC_WORLD *w, const _PC_MOVERS *movers,
 
     if (push >= LEAST_PUSH) {
         /* The view stands: up on the screen is -90 - its angle. */
-        heading = -90.0f - w->view.angle +
+        heading = -90.0f - player->view.angle +
                   atan2f(input->walk_x, input->walk_y) * _PC_DEGREES;
         _pc_turn_person(p, heading, TURN * dt);
         runs = input->sprint &&
                pc_get_terrain_at(&map, p->place[0], p->place[1]) !=
                    PC_TERRAIN_WATER; /* the shallows: a walk */
-        speed = runs ? get_run_speed(p, w->delivery.pizzas > 0, &advance)
+        speed = runs ? get_run_speed(p, player->delivery.pizzas > 0, &advance)
                      : look->walk_speed * push;
     } else {
         heading = p->heading;
@@ -77,7 +78,8 @@ static void walk(PC_WORLD *w, const _PC_MOVERS *movers,
  */
 static void settle(PC_WORLD *w, const _PC_MOVERS *movers, const PC_VEC2 to)
 {
-    PC_PERSON *p = &w->walker.person;
+    PC_PLAYER *player = &w->players[0];
+    PC_PERSON *p = &player->walker.person;
     int ring, i;
 
     for (ring = 0; ring <= RINGS; ring++) {
@@ -88,7 +90,7 @@ static void settle(PC_WORLD *w, const _PC_MOVERS *movers, const PC_VEC2 to)
 
             if (_pc_can_walk(w, movers, at, at) &&
                 pc_get_height(&w->heights, at[0], at[1]) <=
-                    w->walker.z + 1.0f) {
+                    player->walker.z + 1.0f) {
                 p->place[0] = at[0];
                 p->place[1] = at[1];
                 return;
@@ -100,7 +102,8 @@ static void settle(PC_WORLD *w, const _PC_MOVERS *movers, const PC_VEC2 to)
 /* A vehicle that runs into him fells him; a slow one shoves him aside. */
 static void meet_vehicles(PC_WORLD *w, const _PC_MOVERS *movers)
 {
-    PC_PERSON *p = &w->walker.person;
+    PC_PLAYER *player = &w->players[0];
+    PC_PERSON *p = &player->walker.person;
     PC_VEC2 push, to;
     float depth;
     const _PC_MOVER *m =
@@ -116,20 +119,21 @@ static void meet_vehicles(PC_WORLD *w, const _PC_MOVERS *movers)
     if (p->state == PC_PERSON_WALKING &&
         m->velocity[0] * push[0] + m->velocity[1] * push[1] >= KNOCK) {
         _pc_fell_person(w, p, m, push);
-        w->walker.speed = 0.0f;
+        player->walker.speed = 0.0f;
         _pc_lose_pizza(w);
     }
 }
 
 void _pc_step_walker(PC_WORLD *w, const PC_CONTROLS *input, float dt)
 {
-    PC_PERSON *p = &w->walker.person;
+    PC_PLAYER *player = &w->players[0];
+    PC_PERSON *p = &player->walker.person;
     _PC_MOVERS movers;
 
     if (!pc_is_on_foot(w)) {
         return;
     }
-    if (w->walker.seat != PC_SEAT_ON_FOOT) { /* nothing hits him there */
+    if (player->walker.seat != PC_SEAT_ON_FOOT) { /* nothing hits him there */
         _pc_step_sequence(w, dt);
         return;
     }
@@ -147,5 +151,5 @@ void _pc_step_walker(PC_WORLD *w, const PC_CONTROLS *input, float dt)
         }
     }
     meet_vehicles(w, &movers);
-    w->walker.z = pc_get_height(&w->heights, p->place[0], p->place[1]);
+    player->walker.z = pc_get_height(&w->heights, p->place[0], p->place[1]);
 }

@@ -192,7 +192,7 @@ static void drive_car(PC_WORLD *w, int index, const PC_HANDLING *h,
     PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
     PC_CONTROLS *controls = &car->controls;
 
-    if (w->events.wanted.on && car->duty == PC_DUTY_PURSUER &&
+    if (w->players[0].wanted.on && car->duty == PC_DUTY_PURSUER &&
         (w->traffic.step + (uint32_t)index) % _PC_THINK_STEPS == 0) {
         _pc_think_pursuit(w, index);
     }

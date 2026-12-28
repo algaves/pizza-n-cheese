@@ -93,8 +93,6 @@ typedef struct PC_BOATS {
     PC_SEA_ROUTE routes[PC_MAX_SEA_ROUTES];
     int ashore; /* of the level's, left out because they are not on water */
     uint32_t step;
-    int aboard;      /* the boat that the player drives, + 1; 0: none */
-    PC_HANDLING van; /* PC_WORLD.handling, while he is aboard */
     /* Only a picture: x along the pier it stands on. */
     int crane_count;
     struct {

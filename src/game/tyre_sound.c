@@ -53,6 +53,7 @@ static void step_player(PC_SOUND_MIX *m, const PC_WORLD *w,
                         const PC_TRACKS *t, const PC_CONTROLS *input,
                         float quiet)
 {
+    const PC_PLAYER *p = &w->players[0];
     const PC_HIT_REF car = {PC_HIT_CAR, 0};
     const PC_WHEELS *g = &t->wheels[0];
     const PC_WHEEL *wheel = NULL;
@@ -66,10 +67,10 @@ static void step_player(PC_SOUND_MIX *m, const PC_WORLD *w,
     voice.slip_pitch = m->loops[PC_LOOP_SLIP].pitch;
     voice.roll_pitch = m->loops[PC_LOOP_ROLL].pitch;
     if (!(pc_is_afloat(w) && g->wet) && pc_get_world_vehicle(w, car, &v)) {
-        get_motion(w, &v, &w->car,
-                   input->handbrake && w->sea_steps < PC_SEA_CONTROL_STEPS,
+        get_motion(w, &v, &p->car,
+                   input->handbrake && p->sea_steps < PC_SEA_CONTROL_STEPS,
                    &motion);
-        wheel = find_slip(g, &w->handling, &motion, 0, &slip);
+        wheel = find_slip(g, &p->handling, &motion, 0, &slip);
     }
     if (wheel != NULL) {
         pc_get_tyre_voice((PC_TYRE_GROUND)wheel->ground, slip,
@@ -109,7 +110,7 @@ static void step_traffic(PC_SOUND_MIX *m, const PC_WORLD *w,
         }
         get_motion(w, &v, &w->traffic.cars[ref.index].vehicle, false,
                    &motion);
-        wheel = find_slip(g, &w->handling, &motion, 2, &slip);
+        wheel = find_slip(g, &w->players[0].handling, &motion, 2, &slip);
         if (wheel == NULL ||
             slip <= pc_slip_rules[wheel->ground].from) {
             continue;

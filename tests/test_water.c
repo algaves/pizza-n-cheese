@@ -8,6 +8,7 @@
 static PC_LEVEL level;
 static PC_ROAD_NETWORK network;
 static PC_WORLD world, twin;
+static PC_PLAYER *const player = &world.players[0];
 
 /* A square island with a ring road, a street across it and a pond. */
 #define ISLAND                                                                \
@@ -44,11 +45,11 @@ static void put(PC_VEHICLE *v, float x, float y)
 /* And what it detects things with. */
 static void put_player(float x, float y)
 {
-    const float *from = world.car.collider.center;
+    const float *from = player->car.collider.center;
     PC_VEC2 move = {x - from[0], y - from[1]};
 
-    pc_translate_polygon(&world.sensor, move);
-    put(&world.car, x, y);
+    pc_translate_polygon(&player->sensor, move);
+    put(&player->car, x, y);
 }
 
 static bool is_under(const PC_VEHICLE *v, PC_TERRAIN_TYPE terrain)
@@ -65,12 +66,13 @@ static int sink(PC_WORLD *w, int limit)
     static const PC_CONTROLS none = {0};
     int i;
 
-    w->car_z = pc_get_height(&w->heights, w->car.collider.center[0],
-                             w->car.collider.center[1]);
-    w->car_vz = 0.0f;
+    w->players[0].car_z =
+        pc_get_height(&w->heights, w->players[0].car.collider.center[0],
+                      w->players[0].car.collider.center[1]);
+    w->players[0].car_vz = 0.0f;
     for (i = 1; i <= limit; i++) {
         pc_step_world(w, &(PC_INPUT){.controls = none});
-        if (w->sunk) {
+        if (w->players[0].sunk) {
             return i;
         }
     }
@@ -81,7 +83,7 @@ static int sink(PC_WORLD *w, int limit)
 static void check_back(void)
 {
     const PC_TRAFFIC_MAP *map = &world.traffic.map;
-    const float *car = world.car.collider.center;
+    const float *car = player->car.collider.center;
     float nearest = 1e6f, turned = 180.0f;
     int i, k;
 
@@ -94,7 +96,7 @@ static void check_back(void)
                 nearest = away;
                 turned = remainderf(atan2f(p[1].y - p->y, p[1].x - p->x) *
                                             57.29578f -
-                                        world.car.collider.angle,
+                                        player->car.collider.angle,
                                     360.0f);
             }
         }
@@ -107,14 +109,14 @@ static void check_back(void)
 
         CHECK(hypotf(other[0] - car[0], other[1] - car[1]) > 140.0f);
     }
-    CLOSE(world.car.velocity[0], 0.0, 1e-6);
-    CLOSE(world.car.velocity[1], 0.0, 1e-6);
-    CLOSE(world.view.position[0], car[0], 1.0);
-    CLOSE(world.view.position[1], car[1], 1.0);
-    CLOSE(world.sensor.center[0],
-          car[0] + 50.0f * cosf(world.car.collider.angle / 57.29578f), 1.0);
-    CLOSE(world.sensor.center[1],
-          car[1] + 50.0f * sinf(world.car.collider.angle / 57.29578f), 1.0);
+    CLOSE(player->car.velocity[0], 0.0, 1e-6);
+    CLOSE(player->car.velocity[1], 0.0, 1e-6);
+    CLOSE(player->view.position[0], car[0], 1.0);
+    CLOSE(player->view.position[1], car[1], 1.0);
+    CLOSE(player->sensor.center[0],
+          car[0] + 50.0f * cosf(player->car.collider.angle / 57.29578f), 1.0);
+    CLOSE(player->sensor.center[1],
+          car[1] + 50.0f * sinf(player->car.collider.angle / 57.29578f), 1.0);
 }
 
 static void test_player(void)
@@ -125,25 +127,25 @@ static void test_player(void)
 
     load(ISLAND "traffic 20");
     CHECK(world.traffic.count == 20);
-    world.view.zoom_factor = 1.5f;
-    world.car_damage.zones[0] = 0.25f;
+    player->view.zoom_factor = 1.5f;
+    player->car_damage.zones[0] = 0.25f;
     put_player(1700.0f, 100.0f);
-    CHECK(is_under(&world.car, PC_TERRAIN_SEA));
+    CHECK(is_under(&player->car, PC_TERRAIN_SEA));
     twin = world;
     CHECK(sink(&world, 400) == PC_SINK_STEPS);
     check_back();
-    CLOSE(world.view.zoom_factor, 1.5, 1e-6);
-    CLOSE(world.car_damage.zones[0], 0.25, 1e-6); /* it is no repair */
-    CHECK(world.car.collider.center[0] > 700.0f); /* near where it was */
-    first[0] = world.car.collider.center[0];
-    first[1] = world.car.collider.center[1];
+    CLOSE(player->view.zoom_factor, 1.5, 1e-6);
+    CLOSE(player->car_damage.zones[0], 0.25, 1e-6); /* it is no repair */
+    CHECK(player->car.collider.center[0] > 700.0f); /* near where it was */
+    first[0] = player->car.collider.center[0];
+    first[1] = player->car.collider.center[1];
 
     CHECK(sink(&twin, 400) == PC_SINK_STEPS); /* the same again */
-    CHECK(twin.car.collider.center[0] == first[0] &&
-          twin.car.collider.center[1] == first[1]);
+    CHECK(twin.players[0].car.collider.center[0] == first[0] &&
+          twin.players[0].car.collider.center[1] == first[1]);
 
     pc_step_world(&world, &(PC_INPUT){.controls = none});
-    CHECK(!world.sunk);
+    CHECK(!player->sunk);
 
     /* Never onto a vehicle: one stands where it would come back. */
     load(ISLAND "traffic 1");
@@ -161,18 +163,19 @@ static void test_player(void)
         load(ISLAND "traffic 1\nparked ambulance 400 -400 0");
         put_player(1700.0f, 100.0f);
         CHECK(sink(&world, 400) == PC_SINK_STEPS);
-        x = world.car.collider.center[0];
-        y = world.car.collider.center[1];
-        way_x = cosf(world.car.collider.angle / 57.29578f);
-        way_y = sinf(world.car.collider.angle / 57.29578f);
+        x = player->car.collider.center[0];
+        y = player->car.collider.center[1];
+        way_x = cosf(player->car.collider.angle / 57.29578f);
+        way_y = sinf(player->car.collider.angle / 57.29578f);
         at[0] = x + 32.0f * way_x;
         at[1] = y + 32.0f * way_y;
         pc_set_polygon_position(&world.parked[0].shape, at);
-        pc_set_polygon_angle(&world.parked[0].shape, world.car.collider.angle);
+        pc_set_polygon_angle(&world.parked[0].shape,
+                             player->car.collider.angle);
         put_player(1700.0f, 100.0f);
         CHECK(sink(&world, 400) == PC_SINK_STEPS);
-        CHECK(!pc_collide_polygons(&world.car.collider, &world.parked[0].shape,
-                                   push));
+        CHECK(!pc_collide_polygons(&player->car.collider,
+                                   &world.parked[0].shape, push));
     }
 
     /* Out of it in time, the count starts again. */
@@ -182,7 +185,7 @@ static void test_player(void)
     for (i = 0; i < 3; i++) {
         pc_step_world(&world, &(PC_INPUT){.controls = none});
     }
-    CHECK(world.sea_steps == 0);
+    CHECK(player->sea_steps == 0);
     put_player(1700.0f, 100.0f);
     CHECK(sink(&world, 400) == PC_SINK_STEPS);
 
@@ -190,8 +193,9 @@ static void test_player(void)
     load(ISLAND);
     put_player(6000.0f, 100.0f);
     CHECK(sink(&world, 400) == PC_SINK_STEPS);
-    CLOSE(hypotf(world.car.collider.center[0], world.car.collider.center[1]),
-          0.0, 1e-3);
+    CLOSE(
+        hypotf(player->car.collider.center[0], player->car.collider.center[1]),
+        0.0, 1e-3);
 }
 
 /* Shallow water, by the shore or in a pond, sinks nothing. */
@@ -199,13 +203,13 @@ static void test_shallow(void)
 {
     load(ISLAND "traffic 20");
     put_player(0.0f, -300.0f);
-    CHECK(is_under(&world.car, PC_TERRAIN_WATER));
+    CHECK(is_under(&player->car, PC_TERRAIN_WATER));
     CHECK(sink(&world, 1000) == -1);
-    CHECK(is_under(&world.car, PC_TERRAIN_WATER));
+    CHECK(is_under(&player->car, PC_TERRAIN_WATER));
 
     load("zone water -100 -100 600 600"); /* and with no sea at all */
     put_player(200.0f, 200.0f);
-    CHECK(is_under(&world.car, PC_TERRAIN_WATER));
+    CHECK(is_under(&player->car, PC_TERRAIN_WATER));
     CHECK(sink(&world, 1000) == -1);
     put_player(9000.0f, 0.0f);
     CHECK(sink(&world, 1000) == -1);
@@ -222,8 +226,8 @@ static void test_traffic(void)
     put(&car->vehicle, -1700.0f, 60.0f);
     for (i = 0; i < 4000 && car->vehicle.collider.center[0] < -1500.0f; i++) {
         put_player(-1300.0f, 100.0f); /* watches it from the shallows */
-        world.view.position[0] = -1300.0f;
-        world.view.position[1] = 100.0f;
+        player->view.position[0] = -1300.0f;
+        player->view.position[1] = 100.0f;
         pc_step_world(&world, &(PC_INPUT){.controls = none});
         if (i == 10) {
             CHECK(car->state == PC_TRAFFIC_STUCK && car->held_count == 0);

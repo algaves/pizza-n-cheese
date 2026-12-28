@@ -11,6 +11,7 @@
 static PC_LEVEL level;
 static PC_ROAD_NETWORK network;
 static PC_WORLD world, other;
+static PC_PLAYER *const player = &world.players[0];
 static char text[PC_MAX_LEVEL_BYTES];
 
 static void load(PC_WORLD *w)
@@ -29,7 +30,8 @@ static void load(PC_WORLD *w)
     CHECK(pc_build_road_network(&network, &level));
     pc_init_world(w);
     CHECK(pc_apply_level(w, &level, &network) == NULL);
-    w->delivery.oven_age = w->delivery.oven_steps; /* cooked, for the others */
+    /* Cooked, for the others. */
+    w->players[0].delivery.oven_age = w->players[0].delivery.oven_steps;
 }
 
 /* Standing at a place for so many steps. */
@@ -39,7 +41,7 @@ static void stand(PC_WORLD *w, const PC_VEC2 at, int steps)
     const PC_VEC2 east = {1.0f, 0.0f};
     int i;
 
-    _pc_stand_vehicle(&w->car, PC_PLAYER_KIND, at, east);
+    _pc_stand_vehicle(&w->players[0].car, PC_PLAYER_KIND, at, east);
     for (i = 0; i < steps; i++) {
         pc_step_world(w, &(PC_INPUT){.controls = held});
     }
@@ -61,10 +63,10 @@ static void honk(PC_WORLD *w, const PC_VEC2 at)
 static void wait_at(PC_WORLD *w, const PC_VEC2 door, int steps)
 {
     static const PC_CONTROLS idle;
-    PC_PERSON *p = &w->walker.person;
+    PC_PERSON *p = &w->players[0].walker.person;
     int i;
 
-    w->walker.seat = PC_SEAT_ON_FOOT;
+    w->players[0].walker.seat = PC_SEAT_ON_FOOT;
     p->alive = true;
     p->kind = PC_PERSON_COURIER_WOMAN;
     p->state = PC_PERSON_WALKING;
@@ -81,12 +83,12 @@ static void test_stops(void)
     CHECK(world.stops.base_count == 4);
     CHECK(world.stops.address_count == 256);
     CHECK(world.stops.beach_count >= 20);
-    CHECK(world.delivery.state == PC_JOB_TO_BASE);
+    CHECK(player->delivery.state == PC_JOB_TO_BASE);
 }
 
 static void test_round(void)
 {
-    const PC_DELIVERY *d = &world.delivery;
+    const PC_DELIVERY *d = &player->delivery;
     const float *base;
     PC_VEC2 away, target;
     int i, j;
@@ -100,8 +102,8 @@ static void test_round(void)
     CHECK(d->pizzas == 3);
     away[0] = base[0] + 200.0f;
     away[1] = base[1];
-    world.walker.seat = PC_SEAT_DRIVING;
-    world.walker.person.alive = false;
+    player->walker.seat = PC_SEAT_DRIVING;
+    player->walker.person.alive = false;
     stand(&world, away, 2);
     CHECK(d->state == PC_JOB_DELIVERING);
     CHECK(d->order_count == 3);
@@ -114,11 +116,12 @@ static void test_round(void)
     /* The same seed and the same way there: the same orders. */
     load(&other);
     wait_at(&other, other.stops.bases[0].door, 2);
-    other.walker.seat = PC_SEAT_DRIVING;
-    other.walker.person.alive = false;
+    other.players[0].walker.seat = PC_SEAT_DRIVING;
+    other.players[0].walker.person.alive = false;
     stand(&other, away, 2);
     for (i = 0; i < d->order_count; i++) {
-        CHECK(other.delivery.orders[i].address == d->orders[i].address);
+        CHECK(other.players[0].delivery.orders[i].address ==
+              d->orders[i].address);
         CHECK(i == 0 || d->orders[i].limit > d->orders[i - 1].limit);
     }
     CHECK(pc_get_delivery_order(d) >= 0);
@@ -127,8 +130,8 @@ static void test_round(void)
         const PC_STOP *stop = pc_get_order_stop(&world.stops, &d->orders[i]);
 
         if (i > 0 && !d->orders[i].beach) {
-            world.walker.seat = PC_SEAT_DRIVING;
-            world.walker.person.alive = false;
+            player->walker.seat = PC_SEAT_DRIVING;
+            player->walker.person.alive = false;
             stand(&world, stop->at, 300);
             CHECK(d->delivered == 2 - i); /* not by standing there */
             honk(&world, away);
@@ -148,7 +151,7 @@ static void test_round(void)
 /* One order alone, to the given place in the open, with the van gone. */
 static PC_ORDER *order_open(int address)
 {
-    PC_ORDER *order = &world.delivery.orders[0];
+    PC_ORDER *order = &player->delivery.orders[0];
     PC_VEC2 away;
     int i;
 
@@ -156,11 +159,11 @@ static PC_ORDER *order_open(int address)
     wait_at(&world, world.stops.bases[0].door, 2);
     away[0] = world.stops.bases[0].at[0] + 200.0f;
     away[1] = world.stops.bases[0].at[1];
-    world.walker.seat = PC_SEAT_DRIVING;
-    world.walker.person.alive = false;
+    player->walker.seat = PC_SEAT_DRIVING;
+    player->walker.person.alive = false;
     stand(&world, away, 2);
-    for (i = 1; i < world.delivery.order_count; i++) {
-        world.delivery.orders[i].open = false;
+    for (i = 1; i < player->delivery.order_count; i++) {
+        player->delivery.orders[i].open = false;
     }
     order->beach = true;
     order->address = address;
@@ -170,7 +173,7 @@ static PC_ORDER *order_open(int address)
 /* A beach's order or a park's: thrown from its lane, or handed over on foot. */
 static void test_open(bool park)
 {
-    const PC_DELIVERY *d = &world.delivery;
+    const PC_DELIVERY *d = &player->delivery;
     const PC_STOP *stop;
     PC_VEC2 target;
     int i, address = 0;
@@ -191,11 +194,11 @@ static void test_open(bool park)
     CHECK(d->tosses[0].steps == 0); /* landed */
 
     order_open(address);
-    world.walker.seat = PC_SEAT_ON_FOOT;
+    player->walker.seat = PC_SEAT_ON_FOOT;
     CHECK(pc_get_delivery_target(&world, target));
     CHECK(target[0] == stop->door[0] && target[1] == stop->door[1]);
     wait_at(&world, stop->door, 300);
-    CHECK(park ? fabsf(world.walker.z) < 1.0f : world.walker.z < -9.0f);
+    CHECK(park ? fabsf(player->walker.z) < 1.0f : player->walker.z < -9.0f);
     CHECK(d->delivered == 1);
     for (i = 0; park && i < world.stops.beach_count; i++) {
         const PC_STOP *s = &world.stops.beaches[i];
@@ -213,10 +216,10 @@ static void test_park_drawn(void)
     order_open(0);
     for (seed = 1; seed <= 20; seed++) {
         pc_seed_delivery(&world, (uint32_t)seed);
-        world.delivery.pizzas = 3;
+        player->delivery.pizzas = 3;
         _pc_draw_orders(&world);
-        for (i = 0; i < world.delivery.order_count; i++) {
-            const PC_ORDER *o = &world.delivery.orders[i];
+        for (i = 0; i < player->delivery.order_count; i++) {
+            const PC_ORDER *o = &player->delivery.orders[i];
 
             parks += o->beach && pc_get_order_stop(&world.stops, o)->park;
         }
@@ -227,7 +230,7 @@ static void test_park_drawn(void)
 /* Out of time an order closes and pays nothing; its pizza stays aboard. */
 static void test_late(void)
 {
-    const PC_DELIVERY *d = &world.delivery;
+    const PC_DELIVERY *d = &player->delivery;
     PC_VEC2 away;
     int i, late = 0, limit;
 
@@ -235,8 +238,8 @@ static void test_late(void)
     wait_at(&world, world.stops.bases[0].door, 2);
     away[0] = world.stops.bases[0].at[0] + 200.0f;
     away[1] = world.stops.bases[0].at[1];
-    world.walker.seat = PC_SEAT_DRIVING;
-    world.walker.person.alive = false;
+    player->walker.seat = PC_SEAT_DRIVING;
+    player->walker.person.alive = false;
     stand(&world, away, 2);
     limit = d->orders[d->order_count - 1].left;
     for (i = 0; i < limit; i++) {
@@ -252,7 +255,7 @@ static void test_late(void)
 static int crash(float speed, PC_FLEET_KIND kind)
 {
     static const PC_CONTROLS idle;
-    const PC_DELIVERY *d = &world.delivery;
+    const PC_DELIVERY *d = &player->delivery;
     PC_BODY *crate;
     PC_VEC2 at, wall;
     int i, lost = 0;
@@ -262,8 +265,8 @@ static int crash(float speed, PC_FLEET_KIND kind)
     wait_at(&world, world.stops.bases[0].door, 2);
     at[0] = world.stops.bases[0].at[0] + 200.0f;
     at[1] = world.stops.bases[0].at[1];
-    world.walker.seat = PC_SEAT_DRIVING;
-    world.walker.person.alive = false;
+    player->walker.seat = PC_SEAT_DRIVING;
+    player->walker.person.alive = false;
     stand(&world, at, 2);
     world.traffic.count = world.parked_count = 0;
     wall[0] = at[0] + 60.0f;
@@ -272,10 +275,10 @@ static int crash(float speed, PC_FLEET_KIND kind)
     pc_set_polygon_position(&crate->shape, wall);
     crate->type = PC_BODY_STATIC;
     crate->inverse_mass = crate->inverse_inertia = 0.0f;
-    _pc_stand_vehicle(&world.car, kind, at, (PC_VEC2){1.0f, 0.0f});
-    world.car.velocity[0] = speed * world.handling.pixels_per_meter /
-                            world.car.ppu;
-    world.car.knock = 1.0f;
+    _pc_stand_vehicle(&player->car, kind, at, (PC_VEC2){1.0f, 0.0f});
+    player->car.velocity[0] = speed * player->handling.pixels_per_meter /
+                            player->car.ppu;
+    player->car.knock = 1.0f;
     for (i = 0; i < 120; i++) {
         pc_step_world(&world, &(PC_INPUT){.controls = idle});
         lost += d->lost;
@@ -287,22 +290,22 @@ static void test_loss(void)
 {
     CHECK(crash(4.0f, PC_FLEET_DELIVERY_A) == 0);
     CHECK(crash(8.0f, PC_FLEET_DELIVERY_A) == 1);
-    CHECK(world.delivery.pizzas == 2);
-    CHECK(!world.delivery.orders[0].open);
+    CHECK(player->delivery.pizzas == 2);
+    CHECK(!player->delivery.orders[0].open);
     CHECK(crash(7.0f, PC_FLEET_DELIVERY_B) == 0); /* its armour takes it */
     _pc_lose_all(&world);
-    CHECK(world.delivery.state == PC_JOB_TO_BASE);
-    CHECK(world.delivery.pizzas == 0);
+    CHECK(player->delivery.state == PC_JOB_TO_BASE);
+    CHECK(player->delivery.pizzas == 0);
 }
 
 /* Nothing to take until the batch is cooked, and the next one cooks away. */
 static void test_oven(void)
 {
-    const PC_DELIVERY *d = &world.delivery;
+    const PC_DELIVERY *d = &player->delivery;
     PC_VEC2 away;
 
     load(&world);
-    world.delivery.oven_age = 0;
+    player->delivery.oven_age = 0;
     CHECK(d->oven_steps == 3 * 4 * 120);
     wait_at(&world, world.stops.bases[0].door, d->oven_steps - 2);
     CHECK(d->state == PC_JOB_TO_BASE);
@@ -310,8 +313,8 @@ static void test_oven(void)
     CHECK(d->state == PC_JOB_LOADING);
     away[0] = world.stops.bases[0].at[0] + 200.0f;
     away[1] = world.stops.bases[0].at[1];
-    world.walker.seat = PC_SEAT_DRIVING;
-    world.walker.person.alive = false;
+    player->walker.seat = PC_SEAT_DRIVING;
+    player->walker.person.alive = false;
     stand(&world, away, 2);
     CHECK(d->state == PC_JOB_DELIVERING);
     CHECK(d->oven_age < 4);

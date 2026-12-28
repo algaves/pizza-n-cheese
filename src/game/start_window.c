@@ -56,7 +56,7 @@ void _pc_unload_start(PC_DRIVE_SCENE *scene)
  */
 static void start_playing(PC_DRIVE_SCENE *scene)
 {
-    PC_WALKER *walker = &scene->world.walker;
+    PC_WALKER *walker = &scene->world.players[0].walker;
 
     scene->start.open = false;
     walker->man = scene->start.man;

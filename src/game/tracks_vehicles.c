@@ -29,7 +29,7 @@ static void step_shore(PC_TRACKS *t, const PC_WORLD *w, PC_WHEELS *g,
     const bool wet =
         under == PC_TERRAIN_WATER || under == PC_TERRAIN_SEA;
 
-    if ((w->sails ? wet != g->wet
+    if ((w->players[0].sails ? wet != g->wet
                   : wet && !g->wet && under == PC_TERRAIN_WATER) &&
         hypotf(c->f, c->r) > 1.0f) {
         _pc_splash(t, w, c, false, 1.0f);
@@ -41,6 +41,7 @@ static void step_player(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
                         const PC_ROAD_NETWORK *network,
                         const PC_CONTROLS *input)
 {
+    const PC_PLAYER *p = &w->players[0];
     const PC_HIT_REF car = {PC_HIT_CAR, 0};
     PC_WHEELS *g = &t->wheels[0];
     PC_WORLD_VEHICLE v;
@@ -51,22 +52,22 @@ static void step_player(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
     if (!pc_get_world_vehicle(w, car, &v)) {
         return;
     }
-    if (t->aboard != w->boats.aboard) { /* no wave from the one to the other */
-        t->aboard = w->boats.aboard;
+    if (t->aboard != p->aboard) { /* no wave from the one to the other */
+        t->aboard = p->aboard;
         t->wake.begun[0] = t->wake.begun[1] = false;
     }
     if (pc_is_aboard(w)) {
-        const PC_BOAT *b = &w->boats.items[w->boats.aboard - 1];
+        const PC_BOAT *b = &w->boats.items[p->aboard - 1];
 
         lift(g);
         g->wet = true;
         pc_get_boat_craft(b, &c);
         _pc_step_wake(t, &t->wake, w, level, network, &c,
-                      &pc_boat_hulls[b->kind], w->throttle);
+                      &pc_boat_hulls[b->kind], p->throttle);
         return;
     }
-    if (w->sunk || (w->heights.drop > 0.0f &&
-                    w->car_z > pc_get_world_height(w, v.shape->center[0],
+    if (p->sunk || (w->heights.drop > 0.0f &&
+                    p->car_z > pc_get_world_height(w, v.shape->center[0],
                                                    v.shape->center[1],
                                                    pc_is_player_low(w)) +
                                    2.0f)) {
@@ -74,14 +75,14 @@ static void step_player(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
         t->wake.begun[0] = t->wake.begun[1] = false;
         return;
     }
-    _pc_make_craft(w, &v, (float)w->car.angular_velocity, &c);
-    handbrake = input->handbrake && w->sea_steps < PC_SEA_CONTROL_STEPS;
+    _pc_make_craft(w, &v, (float)p->car.angular_velocity, &c);
+    handbrake = input->handbrake && p->sea_steps < PC_SEA_CONTROL_STEPS;
     step_shore(t, w, g, &c);
     _pc_step_tyres(t, w, level, network, &c, g,
-                   (float)w->car.steering.direction * RADIANS, w->throttle,
+                   (float)p->car.steering.direction * RADIANS, p->throttle,
                    handbrake, false, &under);
-    if (w->sails && g->wet) { /* a boat: no spray from its wheels */
-        pc_step_wake(t, w, level, network, &c, &pc_van_hull, w->throttle);
+    if (p->sails && g->wet) { /* a boat: no spray from its wheels */
+        pc_step_wake(t, w, level, network, &c, &pc_van_hull, p->throttle);
         return;
     }
     t->wake.begun[0] = t->wake.begun[1] = false;
@@ -93,7 +94,7 @@ static void step_player(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
 /* The two nearest of the traffic that are off their lane. */
 static void choose_traffic(const PC_WORLD *w, int chosen[2])
 {
-    const float *eye = w->view.position;
+    const float *eye = w->players[0].view.position;
     float nearest[2] = {OUT_OF_SIGHT, OUT_OF_SIGHT};
     int i;
 

@@ -58,7 +58,7 @@ static bool is_smoking(const PC_WORLD *w, PC_HIT_REF ref, bool engine)
 static void emit_nearest(PC_DRIVE_SCENE *scene, int count, bool engine)
 {
     const PC_WORLD *w = &scene->world;
-    const float *eye = w->view.position;
+    const float *eye = w->players[0].view.position;
     const int vehicles = w->parked_count + w->traffic.count;
     bool done[PC_MAX_PARKED + PC_MAX_TRAFFIC] = {false};
 

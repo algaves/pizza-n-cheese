@@ -158,6 +158,6 @@ void _pc_look_from_boat(const PC_WORLD *w, int index, _PC_BOAT_VIEW *view)
         }
     }
     if (pc_is_player_low(w) && !pc_is_aboard(w)) { /* else it is a boat */
-        look_at(w, b, &w->car, sight, view);
+        look_at(w, b, &w->players[0].car, sight, view);
     }
 }

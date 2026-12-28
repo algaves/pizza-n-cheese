@@ -12,6 +12,7 @@
 /* The place out of sight with the shortest way to him, or -1. */
 static int find_start(const PC_WORLD *w, const float *cost, float *along)
 {
+    const PC_PLAYER *p = &w->players[0];
     const PC_TRAFFIC_MAP *map = &w->traffic.map;
     float least = INFINITY, s;
     int i, found = -1;
@@ -27,8 +28,8 @@ static int find_start(const PC_WORLD *w, const float *cost, float *along)
                 continue;
             }
             pc_get_track_point(map, i, s, at, way);
-            away = hypotf(at[0] - w->view.position[0],
-                          at[1] - w->view.position[1]);
+            away = hypotf(at[0] - p->view.position[0],
+                          at[1] - p->view.position[1]);
             if (away > NEAREST && away < FARTHEST &&
                 _pc_is_place_open(w, -1, at, way, ROOM) &&
                 !_pc_is_lane_awaited(&w->traffic, i)) {

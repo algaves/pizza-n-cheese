@@ -23,8 +23,9 @@ void _pc_step_water_loop(PC_SOUND_MIX *m, const PC_WORLD *w,
 
         _pc_get_motion(&v, &f, &r);
         speed = hypotf(f, r);
-        turn = _pc_clamp((float)w->car.angular_velocity * speed / 6.0f, -1.0f,
-                         1.0f);
+        turn =
+            _pc_clamp((float)w->players[0].car.angular_velocity * speed / 6.0f,
+                      -1.0f, 1.0f);
         sample = PC_SOUND_WAKE;
         gain = _pc_gain(_pc_mix(-18.0f, -6.0f,
                                 _pc_smooth(0.8f, 8.0f, speed))) *
@@ -48,10 +49,11 @@ void _pc_step_water_loop(PC_SOUND_MIX *m, const PC_WORLD *w,
 /* How loud the sea and the shore are where the camera looks. */
 static void look(PC_SOUND_MIX *m, const PC_WORLD *w)
 {
+    const PC_PLAYER *p = &w->players[0];
     const float x =
-        (w->view.position[0] - PC_HEIGHT_ORIGIN) / PC_HEIGHT_CELL;
+        (p->view.position[0] - PC_HEIGHT_ORIGIN) / PC_HEIGHT_CELL;
     const float y =
-        (w->view.position[1] - PC_HEIGHT_ORIGIN) / PC_HEIGHT_CELL;
+        (p->view.position[1] - PC_HEIGHT_ORIGIN) / PC_HEIGHT_CELL;
     const float u = x - floorf(x), v = y - floorf(y);
     PC_COAST c[4]; /* clockwise from the north west */
     float s, beach, wall;

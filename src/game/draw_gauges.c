@@ -63,6 +63,7 @@ static void draw_gauge(PC_GRAPHICS *g, float x, float y, float scale,
 void _pc_draw_gauges(PC_GRAPHICS *g, const PC_WORLD *w, float x, float y,
                      float scale)
 {
+    const PC_PLAYER *p = &w->players[0];
     /* As the engine's dial. */
     static const PC_COLOR sound = {58, 199, 87, 255},
                           worn = {245, 179, 36, 255},
@@ -72,11 +73,11 @@ void _pc_draw_gauges(PC_GRAPHICS *g, const PC_WORLD *w, float x, float y,
 
     draw_gauge(g, x, y, scale, HEALTH_FROM, HEALTH_TO, health,
                health > 0.6f ? sound : health > 0.3f ? worn : low);
-    if (w->sail_steps > 0) {
+    if (p->sail_steps > 0) {
         const bool lit =
-            w->sail_steps > ENDING || w->sail_steps / (BLINK / 2) % 2 == 0;
+            p->sail_steps > ENDING || p->sail_steps / (BLINK / 2) % 2 == 0;
 
         draw_gauge(g, x, y, scale, SAIL_FROM, SAIL_TO,
-                   lit ? (float)w->sail_steps / PC_SAIL_STEPS : 0.0f, water);
+                   lit ? (float)p->sail_steps / PC_SAIL_STEPS : 0.0f, water);
     }
 }

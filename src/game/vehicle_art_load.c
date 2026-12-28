@@ -43,8 +43,9 @@ bool _pc_set_shadow_atlas(PC_VEHICLE_ART *art, PC_GRAPHICS *g,
 bool pc_set_drive_car_atlas(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g,
                             const PC_IMAGE *atlas)
 {
-    return _pc_set_body_atlas(&scene->fleet[scene->world.car_damage.kind], g,
-                              PC_INTACT, atlas);
+    return _pc_set_body_atlas(
+        &scene->fleet[scene->world.players[0].car_damage.kind], g, PC_INTACT,
+        atlas);
 }
 
 PC_IMAGE *_pc_load_optional_image(const char *name, const char *suffix,

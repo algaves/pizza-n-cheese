@@ -52,8 +52,8 @@ static void check_post(const float *foot)
         CHECK(hypotf(foot[0] - world.parked[i].shape.center[0],
                      foot[1] - world.parked[i].shape.center[1]) >= 35.0f);
     }
-    CHECK(hypotf(foot[0] - world.car.collider.center[0],
-                 foot[1] - world.car.collider.center[1]) >= 100.0f);
+    CHECK(hypotf(foot[0] - world.players[0].car.collider.center[0],
+                 foot[1] - world.players[0].car.collider.center[1]) >= 100.0f);
 }
 
 static void check_posts(void)

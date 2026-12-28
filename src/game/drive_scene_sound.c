@@ -123,7 +123,7 @@ void _pc_unload_sound(PC_DRIVE_SCENE *scene)
 static void place(PC_VOICE *voice, const PC_DRIVE_SCENE *scene, bool placed,
                   const PC_VEC2 at)
 {
-    const PC_CAMERA *view = &scene->world.view;
+    const PC_CAMERA *view = &scene->world.players[0].view;
     float p[3], length;
 
     if (!placed) {

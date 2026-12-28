@@ -12,7 +12,7 @@ static bool is_free(const PC_WORLD *w, const PC_VEC2 at, const PC_VEC2 way)
     PC_VEC2 push;
     int i;
 
-    _pc_stand_vehicle(&car, w->car_damage.kind, at, way);
+    _pc_stand_vehicle(&car, w->players[0].car_damage.kind, at, way);
     for (i = 0; i < PC_WORLD_BODY_COUNT; i++) {
         if (pc_collide_polygons(&car.collider, &w->bodies[i].shape, push)) {
             return false;
@@ -34,7 +34,8 @@ static bool is_free(const PC_WORLD *w, const PC_VEC2 at, const PC_VEC2 way)
 
 void _pc_tow_player(PC_WORLD *w)
 {
-    const float *car = w->car.collider.center;
+    PC_PLAYER *p = &w->players[0];
+    const float *car = p->car.collider.center;
     float nearest = INFINITY;
     PC_VEC2 at, way;
     int i;
@@ -61,6 +62,6 @@ void _pc_tow_player(PC_WORLD *w)
         _pc_find_road(w, at, way);
     }
     _pc_lose_all(w);
-    pc_init_damage(&w->car_damage, w->car_damage.kind);
+    pc_init_damage(&p->car_damage, p->car_damage.kind);
     _pc_put_player(w, at, way);
 }

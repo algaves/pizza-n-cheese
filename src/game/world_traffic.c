@@ -32,7 +32,7 @@ static bool is_far(const PC_VEC2 a, const PC_VEC2 b, float room)
 static float get_length(const PC_WORLD *w, int index)
 {
     return pc_fleet[index >= 0            ? w->traffic.cars[index].kind
-                    : index == _PC_PLAYER ? w->car_damage.kind
+                    : index == _PC_PLAYER ? w->players[0].car_damage.kind
                                           : PC_FLEET_FIRE_ENGINE]
         .length;
 }
@@ -98,7 +98,7 @@ bool _pc_is_place_open(const PC_WORLD *w, int index, const PC_VEC2 place,
         return false;
     }
     return (index == _PC_PLAYER ||
-            is_far(place, w->car.collider.center, ROOM)) &&
+            is_far(place, w->players[0].car.collider.center, ROOM)) &&
            !_pc_has_person_near(w, place, PERSON_ROOM) &&
            !is_obstructed(w, place, way, length);
 }
@@ -107,11 +107,12 @@ bool _pc_is_place_open(const PC_WORLD *w, int index, const PC_VEC2 place,
 static float get_room(const PC_WORLD *w, int lane, float nearest,
                       float farthest)
 {
+    const PC_PLAYER *p = &w->players[0];
     const PC_TRACK *t = &w->traffic.map.tracks[lane];
     const PC_TRACK_POINT *middle =
         &w->traffic.map.points[t->first + t->count / 2];
-    const float away = hypotf(middle->x - w->view.position[0],
-                              middle->y - w->view.position[1]);
+    const float away = hypotf(middle->x - p->view.position[0],
+                              middle->y - p->view.position[1]);
     const float reach = t->length / 2.0f + t->step;
 
     return away - reach > farthest || away + reach < nearest
@@ -127,6 +128,7 @@ static int choose_place(const PC_WORLD *w, int index, float nearest,
                         float farthest, float room, uint32_t *random,
                         float *along)
 {
+    const PC_PLAYER *p = &w->players[0];
     const PC_TRAFFIC_MAP *map = &w->traffic.map;
     float total = 0.0f, chosen;
     int i, lane = -1;
@@ -153,8 +155,8 @@ static int choose_place(const PC_WORLD *w, int index, float nearest,
     }
     pc_get_track_point(map, lane, *along, at, way);
 
-    return is_far(at, w->view.position, nearest) &&
-                   !is_far(at, w->view.position, farthest) &&
+    return is_far(at, p->view.position, nearest) &&
+                   !is_far(at, p->view.position, farthest) &&
                    _pc_is_place_open(w, index, at, way, room)
                ? lane
                : -1;
@@ -306,18 +308,20 @@ bool _pc_is_lane_awaited(const PC_TRAFFIC *t, int lane)
 /* The player leaves it behind: at speed the road ahead would be empty. */
 static bool is_behind(const PC_WORLD *w, const PC_VEC2 at)
 {
+    const PC_PLAYER *p = &w->players[0];
     PC_BODY car;
 
-    pc_load_vehicle_body(&car, &w->car, &w->handling);
+    pc_load_vehicle_body(&car, &p->car, &p->handling);
 
     return hypotf(car.velocity[0], car.velocity[1]) > TRAVELLING &&
-           (at[0] - w->view.position[0]) * car.velocity[0] +
-                   (at[1] - w->view.position[1]) * car.velocity[1] <
+           (at[0] - p->view.position[0]) * car.velocity[0] +
+                   (at[1] - p->view.position[1]) * car.velocity[1] <
                0.0f;
 }
 
 void _pc_relocate_traffic(PC_WORLD *w)
 {
+    const PC_PLAYER *p = &w->players[0];
     PC_TRAFFIC *t = &w->traffic;
     int i;
 
@@ -333,10 +337,10 @@ void _pc_relocate_traffic(PC_WORLD *w)
         if (car->duty != PC_DUTY_NONE) { /* its event takes care of it */
             continue;
         }
-        if (!is_far(place, w->view.position, LEFT_BEHIND) &&
+        if (!is_far(place, p->view.position, LEFT_BEHIND) &&
             ((car->state != PC_TRAFFIC_STUCK && car->still < WAITED) ||
              (car->sea_steps < PC_SINK_STEPS &&
-              !is_far(place, w->view.position, OUT_OF_SIGHT)))) {
+              !is_far(place, p->view.position, OUT_OF_SIGHT)))) {
             continue;
         }
         lane = choose_place(w, i, NEAREST, FARTHEST, ROOM_TO_COME, &car->random,

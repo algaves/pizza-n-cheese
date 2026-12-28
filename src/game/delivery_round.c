@@ -17,14 +17,14 @@
 static float get_away(const PC_WORLD *w, const float *from, int order)
 {
     const float *at =
-        pc_get_order_stop(&w->stops, &w->delivery.orders[order])->at;
+        pc_get_order_stop(&w->stops, &w->players[0].delivery.orders[order])->at;
 
     return hypotf(at[0] - from[0], at[1] - from[1]);
 }
 
 void _pc_set_round(PC_WORLD *w)
 {
-    PC_DELIVERY *d = &w->delivery;
+    PC_DELIVERY *d = &w->players[0].delivery;
     const float *from = w->stops.bases[d->base].at;
     float length = 0.0f, walks = 0.0f;
     int i, k;

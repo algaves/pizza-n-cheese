@@ -124,8 +124,8 @@ static void check_zones(PC_SOUND_MIX *m, const PC_WORLD *w)
     int i;
 
     for (i = 0; i < PC_DAMAGE_ZONES; i++) {
-        const bool wrecked =
-            pc_get_zone_look(&w->car_damage, (PC_DAMAGE_ZONE)i) == PC_WRECKED;
+        const bool wrecked = pc_get_zone_look(&w->players[0].car_damage,
+                                              (PC_DAMAGE_ZONE)i) == PC_WRECKED;
 
         broke = broke || (wrecked && !m->wrecked[i]);
         m->wrecked[i] = wrecked;
@@ -142,6 +142,7 @@ static void check_zones(PC_SOUND_MIX *m, const PC_WORLD *w)
 
 void _pc_step_crashes(PC_SOUND_MIX *m, const PC_WORLD *w)
 {
+    const PC_PLAYER *player = &w->players[0];
     const PC_HIT *best = NULL;
     float best_s = 0.0f;
     int i;
@@ -155,8 +156,8 @@ void _pc_step_crashes(PC_SOUND_MIX *m, const PC_WORLD *w)
     for (i = 0; i < w->hit_count; i++) {
         const PC_HIT *h = &w->hits[i];
         const float s = get_severity(h);
-        const float away = hypotf(h->point[0] - w->view.position[0],
-                                  h->point[1] - w->view.position[1]);
+        const float away = hypotf(h->point[0] - player->view.position[0],
+                                  h->point[1] - player->view.position[1]);
 
         if ((is_players(h) || away <= HEARD) && _pc_may_pair_sound(_pc_find_pair(m, h), s) &&
             (best == NULL || (is_players(h) && !is_players(best)) ||

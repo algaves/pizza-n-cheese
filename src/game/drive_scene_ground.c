@@ -212,7 +212,7 @@ bool _pc_load_ground(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
         return false;
     }
     ground->graphics = g;
-    if (scene->world.view.zoom > 0.0f) { /* a reload mid-scene */
+    if (scene->world.players[0].view.zoom > 0.0f) { /* a reload mid-scene */
         _pc_fill_ground(scene);
     }
     return true;

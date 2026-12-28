@@ -40,8 +40,9 @@ float _pc_get_rear_grip(const PC_WORLD *w, const PC_POLYGON *shape)
 
 float _pc_get_distance_gain(const PC_WORLD *w, const PC_VEC2 at)
 {
-    const float away = hypotf(at[0] - w->view.position[0],
-                              at[1] - w->view.position[1]);
+    const PC_PLAYER *p = &w->players[0];
+    const float away = hypotf(at[0] - p->view.position[0],
+                              at[1] - p->view.position[1]);
 
     return _pc_smooth(FAR_TO, FAR_FROM, away) / fmaxf(1.0f, away / EAR);
 }
@@ -101,6 +102,7 @@ void pc_init_sound_mix(PC_SOUND_MIX *m)
 void pc_step_sound_mix(PC_SOUND_MIX *m, const PC_WORLD *w,
                        const PC_TRACKS *tracks, const PC_CONTROLS *input)
 {
+    const PC_PLAYER *p = &w->players[0];
     float quiet;
     int i;
 
@@ -108,7 +110,7 @@ void pc_step_sound_mix(PC_SOUND_MIX *m, const PC_WORLD *w,
     for (i = 0; i < PC_CRASH_VOICES; i++) {
         m->crashes[i].left = fmaxf(m->crashes[i].left - _PC_STEP_S, 0.0f);
     }
-    if (w->sunk) { /* a cut: nothing goes on */
+    if (p->sunk) { /* a cut: nothing goes on */
         _pc_hush_loops(m);
         pc_init_engine_sound(&m->engine, m->engine.random);
         m->shot_count = 0;
@@ -119,10 +121,10 @@ void pc_step_sound_mix(PC_SOUND_MIX *m, const PC_WORLD *w,
     _pc_step_crashes(m, w);
     m->duck = fmaxf(m->duck - _PC_STEP_S / DUCK_SECONDS, 0.0f);
     quiet = _pc_gain(DUCK_DB * m->duck) *
-            (1.0f - (float)w->sea_steps / PC_SINK_STEPS);
+            (1.0f - (float)p->sea_steps / PC_SINK_STEPS);
     _pc_step_seat_sound(m, w);
     _pc_step_pizza_sound(m, w);
-    if (!w->sunk) {
+    if (!p->sunk) {
         _pc_step_player_engine(m, w, quiet);
         _pc_step_tyre_sound(m, w, tracks, input, quiet);
         _pc_step_scrape(m, w);

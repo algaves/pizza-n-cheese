@@ -45,6 +45,7 @@ void pc_get_boat_craft(const PC_BOAT *b, PC_CRAFT *c)
 /* The nearest under way, as numbers from 1; 0 where there are no more. */
 static void choose_boats(const PC_WORLD *w, int chosen[PC_WAKED_BOATS])
 {
+    const PC_PLAYER *p = &w->players[0];
     float nearest[PC_WAKED_BOATS] = {SEEN, SEEN};
     int i, k;
 
@@ -52,8 +53,8 @@ static void choose_boats(const PC_WORLD *w, int chosen[PC_WAKED_BOATS])
     for (i = 0; i < w->boats.count; i++) {
         const PC_BOAT *b = &w->boats.items[i];
         const float *at = b->vehicle.collider.center;
-        const float away = hypotf(at[0] - w->view.position[0],
-                                  at[1] - w->view.position[1]);
+        const float away = hypotf(at[0] - p->view.position[0],
+                                  at[1] - p->view.position[1]);
 
         if (b->state != PC_BOAT_SAILING || away >= nearest[1] ||
             fabsf(b->vehicle.velocity[0]) * b->vehicle.ppu <

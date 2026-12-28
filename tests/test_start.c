@@ -113,7 +113,7 @@ int main(void)
 
     send(PC_EVENT_KEY_DOWN, '\r', 0.0f);
     CHECK(!state.start.open && state.walker_art[0][0] != NULL);
-    CHECK(state.world.walker.person.kind == PC_PERSON_COURIER_MAN);
+    CHECK(state.world.players[0].walker.person.kind == PC_PERSON_COURIER_MAN);
     step(1, 0.0f);
     CHECK(!state.input.seat && pc_is_on_foot(&state.world));
     stop();
@@ -121,7 +121,7 @@ int main(void)
     start(g); /* the mouse alone: the ENTER key */
     send(PC_EVENT_CLICK, 364, 331.0f);
     CHECK(!state.start.open);
-    CHECK(state.world.walker.person.kind == PC_PERSON_COURIER_WOMAN);
+    CHECK(state.world.players[0].walker.person.kind == PC_PERSON_COURIER_WOMAN);
     stop();
 
     test_reload(g, target);

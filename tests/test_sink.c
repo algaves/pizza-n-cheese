@@ -7,6 +7,7 @@
 static PC_LEVEL level;
 static PC_ROAD_NETWORK network;
 static PC_WORLD world;
+static PC_PLAYER *const player = &world.players[0];
 static PC_TRACKS tracks;
 
 #define ISLAND                                                                \
@@ -15,14 +16,14 @@ static PC_TRACKS tracks;
 
 static void put(float x, float y)
 {
-    PC_VEHICLE *v = &world.car;
+    PC_VEHICLE *v = &player->car;
     PC_VEC2 at = {x, y};
 
     v->chassis.position[0] = x / v->ppu;
     v->chassis.position[1] = y / v->ppu;
     v->velocity[0] = v->velocity[1] = v->angular_velocity = 0.0f;
     pc_set_polygon_position(&v->collider, at);
-    world.car_z = pc_get_height(&world.heights, x, y);
+    player->car_z = pc_get_height(&world.heights, x, y);
 }
 
 static void load(const char *text)
@@ -81,14 +82,14 @@ static void test_controls(void)
     load(ISLAND);
     put(1700.0f, 0.0f);
     step(&go, 30);
-    CHECK(world.throttle == 1.0f && world.car.velocity[0] > 0.0);
+    CHECK(player->throttle == 1.0f && player->car.velocity[0] > 0.0);
     step(&go, PC_SEA_CONTROL_STEPS);
-    CHECK(world.sea_steps > PC_SEA_CONTROL_STEPS && world.throttle == 0.0f);
-    CHECK(tracks.sinking[0].count == world.sea_steps);
+    CHECK(player->sea_steps > PC_SEA_CONTROL_STEPS && player->throttle == 0.0f);
+    CHECK(tracks.sinking[0].count == player->sea_steps);
     put(0.0f, 0.0f);
     step(&go, 1);
     step(&go, 1);
-    CHECK(world.throttle == 1.0f);
+    CHECK(player->throttle == 1.0f);
     step(&none, 60);
     CHECK(tracks.sinking[0].count == 0);
 }
@@ -105,7 +106,7 @@ static void test_box(void)
     CHECK(count_rows(PC_SPRAY_BOX) == 1);
     CHECK(pc_get_sink_progress(&tracks.sinking[0]) > PC_SINK_GONE);
     step(&none, 2);
-    CHECK(world.car.collider.center[0] < 1300.0f);
+    CHECK(player->car.collider.center[0] < 1300.0f);
     step(&none, 1);
     CHECK(tracks.sinking[0].count == 0);
 }

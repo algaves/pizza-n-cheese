@@ -77,7 +77,7 @@ static void draw_arrow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     const float s = get_scale(scope);
     const float middle_x = scope->width / 2.0f;
     const float middle_y = scope->height / 2.0f;
-    const PC_DELIVERY *job = &scene->world.delivery;
+    const PC_DELIVERY *job = &scene->world.players[0].delivery;
     const int order = pc_get_delivery_order(job);
     const PC_STOP_MARK kind =
         job->state == PC_JOB_TO_BASE ? PC_STOP_MARK_BASE
@@ -143,7 +143,8 @@ void _pc_draw_delivery_guide(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                              const _PC_SCOPE *scope)
 {
     const PC_WORLD *w = &scene->world;
-    const PC_DELIVERY *d = &w->delivery;
+    const PC_PLAYER *p = &w->players[0];
+    const PC_DELIVERY *d = &p->delivery;
     const int order = pc_get_delivery_order(d);
     PC_VEC2 target;
     char text[32];
@@ -155,7 +156,7 @@ void _pc_draw_delivery_guide(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         draw_arrow(g, scene, scope, target);
     }
     snprintf(text, sizeof(text), "%d/%d", d->pizzas,
-             pc_get_van((PC_FLEET_KIND)w->car_damage.kind)->pizzas);
+             pc_get_van((PC_FLEET_KIND)p->car_damage.kind)->pizzas);
     draw_count(g, scene, scope, 0, PIZZAS_IN, text);
     snprintf(text, sizeof(text), "%d", d->money);
     draw_count(g, scene, scope, 1, MONEY_IN, text);

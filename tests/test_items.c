@@ -10,6 +10,7 @@
 static PC_LEVEL level;
 static PC_ROAD_NETWORK network;
 static PC_WORLD world;
+static PC_PLAYER *const player = &world.players[0];
 
 static const PC_CONTROLS idle;
 
@@ -30,7 +31,7 @@ static void put_player(float x, float y)
 {
     const PC_VEC2 at = {x, y}, way = {1.0f, 0.0f};
 
-    _pc_stand_vehicle(&world.car, PC_PLAYER_KIND, at, way);
+    _pc_stand_vehicle(&player->car, PC_PLAYER_KIND, at, way);
 }
 
 static void step(int steps)
@@ -75,28 +76,28 @@ static void test_taking(void)
     int i;
 
     load("item fuel 700 600\nitem wrench 900 600");
-    world.fuel = 0.25f;
+    player->fuel = 0.25f;
     put_player(660.0f, 600.0f); /* its nose at 680.5: not yet */
     step(10);
-    CHECK(world.items[0].wait == 0 && world.fuel == 0.25f);
+    CHECK(world.items[0].wait == 0 && player->fuel == 0.25f);
     put_player(671.0f, 600.0f);
     step(1);
-    CHECK(world.items[0].wait > 0 && world.fuel == 0.75f);
+    CHECK(world.items[0].wait > 0 && player->fuel == 0.75f);
     step(60); /* once */
-    CHECK(world.fuel == 0.75f);
+    CHECK(player->fuel == 0.75f);
     for (i = 0; i < 7300 && world.items[0].wait > 1; i++) {
         step(1);
     }
-    CHECK(i > 7000 && world.fuel == 0.75f);
+    CHECK(i > 7000 && player->fuel == 0.75f);
     step(2); /* there again, and he is still on it */
-    CHECK(world.fuel == 1.0f);
+    CHECK(player->fuel == 1.0f);
 
-    world.car_damage.zones[PC_ZONE_LEFT] = 0.75f;
-    world.car_damage.engine = 0.25f;
+    player->car_damage.zones[PC_ZONE_LEFT] = 0.75f;
+    player->car_damage.engine = 0.25f;
     put_player(900.0f, 617.0f); /* beside it */
     step(1);
-    CLOSE(world.car_damage.zones[PC_ZONE_LEFT], 0.25, 1e-6);
-    CHECK(world.car_damage.engine == 0.0f);
+    CLOSE(player->car_damage.zones[PC_ZONE_LEFT], 0.25, 1e-6);
+    CHECK(player->car_damage.engine == 0.0f);
 }
 
 /* From below, on the water under a bridge, nothing is taken. */
@@ -104,16 +105,16 @@ static void test_heights(void)
 {
     load("sea\nisland grass\n-1200 -1200\n1200 -1200\n1200 1200\n"
          "-1200 1200\nclose\nitem fuel 1700 0\nitem fuel 700 0");
-    world.fuel = 0.25f;
-    world.sails = true;
+    player->fuel = 0.25f;
+    player->sails = true;
     put_player(1700.0f, 0.0f);
-    world.car_z = -world.heights.drop;
+    player->car_z = -world.heights.drop;
     step(5);
-    CHECK(world.fuel == 0.25f);
+    CHECK(player->fuel == 0.25f);
     put_player(700.0f, 0.0f);
-    world.car_z = world.car_vz = 0.0f;
+    player->car_z = player->car_vz = 0.0f;
     step(5);
-    CHECK(world.fuel == 0.75f);
+    CHECK(player->fuel == 0.75f);
 }
 
 /* A minute afloat; then it sinks as any other. */
@@ -125,29 +126,29 @@ static void test_helm(void)
          "-1200 1200\nclose\nitem helm 700 0\nitem helm 700 600");
     put_player(700.0f, 0.0f);
     step(1);
-    CHECK(world.sails && world.sail_steps == PC_SAIL_STEPS);
+    CHECK(player->sails && player->sail_steps == PC_SAIL_STEPS);
     step(100);
-    CHECK(world.sail_steps == PC_SAIL_STEPS - 100);
+    CHECK(player->sail_steps == PC_SAIL_STEPS - 100);
     put_player(700.0f, 600.0f); /* another one starts it again */
     step(1);
-    CHECK(world.sail_steps == PC_SAIL_STEPS);
+    CHECK(player->sail_steps == PC_SAIL_STEPS);
     put_player(1700.0f, 0.0f);
-    world.car_z = -world.heights.drop;
+    player->car_z = -world.heights.drop;
     step(PC_SAIL_STEPS - 1);
-    CHECK(world.sails && world.sea_steps == 0);
+    CHECK(player->sails && player->sea_steps == 0);
     step(1);
-    CHECK(!world.sails && world.sail_steps == 0);
-    for (i = 0; i < 2 * PC_SINK_STEPS && !world.sunk; i++) {
+    CHECK(!player->sails && player->sail_steps == 0);
+    for (i = 0; i < 2 * PC_SINK_STEPS && !player->sunk; i++) {
         step(1);
     }
-    CHECK(world.sunk);
+    CHECK(player->sunk);
 
     /* The B key's has no end, and an item does not give it one. */
-    world.sails = true;
+    player->sails = true;
     world.items[0].wait = 0;
     put_player(700.0f, 0.0f);
     step(2);
-    CHECK(world.items[0].wait > 0 && world.sails && world.sail_steps == 0);
+    CHECK(world.items[0].wait > 0 && player->sails && player->sail_steps == 0);
 }
 
 /* Those of the shipped level lie clear of what is solid. */

@@ -146,7 +146,8 @@ void _pc_step_player_engine(PC_SOUND_MIX *m, const PC_WORLD *w, float quiet)
         [PC_FLEET_FIRE_ENGINE] = 0.80f, [PC_FLEET_DELIVERY_D] = 1.10f};
     const PC_HIT_REF car = {PC_HIT_CAR, 0};
     /* A boat's is another: sound, and lower. */
-    const float damage = pc_is_aboard(w) ? 0.0f : w->car_damage.engine;
+    const float damage =
+        pc_is_aboard(w) ? 0.0f : w->players[0].car_damage.engine;
     PC_ENGINE_SOUND *e = &m->engine;
     PC_WORLD_VEHICLE v;
     float gains[PC_VAN_LOOPS], f, r, detune, level, rattle;

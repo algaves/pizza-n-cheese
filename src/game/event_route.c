@@ -45,7 +45,7 @@ static float get_seconds(const PC_TRAFFIC_MAP *map, int track)
 static int find_player_lane(const PC_WORLD *w, const PC_VEC2 way, float *along)
 {
     const PC_TRAFFIC_MAP *map = &w->traffic.map;
-    const float *at = w->car.collider.center;
+    const float *at = w->players[0].car.collider.center;
     float nearest = ON_LANE;
     int i, k, found = -1;
 
@@ -182,6 +182,7 @@ static bool trace_way(const PC_TRAFFIC_MAP *map, int lane, int meet,
 /* True if all the event's vehicles fit there, out of sight. */
 static bool is_start_open(const SEARCH *s, int lane, float along)
 {
+    const PC_PLAYER *p = &s->w->players[0];
     int i;
 
     for (i = 0; i < s->cars; i++) {
@@ -190,8 +191,8 @@ static bool is_start_open(const SEARCH *s, int lane, float along)
 
         pc_get_track_point(&s->w->traffic.map, lane,
                            along - (float)i * _PC_EVENT_APART, at, way);
-        away = hypotf(at[0] - s->w->view.position[0],
-                      at[1] - s->w->view.position[1]);
+        away = hypotf(at[0] - p->view.position[0],
+                      at[1] - p->view.position[1]);
         if (away < NEAREST || away > FARTHEST ||
             !_pc_is_place_open(s->w, -1, at, way, ROOM)) {
             return false;
@@ -241,7 +242,7 @@ static void search(SEARCH *s, int meet, int player_lane, float due)
 static int find_junction(const PC_WORLD *w)
 {
     const PC_TRAFFIC_MAP *map = &w->traffic.map;
-    const float *at = w->car.collider.center;
+    const float *at = w->players[0].car.collider.center;
     float nearest = INFINITY;
     int i, found = 0;
 
@@ -260,6 +261,7 @@ static int find_junction(const PC_WORLD *w)
 bool _pc_find_event_way(const PC_WORLD *w, int cars, float slack,
                         _PC_EVENT_WAY *out)
 {
+    const PC_PLAYER *p = &w->players[0];
     const PC_TRAFFIC_MAP *map = &w->traffic.map;
     SEARCH s = {w, cars, slack, out};
     float speed, along = 0.0f, due;
@@ -268,7 +270,7 @@ bool _pc_find_event_way(const PC_WORLD *w, int cars, float slack,
     int lane, hop;
 
     out->count = 0;
-    pc_load_vehicle_body(&car, &w->car, &w->handling);
+    pc_load_vehicle_body(&car, &p->car, &p->handling);
     speed = hypotf(car.velocity[0], car.velocity[1]);
     if (speed < MOVING) {
         search(&s, find_junction(w), -1, -1.0f);

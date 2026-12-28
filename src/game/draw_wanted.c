@@ -12,7 +12,7 @@
 void _pc_draw_wanted(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                      const _PC_SCOPE *scope)
 {
-    const PC_WANTED *wanted = &scene->world.events.wanted;
+    const PC_WANTED *wanted = &scene->world.players[0].wanted;
     const uint32_t step = scene->world.traffic.step;
     const float s = fminf(scope->width / 640.0f, scope->height / 480.0f);
     char text[32] = "";

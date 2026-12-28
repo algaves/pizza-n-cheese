@@ -30,16 +30,17 @@ static float find_van(const PC_WORLD *w, const PC_TRAFFIC_CAR *car,
                       const _PC_PIECE *pieces, int count,
                       const _PC_PIECE **at)
 {
+    const PC_PLAYER *player = &w->players[0];
     const float beside = (pc_fleet[car->kind].width +
-                          pc_fleet[w->car_damage.kind].width) /
+                          pc_fleet[player->car_damage.kind].width) /
                              2.0f +
                          _PC_PASS_ROOM;
     int i;
 
     for (i = 0; i < count && pieces[i].start < SEEN; i++) {
         const _PC_PIECE *p = &pieces[i];
-        const float dx = w->car.collider.center[0] - p->at[0];
-        const float dy = w->car.collider.center[1] - p->at[1];
+        const float dx = player->car.collider.center[0] - p->at[0];
+        const float dy = player->car.collider.center[1] - p->at[1];
         const float along = dx * p->way[0] + dy * p->way[1];
 
         if (along >= 0.0f && along <= p->length &&
@@ -70,15 +71,16 @@ static float look(const PC_WORLD *w, int index, const _PC_PIECE *pieces,
 
 float _pc_look_past(PC_WORLD *w, int index, const _PC_PIECE *pieces, int count)
 {
+    const PC_PLAYER *p = &w->players[0];
     PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
     const float length = (pc_fleet[car->kind].length +
-                          pc_fleet[w->car_damage.kind].length) /
+                          pc_fleet[p->car_damage.kind].length) /
                          2.0f;
     const float angle = car->vehicle.collider.angle / _PC_DEGREES;
     const float ahead =
-        (w->car.collider.center[0] - car->vehicle.collider.center[0]) *
+        (p->car.collider.center[0] - car->vehicle.collider.center[0]) *
             cosf(angle) +
-        (w->car.collider.center[1] - car->vehicle.collider.center[1]) *
+        (p->car.collider.center[1] - car->vehicle.collider.center[1]) *
             sinf(angle);
     const _PC_PIECE *there = NULL;
     float away = _PC_NO_HIT;
@@ -107,14 +109,16 @@ float _pc_look_past(PC_WORLD *w, int index, const _PC_PIECE *pieces, int count)
 
 bool _pc_is_by_left_van(const PC_WORLD *w, int index)
 {
+    const PC_PLAYER *p = &w->players[0];
     const float *at = w->traffic.cars[index].vehicle.collider.center;
 
-    return is_left(w) && hypotf(w->car.collider.center[0] - at[0],
-                                w->car.collider.center[1] - at[1]) < SEEN;
+    return is_left(w) && hypotf(p->car.collider.center[0] - at[0],
+                                p->car.collider.center[1] - at[1]) < SEEN;
 }
 
 bool _pc_is_boxed_in(const PC_WORLD *w, int index)
 {
+    const PC_PLAYER *p = &w->players[0];
     const PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
     const _PC_MANNER close = {_PC_BRAKING, 2.0f, PULL_ROOM, PULL_ROOM,
                               PULL_ROOM,   0.0f, false,     false};
@@ -131,9 +135,9 @@ bool _pc_is_boxed_in(const PC_WORLD *w, int index)
     count = _pc_get_path(&w->traffic.map, car, SEEN, pieces);
     if (find_van(w, car, pieces, count, &there) >= SEEN) {
         /* Or it is the queue behind it that leaves no room. */
-        return hypotf(w->car.collider.center[0] -
+        return hypotf(p->car.collider.center[0] -
                           car->vehicle.collider.center[0],
-                      w->car.collider.center[1] -
+                      p->car.collider.center[1] -
                           car->vehicle.collider.center[1]) < 2.0f * SEEN &&
                _pc_look_with(w, index, pieces, count, &queued) <= 0.0f;
     }

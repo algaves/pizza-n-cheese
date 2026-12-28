@@ -17,6 +17,7 @@
 
 static PC_STAGE stage;
 static PC_DRIVE_SCENE state;
+static PC_PLAYER *const player = &state.world.players[0];
 static PC_ROAD_NETWORK roads; /* with the bridge */
 static PC_COLOR with[HEIGHT][WIDTH];
 
@@ -79,12 +80,12 @@ static void test_sea(PC_GRAPHICS *g, const PC_IMAGE *target, float drop)
     eye[0] = car->world.position[0];
     eye[1] = car->world.position[1];
     state.roads = roads;
-    state.world.view.position[0] = at[0];
-    state.world.view.position[1] = at[1];
-    state.world.view.angle = 0.0f;
-    state.world.view.zoom = 1.0f;
-    state.previous_view = state.world.view;
-    zoom = _pc_get_view_zoom(g, &state.world.view, &radius);
+    player->view.position[0] = at[0];
+    player->view.position[1] = at[1];
+    player->view.angle = 0.0f;
+    player->view.zoom = 1.0f;
+    state.previous_view = player->view;
+    zoom = _pc_get_view_zoom(g, &player->view, &radius);
     for (i = 0; i < 2; i++) {
         int slot;
 
@@ -144,8 +145,8 @@ int main(void)
     if (failures == 0) {
         pc_step_stage(&stage, &none);
         /* In the van: on foot the eye would stay where he starts. */
-        state.world.walker.seat = PC_SEAT_DRIVING;
-        state.world.walker.person.alive = false;
+        player->walker.seat = PC_SEAT_DRIVING;
+        player->walker.person.alive = false;
         roads = state.roads;
         find_bridge(at);
         car = pc_get_node(&stage.nodes, state.sprite);

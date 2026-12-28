@@ -94,7 +94,7 @@ static bool is_clear_of_things(const PC_WORLD *w, const PC_VEC2 foot,
             return false;
         }
     }
-    return !is_near(foot, w->car.collider.center, START_ROOM);
+    return !is_near(foot, w->players[0].car.collider.center, START_ROOM);
 }
 
 bool _pc_is_place_free(const PC_WORLD *w, const _PC_SITE *site,

@@ -146,7 +146,8 @@ bool _pc_is_way_obstructed(const PC_WORLD *w, int index, const _PC_REQUEST *r)
     /* Nor one that is going round him. */
     if (car->duty == PC_DUTY_NONE && fabsf(car->aim) < 12.0f &&
         !_pc_is_player_below(w, car->vehicle.collider.center)) {
-        _pc_sweep_path(pieces, count, from, half, &w->car.collider, &hit);
+        _pc_sweep_path(pieces, count, from, half, &w->players[0].car.collider,
+                       &hit);
     }
     for (i = 0; i < PC_WORLD_BODY_COUNT && hit == NULL; i++) {
         _pc_sweep_path(pieces, count, from, half, &w->bodies[i].shape, &hit);

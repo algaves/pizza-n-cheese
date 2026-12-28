@@ -21,9 +21,10 @@ static const int waits[3] = {600, 720, 3600}; /* 5, 6 and 30 s */
 void _pc_step_horn(PC_SOUND_MIX *m, const PC_WORLD *w,
                    const PC_CONTROLS *input)
 {
+    const PC_PLAYER *p = &w->players[0];
     PC_SOUND_SLOT *slot = &m->loops[PC_LOOP_HORN];
     float pitch;
-    PC_SOUND sound = pc_get_horn(w->car_damage.kind, &pitch);
+    PC_SOUND sound = pc_get_horn(p->car_damage.kind, &pitch);
 
     if (pc_is_aboard(w)) {
         sound = PC_SOUND_HORN_BOAT;
@@ -33,7 +34,7 @@ void _pc_step_horn(PC_SOUND_MIX *m, const PC_WORLD *w,
         m->horn_hold = SHORTEST;
     }
     m->horn_down = input->horn;
-    if (w->sunk) { /* held on, it stays quiet until let go */
+    if (p->sunk) { /* held on, it stays quiet until let go */
         m->horn_hold = 0;
         m->horn_mute = true;
     }
@@ -53,15 +54,17 @@ void _pc_step_horn(PC_SOUND_MIX *m, const PC_WORLD *w,
 /* Whether the player keeps vehicle i waiting. */
 static bool is_kept(const PC_WORLD *w, int i)
 {
+    const PC_PLAYER *player = &w->players[0];
     const PC_TRAFFIC_CAR *car = &w->traffic.cars[i];
     const PC_POLYGON *p = &car->vehicle.collider;
     const float angle = p->angle * 3.14159265f / 180.0f;
-    const float dx = w->car.collider.center[0] - p->center[0];
-    const float dy = w->car.collider.center[1] - p->center[1];
+    const float dx = player->car.collider.center[0] - p->center[0];
+    const float dy = player->car.collider.center[1] - p->center[1];
     const float ahead = dx * cosf(angle) + dy * sinf(angle);
     const float aside = -dx * sinf(angle) + dy * cosf(angle);
     const float reach = (pc_fleet[car->kind].length +
-                         pc_fleet[w->car_damage.kind].length) / 2.0f + AHEAD;
+                         pc_fleet[player->car_damage.kind].length) / 2.0f +
+                        AHEAD;
 
     return !_pc_is_above_player(w, p->center) && hypotf(dx, dy) <= NEAR &&
            car->state == PC_TRAFFIC_DRIVING &&
@@ -144,7 +147,7 @@ void _pc_step_traffic_horn(PC_SOUND_MIX *m, const PC_WORLD *w)
     for (i = 0; i < w->traffic.count; i++) {
         m->waits[i].steps -= m->waits[i].steps > 0;
     }
-    if (w->sunk || m->honker > w->traffic.count) {
+    if (w->players[0].sunk || m->honker > w->traffic.count) {
         m->honker = 0;
     }
     if (m->step % THINK_STEPS == 0) {

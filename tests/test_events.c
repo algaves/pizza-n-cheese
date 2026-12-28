@@ -16,6 +16,7 @@ static const PC_CONTROLS idle;
 static PC_LEVEL level;
 static PC_ROAD_NETWORK network;
 static PC_WORLD world, other, start;
+static PC_PLAYER *const player = &world.players[0];
 
 static PC_TRAFFIC *const traffic = &world.traffic;
 static PC_EMERGENCY *const now = &world.events.now;
@@ -38,8 +39,8 @@ static float get_away(int slot)
 {
     const float *at = traffic->cars[slot].vehicle.collider.center;
 
-    return hypotf(at[0] - world.view.position[0],
-                  at[1] - world.view.position[1]);
+    return hypotf(at[0] - player->view.position[0],
+                  at[1] - player->view.position[1]);
 }
 
 static int count_on_duty(void)
@@ -140,9 +141,9 @@ static void test_meeting(void)
         int i;
 
         pc_get_track_point(map, lane, t->length / 2.0f, at, along);
-        _pc_stand_vehicle(&world.car, PC_PLAYER_KIND, at, along);
-        world.car.velocity[0] = 100.0f / world.car.ppu;
-        pc_init_camera(&world.view, &world.car);
+        _pc_stand_vehicle(&player->car, PC_PLAYER_KIND, at, along);
+        player->car.velocity[0] = 100.0f / player->car.ppu;
+        pc_init_camera(&player->view, &player->car);
         if (!_pc_find_event_way(&world, 1, 3.0f, &way)) {
             continue;
         }
@@ -432,9 +433,9 @@ static void test_siren(void)
     }
     pc_init_tracks(&tracks);
     pc_init_sound_mix(&mix);
-    world.view.position[0] =
+    player->view.position[0] =
         traffic->cars[now->cars[0]].vehicle.collider.center[0];
-    world.view.position[1] =
+    player->view.position[1] =
         traffic->cars[now->cars[0]].vehicle.collider.center[1];
     traffic->cars[now->cars[0]].target_speed = 0.0f; /* something stands */
     for (i = 0; i < 2 * SECOND; i++) {

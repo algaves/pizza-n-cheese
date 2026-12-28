@@ -127,7 +127,7 @@ static int bake_rows(PC_DRIVE_SCENE *scene, int rows)
 /* False if nothing can be seen. */
 static bool get_sight(PC_GROUND_SIGHT *sight, const PC_DRIVE_SCENE *scene)
 {
-    const PC_CAMERA *view = &scene->world.view;
+    const PC_CAMERA *view = &scene->world.players[0].view;
     const PC_GRAPHICS *g = scene->ground.graphics;
     float radius, zoom;
     int width, height, i;

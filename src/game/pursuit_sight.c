@@ -11,12 +11,13 @@
 
 void _pc_get_player_motion(const PC_WORLD *w, PC_VEC2 at, PC_VEC2 going)
 {
+    const PC_PLAYER *p = &w->players[0];
     PC_BODY car;
 
     pc_get_player_place(w, at);
     going[0] = going[1] = 0.0f;
     if (!pc_is_on_foot(w)) {
-        pc_load_vehicle_body(&car, &w->car, &w->handling);
+        pc_load_vehicle_body(&car, &p->car, &p->handling);
         going[0] = car.velocity[0];
         going[1] = car.velocity[1];
     }

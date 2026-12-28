@@ -84,9 +84,10 @@ static void look_at(LOOK *look, const PC_POLYGON *shape,
 /* The player also counts where he will be soon, unless he comes behind. */
 static void look_at_player(LOOK *look, const PC_WORLD *w)
 {
+    const PC_PLAYER *p = &w->players[0];
     const PC_POLYGON *own = &look->car->vehicle.collider;
     const float angle = own->angle / _PC_DEGREES;
-    PC_POLYGON shape = w->car.collider;
+    PC_POLYGON shape = p->car.collider;
     PC_BODY body;
     PC_VEC2 step;
     int i;
@@ -94,7 +95,7 @@ static void look_at_player(LOOK *look, const PC_WORLD *w)
     if (_pc_is_player_below(w, own->center)) {
         return;
     }
-    pc_load_vehicle_body(&body, &w->car, &w->handling);
+    pc_load_vehicle_body(&body, &p->car, &p->handling);
     look_at(look, &shape, body.velocity, look->how->kept_player);
     if ((shape.center[0] - own->center[0]) * cosf(angle) +
             (shape.center[1] - own->center[1]) * sinf(angle) <

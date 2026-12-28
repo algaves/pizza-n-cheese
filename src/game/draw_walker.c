@@ -62,8 +62,9 @@ static int get_sheet_column(const PC_WALKER *walker, const PC_DAMAGE *damage)
 /* La Caja's bent or crumpled front no longer hides the feet of who sits. */
 static bool shows_feet(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene)
 {
-    const PC_DAMAGE *damage = &scene->world.car_damage;
-    const int column = scene->world.walker.column;
+    const PC_PLAYER *p = &scene->world.players[0];
+    const PC_DAMAGE *damage = &p->car_damage;
+    const int column = p->walker.column;
     const bool software = strcmp(pc_get_graphics_name(g), "software") == 0;
 
     return damage->kind == PC_FLEET_DELIVERY_C &&
@@ -75,11 +76,12 @@ static bool shows_feet(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene)
 void _pc_draw_walker(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                      const _PC_SCOPE *scope)
 {
-    const PC_PERSON *p = &scene->world.walker.person;
-    const PC_WALKER *walker = &scene->world.walker;
+    const PC_PLAYER *player = &scene->world.players[0];
+    const PC_PERSON *p = &player->walker.person;
+    const PC_WALKER *walker = &player->walker;
     const bool at_door = walker->seat != PC_SEAT_ON_FOOT;
     int pile = !at_door || walker->boxes
-                   ? get_pile(scene->world.delivery.pizzas)
+                   ? get_pile(player->delivery.pizzas)
                    : 0;
     const PC_PERSON_FRAME frame = get_frame(p, pile);
     const PC_TEXTURE *texture;
@@ -95,7 +97,7 @@ void _pc_draw_walker(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     /* With the stack in hand he stands with it: the sheet is empty-handed. */
     if (at_door && walker->column >= 0 && scene->walker_van != NULL &&
         !(walker->boxes && (walker->column <= 1 || walker->column == 6))) {
-        sheet = get_sheet_column(walker, &scene->world.car_damage);
+        sheet = get_sheet_column(walker, &player->car_damage);
     } else if (at_door && (walker->column == 4 || walker->column == 5)) {
         return; /* seated: without the sheet, under the roof */
     }
@@ -117,8 +119,8 @@ void _pc_draw_walker(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         at[0] -= TUCKED * cosf(p->heading * DEG_TO_RAD);
         at[1] -= TUCKED * sinf(p->heading * DEG_TO_RAD);
     }
-    size = scene->world.walker.z < 0.0f
-               ? pc_get_height_scale(scene->world.walker.z)
+    size = player->walker.z < 0.0f
+               ? pc_get_height_scale(player->walker.z)
                : 1.0f; /* the eye is over him: only smaller */
     if (texture == NULL) {
         return;

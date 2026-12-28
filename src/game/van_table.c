@@ -74,19 +74,20 @@ void _pc_get_player_handling(PC_HANDLING *h, PC_FLEET_KIND kind)
 
 bool pc_set_player_van(PC_WORLD *w, PC_FLEET_KIND kind)
 {
-    const float angle = w->car.collider.angle / _PC_DEGREES;
+    PC_PLAYER *p = &w->players[0];
+    const float angle = p->car.collider.angle / _PC_DEGREES;
     const PC_VEC2 way = {cosf(angle), sinf(angle)};
-    const PC_VEC2 at = {w->car.collider.center[0], w->car.collider.center[1]};
+    const PC_VEC2 at = {p->car.collider.center[0], p->car.collider.center[1]};
 
     if (find_van(kind) == NULL) {
         return false;
     }
-    w->car_damage.kind = kind;
+    p->car_damage.kind = kind;
     if (pc_is_aboard(w)) {
-        _pc_get_player_handling(&w->boats.van, kind);
+        _pc_get_player_handling(&p->van, kind);
     } else {
-        _pc_stand_vehicle(&w->car, kind, at, way);
-        _pc_get_player_handling(&w->handling, kind);
+        _pc_stand_vehicle(&p->car, kind, at, way);
+        _pc_get_player_handling(&p->handling, kind);
     }
     return true;
 }

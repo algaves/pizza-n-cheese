@@ -31,7 +31,8 @@ bool _pc_is_kind_at_home(const PC_WORLD *w, int kind, const PC_VEC2 at)
 
 static float get_distance(const PC_WORLD *w, const PC_VEC2 at)
 {
-    return hypotf(at[0] - w->view.position[0], at[1] - w->view.position[1]);
+    const PC_PLAYER *p = &w->players[0];
+    return hypotf(at[0] - p->view.position[0], at[1] - p->view.position[1]);
 }
 
 /*
@@ -116,7 +117,7 @@ static PC_PERSON *find_walker(PC_WORLD *w, float sight)
 void _pc_spawn_bathers(PC_WORLD *w, const _PC_MOVERS *movers, bool cut)
 {
     PC_PEOPLE *people = &w->people;
-    const float sight = pc_get_people_sight(&w->view);
+    const float sight = pc_get_people_sight(&w->players[0].view);
     const float nearest = cut ? 0.0f : sight + NEAREST;
     int count = 0, slot = 0, i;
 

@@ -11,6 +11,7 @@ static const PC_CONTROLS idle;
 static PC_LEVEL level;
 static PC_ROAD_NETWORK network;
 static PC_WORLD world;
+static PC_PLAYER *const player = &world.players[0];
 
 static PC_TRAFFIC *const traffic = &world.traffic;
 static PC_TRAFFIC_CAR *const car = &world.traffic.cars[0];
@@ -41,8 +42,8 @@ static float get_view_distance(const PC_TRAFFIC_CAR *c)
 {
     const float *at = c->vehicle.collider.center;
 
-    return hypotf(at[0] - world.view.position[0],
-                  at[1] - world.view.position[1]);
+    return hypotf(at[0] - player->view.position[0],
+                  at[1] - player->view.position[1]);
 }
 
 /* Until the first vehicle drives at speed, on a lane or on a turn. */
@@ -134,8 +135,8 @@ static void test_breaking(void)
     CHECK(find_moment(false, 80.0f));
     world.traffic_damage[0].engine = 1.0f;
     for (i = 0; i < 60 * SECOND; i++) {
-        world.view.position[0] = car->vehicle.collider.center[0] + 850.0f;
-        world.view.position[1] = car->vehicle.collider.center[1];
+        player->view.position[0] = car->vehicle.collider.center[0] + 850.0f;
+        player->view.position[1] = car->vehicle.collider.center[1];
         pc_step_world(&world, &(PC_INPUT){.controls = idle});
         CHECK(car->state == PC_TRAFFIC_STUCK);
     }
@@ -150,8 +151,8 @@ static void test_breaking(void)
     at[0] = car->vehicle.collider.center[0];
     at[1] = car->vehicle.collider.center[1];
     for (i = 0; i < 60 * SECOND; i++) {
-        world.view.position[0] = at[0] + (at[0] > 0.0f ? -950.0f : 950.0f);
-        world.view.position[1] = at[1];
+        player->view.position[0] = at[0] + (at[0] > 0.0f ? -950.0f : 950.0f);
+        player->view.position[1] = at[1];
         pc_step_world(&world, &(PC_INPUT){.controls = idle});
         if (car->state == PC_TRAFFIC_DRIVING) {
             break;
@@ -210,8 +211,8 @@ static void test_wreck(void)
         for (k = 0; k < traffic->count; k++) {
             before[k] = traffic->cars[k].route[0];
         }
-        world.view.position[0] = map->junctions[junction].center[0];
-        world.view.position[1] = map->junctions[junction].center[1];
+        player->view.position[0] = map->junctions[junction].center[0];
+        player->view.position[1] = map->junctions[junction].center[1];
         pc_step_world(&world, &(PC_INPUT){.controls = idle});
         for (k = 1; k < traffic->count; k++) {
             const PC_TRAFFIC_CAR *c = &traffic->cars[k];
@@ -234,7 +235,7 @@ static void test_wreck(void)
 /* The player's pedals and wheel to run into the nearest vehicle. */
 static void chase(PC_CONTROLS *drive, int step)
 {
-    const PC_POLYGON *own = &world.car.collider;
+    const PC_POLYGON *own = &player->car.collider;
     float nearest = 1e6f, bearing = 0.0f;
     int k;
 
@@ -287,8 +288,8 @@ static void test_beside(bool at_line)
         for (k = 0; k < traffic->count; k++) {
             before[k] = traffic->cars[k].route[0];
         }
-        world.view.position[0] = at[0];
-        world.view.position[1] = at[1];
+        player->view.position[0] = at[0];
+        player->view.position[1] = at[1];
         pc_step_world(&world, &(PC_INPUT){.controls = idle});
         for (k = 1; k < traffic->count; k++) {
             const int now = traffic->cars[k].route[0];
@@ -350,8 +351,8 @@ static void test_facing(int first, int second)
     other->along = meeting;
     car->state = other->state = PC_TRAFFIC_KNOCKED;
     for (i = 0; i < 90 * SECOND; i++) {
-        world.view.position[0] = at[0];
-        world.view.position[1] = at[1];
+        player->view.position[0] = at[0];
+        player->view.position[1] = at[1];
         pc_step_world(&world, &(PC_INPUT){.controls = idle});
         still = car->still > still ? car->still : still;
         still = other->still > still ? other->still : still;
@@ -395,7 +396,7 @@ static void test_rampage(void)
         }
         chase(&drive, i);
         /* With his health gone he would be towed away from them. */
-        memset(world.car_damage.zones, 0, sizeof(world.car_damage.zones));
+        memset(player->car_damage.zones, 0, sizeof(player->car_damage.zones));
         pc_step_world(&world, &(PC_INPUT){.controls = drive});
         for (k = 0; k < world.hit_count; k++) {
             const PC_HIT_REF *a = &world.hits[k].a, *b = &world.hits[k].b;
@@ -419,8 +420,8 @@ static void test_rampage(void)
             if (hypotf(dx, dy) > 20.0f) {
                 jumps++;
                 CHECK(get_view_distance(c) > 890.0f);
-                CHECK(hypotf(before[k][0] - world.view.position[0],
-                             before[k][1] - world.view.position[1]) > 890.0f);
+                CHECK(hypotf(before[k][0] - player->view.position[0],
+                             before[k][1] - player->view.position[1]) > 890.0f);
             }
         }
     }
@@ -436,8 +437,8 @@ static void test_rampage(void)
             before[k][0] = traffic->cars[k].vehicle.collider.center[0];
             before[k][1] = traffic->cars[k].vehicle.collider.center[1];
         }
-        world.view.position[0] = 2100.0f; /* lanes within 1600 px of it */
-        world.view.position[1] = 0.0f;
+        player->view.position[0] = 2100.0f; /* lanes within 1600 px of it */
+        player->view.position[1] = 0.0f;
         pc_step_world(&world, &(PC_INPUT){.controls = idle});
         for (k = 0; k < traffic->count; k++) {
             const float *at = traffic->cars[k].vehicle.collider.center;

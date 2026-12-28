@@ -18,7 +18,7 @@ enum { UNKNOWN, IN, ON_FOOT };
 /* Of the van: a to d. */
 static int get_van(const PC_WORLD *w)
 {
-    switch ((int)w->car_damage.kind) {
+    switch ((int)w->players[0].car_damage.kind) {
     case PC_FLEET_DELIVERY_B:
         return 1;
     case PC_FLEET_DELIVERY_C:
@@ -38,23 +38,24 @@ static void slam(PC_SOUND_MIX *m, PC_SOUND door, float db)
 
 void _pc_step_seat_sound(PC_SOUND_MIX *m, const PC_WORLD *w)
 {
-    const bool closing = w->walker.seat == PC_SEAT_GETTING_IN &&
-                         w->walker.start_steps > 0;
+    const PC_PLAYER *p = &w->players[0];
+    const bool closing = p->walker.seat == PC_SEAT_GETTING_IN &&
+                         p->walker.start_steps > 0;
     const int seat = pc_is_on_foot(w) && !closing ? ON_FOOT : IN;
-    const bool moves = (w->walker.doors & (1u << w->car_damage.kind)) != 0;
-    const int door = pc_is_on_foot(w) ? w->walker.door : 0;
+    const bool moves = (p->walker.doors & (1u << p->car_damage.kind)) != 0;
+    const int door = pc_is_on_foot(w) ? p->walker.door : 0;
     const int was = m->door;
     const int van = get_van(w);
     const bool changed = m->seat != UNKNOWN && m->seat != seat &&
-                         (seat == ON_FOOT || w->walker.start_steps > 0);
+                         (seat == ON_FOOT || p->walker.start_steps > 0);
 
     m->seat = seat;
     m->door = door;
-    if (w->sunk) { /* a cut: nothing is left of it */
+    if (p->sunk) { /* a cut: nothing is left of it */
         m->seat_age = _PC_SEAT_DONE;
         return;
     }
-    if (moves && !w->sunk && (was == 0) != (door == 0)) {
+    if (moves && !p->sunk && (was == 0) != (door == 0)) {
         slam(m, door > 0 ? PC_SOUND_DOOR_OPEN : PC_SOUND_DOOR_CLOSE,
              door > 0 ? -5.0f : -6.0f);
     }
@@ -75,7 +76,7 @@ void _pc_step_seat_sound(PC_SOUND_MIX *m, const PC_WORLD *w)
         }
         return;
     }
-    m->driven = m->driven || w->throttle != 0.0f;
+    m->driven = m->driven || p->throttle != 0.0f;
     if (!moves && m->seat_age == 0) {
         slam(m, PC_SOUND_DOOR_OPEN, -5.0f);
     } else if (!moves && m->seat_age == IN_CLOSE) {

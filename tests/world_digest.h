@@ -104,21 +104,21 @@ static void add_player(DIGEST *d, const PC_WORLD *w)
     uint64_t *hash = &d->parts[DIGEST_CAR];
     int i;
 
-    add_vehicle(hash, &w->car);
-    add_damage(hash, &w->car_damage);
-    add_polygon(hash, &w->sensor);
-    ADD(hash, w->handling.mass);
-    ADD(hash, w->sensor_hit);
-    ADD(hash, w->throttle);
-    ADD(hash, w->fuel);
-    ADD(hash, w->car_z);
-    ADD(hash, w->car_vz);
-    ADD(hash, w->touching);
-    ADD(hash, w->sea_steps);
-    ADD(hash, w->sunk);
-    ADD(hash, w->sails);
-    ADD(hash, w->sail_steps);
-    ADD(hash, w->swapped);
+    add_vehicle(hash, &w->players[0].car);
+    add_damage(hash, &w->players[0].car_damage);
+    add_polygon(hash, &w->players[0].sensor);
+    ADD(hash, w->players[0].handling.mass);
+    ADD(hash, w->players[0].sensor_hit);
+    ADD(hash, w->players[0].throttle);
+    ADD(hash, w->players[0].fuel);
+    ADD(hash, w->players[0].car_z);
+    ADD(hash, w->players[0].car_vz);
+    ADD(hash, w->players[0].touching);
+    ADD(hash, w->players[0].sea_steps);
+    ADD(hash, w->players[0].sunk);
+    ADD(hash, w->players[0].sails);
+    ADD(hash, w->players[0].sail_steps);
+    ADD(hash, w->players[0].swapped);
     ADD(hash, w->crowded);
     for (i = 0; i < w->hit_count; i++) {
         ADD(hash, w->hits[i].a.type);
@@ -130,24 +130,24 @@ static void add_player(DIGEST *d, const PC_WORLD *w)
     }
 
     hash = &d->parts[DIGEST_WALKER];
-    add_person(hash, &w->walker.person);
-    ADD(hash, w->walker.seat);
-    ADD(hash, w->walker.start_steps);
-    ADD(hash, w->walker.z);
-    ADD(hash, w->walker.speed);
-    ADD(hash, w->walker.phase);
-    ADD(hash, w->walker.step);
-    ADD(hash, w->walker.side);
-    ADD(hash, w->walker.door);
+    add_person(hash, &w->players[0].walker.person);
+    ADD(hash, w->players[0].walker.seat);
+    ADD(hash, w->players[0].walker.start_steps);
+    ADD(hash, w->players[0].walker.z);
+    ADD(hash, w->players[0].walker.speed);
+    ADD(hash, w->players[0].walker.phase);
+    ADD(hash, w->players[0].walker.step);
+    ADD(hash, w->players[0].walker.side);
+    ADD(hash, w->players[0].walker.door);
 
     hash = &d->parts[DIGEST_VIEW];
-    ADD(hash, w->view.position);
-    ADD(hash, w->view.ahead);
-    ADD(hash, w->view.angle);
-    ADD(hash, w->view.spin);
-    ADD(hash, w->view.zoom);
-    ADD(hash, w->view.zoom_factor);
-    ADD(hash, w->view.nearness);
+    ADD(hash, w->players[0].view.position);
+    ADD(hash, w->players[0].view.ahead);
+    ADD(hash, w->players[0].view.angle);
+    ADD(hash, w->players[0].view.spin);
+    ADD(hash, w->players[0].view.zoom);
+    ADD(hash, w->players[0].view.zoom_factor);
+    ADD(hash, w->players[0].view.nearness);
 }
 
 static void add_delivery(uint64_t *hash, const PC_DELIVERY *job)
@@ -221,7 +221,7 @@ static void add_others(DIGEST *d, const PC_WORLD *w)
     }
 
     hash = &d->parts[DIGEST_BOATS];
-    ADD(hash, w->boats.aboard);
+    ADD(hash, w->players[0].aboard);
     for (i = 0; i < w->boats.count; i++) {
         add_vehicle(hash, &w->boats.items[i].vehicle);
         add_controls(hash, &w->boats.items[i].controls);
@@ -234,11 +234,11 @@ static void add_others(DIGEST *d, const PC_WORLD *w)
     ADD(hash, w->events.random);
     ADD(hash, w->events.now.kind);
     ADD(hash, w->events.now.car_count);
-    ADD(hash, w->events.wanted.on);
-    ADD(hash, w->events.wanted.offence_count);
-    ADD(hash, w->events.wanted.police);
-    ADD(hash, w->events.wanted.off_lane);
-    ADD(hash, w->events.wanted.fine);
+    ADD(hash, w->players[0].wanted.on);
+    ADD(hash, w->players[0].wanted.offence_count);
+    ADD(hash, w->players[0].wanted.police);
+    ADD(hash, w->players[0].wanted.off_lane);
+    ADD(hash, w->players[0].wanted.fine);
 }
 
 static inline void digest_world(DIGEST *d, const PC_WORLD *w)
@@ -249,7 +249,7 @@ static inline void digest_world(DIGEST *d, const PC_WORLD *w)
         d->parts[i] = UINT64_C(14695981039346656037);
     }
     add_player(d, w);
-    add_delivery(&d->parts[DIGEST_DELIVERY], &w->delivery);
+    add_delivery(&d->parts[DIGEST_DELIVERY], &w->players[0].delivery);
     add_others(d, w);
 }
 

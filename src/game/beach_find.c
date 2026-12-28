@@ -113,7 +113,8 @@ const char *_pc_add_beach_stops(PC_WORLD *w)
     int i;
 
     w->stops.beach_count = 0;
-    w->walker.person.kind = PC_PERSON_COURIER_WOMAN; /* who walks there */
+    /* Who walks there. */
+    w->players[0].walker.person.kind = PC_PERSON_COURIER_WOMAN;
     for (i = 0; i < beach->count; i++) {
         if (!_pc_add_open_stop(w, beach->spots[i].at, false)) {
             return "too many places on the beaches";

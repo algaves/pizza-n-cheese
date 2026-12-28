@@ -8,6 +8,7 @@
 static PC_LEVEL level;
 static PC_ROAD_NETWORK network;
 static PC_WORLD world;
+static PC_PLAYER *const player = &world.players[0];
 static PC_TRACKS tracks, twin;
 
 static void load(const char *text)
@@ -24,13 +25,13 @@ static void load(const char *text)
 /* Facing east at x, y, at speed m/s. */
 static void put(float x, float y, float speed)
 {
-    PC_VEHICLE *v = &world.car;
+    PC_VEHICLE *v = &player->car;
     PC_VEC2 at = {x, y};
 
     v->chassis.position[0] = x / v->ppu;
     v->chassis.position[1] = y / v->ppu;
     v->chassis.angle = 0.0;
-    v->velocity[0] = speed * world.handling.pixels_per_meter / v->ppu;
+    v->velocity[0] = speed * player->handling.pixels_per_meter / v->ppu;
     v->velocity[1] = v->angular_velocity = 0.0;
     pc_set_polygon_position(&v->collider, at);
     pc_set_polygon_angle(&v->collider, 0.0f);
@@ -114,7 +115,7 @@ static void test_wet(void)
     load("zone water -300 -150 300 300\nroad 200\n0 0\n2000 0\nend\n");
     put(-100.0f, 0.0f, 6.0f);
     step(0.6f, 0.0f, false, 900);
-    CHECK(world.car.collider.center[0] > PC_WET_FOR + 100.0f);
+    CHECK(player->car.collider.center[0] > PC_WET_FOR + 100.0f);
     CHECK(count_marks(PC_TRACK_WET) > 0);
     for (i = 0; i < tracks.mark_count; i++) {
         if (tracks.marks[i].row == PC_TRACK_WET) {

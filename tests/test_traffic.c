@@ -12,6 +12,7 @@ static const PC_CONTROLS idle;
 static PC_LEVEL level;
 static PC_ROAD_NETWORK network;
 static PC_WORLD world, other;
+static PC_PLAYER *const player = &world.players[0];
 
 static bool parse(const char *text)
 {
@@ -132,16 +133,16 @@ static void test_following(void)
 static void block_way(float distance)
 {
     const PC_TRAFFIC_CAR *car = &world.traffic.cars[0];
-    PC_VEHICLE *player = &world.car;
+    PC_VEHICLE *blocker = &player->car;
     PC_VEC2 at, way;
 
     pc_get_track_point(&world.traffic.map, car->route[0],
                        car->along + distance, at, way);
-    player->chassis.position[0] = at[0] / player->ppu;
-    player->chassis.position[1] = at[1] / player->ppu;
-    player->chassis.angle = 90.0 - atan2f(way[1], way[0]) * 57.29578f;
-    pc_set_polygon_position(&player->collider, at);
-    pc_set_polygon_angle(&player->collider, (float)-player->chassis.angle);
+    blocker->chassis.position[0] = at[0] / blocker->ppu;
+    blocker->chassis.position[1] = at[1] / blocker->ppu;
+    blocker->chassis.angle = 90.0 - atan2f(way[1], way[0]) * 57.29578f;
+    pc_set_polygon_position(&blocker->collider, at);
+    pc_set_polygon_angle(&blocker->collider, (float)-blocker->chassis.angle);
 }
 
 /* It stops short of what is in its way, stays there, and goes on after. */
@@ -171,15 +172,15 @@ static void test_stopping(void)
     CHECK(get_speed(car) < 0.5f);
     stood[0] = car->vehicle.collider.center[0];
     stood[1] = car->vehicle.collider.center[1];
-    CHECK(hypotf(world.car.collider.center[0] - stood[0],
-                 world.car.collider.center[1] - stood[1]) < 60.0f);
+    CHECK(hypotf(player->car.collider.center[0] - stood[0],
+                 player->car.collider.center[1] - stood[1]) < 60.0f);
     for (i = 0; i < 10 * SECOND; i++) {
         pc_step_world(&world, &(PC_INPUT){.controls = idle});
     }
     CHECK(hypotf(car->vehicle.collider.center[0] - stood[0],
                  car->vehicle.collider.center[1] - stood[1]) < 0.5f);
-    world.car.chassis.position[0] += aside[0];
-    pc_translate_polygon(&world.car.collider, aside);
+    player->car.chassis.position[0] += aside[0];
+    pc_translate_polygon(&player->car.collider, aside);
     for (i = 0; i < 3 * SECOND; i++) {
         pc_step_world(&world, &(PC_INPUT){.controls = idle});
     }
@@ -237,10 +238,10 @@ static void put_player(PC_WORLD *w, float x, float y)
 {
     PC_VEC2 at = {x, y};
 
-    w->car.chassis.position[0] = x / w->car.ppu;
-    w->car.chassis.position[1] = y / w->car.ppu;
-    pc_set_polygon_position(&w->car.collider, at);
-    pc_init_camera(&w->view, &w->car);
+    w->players[0].car.chassis.position[0] = x / w->players[0].car.ppu;
+    w->players[0].car.chassis.position[1] = y / w->players[0].car.ppu;
+    pc_set_polygon_position(&w->players[0].car.collider, at);
+    pc_init_camera(&w->players[0].view, &w->players[0].car);
 }
 
 static int count_near(const PC_WORLD *w, float ahead, float reach)
@@ -249,9 +250,10 @@ static int count_near(const PC_WORLD *w, float ahead, float reach)
 
     for (i = 0; i < w->traffic.count; i++) {
         const float *at = w->traffic.cars[i].vehicle.collider.center;
-        const float x = at[0] - w->view.position[0];
+        const float x = at[0] - w->players[0].view.position[0];
 
-        count += x > ahead && hypotf(x, at[1] - w->view.position[1]) < reach;
+        count += x > ahead &&
+                 hypotf(x, at[1] - w->players[0].view.position[1]) < reach;
     }
     return count;
 }
@@ -277,14 +279,15 @@ static void test_moving_camera(void)
             put_player(&world, -2900.0f, 300.0f);
             put_player(&other, -2900.0f, 300.0f);
         }
-        memcpy(view, world.view.position, sizeof(view));
+        memcpy(view, player->view.position, sizeof(view));
         for (k = 0; k < PC_MAX_TRAFFIC; k++) {
             memcpy(before[k], world.traffic.cars[k].vehicle.collider.center,
                    sizeof(before[k]));
         }
         /* With his health gone he would be towed onto a lane, among them. */
-        memset(world.car_damage.zones, 0, sizeof(world.car_damage.zones));
-        memset(other.car_damage.zones, 0, sizeof(other.car_damage.zones));
+        memset(player->car_damage.zones, 0, sizeof(player->car_damage.zones));
+        memset(other.players[0].car_damage.zones, 0,
+               sizeof(other.players[0].car_damage.zones));
         pc_step_world(&world, &(PC_INPUT){.controls = drive});
         pc_step_world(&other, &(PC_INPUT){.controls = drive});
         hits += count_hits(&world);

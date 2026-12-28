@@ -21,6 +21,7 @@ static bool is_moving(const PC_WORLD *w, int i)
 /* Marks who has another in reach; the number of them. */
 static int find_near(const PC_WORLD *w, bool near[CAR + 1])
 {
+    const PC_PLAYER *p = &w->players[0];
     const PC_BOATS *boats = &w->boats;
     const bool low = pc_is_player_low(w);
     int i, k, count = 0;
@@ -28,12 +29,12 @@ static int find_near(const PC_WORLD *w, bool near[CAR + 1])
     memset(near, 0, (CAR + 1) * sizeof(near[0]));
     for (i = 0; i <= boats->count; i++) {
         const bool car = i == boats->count;
-        const float *at = car ? w->car.collider.center
+        const float *at = car ? p->car.collider.center
                               : boats->items[i].vehicle.collider.center;
         const float length =
             car ? (pc_is_aboard(w)
-                       ? pc_boats[boats->items[boats->aboard - 1].kind].length
-                       : pc_fleet[w->car_damage.kind].length)
+                       ? pc_boats[boats->items[p->aboard - 1].kind].length
+                       : pc_fleet[p->car_damage.kind].length)
                 : pc_boats[boats->items[i].kind].length;
 
         if (car ? !low : !is_moving(w, i)) {
@@ -44,7 +45,7 @@ static int find_near(const PC_WORLD *w, bool near[CAR + 1])
             const float reach =
                 (length + pc_boats[boats->items[k].kind].length) / 2.0f;
 
-            if (k != i && k != boats->aboard - 1 &&
+            if (k != i && k != p->aboard - 1 &&
                 fabsf(at[0] - other[0]) < reach &&
                 fabsf(at[1] - other[1]) < reach) {
                 near[car ? CAR : i] = near[k] = true;
@@ -57,10 +58,11 @@ static int find_near(const PC_WORLD *w, bool near[CAR + 1])
 
 static void load(PC_BODY *body, const PC_WORLD *w, int i)
 {
+    const PC_PLAYER *p = &w->players[0];
     PC_HANDLING handling;
 
     if (i == CAR) {
-        pc_load_vehicle_body(body, &w->car, &w->handling);
+        pc_load_vehicle_body(body, &p->car, &p->handling);
     } else {
         const PC_BOAT *b = &w->boats.items[i];
 
@@ -76,10 +78,11 @@ static void load(PC_BODY *body, const PC_WORLD *w, int i)
 static void store(PC_WORLD *w, int i, const PC_BODY *solved,
                   const PC_BODY *loaded)
 {
+    PC_PLAYER *p = &w->players[0];
     PC_HANDLING handling;
 
     if (i == CAR) {
-        pc_store_vehicle_body(solved, loaded, &w->car, &w->handling);
+        pc_store_vehicle_body(solved, loaded, &p->car, &p->handling);
     } else if (is_moving(w, i)) {
         PC_BOAT *b = &w->boats.items[i];
 
@@ -103,6 +106,7 @@ static PC_HIT_REF get_ref(int i)
 static void record(PC_WORLD *w, const PC_CONTACT *k, const PC_BODY *bodies,
                    const int *which, float impulse)
 {
+    PC_PLAYER *p = &w->players[0];
     const int last = k->count - 1;
     const bool player = which[k->a] == CAR || which[k->b] == CAR;
     PC_HIT hit;
@@ -117,9 +121,9 @@ static void record(PC_WORLD *w, const PC_CONTACT *k, const PC_BODY *bodies,
     hit.severity[0] = impulse * bodies[k->a].inverse_mass;
     hit.severity[1] = impulse * bodies[k->b].inverse_mass;
     hit.zone[0] = hit.zone[1] = -1;
-    if (player && !w->touching) {
-        w->touching = true;
-        w->touch = hit;
+    if (player && !p->touching) {
+        p->touching = true;
+        p->touch = hit;
     }
     if (fmaxf(hit.severity[0], hit.severity[1]) < PC_LEAST_HIT ||
         w->hit_count == PC_MAX_CONTACTS) {
@@ -129,8 +133,8 @@ static void record(PC_WORLD *w, const PC_CONTACT *k, const PC_BODY *bodies,
         const int side = which[k->b] == CAR;
 
         hit.zone[side] = (int8_t)pc_add_damage(
-            &w->car_damage, &w->car.collider, k->points[0], k->points[last],
-            hit.severity[side] * pc_get_van(w->car_damage.kind)->armour);
+            &p->car_damage, &p->car.collider, k->points[0], k->points[last],
+            hit.severity[side] * pc_get_van(p->car_damage.kind)->armour);
     }
     w->hits[w->hit_count++] = hit;
 }

@@ -150,7 +150,7 @@ float _pc_see_people(const PC_WORLD *w, int index, const _PC_PIECE *pieces,
         }
     }
     if (pc_is_on_foot(w)) {
-        look_at(&look, &w->walker.person, true);
+        look_at(&look, &w->players[0].walker.person, true);
     }
     /* Off its lane, its path is not its route. */
     if (w->people.wanted > 0 && car->state == PC_TRAFFIC_DRIVING &&
@@ -162,11 +162,12 @@ float _pc_see_people(const PC_WORLD *w, int index, const _PC_PIECE *pieces,
 
 bool _pc_has_person_near(const PC_WORLD *w, const PC_VEC2 place, float reach)
 {
+    const PC_PLAYER *player = &w->players[0];
     int i;
 
     if (pc_is_on_foot(w) &&
-        hypotf(w->walker.person.place[0] - place[0],
-               w->walker.person.place[1] - place[1]) <= reach) {
+        hypotf(player->walker.person.place[0] - place[0],
+               player->walker.person.place[1] - place[1]) <= reach) {
         return true;
     }
     for (i = 0; i < PC_MAX_PEOPLE && w->people.wanted > 0; i++) {

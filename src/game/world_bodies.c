@@ -29,7 +29,8 @@ static void step_body(PC_BODY *b, const PC_TERRAIN_MAP *map, float ppm,
 
 void _pc_step_bodies(PC_WORLD *w, const PC_TERRAIN_MAP *map, float dt)
 {
-    const float ppm = w->handling.pixels_per_meter;
+    PC_PLAYER *p = &w->players[0];
+    const float ppm = p->handling.pixels_per_meter;
     _PC_SCRATCH s;
     PC_BODY loaded, traffic[PC_MAX_TRAFFIC];
     PC_HANDLING handling;
@@ -56,7 +57,7 @@ void _pc_step_bodies(PC_WORLD *w, const PC_TERRAIN_MAP *map, float dt)
         pc_load_vehicle_body(&traffic[i], &car->vehicle, &handling);
         s.bodies[s.traffic + i] = traffic[i];
     }
-    pc_load_vehicle_body(&loaded, &w->car, &w->handling);
+    pc_load_vehicle_body(&loaded, &p->car, &p->handling);
     _pc_add_near_obstacles(w, &loaded, &s);
     s.bodies[s.player] = loaded;
 
@@ -80,6 +81,6 @@ void _pc_step_bodies(PC_WORLD *w, const PC_TERRAIN_MAP *map, float dt)
         pc_store_vehicle_body(&s.bodies[s.traffic + i], &traffic[i],
                               &car->vehicle, &handling);
     }
-    pc_store_vehicle_body(&s.bodies[s.player], &loaded, &w->car,
-                          &w->handling);
+    pc_store_vehicle_body(&s.bodies[s.player], &loaded, &p->car,
+                          &p->handling);
 }

@@ -13,8 +13,9 @@
 
 static PC_TERRAIN_TYPE get_under(const PC_WORLD *w)
 {
-    return pc_get_world_terrain(w, w->car.collider.center[0],
-                                w->car.collider.center[1],
+    const PC_PLAYER *p = &w->players[0];
+    return pc_get_world_terrain(w, p->car.collider.center[0],
+                                p->car.collider.center[1],
                                 pc_is_player_low(w));
 }
 
@@ -73,8 +74,9 @@ static void land(PC_SOUND_MIX *m, const PC_WORLD *w, float jump)
 
 static void step_fall(PC_SOUND_MIX *m, const PC_WORLD *w)
 {
+    const PC_PLAYER *p = &w->players[0];
     const bool airborne = _pc_is_airborne(w);
-    const float jump = (w->car_vz - m->car_vz) / _PC_PPM;
+    const float jump = (p->car_vz - m->car_vz) / _PC_PPM;
 
     if (airborne) {
         m->aloft = true;
@@ -86,7 +88,7 @@ static void step_fall(PC_SOUND_MIX *m, const PC_WORLD *w)
     } else if (m->aloft && !airborne && ++m->low > GENTLE_STEPS) {
         m->aloft = false;
     }
-    m->car_vz = w->car_vz;
+    m->car_vz = p->car_vz;
 }
 
 /* Into the water without a fall, as the tracks throw their splashes. */
@@ -123,7 +125,7 @@ void _pc_step_falls(PC_SOUND_MIX *m, const PC_WORLD *w, const PC_TRACKS *t)
     int i;
 
     m->water_wait -= m->water_wait > 0;
-    if (w->sunk) {
+    if (w->players[0].sunk) {
         m->aloft = m->soaked = m->wet = false;
         m->car_vz = 0.0f;
         m->sinking = 0;

@@ -46,12 +46,13 @@ PC_TERRAIN_TYPE pc_get_world_terrain(const PC_WORLD *w, float x, float y,
 
 bool pc_is_player_low(const PC_WORLD *w)
 {
-    return w->heights.drop > 0.0f && w->car_z < -w->heights.drop / 2.0f;
+    return w->heights.drop > 0.0f &&
+           w->players[0].car_z < -w->heights.drop / 2.0f;
 }
 
 bool pc_is_player_under_span(const PC_WORLD *w)
 {
-    const PC_POLYGON *p = &w->car.collider;
+    const PC_POLYGON *p = &w->players[0].car.collider;
     bool under;
     int i;
 

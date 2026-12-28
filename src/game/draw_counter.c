@@ -17,15 +17,16 @@ static void put_cell(const _PC_DIAL *d, PC_HUD picture, float x, float from,
 
 void _pc_draw_time_left(const _PC_DIAL *d, const PC_WORLD *w)
 {
-    const int order = pc_get_delivery_order(&w->delivery);
+    const PC_PLAYER *p = &w->players[0];
+    const int order = pc_get_delivery_order(&p->delivery);
     PC_HUD digits;
     int left;
 
-    if (w->delivery.state != PC_JOB_DELIVERING || order < 0) {
+    if (p->delivery.state != PC_JOB_DELIVERING || order < 0) {
         _pc_put_dial(d, PC_HUD_SHUTTER, 21.5f, 64.0f);
         return;
     }
-    left = (w->delivery.orders[order].left + 119) / 120; /* steps to s */
+    left = (p->delivery.orders[order].left + 119) / 120; /* steps to s */
     left = left > 599 ? 599 : left;
     digits = left <= RED ? PC_HUD_DIGITS_RED : PC_HUD_DIGITS;
     put_cell(d, digits, 14.5f, 6.0f * (float)(left / 60), 6.0f);

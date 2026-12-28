@@ -7,7 +7,7 @@
 /* The velocity of one side of a contact, m/s; 0 for what stands. */
 static void get_velocity(const PC_WORLD *w, PC_HIT_REF ref, PC_VEC2 out)
 {
-    const float ppm = (float)w->handling.pixels_per_meter;
+    const float ppm = (float)w->players[0].handling.pixels_per_meter;
     PC_WORLD_VEHICLE v;
 
     out[0] = out[1] = 0.0f;
@@ -34,16 +34,17 @@ static bool scrapes(PC_HIT_REF ref)
 
 void _pc_step_scrape(PC_SOUND_MIX *m, const PC_WORLD *w)
 {
+    const PC_PLAYER *p = &w->players[0];
     float gain = 0.0f;
 
-    if (w->touching && scrapes(w->touch.a) && scrapes(w->touch.b)) {
+    if (p->touching && scrapes(p->touch.a) && scrapes(p->touch.b)) {
         PC_VEC2 a, b;
         float t;
 
-        get_velocity(w, w->touch.a, a);
-        get_velocity(w, w->touch.b, b);
-        t = fabsf((a[0] - b[0]) * w->touch.normal[1] -
-                  (a[1] - b[1]) * w->touch.normal[0]);
+        get_velocity(w, p->touch.a, a);
+        get_velocity(w, p->touch.b, b);
+        t = fabsf((a[0] - b[0]) * p->touch.normal[1] -
+                  (a[1] - b[1]) * p->touch.normal[0]);
         if (t > LEAST) {
             m->scrape_left = LINGER;
             m->scrape_gain = _pc_gain(-10.0f) * _pc_smooth(1.0f, 10.0f, t);

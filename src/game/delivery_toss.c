@@ -18,10 +18,11 @@
 /* The van inside an order's circle. A boulevard's far lanes count too. */
 static bool is_in_reach(const PC_WORLD *w, const PC_ORDER *order)
 {
+    const PC_PLAYER *p = &w->players[0];
     const PC_STOP *stop = pc_get_order_stop(&w->stops, order);
-    const float *van = w->car.collider.center;
+    const float *van = p->car.collider.center;
 
-    if (fabsf(w->car_z -
+    if (fabsf(p->car_z -
               pc_get_height(&w->heights, stop->at[0], stop->at[1])) > LAND) {
         return false;
     }
@@ -31,22 +32,23 @@ static bool is_in_reach(const PC_WORLD *w, const PC_ORDER *order)
 
 static void launch(PC_WORLD *w, const PC_ORDER *order)
 {
+    PC_PLAYER *p = &w->players[0];
     const PC_STOP *stop = pc_get_order_stop(&w->stops, order);
-    const float *van = w->car.collider.center;
-    PC_TOSS *toss = w->delivery.tosses;
+    const float *van = p->car.collider.center;
+    PC_TOSS *toss = p->delivery.tosses;
     float steps;
     int i;
 
     /* A free one; with none, the first lands without its bell. */
     for (i = 1; i < PC_MAX_PIZZAS && toss->steps > 0; i++) {
-        toss = &w->delivery.tosses[i];
+        toss = &p->delivery.tosses[i];
     }
     steps = hypotf(stop->door[0] - van[0], stop->door[1] - van[1]) / PACE *
             120.0f;
     *toss = (PC_TOSS){
         .from = {van[0], van[1]},
         .to = {stop->door[0], stop->door[1]},
-        .from_z = w->car_z,
+        .from_z = p->car_z,
         .to_z = pc_get_height(&w->heights, stop->door[0], stop->door[1]),
         .steps = (int)fminf(fmaxf(steps, LEAST_STEPS), MOST_STEPS),
         .beach = order->beach};
@@ -69,7 +71,8 @@ void _pc_step_tosses(PC_DELIVERY *d)
 
 void _pc_toss_pizza(PC_WORLD *w, bool horn)
 {
-    PC_DELIVERY *d = &w->delivery;
+    PC_PLAYER *p = &w->players[0];
+    PC_DELIVERY *d = &p->delivery;
     const bool pressed = horn && !d->horn;
     int i, at = -1;
 
@@ -88,7 +91,7 @@ void _pc_toss_pizza(PC_WORLD *w, bool horn)
         launch(w, &d->orders[at]);
         d->tossed = true;
         _pc_pay_order(d, at,
-                      pc_get_van((PC_FLEET_KIND)w->car_damage.kind)->price);
+                      pc_get_van((PC_FLEET_KIND)p->car_damage.kind)->price);
         _pc_close_round(d);
     }
 }

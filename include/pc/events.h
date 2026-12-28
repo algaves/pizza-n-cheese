@@ -80,7 +80,6 @@ typedef struct PC_EVENTS {
     uint32_t random;
     int tries; /* since the last one */
     PC_EMERGENCY now;
-    PC_WANTED wanted;
 } PC_EVENTS;
 
 #endif

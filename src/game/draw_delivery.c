@@ -169,7 +169,7 @@ static void draw_mark(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 void _pc_draw_delivery_marks(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                              const _PC_SCOPE *scope, _PC_MARKS which)
 {
-    const PC_DELIVERY *d = &scene->world.delivery;
+    const PC_DELIVERY *d = &scene->world.players[0].delivery;
     const PC_STOPS *stops = &scene->world.stops;
     int i;
 

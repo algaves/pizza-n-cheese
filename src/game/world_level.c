@@ -145,6 +145,7 @@ static void pave_ramps(PC_WORLD *w)
 const char *pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
                            const PC_ROAD_NETWORK *network)
 {
+    PC_PLAYER *p = &w->players[0];
     const char *problem, *full;
 
     full = _pc_add_buildings(w, level);
@@ -163,7 +164,7 @@ const char *pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
         }
         pave_ramps(w);
     }
-    w->car_z = w->car_vz = 0.0f;
+    p->car_z = p->car_vz = 0.0f;
     w->outside = level->sea ? PC_TERRAIN_SEA : PC_TERRAIN_ASPHALT;
     w->props.count = 0;
     pc_index_world(w); /* the next two look for buildings and rails */

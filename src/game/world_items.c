@@ -18,10 +18,11 @@ void _pc_add_items(PC_WORLD *w, const PC_LEVEL *level)
 
 bool _pc_is_near_player(const PC_WORLD *w, const PC_VEC2 at, float reach)
 {
-    const PC_FLEET_VEHICLE *size = &pc_fleet[w->car_damage.kind];
-    const float turn = w->car.collider.angle / _PC_DEGREES;
-    const float x = at[0] - w->car.collider.center[0];
-    const float y = at[1] - w->car.collider.center[1];
+    const PC_PLAYER *p = &w->players[0];
+    const PC_FLEET_VEHICLE *size = &pc_fleet[p->car_damage.kind];
+    const float turn = p->car.collider.angle / _PC_DEGREES;
+    const float x = at[0] - p->car.collider.center[0];
+    const float y = at[1] - p->car.collider.center[1];
     const float c = cosf(turn), s = sinf(turn);
 
     return fabsf(x * c + y * s) < size->length / 2.0f + reach &&
@@ -31,8 +32,9 @@ bool _pc_is_near_player(const PC_WORLD *w, const PC_VEC2 at, float reach)
 /* True if the nose, the middle or the tail of the player's is over the area. */
 bool _pc_is_on_area(const PC_WORLD *w, const PC_SERVICE *s)
 {
-    const PC_POLYGON *car = &w->car.collider;
-    const float half = pc_fleet[w->car_damage.kind].length / 2.0f;
+    const PC_PLAYER *p = &w->players[0];
+    const PC_POLYGON *car = &p->car.collider;
+    const float half = pc_fleet[p->car_damage.kind].length / 2.0f;
     const float turn = car->angle / _PC_DEGREES;
     int i;
 
@@ -53,10 +55,11 @@ bool _pc_is_on_area(const PC_WORLD *w, const PC_SERVICE *s)
 
 void _pc_step_items(PC_WORLD *w)
 {
+    PC_PLAYER *p = &w->players[0];
     int i;
 
-    if (w->sail_steps > 0 && --w->sail_steps == 0) {
-        w->sails = false;
+    if (p->sail_steps > 0 && --p->sail_steps == 0) {
+        p->sails = false;
     }
     for (i = 0; i < w->item_count; i++) {
         PC_ITEM *item = &w->items[i];
@@ -66,21 +69,21 @@ void _pc_step_items(PC_WORLD *w)
             continue;
         }
         /* Not from the water under a bridge, nor in the air. */
-        if (fabsf(w->car_z) > LAND || !_pc_is_near_player(w, item->at, REACH)) {
+        if (fabsf(p->car_z) > LAND || !_pc_is_near_player(w, item->at, REACH)) {
             continue;
         }
         item->wait = BACK_STEPS;
         switch (item->kind) {
         case PC_ITEM_FUEL:
-            w->fuel = fminf(w->fuel + FUEL, 1.0f);
+            p->fuel = fminf(p->fuel + FUEL, 1.0f);
             break;
         case PC_ITEM_WRENCH:
             _pc_repair_player(w, REPAIR);
             break;
         case PC_ITEM_HELM:
-            if (!w->sails || w->sail_steps > 0) { /* the trial has no end */
-                w->sails = true;
-                w->sail_steps = PC_SAIL_STEPS;
+            if (!p->sails || p->sail_steps > 0) { /* the trial has no end */
+                p->sails = true;
+                p->sail_steps = PC_SAIL_STEPS;
             }
             break;
         default:

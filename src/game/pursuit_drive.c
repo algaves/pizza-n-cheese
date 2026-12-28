@@ -24,7 +24,7 @@ static bool may_home(const PC_WORLD *w, const PC_TRAFFIC_CAR *car)
 {
     const PC_POLYGON *shape = &car->vehicle.collider;
     const float angle = shape->angle / _PC_DEGREES;
-    const bool off = w->events.wanted.off_lane > OFF_LANE;
+    const bool off = w->players[0].wanted.off_lane > OFF_LANE;
     PC_VEC2 at, going;
     float dx, dy;
 

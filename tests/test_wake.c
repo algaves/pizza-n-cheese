@@ -7,6 +7,7 @@
 static PC_LEVEL level;
 static PC_ROAD_NETWORK network;
 static PC_WORLD world;
+static PC_PLAYER *const player = &world.players[0];
 static PC_TRACKS tracks;
 
 #define ISLAND                                                                \
@@ -65,7 +66,7 @@ static void test_waves(void)
     float inner, outer, slow, fast, unused;
 
     load();
-    world.sails = true;
+    player->sails = true;
     sail(&c, 1500.0f, 0.0f, 3.0f, 0.0f, 200);
     CHECK(tracks.wave_count > 0 && tracks.next_puff > 0);
     slow = get_spread(1, &unused) / (3.0f * 9.0f);
@@ -91,7 +92,7 @@ static void test_shore(void)
     CHECK(pc_get_collar(&world, &pc_van_hull, &c, 0, quads) == 0.0f);
     c.at[0] = 1600.0f;
     CHECK(pc_get_collar(&world, &pc_van_hull, &c, 0, quads) == 0.0f); /* in the air */
-    world.car_z = -world.heights.drop;
+    player->car_z = -world.heights.drop;
     CLOSE(pc_get_collar(&world, &pc_van_hull, &c, 0, quads), 1.0, 1e-5);
     /* half in, across the coast */
     for (c.at[0] = 1100.0f; c.at[0] < 1500.0f &&
@@ -103,7 +104,7 @@ static void test_shore(void)
         dry += quads[i].strength[0] == 0.0f;
     }
     CHECK(dry > 0 && dry < PC_OUTLINE);
-    world.car_z = 0.0f; /* up on a wall or a pier, past its edge */
+    player->car_z = 0.0f; /* up on a wall or a pier, past its edge */
     CHECK(pc_get_collar(&world, &pc_van_hull, &c, 0, quads) == 0.0f);
 }
 
@@ -115,19 +116,19 @@ static void test_power_up(void)
     int i;
 
     load();
-    world.sails = true;
-    world.car.chassis.position[0] = at[0] / world.car.ppu;
-    world.car.chassis.position[1] = 0.0;
-    pc_set_polygon_position(&world.car.collider, at);
-    world.car_z = -world.heights.drop;
+    player->sails = true;
+    player->car.chassis.position[0] = at[0] / player->car.ppu;
+    player->car.chassis.position[1] = 0.0;
+    pc_set_polygon_position(&player->car.collider, at);
+    player->car_z = -world.heights.drop;
     for (i = 0; i < 2 * PC_SINK_STEPS; i++) {
         pc_step_world(&world, &(PC_INPUT){.controls = go});
         pc_step_tracks(&tracks, &world, &level, &network, &go);
     }
-    CHECK(!world.sunk && world.sea_steps == 0 && world.throttle == 1.0f);
+    CHECK(!player->sunk && player->sea_steps == 0 && player->throttle == 1.0f);
     CHECK(tracks.sinking[0].count == 0 && tracks.wave_count > 0);
     printf("top speed afloat: %.1f km/h\n", pc_get_player_speed(&world));
-    world.sails = false;
+    player->sails = false;
     pc_step_world(&world, &(PC_INPUT){.controls = go});
     pc_step_tracks(&tracks, &world, &level, &network, &go);
     CHECK(tracks.sinking[0].count == 1);

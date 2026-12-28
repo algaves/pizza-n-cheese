@@ -21,6 +21,7 @@
 
 static PC_STAGE stage;
 static PC_DRIVE_SCENE state;
+static PC_PLAYER *const player = &state.world.players[0];
 static FILE *record;
 static PC_WORLD twin; /* of the scene's, given its inputs alone */
 static int steps, strays;
@@ -81,12 +82,12 @@ static void press(int code, const PC_CONTROLS *input)
 /* Runs straight to a place; true if he arrives. */
 static bool run_to(const PC_VEC2 to)
 {
-    const PC_PERSON *p = &state.world.walker.person;
+    const PC_PERSON *p = &player->walker.person;
     int i;
 
     for (i = 0; i < 30 * SECOND; i++) {
         const float dx = to[0] - p->place[0], dy = to[1] - p->place[1];
-        const float a = state.world.view.angle * 0.01745329f;
+        const float a = player->view.angle * 0.01745329f;
         const float far = hypotf(dx, dy);
         const PC_CONTROLS input = {
             .walk_x = (cosf(a) * dx - sinf(a) * dy) / far,
@@ -109,20 +110,20 @@ static void walk_and_drive(void)
                              back = {.throttle = -1.0f, .steering = -0.3f},
                              stop = {.handbrake = true};
     const PC_WORLD *w = &state.world;
-    const PC_DELIVERY *job = &w->delivery;
+    const PC_DELIVERY *job = &w->players[0].delivery;
     const uint32_t before = job->random;
     static const PC_VEC2 corners[] = {{-25.0f, -120.0f}, {-25.0f, -345.0f}};
     PC_VEC2 van, door; /* his way between them goes round the building */
     float factor;
     int i;
 
-    CHECK(w->walker.seat == PC_SEAT_ON_FOOT);
+    CHECK(w->players[0].walker.seat == PC_SEAT_ON_FOOT);
     hold(&idle, SECOND);
-    van[0] = w->walker.person.place[0];
-    van[1] = w->walker.person.place[1];
+    van[0] = w->players[0].walker.person.place[0];
+    van[1] = w->players[0].walker.person.place[1];
     memcpy(door, w->stops.bases[0].door, sizeof(door));
     CHECK(run_to(corners[0]) && run_to(corners[1]) && run_to(door));
-    CHECK(w->walker.person.move == PC_MOVE_WALK);
+    CHECK(w->players[0].walker.person.move == PC_MOVE_WALK);
     for (i = 0; i < 30 * SECOND && job->pizzas == 0; i++) {
         hold(&idle, 1);
     }
@@ -132,29 +133,29 @@ static void walk_and_drive(void)
     hold(&idle, 6 * SECOND);
     CHECK(!pc_is_on_foot(w));
 
-    factor = w->view.zoom_factor;
+    factor = w->players[0].view.zoom_factor;
     send(PC_EVENT_ZOOM, 0, -2.0f, &idle);
     hold(&idle, 1);
-    CHECK(w->view.zoom_factor < factor);
+    CHECK(w->players[0].view.zoom_factor < factor);
     hold(&in, SECOND);
-    CHECK(w->view.zoom_factor > factor);
+    CHECK(w->players[0].view.zoom_factor > factor);
     hold(&horn, SECOND / 2);
     for (i = 0; i < 40 && pc_get_player_health(w) == 1.0f; i++) {
         hold(&turn, SECOND);
     }
-    CHECK(pc_get_player_health(w) < 1.0f && w->fuel < 1.0f);
+    CHECK(pc_get_player_health(w) < 1.0f && w->players[0].fuel < 1.0f);
     CHECK(job->random != before && job->order_count > 0);
     press('r', &back);
     hold(&back, 1);
-    CHECK(pc_get_player_health(w) == 1.0f && w->fuel > 0.99f);
+    CHECK(pc_get_player_health(w) == 1.0f && w->players[0].fuel > 0.99f);
     hold(&back, 2 * SECOND);
     press('b', &turn);
     hold(&turn, 1);
-    CHECK(w->sails);
+    CHECK(w->players[0].sails);
     hold(&turn, 5 * SECOND);
     press('b', &turn);
     hold(&turn, 1);
-    CHECK(!w->sails);
+    CHECK(!w->players[0].sails);
     hold(&stop, 5 * SECOND);
 }
 
@@ -177,7 +178,8 @@ static bool stand_by_boat(void)
 
             if (pc_get_height(&w->heights, at[0], at[1]) == 0.0f &&
                 pc_get_terrain_at(&map, at[0], at[1]) != PC_TERRAIN_SEA) {
-                _pc_stand_vehicle(&w->car, (PC_FLEET_KIND)w->car_damage.kind,
+                _pc_stand_vehicle(&w->players[0].car,
+                                  (PC_FLEET_KIND)w->players[0].car_damage.kind,
                                   at, east);
                 return true;
             }
@@ -212,7 +214,8 @@ static void sail(void)
     push(PC_EVENT_KEY_DOWN, 'b', 0.0f);
     push(PC_EVENT_ZOOM, 0, 1.0f);
     hold(&idle, 2);
-    CHECK(pc_is_aboard(w) && w->sails && pc_get_player_health(w) == 1.0f);
+    CHECK(pc_is_aboard(w) && w->players[0].sails &&
+          pc_get_player_health(w) == 1.0f);
     hold(&astern, 3 * SECOND);
 }
 
@@ -235,7 +238,7 @@ static void test_run(PC_GRAPHICS *g)
 
     scene.step = step_and_note;
     start(g, &scene);
-    CHECK(state.world.walker.doors != 0);
+    CHECK(player->walker.doors != 0);
     twin = state.world;
     walk_and_drive();
     sail();
@@ -256,20 +259,22 @@ static void test_once(PC_GRAPHICS *g)
     hold(&idle, 1);
     pc_draw_stage(&stage, 0.5f, g); /* and two more frames without any */
     pc_draw_stage(&stage, 0.9f, g);
-    CHECK(!w->sails && state.input.sail && state.input.notches == 1.0f);
-    factor = w->view.zoom_factor;
+    CHECK(!w->players[0].sails && state.input.sail &&
+          state.input.notches == 1.0f);
+    factor = w->players[0].view.zoom_factor;
     hold(&idle, 1);
-    CHECK(w->sails && w->view.zoom_factor > factor);
-    factor = w->view.zoom_factor;
+    CHECK(w->players[0].sails && w->players[0].view.zoom_factor > factor);
+    factor = w->players[0].view.zoom_factor;
     hold(&idle, 8);
-    CHECK(w->sails && w->view.zoom_factor == factor);
+    CHECK(w->players[0].sails && w->players[0].view.zoom_factor == factor);
 
     push(PC_EVENT_KEY_DOWN, 'b', 0.0f); /* with its steps in one frame */
     push(PC_EVENT_KEY_DOWN, 'f', 0.0f);
     hold(&idle, 8);
-    CHECK(!w->sails && w->walker.seat == PC_SEAT_GETTING_IN);
+    CHECK(!w->players[0].sails &&
+          w->players[0].walker.seat == PC_SEAT_GETTING_IN);
     hold(&idle, 8 * SECOND);
-    CHECK(!w->sails && w->walker.seat == PC_SEAT_DRIVING);
+    CHECK(!w->players[0].sails && w->players[0].walker.seat == PC_SEAT_DRIVING);
 }
 
 /* What was asked for before a window waits for it; its keys are its own. */
@@ -293,9 +298,9 @@ static void test_window(void)
     CHECK(state.input.sail && !state.input.seat && !state.input.repair &&
           state.input.notches == 0.0f);
     send(PC_EVENT_KEY_DOWN, 27, 0.0f, &idle);
-    CHECK(state.menu.window == PC_MENU_NONE && !w->sails);
+    CHECK(state.menu.window == PC_MENU_NONE && !w->players[0].sails);
     hold(&idle, 8);
-    CHECK(w->sails && w->walker.seat == PC_SEAT_DRIVING);
+    CHECK(w->players[0].sails && w->players[0].walker.seat == PC_SEAT_DRIVING);
 
     push(PC_EVENT_KEY_DOWN, 'b', 0.0f); /* a new game forgets it */
     hold(&idle, 1);
@@ -303,7 +308,7 @@ static void test_window(void)
     pc_stop_stage(&stage);
     CHECK(pc_start_stage(&stage, &pc_drive_scene, &state));
     hold(&idle, 2);
-    CHECK(!w->sails);
+    CHECK(!w->players[0].sails);
 }
 
 /* No event changes the world by itself. */

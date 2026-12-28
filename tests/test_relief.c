@@ -19,6 +19,7 @@
 static PC_LEVEL level;
 static PC_ROAD_NETWORK network;
 static PC_WORLD world;
+static PC_PLAYER *const player = &world.players[0];
 static PC_VEC2 from[MAX_EDGES], to[MAX_EDGES];
 
 static float get_inland(float x, float y)
@@ -200,7 +201,7 @@ static void test_climbs(void)
             atan2f(-r->axis[1], -r->axis[0]) * 57.29577951f;
         PC_VEC2 at = {r->top[0] + r->axis[0] * out,
                             r->top[1] + r->axis[1] * out};
-        PC_VEHICLE *v = &world.car;
+        PC_VEHICLE *v = &player->car;
         float down = out;
 
         pc_set_polygon_position(&v->collider, at);
@@ -209,17 +210,17 @@ static void test_climbs(void)
         v->chassis.angle = -heading;
         pc_set_polygon_angle(&v->collider, heading);
         v->velocity[0] = v->velocity[1] = v->angular_velocity = 0.0f;
-        world.car_z = pc_get_height(&world.heights, at[0], at[1]);
-        world.car_vz = 0.0f;
-        world.fuel = 1.0f;
+        player->car_z = pc_get_height(&world.heights, at[0], at[1]);
+        player->car_vz = 0.0f;
+        player->fuel = 1.0f;
         for (k = 0; k < 900 && down > -5.0f; k++) {
             pc_step_world(&world, &(PC_INPUT){.controls = go});
             down = (v->collider.center[0] - r->top[0]) * r->axis[0] +
                    (v->collider.center[1] - r->top[1]) * r->axis[1];
         }
-        if (down > -5.0f || world.car_z < -4.0f) {
+        if (down > -5.0f || player->car_z < -4.0f) {
             printf("ramp %d at %.0f %.0f: %.0f down, z %.1f\n", i, r->top[0],
-                   r->top[1], down, world.car_z);
+                   r->top[1], down, player->car_z);
             failed++;
         }
     }

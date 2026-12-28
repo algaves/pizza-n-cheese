@@ -89,6 +89,7 @@ void _pc_draw_instrument(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                          const float at[2], float heading, float angle)
 {
     const PC_WORLD *w = &scene->world;
+    const PC_PLAYER *p = &w->players[0];
     _PC_DIAL d = {g, &scene->instrument, 0.0f, 0.0f, scene->instrument.scale};
     int width, height;
 
@@ -107,12 +108,12 @@ void _pc_draw_instrument(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     if (d.in->miles) {
         _pc_put_dial(&d, PC_HUD_MPH, 0.0f, 1.0f);
     }
-    draw_zones(&d, &w->car_damage);
+    draw_zones(&d, &p->car_damage);
     _pc_draw_time_left(&d, w);
     _pc_turn_dial(&d, PC_HUD_NEEDLE, -53.0f, 53.0f, 8.0f, 30.0f,
-                  -100.0f + 200.0f * w->fuel);
+                  -100.0f + 200.0f * p->fuel);
     _pc_turn_dial(&d, PC_HUD_NEEDLE, 53.0f, 53.0f, 8.0f, 30.0f,
-                  100.0f - 200.0f * w->car_damage.engine);
+                  100.0f - 200.0f * p->car_damage.engine);
     draw_pointers(&d, pc_get_player_speed(w), scene->sound.engine.rpm);
     if (!d.in->with_map) {
         _pc_draw_signs(&d, w);

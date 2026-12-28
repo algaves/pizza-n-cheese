@@ -113,7 +113,7 @@ static void step_one(PC_TRACKS *t, const PC_WORLD *w, int index,
     }
     if (hypotf(v.shape->center[0] - s->last[0],
                v.shape->center[1] - s->last[1]) > _PC_JUMP ||
-        (index == 0 && w->sunk)) {
+        (index == 0 && w->players[0].sunk)) {
         s->count = 0;
     }
     s->last[0] = v.shape->center[0];
@@ -140,13 +140,14 @@ static void step_one(PC_TRACKS *t, const PC_WORLD *w, int index,
 
 void _pc_step_sinking(PC_TRACKS *t, const PC_WORLD *w)
 {
+    const PC_PLAYER *p = &w->players[0];
     const PC_HIT_REF car = {PC_HIT_CAR, 0};
-    const float *eye = w->view.position;
+    const float *eye = p->view.position;
     float nearest[MAX_THROWING] = {OUT_OF_SIGHT, OUT_OF_SIGHT};
     int chosen[MAX_THROWING] = {-1, -1};
     int i;
 
-    step_one(t, w, 0, car, w->sea_steps > 0, true, 1.0f);
+    step_one(t, w, 0, car, p->sea_steps > 0, true, 1.0f);
     for (i = 0; i < w->traffic.count; i++) {
         const float *at = w->traffic.cars[i].vehicle.collider.center;
         const float away = hypotf(at[0] - eye[0], at[1] - eye[1]);

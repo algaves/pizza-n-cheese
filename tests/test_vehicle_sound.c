@@ -10,6 +10,7 @@
 static PC_LEVEL level;
 static PC_ROAD_NETWORK network;
 static PC_WORLD world, twin;
+static PC_PLAYER *const player = &world.players[0];
 static PC_TRACKS tracks;
 static PC_SOUND_MIX mix;
 static int heard[PC_SOUNDS];
@@ -68,11 +69,11 @@ static void step(const PC_CONTROLS *input)
 /* Heading degrees clockwise from east, at speed in pixels/s. */
 static void put(float x, float y, float z, float heading, float speed)
 {
-    PC_VEHICLE *v = &world.car;
+    PC_VEHICLE *v = &player->car;
     PC_VEC2 at = {x, y};
     PC_VEC2 move = {x - v->collider.center[0], y - v->collider.center[1]};
 
-    pc_translate_polygon(&world.sensor, move);
+    pc_translate_polygon(&player->sensor, move);
     pc_set_polygon_position(&v->collider, at);
     v->chassis.position[0] = x / v->ppu;
     v->chassis.position[1] = y / v->ppu;
@@ -80,9 +81,9 @@ static void put(float x, float y, float z, float heading, float speed)
     pc_set_polygon_angle(&v->collider, heading);
     v->velocity[0] = speed / v->ppu;
     v->velocity[1] = v->angular_velocity = 0.0f;
-    world.car_z = z;
-    world.car_vz = 0.0f;
-    pc_init_camera(&world.view, v);
+    player->car_z = z;
+    player->car_vz = 0.0f;
+    pc_init_camera(&player->view, v);
 }
 
 static int count(PC_SOUND first, int variants)
@@ -227,7 +228,7 @@ static void test_damaged_and_sunk(void)
     load(ISLAND);
     put(0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
     add_traffic(0, PC_FLEET_HATCHBACK, 100.0f, 0.0f);
-    world.car_damage.engine = 1.0f;
+    player->car_damage.engine = 1.0f;
     for (i = 0; i < 360; i++) {
         listen(&none);
         CHECK(mix.engine.rpm >= 700.0f);
@@ -241,7 +242,7 @@ static void test_damaged_and_sunk(void)
     }
     CLOSE(mix.loops[PC_LOOP_TRAFFIC_ENGINE].gain, 0.0, 1e-6);
     mix.engine.rpm = 3000.0f;
-    world.sunk = true;
+    player->sunk = true;
     listen(&none);
     CLOSE(mix.engine.rpm, 850.0, 1e-6);
     CLOSE(mix.loops[PC_LOOP_ENGINE].gain, 0.0, 0.0);
@@ -274,8 +275,8 @@ static void add_hit(PC_HIT_CLASS type, int index, float severity)
     h->a = car;
     h->b.type = (uint8_t)type;
     h->b.index = (int16_t)index;
-    h->point[0] = world.view.position[0];
-    h->point[1] = world.view.position[1];
+    h->point[0] = player->view.position[0];
+    h->point[1] = player->view.position[1];
     h->severity[0] = severity;
 }
 
@@ -563,12 +564,12 @@ static void test_wall_into_sea(void)
 
     load(ISLAND);
     put(-1560.0f, 0.0f, 0.0f, 180.0f, 120.0f);
-    for (i = 0; i < 900 && !world.sunk; i++) {
+    for (i = 0; i < 900 && !player->sunk; i++) {
         step(&none);
         bubbles += mix.loops[PC_LOOP_WATER].sample == PC_SOUND_BUBBLES &&
                    mix.loops[PC_LOOP_WATER].gain > 0.05f;
     }
-    CHECK(world.sunk);
+    CHECK(player->sunk);
     CHECK(count(PC_SOUND_WATER_HEAVY, 3) == 1);
     CHECK(count(PC_SOUND_WATER_LIGHT, 2) == 0);
     CHECK(bubbles > 100);
@@ -598,10 +599,10 @@ static void test_down_ramp(void)
 
     load(ISLAND "ramp 1395 0 0 200 90\n");
     put(1380.0f, 0.0f, 0.0f, 0.0f, 30.0f);
-    for (i = 0; i < 480 && world.car.collider.center[0] < 1590.0f; i++) {
+    for (i = 0; i < 480 && player->car.collider.center[0] < 1590.0f; i++) {
         step(&none);
     }
-    CHECK(world.car.collider.center[0] > 1450.0f);
+    CHECK(player->car.collider.center[0] > 1450.0f);
     CHECK(count(PC_SOUND_FALL_SAND, 2) + count(PC_SOUND_FALL_GROUND, 2) == 0);
 }
 
@@ -611,11 +612,11 @@ static void test_drive_into_sea(void)
 
     load(ISLAND);
     put(1520.0f, 0.0f, 0.0f, 0.0f, 60.0f);
-    world.car_z = pc_get_height(&world.heights, 1520.0f, 0.0f);
-    for (i = 0; i < 1200 && !world.sunk; i++) {
-        step(world.sea_steps > 0 ? &none : &go);
+    player->car_z = pc_get_height(&world.heights, 1520.0f, 0.0f);
+    for (i = 0; i < 1200 && !player->sunk; i++) {
+        step(player->sea_steps > 0 ? &none : &go);
     }
-    CHECK(world.sunk);
+    CHECK(player->sunk);
     CHECK(count(PC_SOUND_WATER_LIGHT, 2) == 1);
     CHECK(count(PC_SOUND_WATER_HEAVY, 3) == 0);
 }
@@ -626,7 +627,7 @@ static void test_sail(void)
 
     load(ISLAND);
     put(1900.0f, 0.0f, -PC_SEA_DROP, 90.0f, 60.0f);
-    world.sails = true;
+    player->sails = true;
     for (i = 0; i < 240; i++) {
         step(&go);
     }
@@ -644,8 +645,8 @@ static float get_wake(float forward, float aside)
 
     load(ISLAND);
     put(1900.0f, 0.0f, -PC_SEA_DROP, 0.0f, forward * _PC_PPM);
-    world.car.velocity[1] = aside * _PC_PPM / world.car.ppu;
-    world.sails = true;
+    player->car.velocity[1] = aside * _PC_PPM / player->car.ppu;
+    player->sails = true;
     tracks.wheels[0].wet = true;
     for (i = 0; i < 240; i++) {
         listen(&none);
@@ -687,7 +688,7 @@ static void test_scrape(void)
     put(-600.0f, -26.0f, 0.0f, 0.0f, 60.0f);
     for (i = 0; i < 600; i++) {
         step(&lean);
-        touched += world.touching;
+        touched += player->touching;
         scraped += mix.loops[PC_LOOP_SCRAPE].gain > 0.02f;
     }
     CHECK(touched > 300);
@@ -698,7 +699,7 @@ static void test_scrape(void)
 
         step(&push);
     }
-    CHECK(world.touching);
+    CHECK(player->touching);
     CLOSE(mix.loops[PC_LOOP_SCRAPE].gain, 0.0, 1e-3);
 }
 
@@ -709,7 +710,7 @@ static void test_seat(void)
     load(ISLAND);
     listen(&none); /* who is where is told from a change alone */
     CHECK(mix.seat_age == _PC_SEAT_DONE);
-    world.walker.seat = PC_SEAT_ON_FOOT;
+    player->walker.seat = PC_SEAT_ON_FOOT;
     for (i = 0; i < 180; i++) {
         listen(&none);
     }
@@ -718,8 +719,8 @@ static void test_seat(void)
     for (i = 0; i < PC_VAN_LOOPS; i++) {
         CLOSE(mix.loops[PC_LOOP_ENGINE + i].gain, 0.0, 0.0);
     }
-    world.walker.seat = PC_SEAT_DRIVING;
-    world.walker.start_steps = PC_START_STEPS;
+    player->walker.seat = PC_SEAT_DRIVING;
+    player->walker.start_steps = PC_START_STEPS;
     for (i = 0; i < 90; i++) { /* cranking: no loop yet */
         listen(&none);
         CLOSE(mix.loops[PC_LOOP_ENGINE].gain, 0.0, 0.0);
@@ -736,23 +737,23 @@ static void test_seat(void)
 static void test_seat_by_the_door(void)
 {
     load(ISLAND);
-    world.walker.doors = 1u << PC_FLEET_DELIVERY_A;
-    world.car_damage.kind = PC_FLEET_DELIVERY_A;
+    player->walker.doors = 1u << PC_FLEET_DELIVERY_A;
+    player->car_damage.kind = PC_FLEET_DELIVERY_A;
     listen(&none);
-    world.walker.seat = PC_SEAT_GETTING_OUT;
+    player->walker.seat = PC_SEAT_GETTING_OUT;
     listen(&none);
     CHECK(heard[PC_SOUND_DOOR_OPEN] == 0);
-    world.walker.door = 1;
+    player->walker.door = 1;
     listen(&none);
-    world.walker.door = 0;
+    player->walker.door = 0;
     listen(&none);
     CHECK(heard[PC_SOUND_DOOR_OPEN] == 1 && heard[PC_SOUND_DOOR_CLOSE] == 1);
-    world.walker.seat = PC_SEAT_GETTING_IN;
-    world.walker.door = 4;
+    player->walker.seat = PC_SEAT_GETTING_IN;
+    player->walker.door = 4;
     listen(&none);
     CHECK(count(PC_SOUND_ENGINE_START, 4) == 0);
-    world.walker.door = 3;
-    world.walker.start_steps = PC_START_STEPS;
+    player->walker.door = 3;
+    player->walker.start_steps = PC_START_STEPS;
     listen(&none);
     CHECK(count(PC_SOUND_ENGINE_START, 4) == 1);
 }
@@ -762,46 +763,46 @@ static void test_pizzas(void)
     int i;
 
     load(ISLAND);
-    world.delivery.loaded = true;
+    player->delivery.loaded = true;
     listen(&none);
-    world.delivery.loaded = false;
-    world.delivery.dropped = true;
+    player->delivery.loaded = false;
+    player->delivery.dropped = true;
     listen(&none);
     CHECK(heard[PC_SOUND_DOORBELL] == 0); /* the box is in the air */
-    world.delivery.dropped = false;
-    world.delivery.rang = true;
+    player->delivery.dropped = false;
+    player->delivery.rang = true;
     listen(&none);
     CHECK(heard[PC_SOUND_DOORBELL] == 1 && heard[PC_SOUND_HAND_BELL] == 0);
-    world.delivery.on_beach = true;
+    player->delivery.on_beach = true;
     listen(&none);
     CHECK(heard[PC_SOUND_DOORBELL] == 1 && heard[PC_SOUND_HAND_BELL] == 1);
-    world.delivery.rang = world.delivery.on_beach = false;
-    world.delivery.tossed = true;
+    player->delivery.rang = player->delivery.on_beach = false;
+    player->delivery.tossed = true;
     listen(&none);
     CHECK(heard[PC_SOUND_PIZZA_TOSS] == 1);
-    world.delivery.tossed = false;
-    world.delivery.late = true;
+    player->delivery.tossed = false;
+    player->delivery.late = true;
     listen(&none);
     CHECK(heard[PC_SOUND_PIZZA_LOAD] == 1 && heard[PC_SOUND_PIZZA_LATE] == 1);
     CHECK(count(PC_SOUND_PIZZA_DELIVER, 2) == 1);
-    world.delivery.lost = true; /* with an expiry: the loss alone */
+    player->delivery.lost = true; /* with an expiry: the loss alone */
     listen(&none);
-    world.delivery.late = false;
+    player->delivery.late = false;
     listen(&none);
-    world.delivery.lost = false;
+    player->delivery.lost = false;
     for (i = 0; i < 60; i++) {
         listen(&none);
     }
     CHECK(count(PC_SOUND_PIZZA_LOST, 2) == 1);
     CHECK(heard[PC_SOUND_PIZZA_LATE] == 1);
-    world.delivery.pizzas = 2;
-    for (world.sea_steps = 1; world.sea_steps < 360; world.sea_steps++) {
+    player->delivery.pizzas = 2;
+    for (player->sea_steps = 1; player->sea_steps < 360; player->sea_steps++) {
         listen(&none);
     }
     CHECK(heard[PC_SOUND_PIZZA_LOST_SEA] == 1);
-    world.sunk = world.delivery.lost = true; /* or towed: silent */
+    player->sunk = player->delivery.lost = true; /* or towed: silent */
     listen(&none);
-    world.sunk = world.delivery.lost = false;
+    player->sunk = player->delivery.lost = false;
     for (i = 0; i < 60; i++) {
         listen(&none);
     }

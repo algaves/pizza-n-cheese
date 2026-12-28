@@ -30,6 +30,7 @@ static void init_boulder(PC_BODY *body)
 
 void pc_init_world(PC_WORLD *w)
 {
+    PC_PLAYER *p = &w->players[0];
     static const float cones[PC_WORLD_CONES][2] = {
         {110.0f, -45.0f}, {160.0f, 45.0f}, {210.0f, -45.0f}, {260.0f, 45.0f}};
     const PC_FLEET_VEHICLE *player = &pc_fleet[PC_PLAYER_KIND];
@@ -38,11 +39,13 @@ void pc_init_world(PC_WORLD *w)
     PC_VEC2 origin = {0.0f, 0.0f};
     int i;
 
+    memset(w->players, 0, sizeof(w->players));
+    w->player_count = 1;
     pc_init_rectangle_polygon(&body, player->length, player->width);
-    pc_init_vehicle(&w->car, 1.2, 15.0, &body);
-    _pc_get_player_handling(&w->handling, PC_PLAYER_KIND);
+    pc_init_vehicle(&p->car, 1.2, 15.0, &body);
+    _pc_get_player_handling(&p->handling, PC_PLAYER_KIND);
     /* The car starts at the origin, where chassis.position is. */
-    pc_set_polygon_position(&w->car.collider, origin);
+    pc_set_polygon_position(&p->car.collider, origin);
 
     for (i = 0; i < PC_WORLD_CONES; i++) {
         init_box(&w->bodies[PC_WORLD_CONE + i], PC_BODY_DYNAMIC, 10.0f, 50.0f,
@@ -56,8 +59,7 @@ void pc_init_world(PC_WORLD *w)
     w->building_count = w->rail_count = w->service_count = 0;
     w->item_count = 0;
     memset(&w->stops, 0, sizeof(w->stops));
-    memset(&w->delivery, 0, sizeof(w->delivery));
-    w->delivery.random = 1;
+    p->delivery.random = 1;
     memset(w->items, 0, sizeof(w->items));
     w->props.count = w->props.on_road = 0;
     w->parked_count = 0;
@@ -65,27 +67,20 @@ void pc_init_world(PC_WORLD *w)
     memset(&w->people, 0, sizeof(w->people));
     memset(&w->events, 0, sizeof(w->events));
     memset(&w->boats, 0, sizeof(w->boats));
-    memset(&w->walker, 0, sizeof(w->walker));
     pc_index_world(w);
     memset(w->traffic_damage, 0, sizeof(w->traffic_damage));
     w->patrol = 1.0f;
-    w->throttle = 0.0f;
-    w->fuel = 1.0f;
-    pc_init_damage(&w->car_damage, PC_PLAYER_KIND);
+    p->fuel = 1.0f;
+    pc_init_damage(&p->car_damage, PC_PLAYER_KIND);
     memset(w->parked_damage, 0, sizeof(w->parked_damage));
     memset(w->hits, 0, sizeof(w->hits));
     w->hit_count = 0;
     w->crowded = 0;
 
-    pc_init_rectangle_polygon(&w->sensor, 60.0f, 15.0f);
-    pc_set_polygon_position(&w->sensor, sensor_position);
-    w->sensor_hit = false;
+    pc_init_rectangle_polygon(&p->sensor, 60.0f, 15.0f);
+    pc_set_polygon_position(&p->sensor, sensor_position);
 
     w->outside = PC_TERRAIN_ASPHALT;
-    w->sea_steps = 0;
-    w->sunk = false;
-    w->sails = false;
-    w->sail_steps = 0;
     _pc_init_tiles(w->tiles);
-    pc_init_camera(&w->view, &w->car);
+    pc_init_camera(&p->view, &p->car);
 }

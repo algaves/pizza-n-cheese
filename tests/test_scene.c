@@ -15,6 +15,7 @@
 
 static PC_STAGE stage;
 static PC_DRIVE_SCENE state;
+static PC_PLAYER *const player = &state.world.players[0];
 static int entered, left;
 
 static void count_events(PC_STAGE *s, const PC_EVENT *event)
@@ -42,11 +43,11 @@ static void check_node(PC_NODE_ID id, const PC_POLYGON *shape)
 /* Puts (x, y) at the center of the picture, unrotated. */
 static void turn_to(float x, float y)
 {
-    state.world.view.position[0] = x;
-    state.world.view.position[1] = y;
-    state.world.view.angle = 0.0f;
-    state.world.view.zoom = 1.0f;
-    state.previous_view = state.world.view;
+    player->view.position[0] = x;
+    player->view.position[1] = y;
+    player->view.angle = 0.0f;
+    player->view.zoom = 1.0f;
+    state.previous_view = player->view;
 }
 
 /* The same, with its ground baked, as it is after driving there. */
@@ -59,10 +60,10 @@ static void look_at(float x, float y)
 /* The scene starts on foot: these drive. */
 static void drive(void)
 {
-    state.world.walker.seat = PC_SEAT_DRIVING;
-    state.world.walker.person.alive = false;
-    pc_init_camera(&state.world.view, &state.world.car);
-    state.previous_view = state.world.view;
+    player->walker.seat = PC_SEAT_DRIVING;
+    player->walker.person.alive = false;
+    pc_init_camera(&player->view, &player->car);
+    state.previous_view = player->view;
     _pc_fill_ground(&state);
 }
 
@@ -78,9 +79,9 @@ static void test_mirror(void)
         pc_step_stage(&stage, &input);
         pc_step_world(&expected, &(PC_INPUT){.controls = input});
     }
-    CLOSE(state.world.car.collider.center[0], expected.car.collider.center[0],
-          0.0);
-    CHECK(fabsf(expected.car.collider.center[0]) > 10.0f);
+    CLOSE(player->car.collider.center[0],
+          expected.players[0].car.collider.center[0], 0.0);
+    CHECK(fabsf(expected.players[0].car.collider.center[0]) > 10.0f);
     for (i = 0; i < PC_WORLD_BODY_COUNT; i++) {
         check_node(state.bodies[i], &expected.bodies[i].shape);
     }
@@ -89,9 +90,9 @@ static void test_mirror(void)
         check_node(state.traffic[i],
                    &expected.traffic.cars[i].vehicle.collider);
     }
-    check_node(state.car, &expected.car.collider);
-    check_node(state.sprite, &expected.car.collider);
-    check_node(state.sensor, &expected.sensor);
+    check_node(state.car, &expected.players[0].car.collider);
+    check_node(state.sprite, &expected.players[0].car.collider);
+    check_node(state.sensor, &expected.players[0].sensor);
 }
 
 /* The mouse wheel's event reaches the camera. */
@@ -105,7 +106,7 @@ static void test_zoom_event(void)
     CHECK(pc_push_event(&stage.events, &event));
     pc_step_stage(&stage, &input); /* it comes after this one, */
     pc_step_stage(&stage, &input); /* and this one does it */
-    CHECK(state.world.view.zoom_factor < 1.0f);
+    CHECK(player->view.zoom_factor < 1.0f);
 }
 
 static PC_COLOR pixel_at(PC_GRAPHICS *g, const PC_IMAGE *target, float x,
@@ -147,7 +148,7 @@ static bool is_pond_drawn(PC_GRAPHICS *g, const PC_IMAGE *target)
  */
 static void test_ground(PC_GRAPHICS *g, const PC_IMAGE *target)
 {
-    const PC_CAMERA view = state.world.view, previous = state.previous_view;
+    const PC_CAMERA view = player->view, previous = state.previous_view;
     const PC_GROUND_CACHE *cache = &state.ground.cache;
     const int middle = PC_GROUND_CHUNKS / 2, pond = middle - 3;
     int row, column, steps = 0;
@@ -168,7 +169,7 @@ static void test_ground(PC_GRAPHICS *g, const PC_IMAGE *target)
     CHECK(steps > 10 && steps < 60); /* it was the first */
     CHECK(count_baked() == 10);
     CHECK(is_pond_drawn(g, target));
-    state.world.view = view;
+    player->view = view;
     state.previous_view = previous;
 }
 
@@ -177,7 +178,7 @@ static void test_reload(PC_GRAPHICS *g)
 {
     pc_unload_drive_scene(&state);
     turn_to(0.0f, 0.0f);
-    state.world.view.zoom = 1.6f;
+    player->view.zoom = 1.6f;
     CHECK(pc_load_drive_scene(&state, g, NULL));
     CHECK(state.instrument.scale > 0.0f); /* its pictures are all there */
     CHECK(count_baked() == 9);
@@ -290,11 +291,11 @@ static void test_large(int width, int height)
     if (failures == 0) {
         /* The same nodes, drawn with textures made for this renderer. */
         large.world = state.world;
-        large.world.view.position[0] = -920.0f; /* the pond */
-        large.world.view.position[1] = -820.0f;
-        large.world.view.angle = 30.0f;
-        large.world.view.zoom = 1.6f;
-        large.previous_view = large.world.view;
+        large.world.players[0].view.position[0] = -920.0f; /* the pond */
+        large.world.players[0].view.position[1] = -820.0f;
+        large.world.players[0].view.angle = 30.0f;
+        large.world.players[0].view.zoom = 1.6f;
+        large.previous_view = large.world.players[0].view;
         _pc_fill_ground(&large);
         s->state = &large;
         pc_draw_stage(s, 1.0f, g);
@@ -625,10 +626,10 @@ static void test_sunk(void)
     for (i = 0; i < PC_MAP_SIDE * PC_MAP_SIDE; i++) {
         state.world.tiles[i] = PC_TERRAIN_SEA;
     }
-    state.world.sea_steps = PC_SINK_STEPS - 1;
+    player->sea_steps = PC_SINK_STEPS - 1;
     pc_step_stage(&stage, &still);
-    CHECK(state.world.sunk);
-    CHECK(memcmp(&state.previous_view, &state.world.view,
+    CHECK(player->sunk);
+    CHECK(memcmp(&state.previous_view, &player->view,
                  sizeof(PC_CAMERA)) == 0);
     CLOSE(car->previous.position[0], car->world.position[0], 0.0);
     CLOSE(car->previous.position[1], car->world.position[1], 0.0);
@@ -704,7 +705,7 @@ static void test_people(PC_GRAPHICS *g, const PC_IMAGE *target)
                          (float)i * 100.0f - 22.0f, moves[i]);
         }
         look_at(x, y);
-        state.world.view.angle = state.previous_view.angle = (float)angle;
+        player->view.angle = state.previous_view.angle = (float)angle;
         pc_draw_stage(&stage, 1.0f, g);
         copy_picture(target, with);
         for (i = 0; i < 4; i++) {
@@ -724,7 +725,7 @@ static void test_people(PC_GRAPHICS *g, const PC_IMAGE *target)
     CHECK(memcmp(with, without, sizeof(with)) == 0);
     state.level.people_count = 0;
     state.level.cast_count = 0;
-    state.world.view.angle = state.previous_view.angle = 0.0f;
+    player->view.angle = state.previous_view.angle = 0.0f;
 }
 
 /* An atlas of one colour, as large as asked. */
@@ -761,11 +762,11 @@ static void test_damaged_look(PC_GRAPHICS *g, const PC_IMAGE *target)
         set_plain_atlas(g, (PC_DAMAGE_LOOK)i, i == PC_INTACT ? 512 : 256,
                         looks[i]);
     }
-    state.world.car_damage.zones[PC_ZONE_REAR] = 0.1f;
+    player->car_damage.zones[PC_ZONE_REAR] = 0.1f;
     CHECK(pixel_at(g, target, x, y).r == 250);
-    state.world.car_damage.zones[PC_ZONE_REAR] = 0.3f;
+    player->car_damage.zones[PC_ZONE_REAR] = 0.3f;
     CHECK(pixel_at(g, target, x, y).g == 250);
-    state.world.car_damage.zones[PC_ZONE_FRONT] = 0.7f;
+    player->car_damage.zones[PC_ZONE_FRONT] = 0.7f;
     CHECK(pixel_at(g, target, x, y).b == 250);
 
     /* A missing picture is replaced by the next milder one. */
@@ -782,7 +783,7 @@ static void test_damaged_look(PC_GRAPHICS *g, const PC_IMAGE *target)
     key.code = 'r';
     pc_drive_scene.handle(&stage, &key);
     pc_step_stage(&stage, &idle);
-    CHECK(state.world.car_damage.zones[PC_ZONE_FRONT] == 0.0f);
+    CHECK(player->car_damage.zones[PC_ZONE_FRONT] == 0.0f);
     CHECK(pixel_at(g, target, x, y).r == 250);
 }
 
@@ -857,7 +858,7 @@ static int count_smoke(PC_GRAPHICS *g, const PC_IMAGE *target, float x,
     int i, j, changed = 0;
 
     look_at(x, y);
-    state.world.view.zoom = state.previous_view.zoom = 4.0f;
+    player->view.zoom = state.previous_view.zoom = 4.0f;
     state.smoke_texture = NULL;
     pc_draw_stage(&stage, 1.0f, g);
     for (j = 0; j < HEIGHT; j++) {
@@ -881,11 +882,11 @@ static int count_smoke(PC_GRAPHICS *g, const PC_IMAGE *target, float x,
 static void test_exhaust(PC_GRAPHICS *g, const PC_IMAGE *target)
 {
     const PC_CONTROLS input = {.throttle = 0.0f};
-    const float *car = state.world.car.collider.center;
+    const float *car = player->car.collider.center;
     int i;
 
     CHECK(state.smoke_texture != NULL);
-    state.world.car.velocity[0] = state.world.car.velocity[1] = 0.0f;
+    player->car.velocity[0] = player->car.velocity[1] = 0.0f;
     for (i = 0; i < 120; i++) {
         pc_step_stage(&stage, &input);
     }
@@ -978,10 +979,11 @@ static void test_broken_down(void)
     for (i = 0; i < PC_MAX_PUFFS; i++) {
         const PC_PUFF *puff = &state.smoke.puffs[i];
 
-        exhausts += puff->age < puff->life &&
-                    hypotf(puff->origin[0] - w->car.collider.center[0],
-                           puff->origin[1] - w->car.collider.center[1]) >
-                        60.0f;
+        exhausts +=
+            puff->age < puff->life &&
+            hypotf(puff->origin[0] - w->players[0].car.collider.center[0],
+                   puff->origin[1] - w->players[0].car.collider.center[1]) >
+                60.0f;
     }
     CHECK(exhausts > 0);
     for (i = 0; i < w->traffic.count; i++) {
@@ -1029,8 +1031,8 @@ static void test_roof_edge(PC_GRAPHICS *g, const PC_IMAGE *target)
     pc_project_point(raised, inside, eye,
                      pc_get_height_scale(b->floors * PC_FLOOR_HEIGHT));
     look_at(raised[0], raised[1]);
-    state.world.view.zoom = 16.0f;
-    state.previous_view = state.world.view;
+    player->view.zoom = 16.0f;
+    state.previous_view = player->view;
     pc_draw_stage(&stage, 1.0f, g);
     CHECK(pc_get_image_pixel(target, WIDTH / 2, HEIGHT / 2).r < 90);
 }
@@ -1044,11 +1046,11 @@ static void test_events(void)
 
     pc_set_polygon_position(&cone->shape, away);
     pc_step_stage(&stage, &input);
-    CHECK(!state.world.sensor_hit);
+    CHECK(!player->sensor_hit);
     entered = left = 0;
 
-    ahead[0] = state.world.sensor.center[0];
-    ahead[1] = state.world.sensor.center[1];
+    ahead[0] = player->sensor.center[0];
+    ahead[1] = player->sensor.center[1];
     pc_set_polygon_position(&cone->shape, ahead);
     pc_step_stage(&stage, &input);
     pc_step_stage(&stage, &input);

@@ -10,7 +10,7 @@
 
 static void add_offence(PC_WORLD *w)
 {
-    PC_WANTED *wanted = &w->events.wanted;
+    PC_WANTED *wanted = &w->players[0].wanted;
     const uint32_t step = w->traffic.step;
     int i, kept = 0;
 
@@ -66,12 +66,13 @@ static int find_victim(PC_WANTED *wanted, uint32_t step, PC_HIT_REF who)
 /* A contact of his; before is his vehicle as it went into it. */
 static void note_contact(PC_WORLD *w, const PC_HIT *hit, const PC_BODY *before)
 {
-    PC_WANTED *wanted = &w->events.wanted;
+    PC_PLAYER *p = &w->players[0];
+    PC_WANTED *wanted = &p->wanted;
     const bool first = hit->a.type == PC_HIT_CAR;
     const PC_HIT_REF who = first ? hit->b : hit->a;
     const float speed = (before->velocity[0] * hit->normal[0] +
                          before->velocity[1] * hit->normal[1]) *
-                        (first ? 1.0f : -1.0f) / w->handling.pixels_per_meter;
+                        (first ? 1.0f : -1.0f) / p->handling.pixels_per_meter;
     int i;
 
     if (who.type != PC_HIT_PARKED && who.type != PC_HIT_TRAFFIC) {
@@ -90,6 +91,7 @@ static void note_contact(PC_WORLD *w, const PC_HIT *hit, const PC_BODY *before)
 
 void _pc_note_offences(PC_WORLD *w, const PC_VEHICLE *before)
 {
+    const PC_PLAYER *p = &w->players[0];
     PC_BODY car;
     int i;
 
@@ -97,15 +99,15 @@ void _pc_note_offences(PC_WORLD *w, const PC_VEHICLE *before)
         pc_is_aboard(w)) {
         return;
     }
-    pc_load_vehicle_body(&car, before, &w->handling);
+    pc_load_vehicle_body(&car, before, &p->handling);
     for (i = 0; i < w->hit_count; i++) {
         if (w->hits[i].a.type == PC_HIT_CAR ||
             w->hits[i].b.type == PC_HIT_CAR) {
             note_contact(w, &w->hits[i], &car);
         }
     }
-    if (w->touching) { /* also too lightly to be a hit */
-        note_contact(w, &w->touch, &car);
+    if (p->touching) { /* also too lightly to be a hit */
+        note_contact(w, &p->touch, &car);
     }
     for (i = 0; i < w->people.bump_count; i++) {
         if (w->people.bumps[i].by.type == PC_HIT_CAR) {

@@ -31,7 +31,7 @@ static bool is_ground(const PC_WORLD *w, const PC_VEC2 from, const PC_VEC2 to)
 static bool is_off_vehicles(const PC_WORLD *w, const _PC_MOVERS *movers,
                             const PC_VEC2 at)
 {
-    const float radius = pc_people[w->walker.person.kind].radius;
+    const float radius = pc_people[w->players[0].walker.person.kind].radius;
     PC_VEC2 push;
     float depth;
 
@@ -41,7 +41,7 @@ static bool is_off_vehicles(const PC_WORLD *w, const _PC_MOVERS *movers,
 
 static bool is_off_obstacles(const PC_WORLD *w, const PC_VEC2 at)
 {
-    const float radius = pc_people[w->walker.person.kind].radius;
+    const float radius = pc_people[w->players[0].walker.person.kind].radius;
     PC_HIT_REF near;
 
     return _pc_find_obstacles(w, at, radius - GRAZE, &near, 1) == 0;
@@ -57,7 +57,7 @@ bool _pc_can_walk(const PC_WORLD *w, const _PC_MOVERS *movers,
 void _pc_slide_walker(PC_WORLD *w, const _PC_MOVERS *movers,
                       const PC_VEC2 step)
 {
-    PC_PERSON *p = &w->walker.person;
+    PC_PERSON *p = &w->players[0].walker.person;
     /* Caught in one, he may walk out of it, but into no other kind. */
     const bool in_vehicle = !is_off_vehicles(w, movers, p->place);
     const bool in_obstacle = !is_off_obstacles(w, p->place);

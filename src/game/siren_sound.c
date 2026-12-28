@@ -43,8 +43,9 @@ static bool is_on(const PC_WORLD *w, int vehicle)
 
 static float get_gain(const PC_WORLD *w, const PC_VEC2 at)
 {
-    const float away = hypotf(at[0] - w->view.position[0],
-                              at[1] - w->view.position[1]);
+    const PC_PLAYER *p = &w->players[0];
+    const float away = hypotf(at[0] - p->view.position[0],
+                              at[1] - p->view.position[1]);
 
     return powf(NEAR / fmaxf(NEAR, away), 0.7f) *
            _pc_smooth(FAR_TO, FAR_FROM, away);
@@ -74,8 +75,9 @@ static void tune(PC_SIREN *s, const PC_WORLD *w, int vehicle, int k)
 /* Higher as it comes, lower as it goes. */
 static float get_approach(const PC_WORLD *w, const PC_WORLD_VEHICLE *v)
 {
-    const float dx = w->view.position[0] - v->shape->center[0];
-    const float dy = w->view.position[1] - v->shape->center[1];
+    const PC_PLAYER *p = &w->players[0];
+    const float dx = p->view.position[0] - v->shape->center[0];
+    const float dy = p->view.position[1] - v->shape->center[1];
     const float closing = (dx * v->velocity[0] + dy * v->velocity[1]) /
                           fmaxf(hypotf(dx, dy), 1.0f) / _PC_PPM;
 

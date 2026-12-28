@@ -34,8 +34,9 @@ void _pc_get_door_point(PC_FLEET_KIND kind, int side, int point, PC_VEC2 out)
 
 void _pc_get_stand(const PC_WORLD *w, int side, int point, PC_VEC2 out)
 {
-    _pc_get_door_point((PC_FLEET_KIND)w->car_damage.kind, side, point, out);
-    if (point == _PC_DOOR_STAND && w->walker.carrying) {
+    const PC_PLAYER *p = &w->players[0];
+    _pc_get_door_point((PC_FLEET_KIND)p->car_damage.kind, side, point, out);
+    if (point == _PC_DOOR_STAND && p->walker.carrying) {
         out[1] += side == 0 ? -PILED : PILED;
     }
 }
@@ -52,18 +53,19 @@ void _pc_place_beside(const float *center, float angle, const PC_VEC2 local,
 bool _pc_has_door_room(const PC_WORLD *w, const _PC_MOVERS *movers,
                        const PC_POLYGON *van, PC_FLEET_KIND kind, int side)
 {
+    const PC_PLAYER *p = &w->players[0];
     /* The front of each door's hinge. */
     static const float hinges[PC_FLEET_KINDS] = {
         [PC_FLEET_DELIVERY_A] = 8.6f, [PC_FLEET_DELIVERY_B] = 2.6f,
         [PC_FLEET_DELIVERY_C] = 12.0f, [PC_FLEET_DELIVERY_D] = 4.4f};
     const float y = (side == 0 ? -1.0f : 1.0f) *
                     (pc_fleet[kind].width / 2.0f + BESIDE);
-    const float end = hinges[kind] - pc_people[w->walker.person.kind].radius;
+    const float end = hinges[kind] - pc_people[p->walker.person.kind].radius;
     PC_VEC2 stand, local, at;
     float x;
 
     _pc_get_door_point(kind, side, _PC_DOOR_STAND, stand);
-    if (w->walker.carrying) { /* where he will stand with the boxes */
+    if (p->walker.carrying) { /* where he will stand with the boxes */
         local[0] = stand[0];
         local[1] = stand[1] + (side == 0 ? -PILED : PILED);
         _pc_place_beside(van->center, van->angle, local, at);

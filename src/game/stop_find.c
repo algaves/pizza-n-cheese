@@ -120,9 +120,9 @@ const char *_pc_add_stops(PC_WORLD *w, const PC_LEVEL *level,
             problem = "too many pizzerias or addresses";
         }
     }
-    w->delivery.state = stops->base_count > 0 && stops->address_count > 0
-                            ? PC_JOB_TO_BASE
-                            : PC_JOB_NONE;
+    w->players[0].delivery.state =
+        stops->base_count > 0 && stops->address_count > 0 ? PC_JOB_TO_BASE
+                                                          : PC_JOB_NONE;
     _pc_start_batch(w);
 
     return problem;

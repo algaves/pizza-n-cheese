@@ -72,7 +72,7 @@ static void copy(PC_GRAPHICS *g, const PC_TEXTURE *texture, int n, int cell,
 static void draw_oven(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, float x,
                       float y, float zoom)
 {
-    const PC_DELIVERY *d = &scene->world.delivery;
+    const PC_DELIVERY *d = &scene->world.players[0].delivery;
     const int fire = (int)(scene->world.traffic.step / FIRE_STEPS % 2);
     const int lit = LAMPS * d->oven_age / d->oven_steps;
     int i;
@@ -124,7 +124,7 @@ static void draw_stack(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, float x,
 void _pc_draw_ovens(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                     const _PC_SCOPE *scope)
 {
-    const PC_DELIVERY *d = &scene->world.delivery;
+    const PC_DELIVERY *d = &scene->world.players[0].delivery;
     const bool cooks = d->oven_age < d->oven_steps;
     const float turn =
         atan2f(scope->view.b, scope->view.a) * 57.295779f;

@@ -11,7 +11,8 @@
  */
 void _pc_lose_in_crashes(PC_WORLD *w)
 {
-    const float armour = pc_get_van((PC_FLEET_KIND)w->car_damage.kind)->armour;
+    const float armour =
+        pc_get_van((PC_FLEET_KIND)w->players[0].car_damage.kind)->armour;
     int i, lost;
 
     if (pc_is_on_foot(w) || pc_is_afloat(w)) {
@@ -34,7 +35,7 @@ void _pc_lose_in_crashes(PC_WORLD *w)
 /* The van sinks or is towed, with what is in it. */
 void _pc_lose_all(PC_WORLD *w)
 {
-    PC_DELIVERY *d = &w->delivery;
+    PC_DELIVERY *d = &w->players[0].delivery;
 
     if (d->pizzas == 0 || pc_is_on_foot(w)) {
         return;

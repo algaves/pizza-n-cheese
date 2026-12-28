@@ -25,8 +25,9 @@ static float get_ground(const PC_WORLD *w, const PC_VEC2 at)
 /* True while the car is off the ground: nothing then pushes its tyres. */
 bool _pc_is_airborne(const PC_WORLD *w)
 {
+    const PC_PLAYER *p = &w->players[0];
     return w->heights.drop > 0.0f &&
-           w->car_z > get_ground(w, w->car.collider.center) + STEP_UP;
+           p->car_z > get_ground(w, p->car.collider.center) + STEP_UP;
 }
 
 /* A mound is no wall, from any side. */
@@ -38,7 +39,8 @@ static bool is_higher(const PC_WORLD *w, float x, float y)
     if (r != NULL && r->sand) {
         return false;
     }
-    return get_ground(w, (PC_VEC2){x, y}) > w->car_z + STEP_UP + 2.0f;
+    return get_ground(w, (PC_VEC2){x, y}) >
+           w->players[0].car_z + STEP_UP + 2.0f;
 }
 
 /*
@@ -48,7 +50,7 @@ static bool is_higher(const PC_WORLD *w, float x, float y)
  */
 static bool hits_wall(const PC_WORLD *w, const PC_VEHICLE *before)
 {
-    const PC_POLYGON *p = &w->car.collider, *old = &before->collider;
+    const PC_POLYGON *p = &w->players[0].car.collider, *old = &before->collider;
     int i;
 
     if (is_higher(w, p->center[0], p->center[1])) {
@@ -69,7 +71,7 @@ static bool hits_wall(const PC_WORLD *w, const PC_VEHICLE *before)
  */
 static bool is_at_ramp(const PC_WORLD *w)
 {
-    const PC_POLYGON *p = &w->car.collider;
+    const PC_POLYGON *p = &w->players[0].car.collider;
     float reach = 0.0f;
     int i;
 
@@ -98,7 +100,8 @@ static bool is_at_ramp(const PC_WORLD *w)
  */
 static bool enters_side(const PC_WORLD *w, const PC_VEHICLE *before)
 {
-    const float *at = w->car.collider.center, *was = before->collider.center;
+    const float *at = w->players[0].car.collider.center,
+                *was = before->collider.center;
     float along;
     const PC_RAMP *r = pc_find_ramp(&w->heights, at[0], at[1], &along);
 
@@ -109,7 +112,7 @@ static bool enters_side(const PC_WORLD *w, const PC_VEHICLE *before)
 /* Back where it was, turned as it was, bouncing off softly. */
 static void put_back(PC_WORLD *w, const PC_VEHICLE *before)
 {
-    PC_VEHICLE *car = &w->car;
+    PC_VEHICLE *car = &w->players[0].car;
 
     car->chassis = before->chassis;
     car->collider = before->collider;
@@ -124,25 +127,26 @@ static void put_back(PC_WORLD *w, const PC_VEHICLE *before)
  */
 static void step_height(PC_WORLD *w, const PC_HANDLING *handling, float dt)
 {
-    const float *at = w->car.collider.center;
+    PC_PLAYER *p = &w->players[0];
+    const float *at = p->car.collider.center;
     float ground;
 
-    w->car_vz -= GRAVITY * dt;
-    w->car_z += w->car_vz * dt;
+    p->car_vz -= GRAVITY * dt;
+    p->car_z += p->car_vz * dt;
     ground = get_ground(w, at);
-    if (w->car_z <= ground) {
+    if (p->car_z <= ground) {
         PC_BODY body;
         PC_VEC2 downhill;
 
-        pc_load_vehicle_body(&body, &w->car, handling);
+        pc_load_vehicle_body(&body, &p->car, handling);
         pc_get_slope(&w->heights, at[0], at[1], pc_is_player_low(w),
                      downhill);
-        w->car_z = ground;
+        p->car_z = ground;
         /*
          * From the slope, not the last step: a wall's edge would throw it. No
          * steeper than a ramp: a mound's side would throw it sky high.
          */
-        w->car_vz = fminf(-(downhill[0] * body.velocity[0] +
+        p->car_vz = fminf(-(downhill[0] * body.velocity[0] +
                             downhill[1] * body.velocity[1]),
                           STEEPEST * hypotf(body.velocity[0],
                                             body.velocity[1]));
@@ -152,19 +156,20 @@ static void step_height(PC_WORLD *w, const PC_HANDLING *handling, float dt)
 void _pc_step_fall(PC_WORLD *w, const PC_HANDLING *handling, float dt,
                    const PC_VEHICLE *before)
 {
-    const float *at = w->car.collider.center;
+    PC_PLAYER *p = &w->players[0];
+    const float *at = p->car.collider.center;
     /*
      * As world_step saw it, from before the drive: else what the drive carried
      * off the ground would move a second time.
      */
     const bool airborne =
-        w->car_z > get_ground(w, before->collider.center) + STEP_UP;
+        p->car_z > get_ground(w, before->collider.center) + STEP_UP;
     PC_BODY loaded, body;
 
     if (w->heights.drop <= 0.0f) {
         return;
     }
-    pc_load_vehicle_body(&loaded, &w->car, handling);
+    pc_load_vehicle_body(&loaded, &p->car, handling);
     body = loaded;
     if (airborne) { /* carried on by its own speed and spin alone */
         pc_translate_polygon(&body.shape,
@@ -173,7 +178,7 @@ void _pc_step_fall(PC_WORLD *w, const PC_HANDLING *handling, float dt,
         pc_set_polygon_angle(&body.shape,
                              body.shape.angle +
                                  body.angular_velocity * DEGREES * dt);
-    } else if (w->car_z < 0.0f) { /* the land is flat */
+    } else if (p->car_z < 0.0f) { /* the land is flat */
         PC_VEC2 downhill;
 
         pc_get_slope(&w->heights, at[0], at[1], pc_is_player_low(w),
@@ -181,10 +186,10 @@ void _pc_step_fall(PC_WORLD *w, const PC_HANDLING *handling, float dt,
         body.velocity[0] += downhill[0] * GRAVITY * dt;
         body.velocity[1] += downhill[1] * GRAVITY * dt;
     }
-    pc_store_vehicle_body(&body, &loaded, &w->car, handling);
+    pc_store_vehicle_body(&body, &loaded, &p->car, handling);
 
     /* Below the land it may not drive into a wall. */
-    if (w->car_z < -STEP_UP &&
+    if (p->car_z < -STEP_UP &&
         ((!is_at_ramp(w) && hits_wall(w, before)) || enters_side(w, before))) {
         put_back(w, before);
     }

@@ -9,8 +9,9 @@
 
 void pc_get_player_place(const PC_WORLD *w, PC_VEC2 out)
 {
-    const float *at = pc_is_on_foot(w) ? w->walker.person.place
-                                       : w->car.collider.center;
+    const PC_PLAYER *p = &w->players[0];
+    const float *at = pc_is_on_foot(w) ? p->walker.person.place
+                                       : p->car.collider.center;
 
     out[0] = at[0];
     out[1] = at[1];
@@ -18,12 +19,12 @@ void pc_get_player_place(const PC_WORLD *w, PC_VEC2 out)
 
 void pc_seed_delivery(PC_WORLD *w, uint32_t seed)
 {
-    w->delivery.random = seed;
+    w->players[0].delivery.random = seed;
 }
 
 bool pc_get_delivery_target(const PC_WORLD *w, PC_VEC2 out)
 {
-    const PC_DELIVERY *d = &w->delivery;
+    const PC_DELIVERY *d = &w->players[0].delivery;
     const PC_STOP *stop = NULL;
     PC_VEC2 at;
     float best = INFINITY;
@@ -63,7 +64,8 @@ bool pc_get_delivery_target(const PC_WORLD *w, PC_VEC2 out)
 
 void _pc_step_delivery(PC_WORLD *w, bool horn)
 {
-    PC_DELIVERY *d = &w->delivery;
+    PC_PLAYER *p = &w->players[0];
+    PC_DELIVERY *d = &p->delivery;
 
     _pc_cook(d);
     _pc_step_tosses(d);
@@ -85,7 +87,7 @@ void _pc_step_delivery(PC_WORLD *w, bool horn)
         _pc_hand_over(w);
         return;
     }
-    if (fabsf(pc_is_on_foot(w) ? w->walker.z : w->car_z) > LAND) {
+    if (fabsf(pc_is_on_foot(w) ? p->walker.z : p->car_z) > LAND) {
         return;
     }
     if (d->state == PC_JOB_TO_BASE) {

@@ -23,13 +23,14 @@
 
 static bool board(PC_WORLD *w)
 {
+    PC_PLAYER *p = &w->players[0];
     PC_BOATS *boats = &w->boats;
     PC_VEC2 mine, its;
     float nearest = REACH;
     int i, found = -1;
     PC_BOAT *b;
 
-    pc_get_boat_velocity(&w->car, mine);
+    pc_get_boat_velocity(&p->car, mine);
     if (hypotf(mine[0], mine[1]) > SLOW * _PC_BOAT_PPM ||
         _pc_is_airborne(w)) {
         return false;
@@ -42,7 +43,7 @@ static bool board(PC_WORLD *w)
             (pc_is_player_low(w) ||
              !pc_has_span(&w->heights, hull->center[0], hull->center[1]));
         const float away =
-            reached ? _pc_get_shape_distance(hull, w->car.collider.center)
+            reached ? _pc_get_shape_distance(hull, p->car.collider.center)
                     : 1e6f;
 
         pc_get_boat_velocity(&boats->items[i].vehicle, its);
@@ -57,38 +58,40 @@ static bool board(PC_WORLD *w)
     }
     b = &boats->items[found];
     b->state = PC_BOAT_BOARDED;
-    boats->aboard = found + 1;
-    boats->van = w->handling;
-    _pc_get_boat_handling(&w->handling, (PC_BOAT_KIND)b->kind);
-    w->car = b->vehicle;
-    w->car_z = -w->heights.drop;
-    w->car_vz = 0.0f;
-    w->sea_steps = 0;
+    p->aboard = found + 1;
+    p->van = p->handling;
+    _pc_get_boat_handling(&p->handling, (PC_BOAT_KIND)b->kind);
+    p->car = b->vehicle;
+    p->car_z = -w->heights.drop;
+    p->car_vz = 0.0f;
+    p->sea_steps = 0;
 
     return true;
 }
 
 void _pc_drop_boat(PC_WORLD *w)
 {
+    PC_PLAYER *p = &w->players[0];
     PC_BOAT *b;
 
-    if (w->boats.aboard == 0) {
+    if (p->aboard == 0) {
         return;
     }
-    b = &w->boats.items[w->boats.aboard - 1];
+    b = &w->boats.items[p->aboard - 1];
     b->state = PC_BOAT_MOORED;
-    b->vehicle = w->car;
+    b->vehicle = p->car;
     b->vehicle.velocity[0] = b->vehicle.velocity[1] = 0.0f;
     b->vehicle.angular_velocity = 0.0;
-    w->handling = w->boats.van;
-    w->boats.aboard = 0;
+    p->handling = p->van;
+    p->aboard = 0;
 }
 
 /* Dry, level ground under all of the van, and nothing on it, nor a boat. */
 static bool has_room(const PC_WORLD *w, const PC_VEC2 at, const PC_VEC2 way)
 {
+    const PC_PLAYER *p = &w->players[0];
     const PC_TERRAIN_MAP map = pc_get_world_map(w);
-    const PC_FLEET_VEHICLE *van = &pc_fleet[w->car_damage.kind];
+    const PC_FLEET_VEHICLE *van = &pc_fleet[p->car_damage.kind];
     const float height = pc_get_height(&w->heights, at[0], at[1]);
     PC_VEHICLE stood;
     PC_VEC2 push;
@@ -109,7 +112,7 @@ static bool has_room(const PC_WORLD *w, const PC_VEC2 at, const PC_VEC2 way)
     if (!_pc_is_place_open(w, _PC_PLAYER, at, way, TRAFFIC_ROOM)) {
         return false;
     }
-    _pc_stand_vehicle(&stood, w->car_damage.kind, at, way);
+    _pc_stand_vehicle(&stood, p->car_damage.kind, at, way);
     for (i = 0; i < w->boats.count; i++) { /* the one he leaves too */
         if (pc_collide_polygons(&stood.collider,
                                 &w->boats.items[i].vehicle.collider, push)) {
@@ -122,11 +125,12 @@ static bool has_room(const PC_WORLD *w, const PC_VEC2 at, const PC_VEC2 way)
 /* The nearest place for the van, in rings around the boat. */
 static bool find_land(const PC_WORLD *w, PC_VEC2 at, PC_VEC2 way)
 {
+    const PC_PLAYER *p = &w->players[0];
     const PC_TERRAIN_MAP map = pc_get_world_map(w);
-    const PC_BOAT *b = &w->boats.items[w->boats.aboard - 1];
-    const float *middle = w->car.collider.center;
+    const PC_BOAT *b = &w->boats.items[p->aboard - 1];
+    const float *middle = p->car.collider.center;
     const float last = pc_boats[b->kind].length / 2.0f + PAST_HULL;
-    const float bow = w->car.collider.angle / 57.2957795f;
+    const float bow = p->car.collider.angle / 57.2957795f;
     float ring;
     int i, k;
 
@@ -157,16 +161,17 @@ static bool find_land(const PC_WORLD *w, PC_VEC2 at, PC_VEC2 way)
 
 bool _pc_use_boat(PC_WORLD *w)
 {
+    PC_PLAYER *p = &w->players[0];
     PC_VEC2 at, way;
 
-    if (w->boats.aboard == 0) {
+    if (p->aboard == 0) {
         return board(w);
     }
     if (pc_get_player_speed(w) <= SLOW * 3.6f && find_land(w, at, way)) {
         _pc_drop_boat(w);
-        _pc_stand_vehicle(&w->car, w->car_damage.kind, at, way);
-        w->car_z = pc_get_height(&w->heights, at[0], at[1]);
-        w->car_vz = 0.0f;
+        _pc_stand_vehicle(&p->car, p->car_damage.kind, at, way);
+        p->car_z = pc_get_height(&w->heights, at[0], at[1]);
+        p->car_vz = 0.0f;
     }
     return true;
 }

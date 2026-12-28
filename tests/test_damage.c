@@ -8,6 +8,7 @@
 #define STEPS_PER_S 120
 
 static PC_WORLD w;
+static PC_PLAYER *const player = &w.players[0];
 
 /* Three buildings in a row to the east and a parked van, on plain paving. */
 static void init_world(void)
@@ -39,14 +40,15 @@ static void place_car(float x, float y, float angle, float speed)
 {
     PC_VEC2 position = {x, y};
 
-    pc_set_polygon_position(&w.car.collider, position);
-    pc_set_polygon_angle(&w.car.collider, angle);
-    w.car.chassis.angle = -angle;
-    w.car.chassis.position[0] = x / w.car.ppu;
-    w.car.chassis.position[1] = y / w.car.ppu;
-    w.car.velocity[0] = speed * w.handling.pixels_per_meter / w.car.ppu;
-    w.car.velocity[1] = 0.0f;
-    w.car.angular_velocity = 0.0f;
+    pc_set_polygon_position(&player->car.collider, position);
+    pc_set_polygon_angle(&player->car.collider, angle);
+    player->car.chassis.angle = -angle;
+    player->car.chassis.position[0] = x / player->car.ppu;
+    player->car.chassis.position[1] = y / player->car.ppu;
+    player->car.velocity[0] =
+        speed * player->handling.pixels_per_meter / player->car.ppu;
+    player->car.velocity[1] = 0.0f;
+    player->car.angular_velocity = 0.0f;
 }
 
 /* Steps until something is hit; false if nothing is in a second. */
@@ -90,9 +92,9 @@ static void test_parked_hit(void)
     init_world();
     place_car(-560.0f, 450.0f, 180.0f, 15.0f);
     CHECK(pc_get_world_vehicle(&w, car, &v));
-    CLOSE(v.velocity[0], -15.0 * w.handling.pixels_per_meter, 0.01);
+    CLOSE(v.velocity[0], -15.0 * player->handling.pixels_per_meter, 0.01);
     CLOSE(v.velocity[1], 0.0, 0.01);
-    CHECK(v.shape == &w.car.collider && v.damage == &w.car_damage);
+    CHECK(v.shape == &player->car.collider && v.damage == &player->car_damage);
     CHECK(step_to_hit(0.25f) && w.hit_count == 1);
     CHECK(w.hits[0].a.type == PC_HIT_PARKED && w.hits[0].a.index == 0);
     CHECK(w.hits[0].b.type == PC_HIT_CAR);
@@ -119,7 +121,7 @@ static void test_no_hits(void)
     for (i = 0; i < 3; i++) {
         CHECK(!step_to_hit(1.0f));
     }
-    CHECK(w.car.collider.center[0] < 582.0f);
+    CHECK(player->car.collider.center[0] < 582.0f);
 }
 
 static float get_total(const PC_DAMAGE *d)
@@ -187,7 +189,8 @@ static void test_side_hit(void)
     CHECK(van->zones[PC_ZONE_LEFT] > 0.25f);
     CHECK(van->zones[PC_ZONE_LEFT] > 0.8f * get_total(van));
     CHECK(van->zones[PC_ZONE_FRONT] > 0.0f && van->zones[PC_ZONE_REAR] > 0.0f);
-    CLOSE(get_total(&w.car_damage), w.car_damage.zones[PC_ZONE_FRONT], 1e-5);
+    CLOSE(get_total(&player->car_damage),
+          player->car_damage.zones[PC_ZONE_FRONT], 1e-5);
 }
 
 static void test_weight(void)
@@ -199,7 +202,8 @@ static void test_weight(void)
     place_car(-560.0f, 450.0f, 180.0f, 15.0f);
     CHECK(step_to_hit(0.0f));
     CLOSE(w.hits[0].severity[1], 2.0 * w.hits[0].severity[0], 1e-3);
-    CHECK(get_total(&w.car_damage) > 2.0f * get_total(&w.parked_damage[0]));
+    CHECK(get_total(&player->car_damage) >
+          2.0f * get_total(&w.parked_damage[0]));
     CHECK(get_total(&w.parked_damage[0]) > 0.0f);
 }
 
@@ -220,9 +224,9 @@ static void test_fragility(void)
         init_world();
         place_car(570.0f, 450.0f, 0.0f, crashes[i].speed / 3.6f);
         CHECK(step_to_hit(0.0f));
-        CHECK(pc_get_zone_look(&w.car_damage, PC_ZONE_FRONT) ==
+        CHECK(pc_get_zone_look(&player->car_damage, PC_ZONE_FRONT) ==
               crashes[i].look);
-        CHECK(i > 0 || get_total(&w.car_damage) == 0.0f);
+        CHECK(i > 0 || get_total(&player->car_damage) == 0.0f);
     }
 }
 
@@ -258,11 +262,12 @@ static float crash_sideways(float gap, float speed)
     /* At no gap its side is on the wall. */
     place_car(600.0f - pc_fleet[PC_PLAYER_KIND].width / 2.0f - gap, 450.0f,
               90.0f, 0.0f);
-    w.car.velocity[1] = -speed * w.handling.pixels_per_meter / w.car.ppu;
+    player->car.velocity[1] =
+        -speed * player->handling.pixels_per_meter / player->car.ppu;
     for (i = 0; i < STEPS_PER_S / 2; i++) {
         pc_step_world(&w, &(PC_INPUT){.controls = input});
     }
-    return get_total(&w.car_damage);
+    return get_total(&player->car_damage);
 }
 
 /* A side never lands quite flat: its ends touch some steps apart. */
@@ -308,7 +313,7 @@ static void test_seam(void)
         }
         place_car(570.0f, 450.0f, 0.0f, 10.0f);
         CHECK(step_to_hit(0.0f) && w.hit_count == k + 1);
-        nose[k] = w.car_damage.zones[PC_ZONE_FRONT];
+        nose[k] = player->car_damage.zones[PC_ZONE_FRONT];
     }
     CHECK(nose[0] > 0.4f);
     CLOSE(nose[1], nose[0], 0.02);
@@ -325,7 +330,7 @@ static void test_cone(void)
     CHECK(w.hits[0].a.type == PC_HIT_PROP &&
           w.hits[0].a.index == PC_WORLD_CONE);
     CHECK(w.hits[0].zone[0] == -1 && w.hits[0].zone[1] == PC_ZONE_FRONT);
-    CHECK(get_total(&w.car_damage) == 0.0f);
+    CHECK(get_total(&player->car_damage) == 0.0f);
 }
 
 /* The boulder gets its speed back every step, and grinds the car on a wall. */
@@ -349,12 +354,12 @@ static void test_pinned(void)
         pc_step_world(&w, &(PC_INPUT){.controls = input});
         hits += w.hit_count > 0;
         if (i == STEPS_PER_S / 2) {
-            after = get_total(&w.car_damage);
+            after = get_total(&player->car_damage);
         }
     }
     CHECK(hits > 100); /* it was pinned */
     CHECK(after > 0.1f && after < 1.0f);
-    CLOSE(get_total(&w.car_damage), after, 0.05);
+    CLOSE(get_total(&player->car_damage), after, 0.05);
 }
 
 static void test_bursts(void)
@@ -398,12 +403,12 @@ static float drive_away(float engine)
     int i;
 
     place_car(-300.0f, 700.0f, 0.0f, 0.0f);
-    w.car.knock = 0.0f;
-    w.car_damage.engine = engine;
+    player->car.knock = 0.0f;
+    player->car_damage.engine = engine;
     for (i = 0; i < 3 * STEPS_PER_S; i++) {
         pc_step_world(&w, &(PC_INPUT){.controls = input});
     }
-    return w.car.collider.center[0] + 300.0f;
+    return player->car.collider.center[0] + 300.0f;
 }
 
 /* A dead engine still drives, slower, on any terrain. */
@@ -443,11 +448,11 @@ static void test_repair(void)
     init_world();
     place_car(-560.0f, 450.0f, 180.0f, 25.0f);
     CHECK(step_to_hit(0.0f));
-    CHECK(get_total(&w.car_damage) > 0.0f);
+    CHECK(get_total(&player->car_damage) > 0.0f);
     CHECK(get_total(&w.parked_damage[0]) > 0.0f);
     pc_repair_world(&w);
     pc_init_damage(&intact, PC_PLAYER_KIND);
-    CHECK(memcmp(&w.car_damage, &intact, sizeof(intact)) == 0);
+    CHECK(memcmp(&player->car_damage, &intact, sizeof(intact)) == 0);
     pc_init_damage(&intact, PC_FLEET_DELIVERY_A);
     CHECK(memcmp(&w.parked_damage[0], &intact, sizeof(intact)) == 0);
 }

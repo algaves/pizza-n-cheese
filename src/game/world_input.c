@@ -3,14 +3,15 @@
 
 void _pc_use_input(PC_WORLD *w, const PC_INPUT *input)
 {
+    PC_PLAYER *p = &w->players[0];
     if (input->repair) {
         pc_repair_world(w);
     }
     if (input->sail) {
-        w->sails = !w->sails;
-        w->sail_steps = 0;
+        p->sails = !p->sails;
+        p->sail_steps = 0;
     }
     if (input->notches != 0.0f) {
-        pc_zoom_camera(&w->view, input->notches);
+        pc_zoom_camera(&p->view, input->notches);
     }
 }

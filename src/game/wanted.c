@@ -24,7 +24,8 @@ bool _pc_is_in_reach(const PC_WORLD *w)
         pc_get_world_height(w, at[0], at[1], false) < -LOW) {
         return false;
     }
-    return pc_is_on_foot(w) || (w->sea_steps == 0 && !pc_is_player_low(w));
+    return pc_is_on_foot(w) ||
+           (w->players[0].sea_steps == 0 && !pc_is_player_low(w));
 }
 
 /* How far a police car that can still drive is, or INFINITY. */
@@ -55,7 +56,8 @@ bool _pc_is_wreck(const PC_WORLD *w, int index)
 
 static void end_chase(PC_WORLD *w, PC_WANTED_END how)
 {
-    PC_WANTED *wanted = &w->events.wanted;
+    PC_PLAYER *p = &w->players[0];
+    PC_WANTED *wanted = &p->wanted;
 
     wanted->on = false;
     wanted->offence_count = 0;
@@ -63,14 +65,14 @@ static void end_chase(PC_WORLD *w, PC_WANTED_END how)
     wanted->ended = w->traffic.step;
     wanted->fine = 0;
     if (how == PC_WANTED_CAUGHT) {
-        wanted->fine = w->delivery.money < FINE ? w->delivery.money : FINE;
-        w->delivery.money -= wanted->fine;
+        wanted->fine = p->delivery.money < FINE ? p->delivery.money : FINE;
+        p->delivery.money -= wanted->fine;
     }
 }
 
 void _pc_step_wanted(PC_WORLD *w)
 {
-    PC_WANTED *wanted = &w->events.wanted;
+    PC_WANTED *wanted = &w->players[0].wanted;
     const PC_EMERGENCY *now = &w->events.now;
     const uint32_t step = w->traffic.step;
     int i, there = 0;

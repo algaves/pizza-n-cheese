@@ -14,6 +14,7 @@
 static PC_LEVEL level;
 static PC_ROAD_NETWORK network;
 static PC_WORLD world;
+static PC_PLAYER *const player = &world.players[0];
 static char text[PC_MAX_LEVEL_BYTES];
 
 static void load(void)
@@ -52,8 +53,8 @@ static void test_seat(void)
 {
     static const PC_CONTROLS ahead = {
         .throttle = 1.0f, .walk_y = 1.0f, .sprint = true};
-    const float *car = world.car.collider.center;
-    const float *him = world.walker.person.place;
+    const float *car = player->car.collider.center;
+    const float *him = player->walker.person.place;
     PC_VEC2 at;
 
     load();
@@ -64,7 +65,7 @@ static void test_seat(void)
     at[0] = car[0];
     run(&ahead, 2 * SECOND);
     CHECK(car[0] == at[0]); /* the van does not answer */
-    CHECK(world.walker.person.move == PC_MOVE_RUN);
+    CHECK(player->walker.person.move == PC_MOVE_RUN);
 
     load();
     ask();
@@ -83,7 +84,7 @@ static void test_seat(void)
 static float walk_for_a_second(float x, float y, PC_VEC2 way)
 {
     const PC_CONTROLS held = {.walk_x = x, .walk_y = y};
-    const float *him = world.walker.person.place;
+    const float *him = player->walker.person.place;
     PC_VEC2 from;
 
     load();
@@ -91,7 +92,7 @@ static float walk_for_a_second(float x, float y, PC_VEC2 way)
     from[0] = him[0];
     from[1] = him[1];
     run(&held, SECOND);
-    CHECK(world.walker.person.move == PC_MOVE_WALK); /* no key to sprint */
+    CHECK(player->walker.person.move == PC_MOVE_WALK); /* no key to sprint */
     way[0] = him[0] - from[0];
     way[1] = him[1] - from[1];
     return hypotf(way[0], way[1]);
@@ -106,7 +107,7 @@ static void test_walking(void)
     /* The van heads east, so left on the screen is north, away from it. */
     straight = walk_for_a_second(-1.0f, 0.0f, way);
     CHECK(straight > 10.0f && way[1] < 0.0f && fabsf(way[0]) < 0.5f);
-    CHECK(world.view.angle == -90.0f);
+    CHECK(player->view.angle == -90.0f);
     aslant = walk_for_a_second(-1.0f, 1.0f, way);
     CHECK(aslant < straight + 0.5f);
 }
@@ -135,7 +136,7 @@ static void test_doors(void)
     int i;
 
     load();
-    world.walker.person.kind = PC_PERSON_COURIER_WOMAN;
+    player->walker.person.kind = PC_PERSON_COURIER_WOMAN;
     for (i = 0; i < world.stops.base_count; i++) {
         CHECK(has_room(&world.stops.bases[i], &none));
     }
@@ -152,7 +153,7 @@ static void test_walls(void)
     int i, k, up = 0, tried = 0;
 
     load();
-    world.walker.person.kind = PC_PERSON_COURIER_WOMAN;
+    player->walker.person.kind = PC_PERSON_COURIER_WOMAN;
     for (i = 0; i < world.people.beach.count; i += 8, tried++) {
         const PC_BEACH_SPOT *s = &world.people.beach.spots[i];
         PC_VEC2 at = {s->at[0], s->at[1]};
@@ -185,7 +186,7 @@ static void test_sea_walls(void)
     int k, tried = 0;
 
     load();
-    world.walker.person.kind = PC_PERSON_COURIER_WOMAN;
+    player->walker.person.kind = PC_PERSON_COURIER_WOMAN;
     for (y = -4400.0f; y < 4400.0f && tried < 40; y += 37.0f) {
         for (x = -4400.0f; x < 4400.0f && tried < 40; x += 37.0f) {
             PC_VEC2 at = {x, y};
@@ -223,7 +224,7 @@ static void test_decks(void)
     int i, k, tried = 0, off = 0;
 
     load();
-    world.walker.person.kind = PC_PERSON_COURIER_WOMAN;
+    player->walker.person.kind = PC_PERSON_COURIER_WOMAN;
     for (y = -4400.0f; y < 4400.0f; y += 20.0f) {
         for (x = -4400.0f; x < 4400.0f; x += 20.0f) {
             const PC_TERRAIN_TYPE on = pc_get_terrain_at(&map, x, y);
@@ -259,8 +260,8 @@ static void test_decks(void)
 static void test_hit(void)
 {
     static const PC_CONTROLS idle;
-    PC_DELIVERY *d = &world.delivery;
-    PC_PERSON *p = &world.walker.person;
+    PC_DELIVERY *d = &player->delivery;
+    PC_PERSON *p = &player->walker.person;
     int i;
 
     load();
@@ -271,11 +272,11 @@ static void test_hit(void)
         d->orders[i] = (PC_ORDER){.address = i * 50, .open = true,
                                   .limit = 60 * SECOND, .left = 60 * SECOND};
     }
-    world.car.chassis.position[0] = (p->place[0] - 40.0f) / world.car.ppu;
-    world.car.chassis.position[1] = p->place[1] / world.car.ppu;
-    pc_set_polygon_position(&world.car.collider,
+    player->car.chassis.position[0] = (p->place[0] - 40.0f) / player->car.ppu;
+    player->car.chassis.position[1] = p->place[1] / player->car.ppu;
+    pc_set_polygon_position(&player->car.collider,
                             (PC_VEC2){p->place[0] - 40.0f, p->place[1]});
-    world.car.velocity[0] = 8.0f;
+    player->car.velocity[0] = 8.0f;
     for (i = 0; i < SECOND && p->state == PC_PERSON_WALKING; i++) {
         run(&idle, 1);
     }
@@ -290,7 +291,7 @@ static void test_hit(void)
 static void test_traffic(void)
 {
     static const PC_CONTROLS idle;
-    PC_PERSON *p = &world.walker.person;
+    PC_PERSON *p = &player->walker.person;
     int i, k;
 
     load();
@@ -326,9 +327,11 @@ static int stand_by(PC_FLEET_KIND kind)
         const float a = van->shape.angle * 3.14159265f / 180.0f;
 
         if (world.parked_damage[i].kind == kind) {
-            world.walker.person.place[0] = van->shape.center[0] + sinf(a) * 14;
-            world.walker.person.place[1] = van->shape.center[1] - cosf(a) * 14;
-            world.walker.z = 0.0f;
+            player->walker.person.place[0] =
+                van->shape.center[0] + sinf(a) * 14;
+            player->walker.person.place[1] =
+                van->shape.center[1] - cosf(a) * 14;
+            player->walker.z = 0.0f;
             return i;
         }
     }
@@ -343,29 +346,29 @@ static void test_swap(void)
 
     load();
     count = world.parked_count;
-    world.fuel = 0.75f;
-    world.car_damage.engine = 0.25f;
-    first[0] = world.car.collider.center[0];
-    first[1] = world.car.collider.center[1];
+    player->fuel = 0.75f;
+    player->car_damage.engine = 0.25f;
+    first[0] = player->car.collider.center[0];
+    first[1] = player->car.collider.center[1];
     ask(); /* out */
-    world.delivery.pizzas = 3;
+    player->delivery.pizzas = 3;
     slot = stand_by(PC_FLEET_DELIVERY_D);
     CHECK(slot >= 0);
     ask();
     CHECK(!pc_is_on_foot(&world));
     CHECK(world.parked_count == count);
-    CHECK(world.car_damage.kind == PC_FLEET_DELIVERY_D);
-    CHECK(world.car_damage.engine == 0.0f && world.fuel == 1.0f);
-    CHECK(world.delivery.pizzas == 2 && world.parked_pizzas[slot] == 1);
+    CHECK(player->car_damage.kind == PC_FLEET_DELIVERY_D);
+    CHECK(player->car_damage.engine == 0.0f && player->fuel == 1.0f);
+    CHECK(player->delivery.pizzas == 2 && world.parked_pizzas[slot] == 1);
     CHECK(world.parked_damage[slot].kind == PC_FLEET_DELIVERY_A);
     ask(); /* out, and back to the first */
     CHECK(stand_by(PC_FLEET_DELIVERY_A) >= 0);
-    world.walker.person.place[0] = first[0];
-    world.walker.person.place[1] = first[1] - 14.0f;
+    player->walker.person.place[0] = first[0];
+    player->walker.person.place[1] = first[1] - 14.0f;
     ask();
-    CHECK(world.car_damage.kind == PC_FLEET_DELIVERY_A);
-    CHECK(world.car_damage.engine == 0.25f && world.fuel == 0.75f);
-    CHECK(world.delivery.pizzas == 3 && world.parked_pizzas[slot] == 0);
+    CHECK(player->car_damage.kind == PC_FLEET_DELIVERY_A);
+    CHECK(player->car_damage.engine == 0.25f && player->fuel == 0.75f);
+    CHECK(player->delivery.pizzas == 3 && world.parked_pizzas[slot] == 0);
     CHECK(world.parked_damage[slot].kind == PC_FLEET_DELIVERY_D);
 
     /* No other vehicle can be taken. */
@@ -381,8 +384,8 @@ static int run_sequence(const PC_CONTROLS *controls)
     int steps;
 
     for (steps = 0; steps < 10 * SECOND; steps++) {
-        if (world.walker.seat == PC_SEAT_DRIVING ||
-            world.walker.seat == PC_SEAT_ON_FOOT) {
+        if (player->walker.seat == PC_SEAT_DRIVING ||
+            player->walker.seat == PC_SEAT_ON_FOOT) {
             return steps;
         }
         run(controls, 1);
@@ -395,28 +398,28 @@ static void test_sequence(void)
 {
     static const PC_CONTROLS ahead = {
         .throttle = 1.0f, .walk_y = 1.0f, .sprint = true};
-    const float *car = world.car.collider.center;
+    const float *car = player->car.collider.center;
     float x;
 
     load();
-    world.walker.doors = 1u << PC_FLEET_DELIVERY_A;
+    player->walker.doors = 1u << PC_FLEET_DELIVERY_A;
     x = car[0];
     ask();
-    CHECK(world.walker.seat == PC_SEAT_GETTING_OUT);
+    CHECK(player->walker.seat == PC_SEAT_GETTING_OUT);
     ask(); /* again: not heard */
-    CHECK(world.walker.seat == PC_SEAT_GETTING_OUT);
+    CHECK(player->walker.seat == PC_SEAT_GETTING_OUT);
     CHECK(run_sequence(&ahead) > SECOND);
-    CHECK(world.walker.seat == PC_SEAT_ON_FOOT);
-    CHECK(world.walker.door == 0 && car[0] == x);
+    CHECK(player->walker.seat == PC_SEAT_ON_FOOT);
+    CHECK(player->walker.door == 0 && car[0] == x);
 
     ask();
-    CHECK(world.walker.seat == PC_SEAT_GETTING_IN);
+    CHECK(player->walker.seat == PC_SEAT_GETTING_IN);
     CHECK(run_sequence(&ahead) > SECOND);
-    CHECK(!pc_is_on_foot(&world) && !world.walker.person.alive);
-    CHECK(world.walker.door == 0 && car[0] == x);
+    CHECK(!pc_is_on_foot(&world) && !player->walker.person.alive);
+    CHECK(player->walker.door == 0 && car[0] == x);
     /* The engine started as the door began to close. */
-    CHECK(world.walker.start_steps > 0 &&
-          world.walker.start_steps < PC_START_STEPS);
+    CHECK(player->walker.start_steps > 0 &&
+          player->walker.start_steps < PC_START_STEPS);
     run(&ahead, 2 * SECOND);
     CHECK(car[0] > x + 10.0f);
 }
@@ -431,9 +434,9 @@ static void test_blocked_doors(void)
         PC_VEC2 at;
 
         load();
-        world.walker.doors = 1u << PC_FLEET_DELIVERY_A;
-        at[0] = world.car.collider.center[0];
-        at[1] = world.car.collider.center[1] - 18.0f;
+        player->walker.doors = 1u << PC_FLEET_DELIVERY_A;
+        at[0] = player->car.collider.center[0];
+        at[1] = player->car.collider.center[1] - 18.0f;
         pc_set_polygon_position(&world.parked[0].shape, at);
         if (i == 2) {
             at[1] += 36.0f;
@@ -441,8 +444,8 @@ static void test_blocked_doors(void)
         }
         ask();
         if (i == 1) {
-            CHECK(world.walker.seat == PC_SEAT_GETTING_OUT);
-            CHECK(world.walker.side == 1);
+            CHECK(player->walker.seat == PC_SEAT_GETTING_OUT);
+            CHECK(player->walker.side == 1);
             CHECK(run_sequence(&idle) > 0);
         } else {
             CHECK(!pc_is_on_foot(&world));

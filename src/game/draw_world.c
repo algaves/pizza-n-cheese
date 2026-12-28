@@ -98,7 +98,7 @@ int _pc_find_in_sight(const PC_CELLS *cells, const _PC_SCOPE *scope,
 static void draw_player(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                         const PC_POSE *pose, float zoom)
 {
-    const PC_DAMAGE *damage = &scene->world.car_damage;
+    const PC_DAMAGE *damage = &scene->world.players[0].car_damage;
 
     if (scene->tracks.sinking[0].count > 0) {
         _pc_draw_sinking_vehicle(
@@ -119,7 +119,7 @@ void _pc_draw_low_player(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     }
     _pc_draw_player_shadow(g, scene, scope);
     _pc_set_height_view(g, &scope->view, _pc_get_eye(scope)->position,
-                        scene->world.car_z);
+                        scene->world.players[0].car_z);
     draw_player(g, scene, &scope->car, scope->zoom);
     pc_set_graphics_view(g, &scope->view);
 }
@@ -192,7 +192,7 @@ static float get_drawn_height(const PC_DRIVE_SCENE *scene, const PC_NODE *node,
                               const PC_VEC2 at)
 {
     if (node->kind == _PC_DRIVE_SPRITE) {
-        return scene->world.car_z;
+        return scene->world.players[0].car_z;
     }
     if (node->kind == _PC_DRIVE_TRAFFIC &&
         scene->tracks.sinking[1 + node->link].count > 0) {
@@ -222,6 +222,7 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
 {
     PC_GRAPHICS *g = context;
     PC_DRIVE_SCENE *scene = s->state;
+    const PC_PLAYER *player = &scene->world.players[0];
     PC_CAMERA camera;
     const PC_NODE *car = pc_get_node((PC_NODES *)&s->nodes, scene->sprite);
     PC_POSE pose; /* the car's, as it is drawn */
@@ -236,7 +237,7 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
     if (_pc_is_window_open(scene)) { /* still: nothing is between two steps */
         alpha = 1.0f;
     }
-    pc_mix_camera(&scene->previous_view, &scene->world.view, alpha, &camera);
+    pc_mix_camera(&scene->previous_view, &player->view, alpha, &camera);
     zoom = _pc_get_view_zoom(g, &camera, &radius);
     if (zoom <= 0.0f) {
         return;
@@ -269,7 +270,7 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
     scope.car.position[1] = eye[1];
     scope.on_foot = pc_is_on_foot(&scene->world);
     if (scope.on_foot) { /* it is over him: the walls lean away from there */
-        const PC_PERSON *p = &scene->world.walker.person;
+        const PC_PERSON *p = &player->walker.person;
 
         eye[0] = p->before[0] + (p->place[0] - p->before[0]) * alpha;
         eye[1] = p->before[1] + (p->place[1] - p->before[1]) * alpha;

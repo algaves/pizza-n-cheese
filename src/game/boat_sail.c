@@ -121,7 +121,7 @@ static void think(PC_WORLD *w, int index)
 /* True if nobody sees the place, and no other boat is near it. */
 static bool is_place_free(const PC_WORLD *w, int index, const PC_SEA_PLACE *p)
 {
-    const float *eye = w->view.position;
+    const float *eye = w->players[0].view.position;
     int i;
 
     if (hypotf(p->x - eye[0], p->y - eye[1]) < UNSEEN) {
@@ -149,7 +149,8 @@ static void put_back(PC_WORLD *w, int index)
 {
     PC_BOAT *b = &w->boats.items[index];
     const PC_SEA_ROUTE *r = &w->boats.routes[b->route];
-    const float *at = b->vehicle.collider.center, *eye = w->view.position;
+    const float *at = b->vehicle.collider.center,
+                *eye = w->players[0].view.position;
     const int here = (int)(b->along / PC_SEA_STEP);
     int i;
 
@@ -167,6 +168,7 @@ static void put_back(PC_WORLD *w, int index)
 
 void _pc_step_boats(PC_WORLD *w, const PC_VEHICLE *player, float dt)
 {
+    PC_PLAYER *p = &w->players[0];
     PC_BOATS *boats = &w->boats;
     PC_VEHICLE before[PC_MAX_SEA_ROUTES * PC_MAX_ROUTE_BOATS];
     int i, sailing = 0;
@@ -201,7 +203,7 @@ void _pc_step_boats(PC_WORLD *w, const PC_VEHICLE *player, float dt)
         }
     }
     if (pc_is_aboard(w)) { /* the others see it there */
-        _pc_keep_afloat(w, &w->car, player);
-        boats->items[boats->aboard - 1].vehicle = w->car;
+        _pc_keep_afloat(w, &p->car, player);
+        boats->items[p->aboard - 1].vehicle = p->car;
     }
 }

@@ -9,9 +9,10 @@
 /* The van's axes: where he is, from its middle. */
 static void get_local(const PC_WORLD *w, const PC_VEC2 at, PC_VEC2 local)
 {
-    const float a = w->car.collider.angle / _PC_DEGREES;
-    const float dx = at[0] - w->car.collider.center[0];
-    const float dy = at[1] - w->car.collider.center[1];
+    const PC_PLAYER *p = &w->players[0];
+    const float a = p->car.collider.angle / _PC_DEGREES;
+    const float dx = at[0] - p->car.collider.center[0];
+    const float dy = at[1] - p->car.collider.center[1];
 
     local[0] = cosf(a) * dx + sinf(a) * dy;
     local[1] = cosf(a) * dy - sinf(a) * dx;
@@ -42,7 +43,7 @@ static bool is_blocked(const PC_VEC2 a, const PC_VEC2 b, const PC_VEC2 h)
 static void find_way(const PC_WORLD *w, const PC_VEC2 from, const PC_VEC2 goal,
                      PC_VEC2 next)
 {
-    const PC_FLEET_VEHICLE *size = &pc_fleet[w->car_damage.kind];
+    const PC_FLEET_VEHICLE *size = &pc_fleet[w->players[0].car_damage.kind];
     const PC_VEC2 box = {size->length / 2.0f + 1.0f, size->width / 2.0f + 1.0f};
     const float x = size->length / 2.0f + CORNER;
     const float y = size->width / 2.0f + CORNER;
@@ -87,16 +88,17 @@ static void find_way(const PC_WORLD *w, const PC_VEC2 from, const PC_VEC2 goal,
 /* Running round to Stand; true once there. */
 bool _pc_run_to_door(PC_WORLD *w, float dt)
 {
-    PC_PERSON *p = &w->walker.person;
+    PC_PLAYER *player = &w->players[0];
+    PC_PERSON *p = &player->walker.person;
     const PC_PERSON_LOOK *look = &pc_people[p->kind];
-    const bool boxes = w->walker.boxes;
+    const bool boxes = player->walker.boxes;
     const float speed = boxes ? look->run_speed : 54.0f;
     const float advance = boxes ? look->run_advance : 4.8f;
     PC_VEC2 from, goal, next;
     float dx, dy, left, gone;
 
     get_local(w, p->place, from);
-    _pc_get_stand(w, w->walker.side, _PC_DOOR_STAND, goal);
+    _pc_get_stand(w, player->walker.side, _PC_DOOR_STAND, goal);
     find_way(w, from, goal, next);
     dx = next[0] - from[0];
     dy = next[1] - from[1];
@@ -105,10 +107,10 @@ bool _pc_run_to_door(PC_WORLD *w, float dt)
     if (left > 0.0f) {
         from[0] += dx / left * gone;
         from[1] += dy / left * gone;
-        p->heading = w->car.collider.angle + atan2f(dy, dx) * _PC_DEGREES;
+        p->heading = player->car.collider.angle + atan2f(dy, dx) * _PC_DEGREES;
     }
-    _pc_place_beside(w->car.collider.center, w->car.collider.angle, from,
-                     p->place);
+    _pc_place_beside(player->car.collider.center, player->car.collider.angle,
+                     from, p->place);
     _pc_set_person_move(p, PC_MOVE_RUN);
     p->distance += gone * look->run_advance / advance;
     return hypotf(goal[0] - from[0], goal[1] - from[1]) < 0.01f;

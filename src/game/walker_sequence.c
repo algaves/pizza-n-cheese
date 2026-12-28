@@ -43,16 +43,18 @@ static const PHASE out[] = {
 
 static void put(PC_WORLD *w, const PC_VEC2 local)
 {
-    _pc_place_beside(w->car.collider.center, w->car.collider.angle, local,
-                     w->walker.person.place);
+    PC_PLAYER *p = &w->players[0];
+    _pc_place_beside(p->car.collider.center, p->car.collider.angle, local,
+                     p->walker.person.place);
 }
 
 /* Back at the wheel. */
 static void sit(PC_WORLD *w)
 {
-    w->walker.seat = PC_SEAT_DRIVING;
-    w->walker.person.alive = false;
-    w->walker.door = 0;
+    PC_PLAYER *p = &w->players[0];
+    p->walker.seat = PC_SEAT_DRIVING;
+    p->walker.person.alive = false;
+    p->walker.door = 0;
 }
 
 static int get_door(const PHASE *f, int step)
@@ -70,7 +72,8 @@ static int get_door(const PHASE *f, int step)
 /* Where the phase has him after so many of its steps. */
 static void pose(PC_WORLD *w, const PHASE *phases)
 {
-    PC_WALKER *walker = &w->walker;
+    PC_PLAYER *player = &w->players[0];
+    PC_WALKER *walker = &player->walker;
     PC_PERSON *p = &walker->person;
     const PHASE *f = &phases[walker->phase];
     const float side = walker->side == 0 ? 1.0f : -1.0f;
@@ -91,7 +94,7 @@ static void pose(PC_WORLD *w, const PHASE *phases)
     length = hypotf(to[0] - from[0], to[1] - from[1]);
     _pc_set_person_move(p, length > 0.0f ? PC_MOVE_WALK : PC_MOVE_STAND);
     p->distance += length / (float)f->steps;
-    p->heading = w->car.collider.angle +
+    p->heading = player->car.collider.angle +
                  (f->column < 0 ? atan2f(to[1] - from[1], to[0] - from[0]) *
                                       _PC_DEGREES
                                 : side * (float)f->faces);
@@ -109,7 +112,8 @@ static void pose(PC_WORLD *w, const PHASE *phases)
 
 static void finish(PC_WORLD *w)
 {
-    PC_WALKER *walker = &w->walker;
+    PC_PLAYER *p = &w->players[0];
+    PC_WALKER *walker = &p->walker;
 
     if (walker->seat == PC_SEAT_GETTING_IN) {
         sit(w);
@@ -119,14 +123,15 @@ static void finish(PC_WORLD *w)
     walker->door = 0;
     walker->column = -1;
     /* Off he goes, facing away from the van. */
-    walker->person.heading = w->car.collider.angle +
+    walker->person.heading = p->car.collider.angle +
                              (walker->side == 0 ? -90.0f : 90.0f);
     _pc_set_person_move(&walker->person, PC_MOVE_STAND);
 }
 
 static void begin(PC_WORLD *w, PC_SEAT seat, int side)
 {
-    PC_WALKER *walker = &w->walker;
+    PC_PLAYER *p = &w->players[0];
+    PC_WALKER *walker = &p->walker;
 
     walker->seat = seat;
     walker->side = side;
@@ -134,27 +139,29 @@ static void begin(PC_WORLD *w, PC_SEAT seat, int side)
     walker->column = -1;
     walker->speed = 0.0f;
     walker->boxes = walker->carrying;
-    walker->z = w->car_z;
+    walker->z = p->car_z;
 }
 
 void _pc_begin_getting_out(PC_WORLD *w, int side)
 {
-    w->walker.carrying = w->delivery.pizzas > 0;
+    PC_PLAYER *p = &w->players[0];
+    p->walker.carrying = p->delivery.pizzas > 0;
     begin(w, PC_SEAT_GETTING_OUT, side);
-    w->walker.boxes = false;
-    w->walker.column = out[0].column;
-    w->walker.person.heading = w->car.collider.angle;
+    p->walker.boxes = false;
+    p->walker.column = out[0].column;
+    p->walker.person.heading = p->car.collider.angle;
 }
 
 void _pc_begin_getting_in(PC_WORLD *w, int side)
 {
     begin(w, PC_SEAT_GETTING_IN, side);
-    w->walker.phase = -1;
+    w->players[0].walker.phase = -1;
 }
 
 void _pc_step_sequence(PC_WORLD *w, float dt)
 {
-    PC_WALKER *walker = &w->walker;
+    PC_PLAYER *player = &w->players[0];
+    PC_WALKER *walker = &player->walker;
     PC_PERSON *p = &walker->person;
     const bool getting_in = walker->seat == PC_SEAT_GETTING_IN;
     const PHASE *phases = getting_in ? in : out;
@@ -164,8 +171,9 @@ void _pc_step_sequence(PC_WORLD *w, float dt)
     p->before[0] = p->place[0];
     p->before[1] = p->place[1];
     p->steps += p->steps < UINT16_MAX;
-    walker->z = w->car_z;
-    if (w->sunk) { /* a cut: the sea or the tow has the van, and him in it */
+    walker->z = player->car_z;
+    /* A cut: the sea or the tow has the van, and him in it. */
+    if (player->sunk) {
         sit(w);
         pc_snap_view(w);
         return;

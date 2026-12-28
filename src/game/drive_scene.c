@@ -46,6 +46,7 @@ static void mirror_world(PC_STAGE *s)
 {
     const PC_DRIVE_SCENE *scene = s->state;
     const PC_WORLD *w = &scene->world;
+    const PC_PLAYER *p = &w->players[0];
     float position[3];
     int i;
 
@@ -59,13 +60,13 @@ static void mirror_world(PC_STAGE *s)
         mirror_polygon(&s->nodes, scene->traffic[i],
                        &w->traffic.cars[i].vehicle.collider);
     }
-    mirror_polygon(&s->nodes, scene->car, &w->car.collider);
-    mirror_polygon(&s->nodes, scene->sensor, &w->sensor);
-    mirror_polygon(&s->nodes, scene->sprite, &w->car.collider);
+    mirror_polygon(&s->nodes, scene->car, &p->car.collider);
+    mirror_polygon(&s->nodes, scene->sensor, &p->sensor);
+    mirror_polygon(&s->nodes, scene->sprite, &p->car.collider);
 
     pc_get_listener_position(position,
                              w->bodies[PC_WORLD_BOULDER].shape.center,
-                             w->view.position, w->view.angle,
+                             p->view.position, p->view.angle,
                              PIXELS_PER_UNIT);
     pc_set_voice_position(scene->boulder_voice, position);
 }
@@ -73,6 +74,7 @@ static void mirror_world(PC_STAGE *s)
 static bool init_scene(PC_STAGE *s)
 {
     PC_DRIVE_SCENE *scene = s->state;
+    PC_PLAYER *p = &scene->world.players[0];
     const char *problem = NULL;
     int i;
 
@@ -100,12 +102,12 @@ static bool init_scene(PC_STAGE *s)
         fprintf(stderr, "The level: %d boats are not on water, and are left out\n",
                 scene->world.boats.ashore);
     }
-    scene->world.walker.doors = _pc_get_doors(scene);
-    scene->world.walker.man = scene->start.man;
+    p->walker.doors = _pc_get_doors(scene);
+    p->walker.man = scene->start.man;
     if (pc_get_out(&scene->world)) { /* he starts beside the van */
         pc_snap_view(&scene->world);
     }
-    scene->previous_view = scene->world.view;
+    scene->previous_view = p->view;
     pc_init_smoke(&scene->smoke);
     pc_init_tracks(&scene->tracks);
     scene->water.count = 0;
@@ -145,7 +147,8 @@ static bool init_scene(PC_STAGE *s)
 static void step_scene(PC_STAGE *s, const PC_CONTROLS *input, float dt)
 {
     PC_DRIVE_SCENE *scene = s->state;
-    const bool was_hit = scene->world.sensor_hit;
+    const PC_PLAYER *p = &scene->world.players[0];
+    const bool was_hit = p->sensor_hit;
     const int crowded = scene->world.crowded;
     static const PC_CONTROLS none;
     const PC_CONTROLS *driven; /* what the van hears of them */
@@ -161,12 +164,12 @@ static void step_scene(PC_STAGE *s, const PC_CONTROLS *input, float dt)
         }
         return;
     }
-    scene->previous_view = scene->world.view;
+    scene->previous_view = p->view;
     scene->input.controls = *input;
     pc_step_world(&scene->world, &scene->input);
     scene->input = (PC_INPUT){.seat = false}; /* done, once */
-    if (scene->world.sunk) { /* a cut: nothing is between the two places */
-        scene->previous_view = scene->world.view;
+    if (p->sunk) { /* a cut: nothing is between the two places */
+        scene->previous_view = p->view;
     }
     if (crowded == 0 && scene->world.crowded > 0) { /* once is enough */
         fprintf(stderr, "More things touch, or are near, than fit\n");
@@ -181,7 +184,7 @@ static void step_scene(PC_STAGE *s, const PC_CONTROLS *input, float dt)
     if (scene->instrument.sources[0] != NULL) {
         _pc_fit_instrument(scene, scene->ground.graphics);
     }
-    if (scene->world.swapped) { /* two vans changed places: no blending */
+    if (p->swapped) { /* two vans changed places: no blending */
         int i;
 
         pc_snap_node(&s->nodes, scene->car);
@@ -192,12 +195,12 @@ static void step_scene(PC_STAGE *s, const PC_CONTROLS *input, float dt)
     }
     mirror_world(s);
 
-    if (scene->world.sensor_hit != was_hit) {
+    if (p->sensor_hit != was_hit) {
         PC_EVENT event = {0};
 
         event.type = PC_EVENT_SENSOR;
         event.node = scene->sensor;
-        event.code = scene->world.sensor_hit;
+        event.code = p->sensor_hit;
         pc_push_event(&s->events, &event);
     }
 }

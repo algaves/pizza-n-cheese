@@ -8,7 +8,8 @@
 bool _pc_get_player_craft(const PC_DRIVE_SCENE *scene, const PC_POSE *pose,
                           PC_CRAFT *c)
 {
-    const PC_VEHICLE *car = &scene->world.car;
+    const PC_PLAYER *p = &scene->world.players[0];
+    const PC_VEHICLE *car = &p->car;
     const float angle = pose->angle * 3.14159265358979323846f / 180.0f;
 
     c->at[0] = pose->position[0];
@@ -18,9 +19,9 @@ bool _pc_get_player_craft(const PC_DRIVE_SCENE *scene, const PC_POSE *pose,
     c->f = (float)car->velocity[0] * car->ppu / 9.0f;
     c->r = (float)car->velocity[1] * car->ppu / 9.0f;
     c->yaw = (float)car->angular_velocity;
-    c->length = pc_fleet[scene->world.car_damage.kind].length;
-    c->width = pc_fleet[scene->world.car_damage.kind].width;
-    return scene->world.sails && !pc_is_aboard(&scene->world);
+    c->length = pc_fleet[p->car_damage.kind].length;
+    c->width = pc_fleet[p->car_damage.kind].width;
+    return p->sails && !pc_is_aboard(&scene->world);
 }
 
 /* The ripples or the foam of one, z from the land. */
@@ -52,7 +53,7 @@ void _pc_draw_hull(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                    _PC_LAYER layer, const float eye[2],
                    const _PC_SCOPE *scope, bool collar)
 {
-    const float z = scene->world.car_z;
+    const float z = scene->world.players[0].car_z;
     PC_CRAFT c;
 
     if (!_pc_get_player_craft(scene, &scope->car, &c) ||
@@ -79,15 +80,16 @@ void _pc_draw_boat_foam(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                         bool software)
 {
     const PC_BOATS *boats = &scene->world.boats;
+    const int aboard = scene->world.players[0].aboard;
     const float z = -scene->world.heights.drop;
     int i, left = software ? 0 : MAX_RIPPLED;
 
     for (i = 0; i < boats->count; i++) {
         const PC_BOAT *b = &boats->items[i];
         const bool under_way =
-            boats->aboard == i + 1 ||
+            aboard == i + 1 ||
             (scene->tracks.boats[0].boat == i + 1 &&
-             !(software && boats->aboard > 0)) ||
+             !(software && aboard > 0)) ||
             (scene->tracks.boats[1].boat == i + 1 && !software);
         PC_CRAFT c;
         PC_POSE pose;
@@ -99,7 +101,7 @@ void _pc_draw_boat_foam(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         pc_get_boat_craft(b, &c);
         c.at[0] = pose.position[0]; /* not lowered yet: the strips are */
         c.at[1] = pose.position[1];
-        if (boats->aboard == i + 1) {
+        if (aboard == i + 1) {
             c.at[0] = scope->car.position[0];
             c.at[1] = scope->car.position[1];
         }

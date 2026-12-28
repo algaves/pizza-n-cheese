@@ -4,13 +4,11 @@
 
 #include <stdint.h>
 
-#include "pc/delivery.h"
 #include "pc/heights.h"
 #include "pc/boats.h"
 #include "pc/input_step.h"
 #include "pc/item.h"
 #include "pc/body.h"
-#include "pc/camera.h"
 #include "pc/cells.h"
 #include "pc/contact.h"
 #include "pc/controls.h"
@@ -19,12 +17,12 @@
 #include "pc/handling.h"
 #include "pc/level.h"
 #include "pc/people.h"
+#include "pc/player.h"
 #include "pc/prop.h"
 #include "pc/service.h"
 #include "pc/terrain.h"
 #include "pc/traffic.h"
 #include "pc/vehicle.h"
-#include "pc/walker.h"
 
 #define PC_MAP_SIDE 896       /* tiles per row and per column */
 #define PC_TILE_SIZE 10.0f    /* pixels */
@@ -60,8 +58,8 @@ typedef struct PC_RAIL {
  * static storage, also what a function returns.
  */
 typedef struct PC_WORLD {
-    PC_VEHICLE car;
-    PC_HANDLING handling;
+    int player_count; /* of players: 1 or more */
+    PC_PLAYER players[PC_MAX_PLAYERS];
     PC_BODY bodies[PC_WORLD_BODY_COUNT];
     /* Static; only those near something that moves reach the solver. */
     int building_count;
@@ -82,19 +80,8 @@ typedef struct PC_WORLD {
     PC_PEOPLE people;
     PC_EVENTS events;
     PC_BOATS boats;
-    PC_WALKER walker;
-    /* He took another van in the last step: it and a parked one changed places. */
-    bool swapped;
     float patrol;      /* the boulder's direction along x, 1 or -1 */
-    PC_POLYGON sensor; /* follows the car and detects what is ahead */
-    bool sensor_hit;
-    PC_CAMERA view;
-    float throttle; /* the player's, in the last step */
-    float fuel; /* 0 empty, and then the car only crawls, to 1 full */
-    PC_DAMAGE car_damage;
-    /* Prototype: see pc/heights.h. The player's car alone falls. */
     PC_HEIGHTS heights;
-    float car_z, car_vz;
     PC_DAMAGE parked_damage[PC_MAX_PARKED];
     /* Of the delivery vehicles among them: their tanks, and what waits in them. */
     float parked_fuel[PC_MAX_PARKED];
@@ -106,26 +93,9 @@ typedef struct PC_WORLD {
      */
     int hit_count;
     PC_HIT hits[PC_MAX_CONTACTS];
-    /* What the player's car touches, however lightly. */
-    bool touching; /* in the last step */
-    PC_HIT touch;  /* the contact along which it moves fastest; as measured */
     int crowded; /* steps with more contacts, or things near, than fit */
     PC_TERRAIN_TYPE outside; /* past the tiles */
-    /*
-     * The player's car sinks after PC_SINK_STEPS with its middle in the sea,
-     * and is put back on a road. The view jumps with it. sunk also tells of
-     * the same jump when it is towed to a garage.
-     */
-    int sea_steps; /* in it, without a break */
-    bool sunk;     /* in the last step */
-    /*
-     * The water power-up: the player's van floats and does not sink. An item
-     * gives it for sail_steps, which count down; with none it does not end.
-     */
-    bool sails;
-    int sail_steps;
     PC_STOPS stops; /* what pc_apply_level finds */
-    PC_DELIVERY delivery;
     uint8_t tiles[PC_MAP_SIDE * PC_MAP_SIDE]; /* PC_TERRAIN_TYPE */
 } PC_WORLD;
 
@@ -173,19 +143,19 @@ bool pc_get_world_vehicle(const PC_WORLD *w, PC_HIT_REF ref,
  */
 static inline bool pc_is_aboard(const PC_WORLD *w)
 {
-    return w->boats.aboard > 0;
+    return w->players[0].aboard > 0;
 }
 
 /* True while the player walks; PC_WORLD.car is then the van that waits. */
 static inline bool pc_is_on_foot(const PC_WORLD *w)
 {
-    return w->walker.seat != PC_SEAT_DRIVING;
+    return w->players[0].walker.seat != PC_SEAT_DRIVING;
 }
 
 /* True if water carries what the player drives. */
 static inline bool pc_is_afloat(const PC_WORLD *w)
 {
-    return w->sails || pc_is_aboard(w);
+    return w->players[0].sails || pc_is_aboard(w);
 }
 
 /*

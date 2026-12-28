@@ -5,6 +5,7 @@
 
 void _pc_step_water_picture(PC_DRIVE_SCENE *scene)
 {
+    const PC_PLAYER *p = &scene->world.players[0];
     PC_GROUND_PICTURE *ground = &scene->ground;
     const uint32_t step = scene->tracks.step;
     const float side = PC_CHUNK_PIXELS;
@@ -16,7 +17,7 @@ void _pc_step_water_picture(PC_DRIVE_SCENE *scene)
     pc_age_water(&scene->water, step);
     zoom = ground->graphics == NULL
                ? 0.0f
-               : _pc_get_view_zoom(ground->graphics, &scene->world.view,
+               : _pc_get_view_zoom(ground->graphics, &p->view,
                                    &radius);
     if (zoom <= 0.0f) {
         return;
@@ -25,7 +26,7 @@ void _pc_step_water_picture(PC_DRIVE_SCENE *scene)
     limit = 16.0f * zoom > 40.0f ? PC_WATER_SPRITES / 2 : PC_WATER_SPRITES;
     for (slot = 0; slot < PC_GROUND_SLOTS; slot++) {
         const int cell = ground->cache.cells[slot];
-        const float *eye = scene->world.view.position;
+        const float *eye = p->view.position;
         float x, y;
 
         if (cell < 0 || ground->water[slot].count == 0) {

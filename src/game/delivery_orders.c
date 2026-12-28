@@ -31,7 +31,7 @@ static int find_open(const PC_STOPS *stops, const float *from, float near,
 
 void _pc_draw_orders(PC_WORLD *w)
 {
-    PC_DELIVERY *d = &w->delivery;
+    PC_DELIVERY *d = &w->players[0].delivery;
     const PC_STOPS *stops = &w->stops;
     const float *from = stops->bases[d->base].at;
     int found[PC_MAX_ADDRESSES];

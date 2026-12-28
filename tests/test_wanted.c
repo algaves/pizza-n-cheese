@@ -13,8 +13,9 @@ static const PC_CONTROLS idle;
 static PC_LEVEL level;
 static PC_ROAD_NETWORK network;
 static PC_WORLD world, start;
+static PC_PLAYER *const player = &world.players[0];
 
-static PC_WANTED *const wanted = &world.events.wanted;
+static PC_WANTED *const wanted = &player->wanted;
 static PC_EMERGENCY *const now = &world.events.now;
 
 static void load(void)
@@ -28,15 +29,15 @@ static void load(void)
     pc_init_world(&start);
     CHECK(pc_apply_level(&start, &level, &network) == NULL);
     start.events.next_step = UINT32_MAX; /* no other event */
-    start.delivery.money = 100;
+    start.players[0].delivery.money = 100;
 }
 
 static float get_away(int slot)
 {
     const float *at = world.traffic.cars[slot].vehicle.collider.center;
 
-    return hypotf(at[0] - world.view.position[0],
-                  at[1] - world.view.position[1]);
+    return hypotf(at[0] - player->view.position[0],
+                  at[1] - player->view.position[1]);
 }
 
 static int count_police(void)
@@ -52,8 +53,8 @@ static int count_police(void)
 /* A contact of the player's with parked vehicle number i; severity in m/s. */
 static void hit(int i, float severity, float speed)
 {
-    const float angle = world.car.collider.angle / 57.29578f;
-    PC_VEHICLE before = world.car;
+    const float angle = player->car.collider.angle / 57.29578f;
+    PC_VEHICLE before = player->car;
     PC_HIT *h = &world.hits[0];
 
     memset(h, 0, sizeof(*h));
@@ -66,7 +67,7 @@ static void hit(int i, float severity, float speed)
     before.velocity[0] = speed * 9.0f / before.ppu;
     before.velocity[1] = 0.0f;
     world.hit_count = 1;
-    world.touching = false;
+    player->touching = false;
     world.traffic.step++;
     _pc_note_offences(&world, &before);
     world.hit_count = 0;
@@ -107,12 +108,12 @@ static void test_offences(void)
     for (i = 0; i < 3; i++) {
         world.people.bumps[i].by.type = PC_HIT_TRAFFIC;
     }
-    _pc_note_offences(&world, &world.car);
+    _pc_note_offences(&world, &player->car);
     CHECK(wanted->offence_count == 0);
     for (i = 0; i < 3; i++) {
         world.people.bumps[i].by.type = PC_HIT_CAR;
     }
-    _pc_note_offences(&world, &world.car);
+    _pc_note_offences(&world, &player->car);
     CHECK(wanted->on);
 
     world = start; /* a level without events */
@@ -131,12 +132,12 @@ static void test_ram(void)
 
     world = start;
     CHECK(world.parked_count > 0);
-    at[0] = world.car.collider.center[0] + 60.0f;
-    at[1] = world.car.collider.center[1];
+    at[0] = player->car.collider.center[0] + 60.0f;
+    at[1] = player->car.collider.center[1];
     pc_set_polygon_position(&world.parked[0].shape, at);
     at[0] -= 60.0f;
-    _pc_stand_vehicle(&world.car, PC_PLAYER_KIND, at, way);
-    world.car.velocity[0] = 90.0f / world.car.ppu;
+    _pc_stand_vehicle(&player->car, PC_PLAYER_KIND, at, way);
+    player->car.velocity[0] = 90.0f / player->car.ppu;
     for (i = 0; i < SECOND; i++) {
         pc_step_world(&world, &(PC_INPUT){.controls = full});
     }
@@ -161,10 +162,10 @@ static void put_on_lane(int lane, float speed)
 
     pc_get_track_point(&world.traffic.map, lane,
                        world.traffic.map.tracks[lane].length / 2.0f, at, way);
-    _pc_stand_vehicle(&world.car, PC_PLAYER_KIND, at, way);
-    world.car.velocity[0] = speed / world.car.ppu;
-    world.car_z = 0.0f;
-    pc_init_camera(&world.view, &world.car);
+    _pc_stand_vehicle(&player->car, PC_PLAYER_KIND, at, way);
+    player->car.velocity[0] = speed / player->car.ppu;
+    player->car_z = 0.0f;
+    pc_init_camera(&player->view, &player->car);
 }
 
 /* Until it ends; nobody becomes police, or stops being it, in sight. */
@@ -197,7 +198,7 @@ static void test_caught(void)
 
         world = start;
         put_on_lane(lane, 0.0f);
-        world.delivery.money = tried % 2 == 0 ? 100 : 7;
+        player->delivery.money = tried % 2 == 0 ? 100 : 7;
         call();
         steps = run_chase(200 * SECOND);
         printf("lane %d: %s after %d s, state of the police %d\n", lane,
@@ -206,10 +207,10 @@ static void test_caught(void)
         CHECK(!wanted->on);
         if (wanted->end == PC_WANTED_CAUGHT) {
             caught++;
-            CHECK(world.delivery.money == (tried % 2 == 0 ? 70 : 0));
+            CHECK(player->delivery.money == (tried % 2 == 0 ? 70 : 0));
             CHECK(wanted->fine == (tried % 2 == 0 ? 30 : 7));
         } else {
-            CHECK(world.delivery.money == (tried % 2 == 0 ? 100 : 7));
+            CHECK(player->delivery.money == (tried % 2 == 0 ? 100 : 7));
         }
         tried++;
     }
@@ -231,8 +232,8 @@ static void test_caught(void)
 static PC_CONTROLS flee(int *track, float *along, float speed)
 {
     const PC_TRAFFIC_MAP *map = &world.traffic.map;
-    const float *at = world.car.collider.center;
-    const float now_at = world.car.velocity[0] * world.car.ppu;
+    const float *at = player->car.collider.center;
+    const float now_at = player->car.velocity[0] * player->car.ppu;
     PC_CONTROLS c = {.throttle = now_at < speed ? 1.0f : -0.3f};
     PC_VEC2 to, way;
     float turn;
@@ -262,7 +263,7 @@ static PC_CONTROLS flee(int *track, float *along, float speed)
         }
     }
     turn = remainderf(atan2f(to[1] - at[1], to[0] - at[0]) -
-                          world.car.collider.angle / 57.29578f,
+                          player->car.collider.angle / 57.29578f,
                       6.2831853f);
     if (fabsf(turn) > 0.3f && now_at > 70.0f) {
         c.throttle = -0.6f;
@@ -300,8 +301,8 @@ static void test_escape(void)
         PC_VEC2 at, way;
 
         pc_get_track_point(&world.traffic.map, i, t->length / 2.0f, at, way);
-        if (hypotf(at[0] - world.view.position[0],
-                   at[1] - world.view.position[1]) > 4500.0f) {
+        if (hypotf(at[0] - player->view.position[0],
+                   at[1] - player->view.position[1]) > 4500.0f) {
             far = i;
             break;
         }
@@ -311,7 +312,7 @@ static void test_escape(void)
     i = run_chase(60 * SECOND);
     CHECK(wanted->end == PC_WANTED_ESCAPED);
     CHECK(i >= 14 * SECOND && i <= 16 * SECOND);
-    CHECK(world.delivery.money == 100);
+    CHECK(player->delivery.money == 100);
 }
 
 /* A wreck beside him is no police: another comes, in this chase or the next. */
@@ -353,7 +354,7 @@ static void test_on_foot(void)
     CHECK(pc_is_on_foot(&world));
     run_chase(100 * SECOND);
     CHECK(wanted->end == PC_WANTED_CAUGHT);
-    CHECK(world.walker.person.state != PC_PERSON_FALLEN);
+    CHECK(player->walker.person.state != PC_PERSON_FALLEN);
     /* Nor does what happens to the van count against him. */
     hit(0, 5.0f, 10.0f);
     CHECK(wanted->offence_count == 0);
@@ -388,12 +389,12 @@ static void test_off_road(void)
             pc_get_height(&world.heights, away[0], away[1]) < 0.0f) {
             continue;
         }
-        _pc_stand_vehicle(&world.car, PC_PLAYER_KIND, away, way);
-        world.car_z = 0.0f;
-        pc_init_camera(&world.view, &world.car);
+        _pc_stand_vehicle(&player->car, PC_PLAYER_KIND, away, way);
+        player->car_z = 0.0f;
+        pc_init_camera(&player->view, &player->car);
         call();
         _pc_call_police(&world);
-        if (world.events.wanted.off_lane < 100.0f) {
+        if (player->wanted.off_lane < 100.0f) {
             continue;
         }
         tried++;
@@ -474,7 +475,7 @@ static void test_flight(void)
     }
     CHECK(most == 2);
     /* He leaves the road: in the van he would keep a queue waiting. */
-    _pc_stand_vehicle(&world.car, PC_PLAYER_KIND, meadow, way);
+    _pc_stand_vehicle(&player->car, PC_PLAYER_KIND, meadow, way);
     for (i = 0; i < 120 * SECOND; i++) {
         pc_step_world(&world, &(PC_INPUT){.controls = idle});
     }

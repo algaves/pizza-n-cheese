@@ -87,7 +87,7 @@ static bool is_afloat(const PC_WORLD *w, const PC_HULL *hull, float x,
     }
     return _pc_is_wet(w, x, y, pc_is_player_low(w)) &&
            fabsf(pc_get_world_height(w, x, y, pc_is_player_low(w)) -
-                 w->car_z) < TOUCH;
+                 w->players[0].car_z) < TOUCH;
 }
 
 float pc_get_collar(const PC_WORLD *w, const PC_HULL *hull, const PC_CRAFT *c,

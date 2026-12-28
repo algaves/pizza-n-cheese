@@ -9,9 +9,10 @@
 /* How far it is, if its engine may be heard; else negative. */
 static float get_away(const PC_WORLD *w, int i)
 {
+    const PC_PLAYER *p = &w->players[0];
     const float *at = w->traffic.cars[i].vehicle.collider.center;
     const float away =
-        hypotf(at[0] - w->view.position[0], at[1] - w->view.position[1]);
+        hypotf(at[0] - p->view.position[0], at[1] - p->view.position[1]);
 
     return w->traffic.cars[i].state == PC_TRAFFIC_STUCK || away > REACH ? -1.0f
                                                                         : away;

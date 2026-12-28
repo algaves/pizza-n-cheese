@@ -82,9 +82,10 @@ static int get_heading(float angle, int side)
 static int get_open_door(const PC_DRIVE_SCENE *scene)
 {
     const PC_WORLD *w = &scene->world;
-    const int kind = w->car_damage.kind;
+    const PC_PLAYER *p = &w->players[0];
+    const int kind = p->car_damage.kind;
 
-    return pc_is_on_foot(w) && w->walker.door > 0 &&
+    return pc_is_on_foot(w) && p->walker.door > 0 &&
                    scene->doors[kind].levels[PC_INTACT][0] != NULL
                ? kind
                : -1;
@@ -93,8 +94,9 @@ static int get_open_door(const PC_DRIVE_SCENE *scene)
 void _pc_draw_door(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                    const PC_POSE *pose, float zoom)
 {
-    const PC_WALKER *walker = &scene->world.walker;
-    const PC_DAMAGE *damage = &scene->world.car_damage;
+    const PC_PLAYER *p = &scene->world.players[0];
+    const PC_WALKER *walker = &p->walker;
+    const PC_DAMAGE *damage = &p->car_damage;
     const int kind = get_open_door(scene);
     const PC_VEHICLE_ART *art;
     PC_DAMAGE_LOOK look = PC_INTACT;
@@ -137,7 +139,7 @@ void _pc_draw_door(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 void _pc_draw_door_shadow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                           const PC_POSE *pose)
 {
-    const PC_WALKER *walker = &scene->world.walker;
+    const PC_WALKER *walker = &scene->world.players[0].walker;
     const int kind = get_open_door(scene);
 
     if (kind < 0 || scene->doors[kind].shadow == NULL) {

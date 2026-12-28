@@ -13,6 +13,7 @@ static const PC_CONTROLS idle;
 static PC_LEVEL level;
 static PC_ROAD_NETWORK network;
 static PC_WORLD fresh, world;
+static PC_PLAYER *const player = &world.players[0];
 
 /*
  * Two islands with a street on each, a curved bridge and a straight one from
@@ -151,7 +152,7 @@ static void test_lanes(void)
 
 static void put_player(float x, float y, float angle, float speed)
 {
-    PC_VEHICLE *v = &world.car;
+    PC_VEHICLE *v = &player->car;
     PC_VEC2 at = {x, y};
 
     memcpy(&world, &fresh, sizeof(world));
@@ -162,7 +163,7 @@ static void put_player(float x, float y, float angle, float speed)
     v->velocity[0] = speed / v->ppu;
     pc_set_polygon_position(&v->collider, at);
     pc_set_polygon_angle(&v->collider, angle);
-    pc_init_camera(&world.view, v);
+    pc_init_camera(&player->view, v);
 }
 
 /*
@@ -177,7 +178,7 @@ static bool stays_on(float x, float y, float angle, float steering, int steps,
 
     put_player(x, y, angle, 430.0f);
     for (i = 0; i < steps; i++) {
-        const float *car = world.car.collider.center;
+        const float *car = player->car.collider.center;
         PC_ROAD_HIT road;
 
         pc_step_world(&world, &(PC_INPUT){.controls = drive});
@@ -225,13 +226,13 @@ static void test_scraping(void)
     int rails = 0;
 
     CHECK(stays_on(100.0f, 625.0f, 6.0f, 0.1f, 5 * SECOND / 2, &rails));
-    CHECK(rails > 0 && world.car.collider.center[0] > 800.0f);
-    CHECK(world.car.velocity[0] * world.car.ppu > 150.0f);
+    CHECK(rails > 0 && player->car.collider.center[0] > 800.0f);
+    CHECK(player->car.velocity[0] * player->car.ppu > 150.0f);
 
     /* The outer side of the curve, which turns it on */
     CHECK(stays_on(140.0f, -650.0f, -8.0f, -0.1f, 5 * SECOND / 2, &rails));
-    CHECK(world.car.collider.center[0] > 800.0f);
-    CHECK(world.car.velocity[0] * world.car.ppu > 150.0f);
+    CHECK(player->car.collider.center[0] > 800.0f);
+    CHECK(player->car.velocity[0] * player->car.ppu > 150.0f);
 }
 
 /* Standing on it for long, nothing sinks. */
@@ -242,9 +243,9 @@ static void test_standing(void)
     put_player(1000.0f, 640.0f, 0.0f, 0.0f);
     for (i = 0; i < 2 * PC_SINK_STEPS; i++) {
         pc_step_world(&world, &(PC_INPUT){.controls = idle});
-        CHECK(world.sea_steps == 0);
+        CHECK(player->sea_steps == 0);
     }
-    CLOSE(world.car.collider.center[0], 1000.0, 1.0);
+    CLOSE(player->car.collider.center[0], 1000.0, 1.0);
 }
 
 /* The traffic crosses, without touching anything. */
@@ -284,15 +285,15 @@ static float sail_north(int *hits)
     int i;
 
     put_player(1000.0f, 800.0f, -90.0f, 0.0f);
-    world.sails = true;
-    world.car_z = -world.heights.drop;
-    for (i = 0; i < 12 * SECOND && world.car.collider.center[1] > 400.0f;
+    player->sails = true;
+    player->car_z = -world.heights.drop;
+    for (i = 0; i < 12 * SECOND && player->car.collider.center[1] > 400.0f;
          i++) {
         pc_step_world(&world, &(PC_INPUT){.controls = drive});
-        CHECK(world.car_z < -world.heights.drop / 2.0f);
+        CHECK(player->car_z < -world.heights.drop / 2.0f);
         *hits += world.hit_count;
     }
-    return world.car.collider.center[1];
+    return player->car.collider.center[1];
 }
 
 /*

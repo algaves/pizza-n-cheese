@@ -11,6 +11,7 @@
 static PC_LEVEL level;
 static PC_ROAD_NETWORK network; /* too big for the stack */
 static PC_WORLD world;
+static PC_PLAYER *const player = &world.players[0];
 
 static void rejects(const char *text, const char *line)
 {
@@ -223,7 +224,7 @@ static void test_buildings(void)
     CHECK(world.building_count == 1);
     for (i = 0; i < 600; i++) {
         pc_step_world(&world, &(PC_INPUT){.controls = throttle});
-        farthest = fmaxf(farthest, world.car.collider.center[0]);
+        farthest = fmaxf(farthest, player->car.collider.center[0]);
     }
     /* It reached the wall at 200 and no more than its own half length. */
     CHECK(farthest > 150.0f && farthest < 185.0f);
@@ -243,7 +244,7 @@ static void test_buildings(void)
     for (i = 0; i < 360; i++) {
         pc_step_world(&world, &(PC_INPUT){.controls = throttle});
     }
-    CHECK(world.car.collider.center[0] < 60.0f);
+    CHECK(player->car.collider.center[0] < 60.0f);
 }
 
 /* One by name is as solid as it is turned, and has a soft shadow of its own. */
@@ -355,7 +356,7 @@ static void test_parked(void)
         pc_step_world(&world, &(PC_INPUT){.controls = input});
     }
     CHECK(body->shape.center[0] > 101.0f);
-    CHECK(world.car.collider.center[0] < body->shape.center[0]);
+    CHECK(player->car.collider.center[0] < body->shape.center[0]);
 }
 
 /* No parked vehicle touches a building, another one or the car's start. */

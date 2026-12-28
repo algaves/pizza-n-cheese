@@ -57,7 +57,7 @@ void _pc_find_pursuit_costs(PC_WORLD *w, float *cost)
     bool changed = true;
     int i;
 
-    w->events.wanted.off_lane = find_goals(w, cost);
+    w->players[0].wanted.off_lane = find_goals(w, cost);
 
     while (changed) {
         changed = false;

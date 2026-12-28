@@ -16,7 +16,7 @@ void _pc_draw_tosses(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, float alpha,
                      const _PC_SCOPE *scope)
 {
     static const PC_COLOR shade = {0, 0, 0, 90};
-    const PC_DELIVERY *d = &scene->world.delivery;
+    const PC_DELIVERY *d = &scene->world.players[0].delivery;
     const float *eye = _pc_get_eye(scope)->position;
     float eye_x = eye[0], eye_y = eye[1];
     int i;
