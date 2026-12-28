@@ -143,6 +143,9 @@ int main(void)
     CHECK(failures == 0 && pc_start_stage(&stage, &pc_drive_scene, &state));
     if (failures == 0) {
         pc_step_stage(&stage, &none);
+        /* In the van: on foot the eye would stay where he starts. */
+        state.world.walker.seat = PC_SEAT_DRIVING;
+        state.world.walker.person.alive = false;
         roads = state.roads;
         find_bridge(at);
         car = pc_get_node(&stage.nodes, state.sprite);
