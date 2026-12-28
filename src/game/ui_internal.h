@@ -25,6 +25,13 @@ void _pc_blend_piece(PC_IMAGE *target, const PC_IMAGE *piece,
                      int height);
 void _pc_blend_rectangle(PC_IMAGE *target, PC_COLOR color, int x, int y,
                          int width, int height);
+/*
+ * The bulbs around a window at (left, top), leaving the nameplate's width at
+ * the top; glow and bulb are their two pictures.
+ */
+void _pc_put_bulbs(PC_IMAGE *target, const PC_IMAGE *glow,
+                   const PC_IMAGE *bulb, int left, int top, int width,
+                   int height, int nameplate);
 /* A copy k times as large, its pixels repeated; NULL on failure. */
 PC_IMAGE *_pc_create_enlarged_image(PC_IMAGE *image, int k);
 

@@ -6,38 +6,11 @@
 
 #include <stdio.h>
 
+#include "app_buttons.h"
 #include "app_internal.h"
 #include "sdl_internal.h"
 #include "pc/input.h"
 #include "pc/system.h"
-
-/* What is done once, not held: the key that the button stands for, or 0. */
-static int get_button_key(Uint8 button)
-{
-    switch (button) {
-    case SDL_GAMEPAD_BUTTON_NORTH:
-        return 'f';
-    case SDL_GAMEPAD_BUTTON_SOUTH:
-        return '\r';
-    case SDL_GAMEPAD_BUTTON_DPAD_LEFT:
-        return 'a';
-    case SDL_GAMEPAD_BUTTON_DPAD_RIGHT:
-        return 'd';
-    default:
-        return 0;
-    }
-}
-
-static void press_key(int code)
-{
-    PC_EVENT pushed = {0};
-
-    if (code != 0) {
-        pushed.type = PC_EVENT_KEY_DOWN;
-        pushed.code = code;
-        pc_push_event(&_pc_program.stage.events, &pushed);
-    }
-}
 
 /* The textures went with the device: load everything the app loaded again. */
 static bool reload_app(void)
@@ -94,14 +67,14 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event)
         pc_push_event(&_pc_program.stage.events, &pushed);
     }
     if (event->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
-        press_key(get_button_key(event->gbutton.button));
+        _pc_press_button(&event->gbutton);
+    }
+    if (event->type == SDL_EVENT_GAMEPAD_AXIS_MOTION) {
+        _pc_press_stick(&event->gaxis);
     }
     if (event->type == SDL_EVENT_KEY_DOWN || event->type == SDL_EVENT_KEY_UP) {
         SDL_Keycode key = event->key.key;
 
-        if (key == SDLK_ESCAPE) {
-            return SDL_APP_SUCCESS;
-        }
         if (key == SDLK_F11 ||
             (key == SDLK_RETURN && (event->key.mod & SDL_KMOD_ALT) != 0)) {
 #ifndef __EMSCRIPTEN__ /* a refused request leaves the page's canvas stuck */
@@ -118,6 +91,10 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event)
             key = 'a';
         } else if (key == SDLK_RIGHT) {
             key = 'd';
+        } else if (key == SDLK_UP) {
+            key = 'w';
+        } else if (key == SDLK_DOWN) {
+            key = 's';
         } else if (key == SDLK_KP_ENTER) {
             key = '\r';
         }

@@ -88,4 +88,11 @@ void pc_present_graphics(PC_GRAPHICS *g);
  */
 struct PC_IMAGE *pc_read_graphics(PC_GRAPHICS *g);
 
+/*
+ * Of the window that g draws in, as F11 does; the change may happen later.
+ * Without a window (an image's graphics) neither does anything.
+ */
+bool pc_is_graphics_fullscreen(const PC_GRAPHICS *g);
+void pc_set_graphics_fullscreen(PC_GRAPHICS *g, bool fullscreen);
+
 #endif

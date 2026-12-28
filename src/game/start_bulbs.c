@@ -1,4 +1,7 @@
-/* The start window's bulbs, by the rule of docs/plans/interface.md. */
+/*
+ * A window's bulbs, by the rule of docs/plans/interface.md, and the start
+ * window's pieces placed by their middle.
+ */
 #include <math.h>
 
 #include "start_canvas.h"
@@ -52,15 +55,27 @@ static void get_bulb_place(float s, float width, float height, float *x,
     }
 }
 
-void _pc_put_start_bulbs(const _PC_CANVAS *c, int left, int top, int width,
-                            int height, int nameplate)
+static void put_middle(PC_IMAGE *target, const PC_IMAGE *piece, float x,
+                       float y)
+{
+    static const _PC_PIECE_RULE plain;
+
+    _pc_blend_piece(
+        target, piece, &plain,
+        (int)floorf(x - pc_get_image_width(piece) / 2.0f + 0.5f),
+        (int)floorf(y - pc_get_image_height(piece) / 2.0f + 0.5f), 0, 0);
+}
+
+void _pc_put_bulbs(PC_IMAGE *target, const PC_IMAGE *glow,
+                   const PC_IMAGE *bulb, int left, int top, int width,
+                   int height, int nameplate)
 {
     const float length = 2.0f * (width - 4 * IN) + 2.0f * (height - 4 * IN) +
                          4.0f * IN * 1.5707963f;
     const int count = 2 * (int)(length / APART / 2.0f + 0.5f);
-    int i, glow;
+    int i, pass;
 
-    for (glow = 1; glow >= 0; glow--) { /* all glows under all bulbs */
+    for (pass = 0; pass < 2; pass++) { /* all glows under all bulbs */
         for (i = 0; i < count; i++) {
             float x, y;
 
@@ -70,7 +85,7 @@ void _pc_put_start_bulbs(const _PC_CANVAS *c, int left, int top, int width,
                                          nameplate / 2.0f + 8.0f) {
                 continue;
             }
-            _pc_put_start_about(c, glow ? GLOW : BULB, left + x, top + y);
+            put_middle(target, pass ? bulb : glow, left + x, top + y);
         }
     }
 }

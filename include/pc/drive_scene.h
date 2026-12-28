@@ -230,6 +230,43 @@ typedef struct PC_START {
     bool framed_man;
 } PC_START;
 
+/* The windows of docs/plans/interface.md, over the courier's or the street. */
+typedef enum PC_MENU_WINDOW {
+    PC_MENU_NONE, /* closed: in play, or at the courier's window */
+    PC_MENU_MAIN,
+    PC_MENU_OPTIONS,
+    PC_MENU_CONTROLS,
+    PC_MENU_PAUSE,
+    PC_MENU_QUIT
+} PC_MENU_WINDOW;
+
+#define PC_MENU_PIECES 48 /* of assets/ui, at most, that they show */
+#define PC_MENU_LETTERS 12 /* fonts and colours of their words */
+
+/* The window that is open, and the world is still behind it. Zeroed: none. */
+typedef struct PC_MENU {
+    PC_MENU_WINDOW window; /* set before loading to start in it */
+    PC_MENU_WINDOW openers[4]; /* what back returns to */
+    int focused[4]; /* and the entry that each was on */
+    int depth;
+    int focus;   /* of the window's entries */
+    int scroll;  /* of the controls' rows */
+    int channel; /* whose volume the knob shows: master, engines, effects */
+    int quieter[3]; /* their steps below 10 */
+    bool quit_asked;
+    /* Composed again when stale or for another size. */
+    bool stale, fullscreen;
+    PC_TEXTURE *picture;
+    int width, height;
+    PC_IMAGE *pieces[PC_MENU_PIECES]; /* loaded as they are first shown */
+    PC_IMAGE *logo;                   /* reduced to the window's size */
+    struct {
+        PC_LETTERS *letters; /* loaded as they are first written */
+        const char *font;
+        PC_COLOR color;
+    } letters[PC_MENU_LETTERS];
+} PC_MENU;
+
 /* The scene's state. Zero it once before loading (static storage is enough). */
 /* What the courier carries: nothing, one box, two or three, more. */
 #define PC_PILES 4
@@ -287,6 +324,7 @@ typedef struct PC_DRIVE_SCENE {
     PC_POST posts[PC_MAX_POSTS];
     PC_INSTRUMENT instrument;
     PC_START start;
+    PC_MENU menu;
     /* The round's guide; each may be NULL. The fonts: ink, and its shadow. */
     PC_TEXTURE *mark_art[PC_STOP_MARKS], *arrow_art;
     /* What goes over the arrow, and beside the counts: pizzas and money. */
@@ -311,7 +349,10 @@ typedef struct PC_DRIVE_SCENE {
 
 /*
  * The M key mutes, R repairs every vehicle and B turns the water power-up on and
- * off, and F gets on a boat and off it, or out of the van and back in. PC_EVENT_SENSOR is pushed when world.sensor_hit changes.
+ * off, and F gets on a boat and off it, or out of the van and back in. Esc (27)
+ * or p pauses. While a window is open (menu.window, or start.open) the world
+ * waits and the keys are the window's. QUIT stops the stage.
+ * PC_EVENT_SENSOR is pushed when world.sensor_hit changes.
  */
 extern const PC_SCENE pc_drive_scene;
 

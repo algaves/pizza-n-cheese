@@ -106,7 +106,7 @@ void _pc_handle_start(PC_DRIVE_SCENE *scene, const PC_EVENT *event)
         return;
     } else if (event->code == 'a' || event->code == 'd') {
         scene->start.man = event->code == 'd';
-    } else if (event->code == '\r') {
+    } else if (event->code == '\r' || event->code == 'p') {
         start_playing(scene);
     }
 }

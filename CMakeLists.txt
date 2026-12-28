@@ -365,6 +365,10 @@ add_library(pc_demo STATIC
     src/game/start_compose.c
     src/game/start_draw.c
     src/game/ui_piece.c
+    src/game/menu_items.c src/game/menu_input.c src/game/menu_layouts.c
+    src/game/menu_lines.c src/game/menu_controls.c
+    src/game/menu_click.c src/game/menu_options.c src/game/menu_pieces.c
+    src/game/menu_compose.c src/game/menu_words.c src/game/menu_draw.c
     src/game/drive_scene.c
     src/game/drive_scene_bake.c
     src/game/drive_scene_load.c
@@ -389,6 +393,7 @@ add_executable(${PROJECT_NAME}
     src/hardware/app_counter.c
     src/hardware/app_arguments.c
     src/hardware/app_events.c
+    src/hardware/app_buttons.c
     src/main.c
 )
 set_project_warnings(${PROJECT_NAME})
@@ -505,6 +510,11 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_dependencies(test_start city_assets)
     target_include_directories(test_start PRIVATE src/game)
     set_target_properties(test_start PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/city)
+    add_project_test(menu pc_demo)
+    add_dependencies(test_menu city_assets)
+    target_include_directories(test_menu PRIVATE src/game)
+    set_target_properties(test_menu PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/city)
     add_project_test(vehicle_sound pc_game)
     target_include_directories(test_vehicle_sound PRIVATE src/game)

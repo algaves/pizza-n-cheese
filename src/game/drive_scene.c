@@ -9,7 +9,6 @@
 
 /* Full volume within this distance, then falling as its inverse. */
 #define PIXELS_PER_UNIT 80.0f
-#define BOULDER_GAIN 0.4f
 
 static PC_NODE_ID add_node(PC_STAGE *s, int kind, int link)
 {
@@ -69,7 +68,6 @@ static void mirror_world(PC_STAGE *s)
                              w->view.position, w->view.angle,
                              PIXELS_PER_UNIT);
     pc_set_voice_position(scene->boulder_voice, position);
-    pc_set_voice_gain(scene->boulder_voice, BOULDER_GAIN);
 }
 
 static bool init_scene(PC_STAGE *s)
@@ -152,8 +150,10 @@ static void step_scene(PC_STAGE *s, const PC_CONTROLS *input, float dt)
     const PC_CONTROLS *driven; /* what the van hears of them */
 
     (void)dt; /* always PC_STEP_MS, as pc_step_world's */
-    if (scene->start.open) { /* the world waits behind it */
-        _pc_step_start(scene, input);
+    if (_pc_is_window_open(scene)) { /* the world waits behind it */
+        if (scene->menu.window == PC_MENU_NONE) {
+            _pc_step_start(scene, input);
+        }
         _pc_step_ground(scene); /* the window may be resized */
         if (scene->instrument.sources[0] != NULL) {
             _pc_fit_instrument(scene, scene->ground.graphics);
@@ -202,12 +202,25 @@ static void step_scene(PC_STAGE *s, const PC_CONTROLS *input, float dt)
 static void handle_event(PC_STAGE *s, const PC_EVENT *event)
 {
     PC_DRIVE_SCENE *scene = s->state;
+    const bool key = event->type == PC_EVENT_KEY_DOWN;
 
-    if (event->type == PC_EVENT_KEY_DOWN && event->code == 'm') {
+    scene->menu.stale = true; /* it may change what a window shows */
+    if (key && event->code == 'm') {
         scene->muted = !scene->muted;
         pc_set_audio_muted(scene->audio, scene->muted);
+    } else if (scene->menu.window != PC_MENU_NONE) {
+        _pc_handle_menu(scene, event);
+        if (scene->menu.quit_asked) {
+            pc_stop_stage(s); /* and with it the program ends */
+        }
     } else if (scene->start.open) {
-        _pc_handle_start(scene, event);
+        if (key && (event->code == 27 || event->code == '\b')) {
+            _pc_open_menu(&scene->menu, PC_MENU_MAIN);
+        } else {
+            _pc_handle_start(scene, event);
+        }
+    } else if (key && (event->code == 27 || event->code == 'p')) {
+        _pc_open_menu(&scene->menu, PC_MENU_PAUSE);
     } else if (event->type == PC_EVENT_KEY_DOWN && event->code == 'u') {
         scene->instrument.miles = !scene->instrument.miles;
     } else if (event->type == PC_EVENT_KEY_DOWN && event->code == 'r') {
