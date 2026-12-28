@@ -169,7 +169,7 @@ float _pc_look_past(PC_WORLD *w, int index, const _PC_PIECE *pieces, int count)
                      fminf(look(w, index, pieces, count, car->aside, 3.0f),
                            look(w, index, pieces, count, car->aim, 3.0f)));
     }
-    if (fabsf(car->aside) > OUT) { /* still coming back to its lane */
+    if (is_left(w) && fabsf(car->aside) > OUT) { /* still coming back */
         return look(w, index, pieces, count, car->aside, 10.0f);
     }
     return away < SEEN
