@@ -357,8 +357,11 @@ bool _pc_is_cornered_by(const PC_WORLD *w, int index);
 bool _pc_call_police(PC_WORLD *w);
 /* The way to him along the lanes, from the turns it does not hold yet. */
 void _pc_plan_pursuit(PC_WORLD *w, int index);
-/* Where he is, and his velocity in pixels/s; on foot he has none. */
+/* pursuit_sight.c. Where he is, and his velocity in pixels/s; on foot he has none. */
 void _pc_get_player_motion(const PC_WORLD *w, PC_VEC2 at, PC_VEC2 going);
+/* True if a police car can go straight there. */
+bool _pc_is_line_open(const PC_WORLD *w, const PC_TRAFFIC_CAR *car,
+                      const PC_VEC2 to);
 /* pursuit_drive.c. Lane, straight at him, or back to a lane. */
 void _pc_think_pursuit(PC_WORLD *w, int index);
 /* The steering and the target speed of one that is off its lane. */

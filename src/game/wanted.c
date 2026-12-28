@@ -10,7 +10,7 @@
 #define CALL_AGAIN 60 /* no lane would do: they try again */
 
 #define NEAR 600.0f   /* pixels, between middles */
-#define BESIDE 90.0f  /* nose to tail they are 41 apart, and it keeps some */
+#define BESIDE 120.0f /* nose to tail they are 41 apart, or one more between */
 #define STANDING 5.0f /* km/h */
 #define FINE 30       /* of his money, or what he has */
 #define LOW 4.0f      /* pixels under the land: a car cannot follow there */

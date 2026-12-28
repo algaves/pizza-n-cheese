@@ -318,8 +318,9 @@ void _pc_drive_toward(PC_WORLD *w, int index, const PC_VEC2 to, float reach,
         return;
     }
     speed = _pc_look_along(w, index, &ahead);
-    /* Round what does not move; behind other vehicles it waits. */
-    if (speed < AVOIDED && speed < _pc_look_ahead(w, index, &ahead, 1)) {
+    /* Round what does not move; behind vehicles it waits, but in a chase. */
+    if (speed < AVOIDED && (car->state == PC_TRAFFIC_CHASING ||
+                            speed < _pc_look_ahead(w, index, &ahead, 1))) {
         controls->steering = find_way(w, index, &ahead, controls->steering);
     }
     car->target_speed = fminf(most, speed);

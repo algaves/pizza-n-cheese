@@ -414,6 +414,7 @@ static void test_flight(void)
 {
     static PC_TRAFFIC traffic;
     static PC_EVENTS events;
+    const PC_VEC2 meadow = {-1488.0f, -3388.0f}, way = {1.0f, 0.0f};
     int run, i, most = 0, waiting = 0;
 
     for (run = 0; run < 2; run++) {
@@ -443,6 +444,8 @@ static void test_flight(void)
         }
     }
     CHECK(most == 2);
+    /* He leaves the road: in the van he would keep a queue waiting. */
+    _pc_stand_vehicle(&world.car, PC_PLAYER_KIND, meadow, way);
     for (i = 0; i < 120 * SECOND; i++) {
         pc_step_world(&world, &idle);
     }
@@ -450,7 +453,7 @@ static void test_flight(void)
         waiting += world.traffic.cars[i].stood > 60 * SECOND;
     }
     printf("%d vehicles stand after the flight\n", waiting);
-    CHECK(waiting <= 4);
+    CHECK(waiting <= 2);
 }
 
 int main(void)
