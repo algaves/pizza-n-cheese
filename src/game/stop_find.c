@@ -9,6 +9,7 @@
 #define SIDE 24.0f      /* the lane must pass this near the door's line */
 #define OUTSIDE 7.0f   /* px from the wall to who stands at the door */
 #define STEP 8.0f       /* px between the points of a lane that are tried */
+#define ACROSS 130.0f   /* px past that lane: a boulevard's other side */
 
 static bool is_address(const char *name)
 {
@@ -70,6 +71,50 @@ static bool find_stop(PC_STOP *out, const PC_TRAFFIC_MAP *map,
 }
 
 /*
+ * A boulevard's median is crossed, so that a van on the far lanes serves too:
+ * no door needs a U-turn there.
+ */
+static void reach_across(PC_STOP *out, const PC_TRAFFIC_MAP *map,
+                         const PC_ROAD_NETWORK *network)
+{
+    PC_SERVICE *s = &out->area;
+    const float near = s->to;
+    int lane, road = -1;
+
+    for (lane = 0; lane < map->lane_count && road < 0; lane++) {
+        float along;
+
+        for (along = 0.0f; along < map->tracks[lane].length; along += STEP) {
+            PC_VEC2 point, way;
+
+            pc_get_track_point(map, lane, along, point, way);
+            if (point[0] == out->at[0] && point[1] == out->at[1]) {
+                road = map->tracks[lane].road;
+                break;
+            }
+        }
+    }
+    if (road < 0 || network->paths[road].type != PC_ROAD_BOULEVARD) {
+        return;
+    }
+    for (lane = 0; lane < map->lane_count; lane++) {
+        float along;
+
+        for (along = 0.0f; map->tracks[lane].road == road &&
+                           along < map->tracks[lane].length;
+             along += STEP) {
+            PC_VEC2 point, way, at;
+
+            pc_get_track_point(map, lane, along, point, way);
+            pc_get_service_offset(s, point, at);
+            if (at[0] > near && at[0] < near + ACROSS && fabsf(at[1]) < SIDE) {
+                s->to = fmaxf(s->to, at[0] + STEP);
+            }
+        }
+    }
+}
+
+/*
  * A pizzeria's door may face a square: then it is served from the side where
  * the walk to a lane is shortest. An address only at its door.
  */
@@ -94,7 +139,8 @@ static bool find_side(PC_STOP *out, const PC_TRAFFIC_MAP *map,
     return walk < INFINITY;
 }
 
-const char *_pc_add_stops(PC_WORLD *w, const PC_LEVEL *level)
+const char *_pc_add_stops(PC_WORLD *w, const PC_LEVEL *level,
+                          const PC_ROAD_NETWORK *network)
 {
     PC_STOPS *stops = &w->stops;
     const char *problem = NULL;
@@ -111,6 +157,7 @@ const char *_pc_add_stops(PC_WORLD *w, const PC_LEVEL *level)
             !find_side(&stop, &w->traffic.map, b, base)) {
             continue;
         }
+        reach_across(&stop, &w->traffic.map, network);
         if (base && stops->base_count < PC_MAX_BASES) {
             stops->bases[stops->base_count++] = stop;
         } else if (!base && stops->address_count < PC_MAX_ADDRESSES) {
