@@ -255,6 +255,7 @@ static void test_mark_fade(void)
         pc_step_world(&world, &(PC_INPUT){.controls = held});
     }
     CHECK(d->delivered == 1);
+
 }
 
 /* Some rounds have a place in a park or square. */

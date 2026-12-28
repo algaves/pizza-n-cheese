@@ -193,7 +193,7 @@ def shots():
         (Solid.neck, {"neck_top": (neck, over, Y, 0),
                       "neck_side": (neck - over * k - Y * k, -Y, over, -90)}),
         (lambda post: post.head() and post.brows, {
-            "head_face": (head(0, 0, 0), face, Y, 0),
+            "head_face": (head(0, 0, 0), face, Y, 180),
             "head_side": (head(0, -b, -P.DEEP / 2), -Y, face, -90),
             "head_far": (head(a, 0, -P.DEEP / 2), long, face, 0),
             "head_near": (head(-a, 0, -P.DEEP / 2), -long, face, 180)}),
@@ -201,7 +201,7 @@ def shots():
             "brow_out": (head(P.BROW_AT[1], 0, P.BROW_OUT / 2), long, face, 0),
             "brow_under": (head(P.BROW_AT[0], 0, P.BROW_OUT / 2), -long, face,
                            180),
-            "brow_front": (head(mid, 0, P.BROW_OUT), face, long, 0)}),
+            "brow_front": (head(mid, 0, P.BROW_OUT), face, long, 180)}),
         (lantern, {
             "globe_top": (Z * 50.0, Z, Y, 0),
             "globe_side": (Vector(((r0 + r1) / 2 * flat, 0, (z0 + z1) / 2)),

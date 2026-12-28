@@ -350,7 +350,7 @@ typedef struct PC_DRIVE_SCENE {
     /* The round's guide; each may be NULL. The fonts: ink, and its shadow. */
     PC_TEXTURE *mark_art[PC_STOP_MARKS], *arrow_art;
     PC_TEXTURE *mark_faded_art[PC_STOP_MARKS]; /* on the CPU renderer */
-    /* How far each order's mark has faded, with the player in its ring. */
+    /* How far each mark has faded, with the player in its ring. */
     uint8_t mark_faded[PC_MAX_PIZZAS];
     /* What goes over the arrow, and beside the counts: pizzas and money. */
     PC_TEXTURE *symbol_art[PC_STOP_MARKS], *count_art[2];
