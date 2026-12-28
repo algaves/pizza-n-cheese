@@ -86,6 +86,7 @@ void _pc_toss_pizza(PC_WORLD *w, bool horn)
     }
     if (at >= 0) {
         launch(w, &d->orders[at]);
+        d->tossed = true;
         _pc_pay_order(d, at,
                       pc_get_van((PC_FLEET_KIND)w->car_damage.kind)->price);
         _pc_close_round(d);

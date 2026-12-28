@@ -69,6 +69,7 @@ typedef enum PC_SOUND {
     PC_SOUND_PIZZA_LATE,
     PC_SOUND_DOORBELL,  /* a pizza handed over at a door, */
     PC_SOUND_HAND_BELL, /* or on the beach */
+    PC_SOUND_PIZZA_TOSS, /* the box leaves the van */
     PC_SOUNDS
 } PC_SOUND;
 

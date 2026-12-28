@@ -74,6 +74,7 @@ typedef struct PC_DELIVERY {
     int oven_age, oven_steps;
     uint32_t random;            /* of the orders alone */
     bool loaded, dropped, late, lost; /* in the last step */
+    bool tossed;                      /* thrown from the van in it */
     bool rang, on_beach; /* one arrived in the last step, and where */
     bool horn;           /* was held */
     PC_TOSS tosses[PC_MAX_PIZZAS];
