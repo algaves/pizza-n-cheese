@@ -7,6 +7,13 @@
 #include "check.h"
 #include "world_internal.h"
 
+/* A straight coast at x -400, and a boat moored off it. */
+#define COAST                                                                 \
+    "sea\nisland grass\n-1200 -600 0\n-400 -600 0\n-400 -300 0\n"           \
+    "-400 300 0\n-400 600 0\n-1200 600 0\nclose\nprop boat -370 0 180\n"
+
+static PC_LEVEL level;
+static PC_ROAD_NETWORK network;
 static PC_WORLD world;
 
 static const PC_FLEET_KIND kinds[4] = {
@@ -114,6 +121,55 @@ static void test_each(void)
     CHECK(world.car_damage.kind == PC_FLEET_DELIVERY_D);
 }
 
+static void put_van(float x, float y)
+{
+    world.car.chassis.position[0] = x / world.car.ppu;
+    world.car.chassis.position[1] = y / world.car.ppu;
+    pc_set_polygon_position(&world.car.collider, (PC_VEC2){x, y});
+}
+
+static void check_itself(PC_FLEET_KIND kind)
+{
+    CHECK(world.car_damage.kind == kind);
+    CHECK(world.handling.mass == pc_fleet[kind].mass);
+    CHECK(fabsf(get_length() - pc_fleet[kind].length) < 0.01f);
+    CHECK(world.car_damage.zones[PC_ZONE_FRONT] == 0.25f);
+    CHECK(world.car_damage.engine == 0.5f && world.fuel == 0.75f);
+}
+
+/* Onto a boat and off it, then into the sea and back. */
+static void test_water(void)
+{
+    char error[128] = "";
+    int i, k;
+
+    CHECK(pc_parse_level(&level, COAST, error, sizeof(error)));
+    CHECK(pc_build_road_network(&network, &level));
+    for (i = 0; i < 4; i++) {
+        pc_init_world(&world);
+        CHECK(pc_apply_level(&world, &level, &network) == NULL);
+        put_van(-430.0f, 0.0f);
+        CHECK(pc_set_player_van(&world, kinds[i]));
+        world.car_damage.zones[PC_ZONE_FRONT] = 0.25f;
+        world.car_damage.engine = 0.5f;
+        world.fuel = 0.75f;
+
+        pc_step_world(&world, &(PC_INPUT){.seat = true});
+        CHECK(pc_is_aboard(&world) && world.car_damage.kind == kinds[i]);
+        pc_step_world(&world, &(PC_INPUT){.seat = true});
+        CHECK(!pc_is_aboard(&world));
+        check_itself(kinds[i]);
+
+        put_van(1700.0f, 700.0f); /* open sea, clear of the crates */
+        world.car_z = -world.heights.drop;
+        for (k = 0; k < 2 * PC_SINK_STEPS && !world.sunk; k++) {
+            pc_step_world(&world, &(PC_INPUT){0});
+        }
+        CHECK(world.sunk);
+        check_itself(kinds[i]);
+    }
+}
+
 static void test_aboard(void)
 {
     PC_VEHICLE boat;
@@ -136,6 +192,7 @@ int main(void)
     test_each();
     test_armour();
     test_aboard();
+    test_water();
 
     return report();
 }
