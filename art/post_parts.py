@@ -21,9 +21,8 @@ OUT = 6.5
 REACH = {"signal": 24.0, "lamp": 19.5, "lamp_double": 16.8}
 SIGNAL_TURN = 90.0                  # the arm goes straight across, as a lamp's
 
-TILT = math.radians(27.0)
-# Of the head's face, so that the middle of its underside is on the arm's end.
-FACE = (-5.4 * math.sin(TILT), 24.0, 51.0)
+TILT = math.radians(90.0)           # upright: the lamps look at the traffic
+FACE = (-2.7, 24.0, 47.0)           # of the head, its middle on the arm's end
 HEAD, DEEP = (14.7, 4.8), 5.4       # half its face; how deep
 PITCH = 9.8                         # from lamp to lamp
 BROW, BROW_AT, BROW_OUT = 4.0, (4.0, 4.7), 1.8  # half; over its lamp; how far
@@ -152,12 +151,16 @@ def head_sides():
                 ("head_side", -90, (-a, -b), (a, -b), 2 * a))] + [
         ("head_side", 90, [corner("head_side", on_head(x, b, out), x + a, -out)
                            for x, out in ((a, 0.0), (-a, 0.0), (-a, -d),
-                                          (a, -d))])]
+                                          (a, -d))]),
+        # The back, plain, with the picture of a side.
+        ("head_side", 0, [corner("head_side", on_head(x, y, -d), x + a,
+                                 (y + b) / (2 * b) * d)
+                          for x, y in ((a, -b), (a, b), (-a, b), (-a, -b))])]
 
 
 def head_face():
     a, b = HEAD
-    return [("head_face", 0, [corner("head_face", on_head(x, y, 0.0), x + a,
+    return [("head_face", 180, [corner("head_face", on_head(x, y, 0.0), x + a,
                                      b - y)
                               for x, y in ((-a, b), (a, b), (a, -b),
                                            (-a, -b))])]
@@ -180,7 +183,7 @@ def brow(lamp):
                                     out - z)
                              for y, z in ((b, out), (-b, out), (-b, 0),
                                           (b, 0))]),
-        ("brow_front", 0, [corner("brow_front", on_head(a, y, out), b - y,
+        ("brow_front", 180, [corner("brow_front", on_head(a, y, out), b - y,
                                   high - a)
                            for a, y in ((high, b), (high, -b), (low, -b),
                                         (low, b))])]

@@ -1229,8 +1229,7 @@ size, about 41.5 px wide. Pictures are reduced at load; there are no mipmaps.
 A striped post with an arm over the lane, and a yellow head of three equal
 square sections: red at the top, amber, and green at the bottom, nearest the
 driver. Each lamp has LEDs, a dark ring and a deep round hood, and lights in
-its own place. The head is slanted 27 degrees from facing the sky, so that
-none hides another from above. `art/render_traffic_signal.py` renders it with
+its own place. The head stands upright and its lamps look at the traffic. `art/render_traffic_signal.py` renders it with
 the vehicles' sky and sun. Straight alpha; "along" is the travel of the traffic
 it controls, "left" is that driver's left, both from the middle of the foot, in
 px.
@@ -1379,10 +1378,11 @@ that driver's left, in degrees. So `along = x cos(turn) - y sin(turn)` and
   between them. The far end is inside the globe or under the head. The pole
   begins on top of the foot and not at the ground, or it would cover the
   foot's near side, which is drawn before the vehicles.
-- **Head:** 29.4 * 9.6 px and 5.4 deep, its face's middle at (-2.45, 24, 51), so that the arm runs straight to the middle of it,
-  slanted 27 degrees from facing the sky. The slant stays: upright, the lamps
-  would be a sliver to an eye that is nearly overhead, and hide one another. Red
-  is the highest and farthest, then amber, and green is the lowest.
+- **Head:** 29.4 * 9.6 px and 5.4 deep, its face's middle at (-2.7, 24, 47), so that
+  the arm runs straight to the middle of it. It is upright, its lamps looking at
+  the traffic, red over amber over green, as a real signal. They are seen
+  foreshortened, the more the nearer the eye is to overhead, and not at all from
+  behind, where the back is plain.
 - **Brows:** one flat, short visor over each lamp, in place of the deep round
   hoods, which hid the lamps from the far side. From right above one hides 1 px
   of a lens 7.6 px wide.
@@ -1415,8 +1415,7 @@ texels inside a block, from its top left.
   lit lamp's `brow_under` comes from `posts_lit.png` too, in place of
   its own: the same corners, `u - 80 + 36 * column` and `v - 27`. Neither has
   a block.
-- **Left out**, as they are never seen, or too thin to be missed: the back of
-  the head (only from over 960 px ahead of it), the ends of the brows, the far
+- **Left out**, as they are never seen, or too thin to be missed: the ends of the brows, the far
   end of an arm and the underside of its straight part.
 
     foot
@@ -1482,50 +1481,52 @@ texels inside a block, from its top left.
         24,1.7,43.3@48.89,65
     head
       head_near 180:
-        -15.55,28.8,44.33@81,41 -15.55,19.2,44.33@107,41
-        -13.1,19.2,39.51@107,55 -13.1,28.8,39.51@81,55
+        -2.7,28.8,32.3@81,41 -2.7,19.2,32.3@107,41 2.7,19.2,32.3@107,55
+        2.7,28.8,32.3@81,55
       head_far 0:
-        10.65,19.2,57.67@81,25 10.65,28.8,57.67@107,25 13.1,28.8,52.86@107,39
-        13.1,19.2,52.86@81,39
+        -2.7,19.2,61.7@81,25 -2.7,28.8,61.7@107,25 2.7,28.8,61.7@107,39
+        2.7,19.2,61.7@81,39
       head_side -90:
-        -15.55,19.2,44.33@1,29 10.65,19.2,57.67@79,29 13.1,19.2,52.86@79,43
-        -13.1,19.2,39.51@1,43
+        -2.7,19.2,32.3@1,29 -2.7,19.2,61.7@79,29 2.7,19.2,61.7@79,43
+        2.7,19.2,32.3@1,43
       head_side 90:
-        10.65,28.8,57.67@79,29 -15.55,28.8,44.33@1,29 -13.1,28.8,39.51@1,43
-        13.1,28.8,52.86@79,43
-      head_face 0:
-        -15.55,28.8,44.33@1,1 10.65,28.8,57.67@79,1 10.65,19.2,57.67@79,27
-        -15.55,19.2,44.33@1,27
+        -2.7,28.8,61.7@79,29 -2.7,28.8,32.3@1,29 2.7,28.8,32.3@1,43
+        2.7,28.8,61.7@79,43
+      head_side 0:
+        2.7,19.2,61.7@79,29 2.7,28.8,61.7@79,43 2.7,28.8,32.3@1,43
+        2.7,19.2,32.3@1,29
+      head_face 180:
+        -2.7,28.8,32.3@1,1 -2.7,28.8,61.7@79,1 -2.7,19.2,61.7@79,27
+        -2.7,19.2,32.3@1,27
     brow, red
       brow_out 0:
-        9.65,20,59.19@81,57 9.65,28,59.19@103,57 10.47,28,57.58@103,63
-        10.47,20,57.58@81,63
+        -4.5,20,61.5@81,57 -4.5,28,61.5@103,57 -2.7,28,61.5@103,63
+        -2.7,20,61.5@81,63
       brow_under 180:
-        9.03,28,58.87@81,65 9.03,20,58.87@103,65 9.84,20,57.27@103,71
-        9.84,28,57.27@81,71
-      brow_front 0:
-        9.65,28,59.19@81,73 9.65,20,59.19@103,73 9.03,20,58.87@103,75
-        9.03,28,58.87@81,75
+        -4.5,28,60.8@81,65 -4.5,20,60.8@103,65 -2.7,20,60.8@103,71
+        -2.7,28,60.8@81,71
+      brow_front 180:
+        -4.5,28,61.5@81,73 -4.5,20,61.5@103,73 -4.5,20,60.8@103,75
+        -4.5,28,60.8@81,75
     brow, amber
       brow_out 0:
-        0.92,20,54.74@81,57 0.92,28,54.74@103,57 1.74,28,53.13@103,63
-        1.74,20,53.13@81,63
+        -4.5,20,51.7@81,57 -4.5,28,51.7@103,57 -2.7,28,51.7@103,63
+        -2.7,20,51.7@81,63
       brow_under 180:
-        0.3,28,54.42@81,65 0.3,20,54.42@103,65 1.11,20,52.82@103,71
-        1.11,28,52.82@81,71
-      brow_front 0:
-        0.92,28,54.74@81,73 0.92,20,54.74@103,73 0.3,20,54.42@103,75
-        0.3,28,54.42@81,75
+        -4.5,28,51@81,65 -4.5,20,51@103,65 -2.7,20,51@103,71 -2.7,28,51@81,71
+      brow_front 180:
+        -4.5,28,51.7@81,73 -4.5,20,51.7@103,73 -4.5,20,51@103,75
+        -4.5,28,51@81,75
     brow, green
       brow_out 0:
-        -7.81,20,50.29@81,57 -7.81,28,50.29@103,57 -7,28,48.68@103,63
-        -7,20,48.68@81,63
+        -4.5,20,41.9@81,57 -4.5,28,41.9@103,57 -2.7,28,41.9@103,63
+        -2.7,20,41.9@81,63
       brow_under 180:
-        -8.44,28,49.97@81,65 -8.44,20,49.97@103,65 -7.62,20,48.37@103,71
-        -7.62,28,48.37@81,71
-      brow_front 0:
-        -7.81,28,50.29@81,73 -7.81,20,50.29@103,73 -8.44,20,49.97@103,75
-        -8.44,28,49.97@81,75
+        -4.5,28,41.2@81,65 -4.5,20,41.2@103,65 -2.7,20,41.2@103,71
+        -2.7,28,41.2@81,71
+      brow_front 180:
+        -4.5,28,41.9@81,73 -4.5,20,41.9@103,73 -4.5,20,41.2@103,75
+        -4.5,28,41.2@81,75
     globe
       globe_side 0:
         3.79,-1.57,47@20,67 3.79,1.57,47@29,67 2.68,1.11,44@27.68,76
@@ -1539,9 +1540,9 @@ texels inside a block, from its top left.
         -2.54,-1.05,50.5@85.35,14.76 -2.54,1.05,50.5@85.35,9.24
         -1.05,2.54,50.5@89.24,5.35 1.05,2.54,50.5@94.76,5.35
     lit lenses
-      red: 0.49,30.5,52.5 12.07,30.5,58.4 12.07,17.5,58.4 0.49,17.5,52.5
-      amber: -8.24,30.5,48.05 3.34,30.5,53.95 3.34,17.5,53.95 -8.24,17.5,48.05
-      green: -16.97,30.5,43.6 -5.39,30.5,49.5 -5.39,17.5,49.5 -16.97,17.5,43.6
+      red: -2.7,30.5,50.3 -2.7,30.5,63.3 -2.7,17.5,63.3 -2.7,17.5,50.3
+      amber: -2.7,30.5,40.5 -2.7,30.5,53.5 -2.7,17.5,53.5 -2.7,17.5,40.5
+      green: -2.7,30.5,30.7 -2.7,30.5,43.7 -2.7,17.5,43.7 -2.7,17.5,30.7
 
 **Cost:** a signal is 13 to 20 faces, a lamp 12 to 19 and a double one 23 to
 33, of which a globe takes 9 to 11: 8 slopes, a top of 6 triangles, and at most
