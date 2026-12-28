@@ -1946,18 +1946,19 @@ orange, its bulbs filling as the batch cooks; ready, it blinks for 3 s and goes.
 The guide of a round (#69). By `art/render_markers.py`. Straight
 alpha, the anchor at the middle of each picture. The four kinds are **base** (a
 pizza box, tomato `#D4241C`), **door** (amber `#FFB930`), **beach** (teal
-`#00808A`) and **park** (green `#3C8C28`, for parks and squares). An order's
-mark is a plain circle: a glossy ring with its inside lightly tinted. The guide
+`#00808A`) and **park** (green `#3C8C28`, for parks and squares). Every mark, the pizzeria's too, is a thin ring in flat colour, by `art/make_halo.py`,
+lying on the ground: no wall, no rising rings, no glow. It is a thing of the
+world, turned and zoomed with the view, not upright on the screen. The guide
 arrow keeps the kind's symbol.
 
-**It goes away when the player is on it:** an order's mark fades out in a
+**It goes away when the player is on it:** a mark fades out in a
 quarter of a second while the player's place (the van, or the courier on foot)
 is inside its circle, and comes back on leaving. On the CPU renderer it fades in
 two steps, by a half-faded copy.
 
 | Picture | Texels | Drawn at | Where |
 |---|---|---|---|
-| `icons/mark_base.png` | 192 x 192 | 48 px cell, ring 40 px across | on the ground at a pizzeria's door; only if the oven's or the stack's picture is missing |
+| `icons/mark_base.png` | 256 x 256 | 48 px cell, ring 36 px across | on the ground at a pizzeria's door, whenever the round goes back to it |
 | `icons/mark_door.png` | 256 x 256 | 32 px cell, ring 24 px across | on the ground at an order's door |
 | `icons/mark_beach.png` | 256 x 256 | 32 px cell, ring 24 px across | on the ground at a beach order |
 | `icons/mark_park.png` | 256 x 256 | 32 px cell, ring 24 px across | on the ground at a park's or square's order |
@@ -1966,8 +1967,8 @@ two steps, by a half-faded copy.
 | `hud/arrow_base.png`, `arrow_door.png`, `arrow_beach.png`, `arrow_park.png` | 128 x 128 | the same | the symbol, over the arrow, never turned |
 | `hud/count_pizza.png`, `count_money.png` | 96 x 96 | 24 x 24 px times `s` | beside the numbers: a pizza box, a gold coin with a slice |
 
-- A ground mark is drawn with the items, under the vehicles, always upright on the screen; its middle is the
-  stop. A mark at a door is drawn over the posts' arms and the trees' leaves, so that they do not hide it. It may breathe between 1 and 1.1 of its size, once a second.
+- A ground mark is drawn with the items, under the vehicles; its middle is the
+  stop. The engine halves its picture at load. A mark at a door is drawn over the posts' arms and the trees' leaves, so that they do not hide it. It may breathe between 1 and 1.1 of its size, once a second.
 - An order that closes takes its mark and arrow away.
 - Without a picture the plain shape is drawn.
 - Over the counts, once there is one, the pizzas delivered since the start: the words "DELIVERED n".
