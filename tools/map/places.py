@@ -238,8 +238,9 @@ PARKED = [  # kind, x, y, degrees
     ("delivery_a", -160, -140, 0), ("wagon", 2933, 747, 86),
     ("minivan", 3133, 3053, 87), ("familiar", -2220, 3393, 114),
     ("suv", -2153, 3427, 114),
-    # A pair of delivery vans beside each pizzeria, to take on foot.
+    # Delivery vans beside each pizzeria, to take on foot.
     ("delivery_b", -53, -313, 270), ("delivery_d", -75, -287, 270),
+    ("delivery_c", -97, -261, 270),  # and La Caja at the first one
     ("delivery_c", 1388, 730, 182), ("delivery_a", 1213, 756, 182),
     ("delivery_b", -1991, 3015, 100), ("delivery_d", -2134, 2919, 100),
     ("delivery_c", 3247, -3397, 0), ("delivery_a", 3257, -3361, 90),

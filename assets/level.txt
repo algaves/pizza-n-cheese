@@ -3167,6 +3167,7 @@ parked familiar -2220 3393 114
 parked suv -2153 3427 114
 parked delivery_b -53 -313 270
 parked delivery_d -75 -287 270
+parked delivery_c -97 -261 270
 parked delivery_c 1388 730 182
 parked delivery_a 1213 756 182
 parked delivery_b -1991 3015 100
