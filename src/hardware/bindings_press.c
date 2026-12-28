@@ -30,10 +30,11 @@ bool _pc_capture_event(const SDL_Event *event)
     if (event->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
         const int button = event->gbutton.button;
 
-        if (button == SDL_GAMEPAD_BUTTON_START) {
+        /* Where only a key can go, any button gets out. */
+        if (button == SDL_GAMEPAD_BUTTON_START ||
+            _pc_bound[awaited].pad == PC_PAD_NONE) {
             pc_cancel_binding();
-        } else if (_pc_is_bindable_button(button) &&
-                   _pc_bound[awaited].pad != PC_PAD_NONE) {
+        } else if (_pc_is_bindable_button(button)) {
             _pc_bind(0, button);
         }
         return true;

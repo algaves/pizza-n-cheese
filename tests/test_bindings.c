@@ -117,6 +117,7 @@ static void test_keys(void)
 
 static void test_buttons(void)
 {
+    _PC_BOUND kept[PC_BINDING_COUNT];
     int window;
 
     CHECK(code_of_button(SDL_GAMEPAD_BUTTON_SOUTH, &window) == '\r');
@@ -131,11 +132,14 @@ static void test_buttons(void)
     CHECK(window == '\r');
     CHECK(code_of_button(SDL_GAMEPAD_BUTTON_NORTH, NULL) == 0);
 
-    pc_await_binding(PC_BIND_ACCELERATE); /* a trigger's: no button */
-    CHECK(button(SDL_GAMEPAD_BUTTON_WEST));
-    CHECK(pc_get_awaited_binding() == PC_BIND_ACCELERATE);
-    CHECK(button(SDL_GAMEPAD_BUTTON_START)); /* cancels */
+    memcpy(kept, _pc_bound, sizeof(kept));
+    pc_await_binding(PC_BIND_ACCELERATE); /* a trigger's: B gets out */
+    CHECK(button(SDL_GAMEPAD_BUTTON_EAST));
     CHECK(pc_get_awaited_binding() < 0);
+    pc_await_binding(PC_BIND_REPAIR);
+    CHECK(button(SDL_GAMEPAD_BUTTON_START)); /* and Start anywhere */
+    CHECK(pc_get_awaited_binding() < 0);
+    CHECK(memcmp(kept, _pc_bound, sizeof(kept)) == 0);
 
     CHECK(pc_is_pad_button_free(PC_PAD_RIGHT_SHOULDER));
     pc_await_binding(PC_BIND_REPAIR);

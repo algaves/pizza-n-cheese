@@ -142,7 +142,7 @@ time, and later back to the drive as it was. In play Esc, P or Start pause.
 **Rebinding** (CONTROLS): up and down move the focus along the rows (its row has the
 `tag`), left and right between the two keys of STEER and ZOOM. Enter or a click on a
 row makes its cap show `...`: the next key, or button where the row has one, is
-bound, and whoever had it gets the old one. Esc, Start or a click cancels. The last
+bound, and whoever had it gets the old one. Esc, Start or a click cancels, and so does any button where only a key goes. The last
 stop holds BACK and DEFAULT, which takes the place of the drawn ESC BACK hint. The
 window keys (Enter, Esc, Backspace, arrows, Start, directional pad, F11) and the
 sticks and triggers are fixed. Letters shown for moving or choosing follow the

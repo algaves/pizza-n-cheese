@@ -53,7 +53,8 @@ bool pc_is_pad_button_free(PC_PAD_BUTTON button);
 
 /*
  * The next key or button pressed is bound to it, and whoever had that one gets
- * this action's in exchange. Esc, Start or a click leave it as it was.
+ * this action's in exchange. Esc, Start or a click leave it as it was, and any
+ * button does where the action has none.
  */
 void pc_await_binding(PC_BINDING binding);
 int pc_get_awaited_binding(void); /* -1 for none */

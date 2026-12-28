@@ -59,7 +59,7 @@ static int get_cap(const _PC_ROW *row, int side, char *name, size_t size)
                         row->second != FIXED ? 6 : 11);
     }
     length = strlen(name);
-    return length <= 1 ? 21 : length <= 3 ? 30 : 8 * (int)length + 14;
+    return length <= 1 ? 21 : length <= 3 ? 30 : 11 * (int)length - 1;
 }
 
 /* Where the row's second cap begins. */
@@ -97,7 +97,7 @@ static void write_foot(_PC_LINES *lines)
         _pc_add_line(lines, "text 188 284.2 l #FFB930 PRESS A KEY%s\n",
                      pc_get_pad_button((PC_BINDING)awaited) != PC_PAD_NONE
                          ? " OR BUTTON"
-                         : "");
+                         : ", OR ESC");
         return;
     }
     _pc_add_line(lines, "cap 195 274 30 20\ncap 228 274 30 20\n"
