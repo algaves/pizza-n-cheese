@@ -42,6 +42,8 @@ bool _pc_load_delivery(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
         _pc_load_picture(g, "hud/arrow_door.png", 2, 1.0f, &broken);
     scene->symbol_art[PC_STOP_MARK_BEACH] =
         _pc_load_picture(g, "hud/arrow_beach.png", 2, 1.0f, &broken);
+    scene->toss_art =
+        _pc_load_picture(g, "effects/pizza_toss.png", 2, 1.0f, &broken);
     scene->count_art[0] =
         _pc_load_picture(g, "hud/count_pizza.png", 2, 1.0f, &broken);
     scene->count_art[1] =
@@ -61,6 +63,8 @@ void _pc_unload_delivery(PC_DRIVE_SCENE *scene)
         pc_destroy_texture(scene->mark_art[i]);
         scene->mark_art[i] = NULL;
     }
+    pc_destroy_texture(scene->toss_art);
+    scene->toss_art = NULL;
     pc_destroy_texture(scene->arrow_art);
     scene->arrow_art = NULL;
     for (i = 0; i < PC_STOP_MARKS; i++) {

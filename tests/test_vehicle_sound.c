@@ -117,7 +117,7 @@ static void test_files(void)
             fclose(file);
         }
     }
-    CHECK(PC_SOUNDS == 79);
+    CHECK(PC_SOUNDS == 80);
 }
 
 static void test_engine_rest(void)
@@ -776,6 +776,10 @@ static void test_pizzas(void)
     listen(&none);
     CHECK(heard[PC_SOUND_DOORBELL] == 1 && heard[PC_SOUND_HAND_BELL] == 1);
     world.delivery.rang = world.delivery.on_beach = false;
+    world.delivery.tossed = true;
+    listen(&none);
+    CHECK(heard[PC_SOUND_PIZZA_TOSS] == 1);
+    world.delivery.tossed = false;
     world.delivery.late = true;
     listen(&none);
     CHECK(heard[PC_SOUND_PIZZA_LOAD] == 1 && heard[PC_SOUND_PIZZA_LATE] == 1);

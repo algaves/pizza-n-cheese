@@ -52,11 +52,11 @@ void _pc_draw_tosses(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, float alpha,
         k = pc_get_height_scale(z + ARC * 4.0f * t * (1.0f - t));
         x = eye_x + k * (x - eye_x);
         y = eye_y + k * (y - eye_y);
-        if (scene->count_art[0] != NULL) {
+        if (scene->toss_art != NULL) {
             /* The arc again, past what the eye alone would show. */
             const float size = SIDE * scope->zoom * k *
                                (1.0f + 2.0f * t * (1.0f - t));
-            const PC_SPRITE box = {scene->count_art[0], size, size};
+            const PC_SPRITE box = {scene->toss_art, size, size};
 
             pc_draw_sprite(g, &box, x, y, t * SPINS * 6.2831853f);
         }
