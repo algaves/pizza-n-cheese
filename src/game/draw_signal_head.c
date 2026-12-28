@@ -1,100 +1,91 @@
 /*
  * The signal's head: a box slanted to show its face to the driver and the sky,
- * so that each corner is seen by its own height.
+ * the lit lens over the face, and a brow over each lamp.
  */
-#include <math.h>
-
 #include "draw_prop_internal.h"
 
-#define FRAMES 4 /* headings along each side of the pictures */
-#define LENSES 3
-#define SIDES 4
+#define LAMPS 3
+#define LIT_CELL 36.0f
+/* From one lamp's brow to the next: along the traffic, and up. */
+#define STEP_ALONG 8.732f
+#define STEP_UP 4.449f
 
-/* Near left, near right, far left, far right: on the face, then behind. */
-static const _PC_PART corners[8] = {
-    {2.9f, 28.8f, 44.3f},  {2.9f, 19.2f, 44.3f},  {29.1f, 28.8f, 57.7f},
-    {29.1f, 19.2f, 57.7f}, {5.3f, 28.8f, 39.5f},  {5.3f, 19.2f, 39.5f},
-    {31.6f, 28.8f, 52.9f}, {31.6f, 19.2f, 52.9f}};
-/*
- * The rows of signal_sides.png: near, far, left, right; each as its picture's
- * corners, from the top left, clockwise.
- */
-static const int sides[SIDES][4] = {
-    {0, 1, 5, 4}, {3, 2, 6, 7}, {2, 0, 4, 6}, {1, 3, 7, 5}};
-/* The face's cell, which the lens shares: its corners in the same order. */
-static const _PC_PART face[4] = {{-2.0f, 33.0f, 41.8f},
-                                 {34.0f, 33.0f, 60.2f},
-                                 {34.0f, 15.0f, 60.2f},
-                                 {-2.0f, 15.0f, 41.8f}};
+/* The faces and their sides: near, far, right, left, and the face itself. */
+static const _PC_CORNER head[5][4] = {
+    {{2.9f, 28.8f, 44.33f, 81, 41}, {2.9f, 19.2f, 44.33f, 107, 41},
+     {5.35f, 19.2f, 39.51f, 107, 55}, {5.35f, 28.8f, 39.51f, 81, 55}},
+    {{29.1f, 19.2f, 57.67f, 81, 25}, {29.1f, 28.8f, 57.67f, 107, 25},
+     {31.55f, 28.8f, 52.86f, 107, 39}, {31.55f, 19.2f, 52.86f, 81, 39}},
+    {{2.9f, 19.2f, 44.33f, 1, 29}, {29.1f, 19.2f, 57.67f, 79, 29},
+     {31.55f, 19.2f, 52.86f, 79, 43}, {5.35f, 19.2f, 39.51f, 1, 43}},
+    {{29.1f, 28.8f, 57.67f, 79, 29}, {2.9f, 28.8f, 44.33f, 1, 29},
+     {5.35f, 28.8f, 39.51f, 1, 43}, {31.55f, 28.8f, 52.86f, 79, 43}},
+    {{2.9f, 28.8f, 44.33f, 1, 1}, {29.1f, 28.8f, 57.67f, 79, 1},
+     {29.1f, 19.2f, 57.67f, 79, 27}, {2.9f, 19.2f, 44.33f, 1, 27}}};
+static const float head_sides[5] = {180.0f, 0.0f, -90.0f, 90.0f, 0.0f};
+/* The amber lamp's brow: outside, under and front. */
+static const _PC_CORNER brow[3][4] = {
+    {{19.37f, 20, 54.74f, 81, 57}, {19.37f, 28, 54.74f, 103, 57},
+     {20.19f, 28, 53.13f, 103, 63}, {20.19f, 20, 53.13f, 81, 63}},
+    {{18.75f, 28, 54.42f, 81, 65}, {18.75f, 20, 54.42f, 103, 65},
+     {19.56f, 20, 52.82f, 103, 71}, {19.56f, 28, 52.82f, 81, 71}},
+    {{19.37f, 28, 54.74f, 81, 73}, {19.37f, 20, 54.74f, 103, 73},
+     {18.75f, 20, 54.42f, 103, 75}, {18.75f, 28, 54.42f, 81, 75}}};
+static const float brow_sides[3] = {0.0f, 180.0f, 0.0f};
+/* The red lamp's lit lens, a square in the face's plane: DESIGN.md. */
+static const _PC_CORNER lens[4] = {{18.94f, 30.5f, 52.5f, 0, 0},
+                                   {30.52f, 30.5f, 58.4f, LIT_CELL, 0},
+                                   {30.52f, 17.5f, 58.4f, LIT_CELL, LIT_CELL},
+                                   {18.94f, 17.5f, 52.5f, 0, LIT_CELL}};
 
-/* The cell of a grid on the four points, half a texel inside it. */
-static void draw_quad(PC_GRAPHICS *g, const PC_TEXTURE *texture,
-                      const PC_VEC2 *points, int column, int columns, int row,
-                      int rows)
+/* A lamp's copy of the corners: 1 is amber's place, 0 is higher. */
+static void shift(_PC_CORNER *out, const _PC_CORNER *corners, int lamps_up)
 {
-    static const int indices[6] = {0, 1, 2, 0, 2, 3};
-    const PC_COLOR white = {255, 255, 255, 255};
-    const float x = 0.5f / (float)pc_get_texture_width(texture);
-    const float y = 0.5f / (float)pc_get_texture_height(texture);
-    const float left = (float)column / (float)columns + x;
-    const float right = (float)(column + 1) / (float)columns - x;
-    const float top = (float)row / (float)rows + y;
-    const float bottom = (float)(row + 1) / (float)rows - y;
-    const PC_VERTEX quad[4] = {
-        {points[0][0], points[0][1], left, top, white},
-        {points[1][0], points[1][1], right, top, white},
-        {points[2][0], points[2][1], right, bottom, white},
-        {points[3][0], points[3][1], left, bottom, white}};
-
-    pc_draw_geometry(g, texture, quad, 4, indices, 6);
-}
-
-/* Twice the area: positive if they go round as seen from outside. */
-static float get_winding(const PC_VEC2 *p)
-{
-    float sum = 0.0f;
     int i;
 
     for (i = 0; i < 4; i++) {
-        const int next = (i + 1) % 4;
-
-        /* From the first one, not to lose the small area in far places. */
-        sum += (p[i][0] - p[0][0]) * (p[next][1] - p[0][1]) -
-               (p[next][0] - p[0][0]) * (p[i][1] - p[0][1]);
+        out[i] = corners[i];
+        out[i].x += (float)lamps_up * STEP_ALONG;
+        out[i].up += (float)lamps_up * STEP_UP;
     }
-    return sum;
 }
 
-void _pc_draw_signal_head(PC_GRAPHICS *g, const PC_POST_PARTS *art,
-                          const PC_VEC2 foot, float degrees, int lit,
-                          const PC_VEC2 eye)
+/* It makes its own light: the lens and the underside of its brow. */
+static void add_lit(_PC_FACES *f, const PC_TEXTURE *texture, int lit)
 {
-    const int frame = (int)floorf(degrees / 22.5f + 0.5f) &
-                      (FRAMES * FRAMES - 1);
-    PC_VEC2 seen[8], points[4];
-    int i, k;
+    const PC_TEXTURE *faces = f->texture;
+    const float column = (float)lit * LIT_CELL;
+    _PC_CORNER out[4];
 
-    for (i = 0; i < 8; i++) {
-        _pc_project_part(seen[i], foot, degrees, corners[i], eye);
+    _pc_flush_faces(f);
+    f->texture = texture;
+    shift(out, lens, -lit); /* the lens's corners are red's */
+    _pc_add_face(f, out, 4, 0.0f, column, 0.0f);
+    shift(out, brow[1], 1 - lit);
+    _pc_add_face(f, out, 4, 0.0f, column - 80.0f, -27.0f);
+    _pc_flush_faces(f);
+    f->texture = faces;
+}
+
+void _pc_add_signal_head(_PC_FACES *f, const PC_TEXTURE *lit_texture, int lit)
+{
+    int i, lamp;
+
+    for (i = 0; i < 5; i++) {
+        _pc_add_side(f, head[i], 4, 0.0f, head_sides[i]);
     }
-    for (i = 0; i < SIDES; i++) {
-        for (k = 0; k < 4; k++) {
-            points[k][0] = seen[sides[i][k]][0];
-            points[k][1] = seen[sides[i][k]][1];
+    if (lit_texture != NULL) {
+        add_lit(f, lit_texture, lit);
+    }
+    for (lamp = 0; lamp < LAMPS; lamp++) {
+        for (i = 0; i < 3; i++) {
+            _PC_CORNER out[4];
+
+            if (i == 1 && lamp == lit && lit_texture != NULL) {
+                continue;
+            }
+            shift(out, brow[i], 1 - lamp);
+            _pc_add_side(f, out, 4, 0.0f, brow_sides[i]);
         }
-        if (get_winding((const PC_VEC2 *)points) > 0.0f) {
-            draw_quad(g, art->signal_sides, (const PC_VEC2 *)points, 0, 1, i,
-                      SIDES);
-        }
-    }
-    for (i = 0; i < 4; i++) {
-        _pc_project_part(points[i], foot, degrees, face[i], eye);
-    }
-    draw_quad(g, art->signal_head, (const PC_VEC2 *)points, frame % FRAMES,
-              FRAMES, frame / FRAMES, FRAMES);
-    /* It makes its own light. */
-    if (art->signal_lens != NULL) {
-        draw_quad(g, art->signal_lens, (const PC_VEC2 *)points, lit, LENSES, 0,
-                  1);
     }
 }

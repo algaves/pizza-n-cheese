@@ -64,18 +64,6 @@ void _pc_draw_above(PC_GRAPHICS *g, const PC_TREE_PICTURE *art,
     pc_draw_geometry(g, art->texture, quad, 4, indices, 6);
 }
 
-void _pc_draw_at_height(PC_GRAPHICS *g, const PC_TEXTURE *texture,
-                        const PC_VEC2 ground, float height, float side,
-                        const PC_VEC2 eye)
-{
-    const PC_TREE_PICTURE whole = {(PC_TEXTURE *)texture, 0.0f, 0.0f, 1.0f,
-                                   1.0f};
-    PC_VEC2 middle;
-    const float k = _pc_project_prop(middle, ground, height, eye);
-
-    _pc_draw_above(g, &whole, middle, side * k, 0, 1, 1.0f);
-}
-
 /* The way from one point to another, or nothing if they are too near. */
 static void find_way(PC_VEC2 way, const PC_VEC2 from, const PC_VEC2 to)
 {

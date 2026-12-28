@@ -109,13 +109,11 @@ typedef struct PC_POST_ART {
 } PC_POST_ART;
 
 /*
- * The parts of the posts with height, DESIGN.md "Props with height". lamps and
- * signal say that all of a set is there: else the flat picture is drawn.
+ * The posts as solids, DESIGN.md "Posts as solids". lamps and signal say that
+ * all that each needs is there: else the flat picture is drawn.
  */
 typedef struct PC_POST_PARTS {
-    PC_TEXTURE *foot, *pole;
-    PC_TEXTURE *lamp_arm, *lamp_head;
-    PC_TEXTURE *signal_arm, *signal_head, *signal_lens, *signal_sides;
+    PC_TEXTURE *faces, *lit;                      /* posts, posts_lit.png */
     PC_TEXTURE *lamp_shadows[2], *signal_shadow; /* or NULL */
     bool lamps, signal;
 } PC_POST_PARTS;

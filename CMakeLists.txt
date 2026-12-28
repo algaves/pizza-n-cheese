@@ -335,6 +335,7 @@ add_library(pc_demo STATIC
     src/game/door_art_load.c
     src/game/draw_lights.c src/game/draw_flat_posts.c
     src/game/draw_tall_posts.c src/game/draw_signal_head.c
+    src/game/draw_post_faces.c src/game/draw_globe.c
     src/game/post_hidden.c src/game/prop_view.c
     src/game/draw_roof.c
     src/game/draw_rooftop.c

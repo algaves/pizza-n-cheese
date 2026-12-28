@@ -9,7 +9,6 @@
 
 #include "draw_prop_internal.h"
 
-#define FOOT_SIDE 7.5f
 #define CPU_LAMPS 12 /* where a level puts its own, there may be many */
 
 /* The shadows of those with height: a square cell each. */
@@ -44,8 +43,7 @@ static bool draw_tall(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, PASS pass,
         return false;
     }
     if (pass == FEET) {
-        _pc_draw_at_height(g, scene->post_parts.foot, foot, 0.0f, FOOT_SIDE,
-                           eye);
+        _pc_draw_post_foot(g, &scene->post_parts, foot, degrees, eye);
         return false;
     }
     _pc_place_part(at, foot, degrees, head);

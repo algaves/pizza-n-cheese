@@ -3,7 +3,7 @@
 
 /*
  * Shared by what draws the posts and the trees. With height they are built of
- * the parts of DESIGN.md "Props with height": a point at a height is seen from
+ * the parts of DESIGN.md "Posts as solids" and "Props with height": a point at a height is seen from
  * the eye as the walls are.
  */
 
@@ -34,10 +34,6 @@ float _pc_project_prop(PC_VEC2 out, const PC_VEC2 ground, float height,
 void _pc_draw_above(PC_GRAPHICS *g, const PC_TREE_PICTURE *art,
                     const PC_VEC2 middle, float side, int cell, int cells,
                     float opacity);
-/* The same for a whole picture of one cell, at a height over the ground. */
-void _pc_draw_at_height(PC_GRAPHICS *g, const PC_TEXTURE *texture,
-                        const PC_VEC2 ground, float height, float side,
-                        const PC_VEC2 eye);
 /*
  * A strip across the texture along the 2 or 3 points, as seen, each at its v.
  * Its width is width world pixels.
@@ -68,20 +64,50 @@ void _pc_draw_flat_signal(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                           bool shadow, const PC_LIGHT *light, int lit,
                           const _PC_SCOPE *scope);
 
+/* A corner of a solid: x out, y left of x, up, and its texel. */
+typedef struct _PC_CORNER {
+    float x, y, up, u, v;
+} _PC_CORNER;
+
+/* Faces of one picture, gathered for one draw call. */
+typedef struct _PC_FACES {
+    PC_GRAPHICS *g;
+    const PC_TEXTURE *texture;
+    PC_VEC2 foot, eye;
+    float degrees; /* that the post faces */
+    int vertex_count, index_count;
+    PC_VERTEX vertices[PC_MAX_DRAW_VERTICES];
+    int indices[3 * PC_MAX_DRAW_VERTICES];
+} _PC_FACES;
+
+/* draw_post_faces.c */
+void _pc_begin_faces(_PC_FACES *f, PC_GRAPHICS *g, const PC_TEXTURE *texture,
+                     const PC_VEC2 foot, float degrees, const PC_VEC2 eye);
+void _pc_flush_faces(_PC_FACES *f);
 /*
- * draw_tall_posts.c: everything over the foot. The pole is drawn from the
- * height base, over what hides it below.
+ * Adds a face, its part turned by turn, unless it is turned away. du and dv
+ * are added to its texels.
  */
+void _pc_add_face(_PC_FACES *f, const _PC_CORNER *corners, int count,
+                  float turn, float du, float dv);
+/* The same, from the block of posts.png lit for the face's side. */
+void _pc_add_side(_PC_FACES *f, const _PC_CORNER *corners, int count,
+                  float turn, float side);
+
+/* draw_tall_posts.c: the foot, under the vehicles. */
+void _pc_draw_post_foot(PC_GRAPHICS *g, const PC_POST_PARTS *art,
+                        const PC_VEC2 foot, float degrees, const PC_VEC2 eye);
+/* Everything over the foot. The pole is drawn from the height base. */
 void _pc_draw_tall_lamp(PC_GRAPHICS *g, const PC_POST_PARTS *art,
                         const PC_PROP *lamp, float base, const PC_VEC2 eye);
 /* lit is the lamp that shines, as pc_get_lamp says. */
 void _pc_draw_tall_signal(PC_GRAPHICS *g, const PC_POST_PARTS *art,
                           const PC_LIGHT *light, int lit, float base,
                           const PC_VEC2 eye);
-/* draw_signal_head.c: its sides, its face and the lit lens. */
-void _pc_draw_signal_head(PC_GRAPHICS *g, const PC_POST_PARTS *art,
-                          const PC_VEC2 foot, float degrees, int lit,
-                          const PC_VEC2 eye);
+/* draw_signal_head.c: without lit_texture no lamp shines. */
+void _pc_add_signal_head(_PC_FACES *f, const PC_TEXTURE *lit_texture, int lit);
+/* draw_globe.c: the globe of a lamp, over middle. */
+void _pc_add_globe(_PC_FACES *f, const PC_VEC2 middle);
 
 /*
  * post_hidden.c: the buildings hide what stands at point from the ground up to

@@ -20,23 +20,28 @@ static PC_TEXTURE *load(PC_GRAPHICS *g, const char *name, bool *broken)
     return _pc_load_picture(g, path, 1, 1.0f, broken);
 }
 
+/* Every face of every post; opaque, so that it is drawn without blending. */
+static PC_TEXTURE *load_faces(PC_GRAPHICS *g, bool *broken)
+{
+    PC_IMAGE *image = _pc_load_optional_file("props/posts.png", broken);
+    PC_TEXTURE *texture = NULL;
+
+    if (image != NULL) {
+        texture = pc_create_opaque_texture(g, image);
+        *broken = *broken || texture == NULL;
+        pc_destroy_image(image);
+    }
+    return texture;
+}
+
 void _pc_load_post_parts(PC_POST_PARTS *art, PC_GRAPHICS *g, bool *broken)
 {
     const bool shadows = strcmp(pc_get_graphics_name(g), "software") != 0;
 
-    art->foot = load(g, "post_foot", broken);
-    art->pole = load(g, "post_pole", broken);
-    art->lamp_arm = load(g, "lamp_arm", broken);
-    art->lamp_head = load(g, "lamp_head", broken);
-    art->signal_arm = load(g, "signal_arm", broken);
-    art->signal_head = load(g, "signal_head", broken);
-    art->signal_lens = load(g, "signal_lens", broken);
-    art->signal_sides = load(g, "signal_sides", broken);
-    art->lamps = art->foot != NULL && art->pole != NULL &&
-                 art->lamp_arm != NULL && art->lamp_head != NULL;
-    art->signal = art->foot != NULL && art->pole != NULL &&
-                  art->signal_arm != NULL && art->signal_head != NULL &&
-                  art->signal_lens != NULL && art->signal_sides != NULL;
+    art->faces = load_faces(g, broken);
+    art->lit = load(g, "posts_lit", broken);
+    art->lamps = art->faces != NULL;
+    art->signal = art->faces != NULL && art->lit != NULL;
     if (shadows && art->lamps) {
         art->lamp_shadows[0] = load(g, "lamp_shadow", broken);
         art->lamp_shadows[1] = load(g, "lamp_double_shadow", broken);
@@ -48,14 +53,8 @@ void _pc_load_post_parts(PC_POST_PARTS *art, PC_GRAPHICS *g, bool *broken)
 
 void _pc_unload_post_parts(PC_POST_PARTS *art)
 {
-    pc_destroy_texture(art->foot);
-    pc_destroy_texture(art->pole);
-    pc_destroy_texture(art->lamp_arm);
-    pc_destroy_texture(art->lamp_head);
-    pc_destroy_texture(art->signal_arm);
-    pc_destroy_texture(art->signal_head);
-    pc_destroy_texture(art->signal_lens);
-    pc_destroy_texture(art->signal_sides);
+    pc_destroy_texture(art->faces);
+    pc_destroy_texture(art->lit);
     pc_destroy_texture(art->lamp_shadows[0]);
     pc_destroy_texture(art->lamp_shadows[1]);
     pc_destroy_texture(art->signal_shadow);
