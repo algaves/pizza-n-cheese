@@ -183,6 +183,50 @@ static void test_sea_walls(void)
     CHECK(tried > 0);
 }
 
+/* Nor off a pier or a bridge onto the shallows beside it. */
+static void test_decks(void)
+{
+    static const _PC_MOVERS none;
+    static const float ways[4][2] = {
+        {0.4f, 0.0f}, {-0.4f, 0.0f}, {0.0f, 0.4f}, {0.0f, -0.4f}};
+    const PC_TERRAIN_MAP map = pc_get_world_map(&world);
+    float x, y;
+    int i, k, tried = 0, off = 0;
+
+    load();
+    world.walker.person.kind = PC_PERSON_COURIER_WOMAN;
+    for (y = -4400.0f; y < 4400.0f; y += 20.0f) {
+        for (x = -4400.0f; x < 4400.0f; x += 20.0f) {
+            const PC_TERRAIN_TYPE on = pc_get_terrain_at(&map, x, y);
+
+            if (!pc_has_deck(&world.heights, x, y) ||
+                on == PC_TERRAIN_WATER || on == PC_TERRAIN_SEA) {
+                continue;
+            }
+            for (i = 0; i < 4; i++) {
+                PC_VEC2 at = {x, y};
+
+                for (k = 0; k < 50; k++) {
+                    const PC_VEC2 to = {at[0] + ways[i][0],
+                                        at[1] + ways[i][1]};
+
+                    if (!_pc_can_walk(&world, &none, at, to)) {
+                        break;
+                    }
+                    at[0] = to[0];
+                    at[1] = to[1];
+                }
+                tried++;
+                off += pc_has_deck(&world.heights, at[0], at[1]) &&
+                       pc_get_terrain_at(&map, at[0], at[1]) ==
+                           PC_TERRAIN_WATER;
+            }
+        }
+    }
+    CHECK(tried > 1000);
+    CHECK(off == 0);
+}
+
 static void test_hit(void)
 {
     static const PC_CONTROLS idle;
@@ -384,6 +428,7 @@ int main(void)
     test_doors();
     test_walls();
     test_sea_walls();
+    test_decks();
     test_hit();
     test_traffic();
     test_swap();

@@ -52,6 +52,15 @@ static bool is_flat(const PC_HEIGHTS *h, int column, int row, bool below)
     return below ? flat == PC_FLAT_SOLID : flat != 0;
 }
 
+bool pc_has_deck(const PC_HEIGHTS *h, float x, float y)
+{
+    const int column = (int)floorf((x - PC_HEIGHT_ORIGIN) / PC_HEIGHT_CELL);
+    const int row = (int)floorf((y - PC_HEIGHT_ORIGIN) / PC_HEIGHT_CELL);
+
+    return is_inside(column, row) &&
+           h->flat[row * PC_HEIGHT_SIDE + column] != 0;
+}
+
 bool pc_has_span(const PC_HEIGHTS *h, float x, float y)
 {
     const int column = (int)floorf((x - PC_HEIGHT_ORIGIN) / PC_HEIGHT_CELL);

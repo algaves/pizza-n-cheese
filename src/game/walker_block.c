@@ -14,8 +14,14 @@ static bool is_ground(const PC_WORLD *w, const PC_VEC2 from, const PC_VEC2 to)
     const float dx = to[0] - from[0], dy = to[1] - from[1];
     const float length = fmaxf(hypotf(dx, dy), 1e-3f);
     const float height = pc_get_height(&w->heights, from[0], from[1]);
+    const PC_TERRAIN_TYPE under = pc_get_terrain_at(&map, to[0], to[1]);
 
-    return pc_get_terrain_at(&map, to[0], to[1]) != PC_TERRAIN_SEA &&
+    /* Beside a deck the shallows count as high as it: no floor to step on. */
+    if (under == PC_TERRAIN_WATER && pc_has_deck(&w->heights, to[0], to[1]) &&
+        pc_get_terrain_at(&map, from[0], from[1]) != PC_TERRAIN_WATER) {
+        return false;
+    }
+    return under != PC_TERRAIN_SEA &&
            fabsf(pc_get_height(&w->heights, to[0], to[1]) - height) <= CLIMB &&
            fabsf(pc_get_height(&w->heights, to[0] + dx / length * AHEAD,
                                to[1] + dy / length * AHEAD) -
