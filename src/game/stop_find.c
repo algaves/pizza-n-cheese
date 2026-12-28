@@ -7,7 +7,6 @@
 #define MAX_WALK 120.0f /* px from the door to the lane's middle */
 #define HALF 40.0f      /* of the stop, each side of the door */
 #define SIDE 24.0f      /* the lane must pass this near the door's line */
-#define OUTSIDE 7.0f   /* px from the wall to who stands at the door */
 #define STEP 8.0f       /* px between the points of a lane that are tried */
 
 static bool is_address(const char *name)
@@ -64,7 +63,6 @@ static bool find_stop(PC_STOP *out, const PC_TRAFFIC_MAP *map,
         }
     }
     s->to = best + STEP;
-    pc_get_service_place(s, s->from + OUTSIDE, 0.0f, out->door);
 
     return best < INFINITY;
 }
@@ -94,7 +92,8 @@ static bool find_side(PC_STOP *out, const PC_TRAFFIC_MAP *map,
     return walk < INFINITY;
 }
 
-const char *_pc_add_stops(PC_WORLD *w, const PC_LEVEL *level)
+const char *_pc_add_stops(PC_WORLD *w, const PC_LEVEL *level,
+                          const PC_ROAD_NETWORK *network)
 {
     PC_STOPS *stops = &w->stops;
     const char *problem = NULL;
@@ -111,6 +110,8 @@ const char *_pc_add_stops(PC_WORLD *w, const PC_LEVEL *level)
             !find_side(&stop, &w->traffic.map, b, base)) {
             continue;
         }
+        _pc_set_door(&stop, level, network);
+        _pc_reach_across(&stop, &w->traffic.map, network);
         if (base && stops->base_count < PC_MAX_BASES) {
             stops->bases[stops->base_count++] = stop;
         } else if (!base && stops->address_count < PC_MAX_ADDRESSES) {

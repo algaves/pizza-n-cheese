@@ -255,6 +255,8 @@ add_library(pc_game STATIC
     src/game/traffic_drive.c
     src/game/traffic_lights.c
     src/game/traffic_map.c
+    src/game/pass_side.c
+    src/game/traffic_pass.c
     src/game/traffic_recover.c
     src/game/traffic_route.c
     src/game/traffic_sense.c
@@ -272,7 +274,7 @@ add_library(pc_game STATIC
     src/game/world_buildings.c src/game/service.c
     src/game/world_services.c src/game/world_tow.c
     src/game/world_items.c src/game/level_items.c
-    src/game/stop_find.c src/game/world_delivery.c src/game/delivery_orders.c
+    src/game/stop_door.c src/game/stop_find.c src/game/world_delivery.c src/game/delivery_orders.c
     src/game/delivery_hand.c src/game/beach_find.c
     src/game/delivery_round.c src/game/delivery_pay.c
     src/game/delivery_loss.c src/game/delivery_cook.c src/game/walker_block.c src/game/walker_step.c

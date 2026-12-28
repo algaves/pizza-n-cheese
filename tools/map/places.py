@@ -170,7 +170,7 @@ LANDMARKS = [
     ("hangar", 2267, 3493, -1), ("clubhouse", -1543, -3787, 8),
     ("lighthouse", 4173, -2200, 20), ("windmill", -3413, 1093, 15),
     ("windmill", -2933, 1720, 0), ("lighthouse", 3867, -3947, 10),
-    ("pizzeria", -1773, 3067, 10), ("pizzeria", 3307, -3493, 0),
+    ("pizzeria", -1773, 3067, 10), ("pizzeria", 3268, -3479, 0),
     ("market", -933, 3107, 6),
 ]
 
@@ -240,7 +240,7 @@ PARKED = [  # kind, x, y, degrees
     ("suv", -2153, 3427, 114),
     # A pair of delivery vans beside each pizzeria, to take on foot.
     ("delivery_b", -53, -313, 270), ("delivery_d", -75, -287, 270),
-    ("delivery_c", 1388, 744, 182), ("delivery_a", 1221, 756, 182),
+    ("delivery_c", 1388, 730, 182), ("delivery_a", 1213, 756, 182),
     ("delivery_b", -1991, 3015, 100), ("delivery_d", -2134, 2919, 100),
     ("delivery_c", 3247, -3397, 0), ("delivery_a", 3257, -3361, 90),
 ]

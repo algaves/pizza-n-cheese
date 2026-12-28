@@ -13,6 +13,7 @@ typedef struct PC_VAN {
     float center_height; /* m */
     float tank_seconds;  /* that a tank lasts at full throttle */
     float armour; /* times the change of speed of a hit; less is tougher */
+    int price;    /* paid for each pizza in time, before the tip */
 } PC_VAN;
 
 /* La Bola's for a kind that is not a delivery vehicle. */

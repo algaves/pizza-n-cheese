@@ -8,9 +8,11 @@
 
 #include "world_internal.h"
 
-#define PACE 110.0f /* px/s along the round, 44 km/h */
-#define SPARE 12.0f /* seconds more for each order up to and with it */
-#define SAND 20.0f  /* and for one on a beach, on its own limit */
+/* The drive is some 1.6 times the straight line: the pace is that of the line. */
+#define PACE 70.0f  /* px/s along the round, 28 km/h */
+#define SPARE 13.0f /* seconds more for each order up to and with it */
+#define ON_SAND 48.0f /* px/s: the walk from the van to a beach and back, */
+#define BOARD 4.0f    /* s: and getting out and in */
 
 static float get_away(const PC_WORLD *w, const float *from, int order)
 {
@@ -24,7 +26,7 @@ void _pc_set_round(PC_WORLD *w)
 {
     PC_DELIVERY *d = &w->delivery;
     const float *from = w->stops.bases[d->base].at;
-    float length = 0.0f;
+    float length = 0.0f, walks = 0.0f;
     int i, k;
 
     for (i = 0; i < d->order_count; i++) {
@@ -41,9 +43,17 @@ void _pc_set_round(PC_WORLD *w)
         d->orders[i] = next;
         length += get_away(w, from, i);
         from = pc_get_order_stop(&w->stops, &next)->at;
+        if (next.beach) { /* those after it wait for that walk too */
+            const PC_STOP *sand = pc_get_order_stop(&w->stops, &next);
+
+            walks += 2.0f *
+                         hypotf(sand->door[0] - sand->at[0],
+                                sand->door[1] - sand->at[1]) /
+                         ON_SAND +
+                     BOARD;
+        }
         d->orders[i].limit = d->orders[i].left =
-            (int)((length / PACE + SPARE * (float)(i + 1) +
-                   (next.beach ? SAND : 0.0f)) *
-                  1000.0f / PC_STEP_MS);
+            (int)((length / PACE + SPARE * (float)(i + 1) + walks) * 1000.0f /
+                  PC_STEP_MS);
     }
 }

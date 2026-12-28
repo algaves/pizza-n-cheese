@@ -1,7 +1,6 @@
 /* The orders' clocks, and what a pizza in time pays. */
 #include "world_internal.h"
 
-#define PRICE 10 /* for each pizza in time */
 #define TIP 5    /* at most, by the share of the limit that was left */
 
 int pc_get_delivery_order(const PC_DELIVERY *d)
@@ -32,12 +31,12 @@ void _pc_run_clocks(PC_DELIVERY *d)
     }
 }
 
-void _pc_pay_order(PC_DELIVERY *d, int order)
+void _pc_pay_order(PC_DELIVERY *d, int order, int price)
 {
     PC_ORDER *o = &d->orders[order];
 
     o->open = false;
-    d->money += PRICE + (o->limit > 0 ? TIP * o->left / o->limit : 0);
+    d->money += price + (o->limit > 0 ? TIP * o->left / o->limit : 0);
     d->pizzas--;
     d->delivered++;
     d->dropped = true;

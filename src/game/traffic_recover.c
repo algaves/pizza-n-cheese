@@ -35,6 +35,8 @@
  * would stay so. The odd ones wait twice as long, so that one gives way.
  */
 #define FACED 480
+#define RESUME 600          /* steps of that by a van left there, and it drives, */
+#define RESUME_ASIDE 40.0f  /* if no farther than this from its track */
 #define PASSING 10.0f /* pixels aside: more than one that pulled over */
 /*
  * On duty and between two lines it is nose to nose with someone, and cannot
@@ -115,6 +117,9 @@ static bool must_back_away(const PC_WORLD *w, int index)
         fabsf(car->aim - car->aside) > BETWEEN) {
         return true;
     }
+    if (_pc_is_boxed_in(w, index)) {
+        return true;
+    }
     return turning && car->held_count == 0 &&
            car->still > FACED + index % 2 * FACED;
 }
@@ -158,6 +163,12 @@ void _pc_update_state(PC_WORLD *w, int index, float offset, float turned)
         change_state(car, PC_TRAFFIC_KNOCKED);
     } else if (car->reversing == 0 && fabsf(offset) < BACK_ON && fabsf(turned) < BACK_ANGLE) {
         change_state(car, PC_TRAFFIC_DRIVING);
+    } else if (car->state_steps > RESUME && car->reversing == 0 &&
+               fabsf(turned) < BACK_ANGLE && fabsf(offset) < RESUME_ASIDE &&
+               _pc_is_by_left_van(w, index)) {
+        /* Knocked while going round it: its way back runs into the van. */
+        change_state(car, PC_TRAFFIC_DRIVING);
+        car->aside = car->aim = offset;
     } else if (car->state_steps > LOST) {
         change_state(car, PC_TRAFFIC_STUCK);
     }
@@ -188,8 +199,7 @@ static bool covers(const _PC_PIECE *piece, float from, float width,
     return pc_collide_polygons(&strip, shape, mpv);
 }
 
-/* How fast it may go straight along the piece, for walls and trees too. */
-static float look_along(const PC_WORLD *w, int index, const _PC_PIECE *piece)
+float _pc_look_along(const PC_WORLD *w, int index, const _PC_PIECE *piece)
 {
     const PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
     const PC_FLEET_VEHICLE *size = &pc_fleet[car->kind];
@@ -239,7 +249,7 @@ static float find_way(const PC_WORLD *w, int index, const _PC_PIECE *ahead,
 
         piece.way[0] = ahead->way[0] * c - ahead->way[1] * s;
         piece.way[1] = ahead->way[1] * c + ahead->way[0] * s;
-        if (look_along(w, index, &piece) >= AVOIDED) {
+        if (_pc_look_along(w, index, &piece) >= AVOIDED) {
             return side;
         }
     }
@@ -284,10 +294,10 @@ void _pc_rejoin(PC_WORLD *w, int index, float offset, PC_CONTROLS *controls)
         }
         controls->steering = controls->steering > 0.0f ? -1.0f : 1.0f;
         car->target_speed =
-            -fminf(REJOIN_SPEED, look_along(w, index, &behind));
+            -fminf(REJOIN_SPEED, _pc_look_along(w, index, &behind));
         return;
     }
-    speed = look_along(w, index, &ahead);
+    speed = _pc_look_along(w, index, &ahead);
     /* Round what does not move; behind other vehicles it waits. */
     if (speed < AVOIDED && speed < _pc_look_ahead(w, index, &ahead, 1)) {
         controls->steering = find_way(w, index, &ahead, controls->steering);

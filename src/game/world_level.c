@@ -169,7 +169,7 @@ const char *pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
     pc_index_world(w); /* the next two look for buildings and rails */
     full = _pc_add_traffic(w, level, network);
     problem = problem == NULL ? full : problem;
-    full = _pc_add_stops(w, level);
+    full = _pc_add_stops(w, level, network);
     problem = problem == NULL ? full : problem;
     if (level->sea) {
         full = _pc_add_boats(w, level);
@@ -182,6 +182,7 @@ const char *pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
     /* Among all of those. */
     full = _pc_add_people(w, level, network);
     problem = problem == NULL ? full : problem;
+    _pc_clear_doors(w);
     full = _pc_add_beach_stops(w);
     problem = problem == NULL ? full : problem;
     _pc_init_events(w, level->events);

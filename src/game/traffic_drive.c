@@ -45,13 +45,13 @@ void _pc_get_traffic_handling(PC_HANDLING *h, PC_FLEET_KIND kind)
 }
 
 /* The slowest of what the curves and what is ahead ask for. */
-static float choose_speed(const PC_WORLD *w, int index)
+static float choose_speed(PC_WORLD *w, int index)
 {
     const PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
     _PC_PIECE pieces[_PC_MAX_PIECES];
     const int count =
         _pc_get_path(&w->traffic.map, car, _PC_SIGHT, pieces);
-    float speed = _pc_look_ahead(w, index, pieces, count);
+    float speed = _pc_look_past(w, index, pieces, count);
     int i;
 
     for (i = 0; i < count; i++) {
@@ -179,9 +179,9 @@ static void think(PC_WORLD *w, int index)
         car->aim = get_curb_line(w, car);
         car->arrived = 0; /* it asks for its turn again later */
     } else {
-        car->target_speed =
-            fminf(_pc_yield(w, index), choose_speed(w, index));
-        car->aim = 0.0f;
+        const float yielding = _pc_yield(w, index);
+
+        car->target_speed = fminf(yielding, choose_speed(w, index));
     }
 }
 

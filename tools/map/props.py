@@ -43,6 +43,9 @@ JUNCTION = 70  # what stands at a kerb keeps this far from the crossing road
 
 ENTRANCES = get_entrances()
 
+# No tree this near a pizzeria: it would hide the door where pizzas are taken.
+TREES = ("basil", "fir", "palm")
+DOOR_ROOM = 60
 
 def _hash(*numbers):
     """0 to 1, from the place alone: adding a rule moves nothing else."""
@@ -75,6 +78,9 @@ class _Planter:
         if any(get_distance_to_box((x, y), r) < 6 for r in self.ramps):
             return False
         if not afloat and is_before_pier(kind, x, y):
+            return False
+        if kind in TREES and any(get_distance_to_box((x, y), p) < DOOR_ROOM
+                                 for p in self.pizzerias):
             return False
         place = round(x), round(y), round(degrees) % 360
         if kind in SIZES and self.harbour.find_fault(kind, *place):
@@ -287,6 +293,8 @@ def place_props(ground, roads, buildings, taken, lands, ramps):
     planter = _Planter(ground, taken, lands, [r.get_box() for r in ramps],
                        Clearance(roads.values(), buildings))
     planter.harbour = Harbour(ground, roads.values())
+    planter.pizzerias = [b.get_corners() for b in buildings
+                         if b.kind == "pizzeria"]
     for way in get_ways():
         planter.harbour.keep_clear(way, BESIDE)
     planter.roads = [_Finder(r) for r in roads.values()]

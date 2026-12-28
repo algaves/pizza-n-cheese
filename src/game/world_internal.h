@@ -164,8 +164,17 @@ void _pc_step_services(PC_WORLD *w, float dt);
 bool _pc_is_near_player(const PC_WORLD *w, const PC_VEC2 at, float reach);
 /* True if some of the player's vehicle stands on the ground of a PC_SERVICE. */
 bool _pc_is_on_area(const PC_WORLD *w, const PC_SERVICE *s);
+/* stop_door.c: where one on foot stands, on the pavement before the door. */
+void _pc_set_door(PC_STOP *stop, const PC_LEVEL *level,
+                  const PC_ROAD_NETWORK *network);
+/* Its area reaches the far lanes of a boulevard. */
+void _pc_reach_across(PC_STOP *out, const PC_TRAFFIC_MAP *map,
+                      const PC_ROAD_NETWORK *network);
+/* Once all stands: moves each door that something takes. */
+void _pc_clear_doors(PC_WORLD *w);
 /* After the traffic's map: NULL, or what did not fit. */
-const char *_pc_add_stops(PC_WORLD *w, const PC_LEVEL *level);
+const char *_pc_add_stops(PC_WORLD *w, const PC_LEVEL *level,
+                          const PC_ROAD_NETWORK *network);
 void _pc_step_delivery(PC_WORLD *w);
 /* delivery_cook.c. A van's worth into the oven, and a step of it there. */
 void _pc_start_batch(PC_WORLD *w);
@@ -183,7 +192,7 @@ void _pc_close_round(PC_DELIVERY *d);
 void _pc_set_round(PC_WORLD *w);
 /* delivery_pay.c. A step of every open order's clock. */
 void _pc_run_clocks(PC_DELIVERY *d);
-void _pc_pay_order(PC_DELIVERY *d, int order);
+void _pc_pay_order(PC_DELIVERY *d, int order, int price);
 /*
  * beach_find.c. After the people, who have the places. What did not fit, or
  * NULL.
@@ -268,6 +277,24 @@ typedef struct _PC_MANNER {
 
 float _pc_look_with(const PC_WORLD *w, int index, const _PC_PIECE *pieces,
                     int count, const _PC_MANNER *how);
+/* How fast it may go straight along the piece, for walls and trees too. */
+float _pc_look_along(const PC_WORLD *w, int index, const _PC_PIECE *piece);
+/*
+ * traffic_pass.c: the same as _pc_look_ahead, but going round the van that the
+ * player left on its lane: it sets the vehicle's aim.
+ */
+float _pc_look_past(PC_WORLD *w, int index, const _PC_PIECE *pieces, int count);
+#define _PC_PASS_ROOM 3.0f /* px between the van and who passes it */
+/*
+ * pass_side.c: the px right of its track on which it goes round the van, away
+ * pixels ahead on the piece there; or 0 if there is none, or not yet.
+ */
+float _pc_choose_pass_side(const PC_WORLD *w, int index, float away,
+                           const _PC_PIECE *there);
+/* True if it stands too near behind that van, or its queue, to go round. */
+bool _pc_is_boxed_in(const PC_WORLD *w, int index);
+/* True if it is near the van that the player left standing. */
+bool _pc_is_by_left_van(const PC_WORLD *w, int index);
 
 /* Fills the PC_MAP_SIDE by PC_MAP_SIDE terrain grid of the demo. */
 void _pc_init_tiles(uint8_t *tiles);
