@@ -277,6 +277,7 @@ typedef struct PC_MENU {
     int width, height;
     PC_IMAGE *pieces[PC_MENU_PIECES]; /* loaded as they are first shown */
     PC_IMAGE *logo;                   /* reduced to the window's size */
+    PC_IMAGE *mark;                   /* the studio's signature, the same */
     struct {
         PC_LETTERS *letters; /* loaded as they are first written */
         const char *font;

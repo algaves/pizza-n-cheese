@@ -400,6 +400,8 @@ add_library(pc_demo STATIC
     src/game/person_art_load.c src/game/draw_people.c
     src/game/draw_people_shadows.c src/game/draw_walker.c src/game/draw_beacons.c
 )
+# The menu shows the version.
+target_compile_definitions(pc_demo PRIVATE PC_VERSION="${PROJECT_VERSION}")
 target_link_libraries(pc_demo PUBLIC pc_game pc_entity pc_hardware)
 set_project_warnings(pc_demo)
 
@@ -435,6 +437,8 @@ if(EMSCRIPTEN)
         -sINITIAL_MEMORY=256MB
         -sSTACK_SIZE=1MB
         ${web_assets}
+        # The tab's title, with the signature.
+        "SHELL:--pre-js ${PROJECT_SOURCE_DIR}/cmake/web-title.js"
         "SHELL:--preload-file ${gamepad_db_SOURCE_DIR}/gamecontrollerdb.txt@/assets/gamecontrollerdb.txt"
         "SHELL:--preload-file ${gamepad_db_SOURCE_DIR}/LICENSE@/assets/gamecontrollerdb.LICENSE"
     )

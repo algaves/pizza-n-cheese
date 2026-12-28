@@ -1,4 +1,4 @@
-/* The menu's words, signs and logo, at the window's own size. */
+/* The menu's words, signs, logo and signature, at the window's own size. */
 #include <math.h>
 #include <stdio.h>
 
@@ -64,22 +64,22 @@ static void put_text(PC_MENU *menu, PC_IMAGE *target, const char *font,
 }
 
 /* Reduced once for the window's size: the picture is large. */
-static void put_logo(PC_MENU *menu, PC_IMAGE *target, float x, float y,
-                     int width, int height)
+static void put_picture(PC_IMAGE **kept, const char *file, PC_IMAGE *target,
+                        float x, float y, int width, int height)
 {
     char path[1024];
 
-    if ((menu->logo == NULL || pc_get_image_width(menu->logo) != width) &&
-        pc_get_asset_path(path, sizeof(path), "ui/logo.png")) {
+    if ((*kept == NULL || pc_get_image_width(*kept) != width) &&
+        pc_get_asset_path(path, sizeof(path), file)) {
         PC_IMAGE *full = pc_load_image(path);
 
-        pc_destroy_image(menu->logo);
-        menu->logo = full != NULL
+        pc_destroy_image(*kept);
+        *kept = full != NULL
                          ? pc_create_resized_image(full, width, height)
                          : NULL;
         pc_destroy_image(full);
     }
-    put(target, menu->logo, x, y + height / 2.0f, 'l');
+    put(target, *kept, x, y + height / 2.0f, 'l');
 }
 
 void _pc_put_words(PC_MENU *menu, PC_IMAGE *target, _PC_DOTS d,
@@ -95,8 +95,15 @@ void _pc_put_words(PC_MENU *menu, PC_IMAGE *target, _PC_DOTS d,
     int at = -1;
 
     if (sscanf(line, "logo %f %f %f %f", &x, &y, &width, &height) == 4) {
-        put_logo(menu, target, (d.left + x) * d.k, (d.top + y) * d.k,
-                 (int)lroundf(width * d.k), (int)lroundf(height * d.k));
+        put_picture(&menu->logo, "ui/logo.png", target, (d.left + x) * d.k,
+                    (d.top + y) * d.k, (int)lroundf(width * d.k),
+                    (int)lroundf(height * d.k));
+        return;
+    }
+    if (sscanf(line, "mark %f %f %f %f", &x, &y, &width, &height) == 4) {
+        put_picture(&menu->mark, "ui/algaves.png", target, (d.left + x) * d.k,
+                    (d.top + y) * d.k, (int)lroundf(width * d.k),
+                    (int)lroundf(height * d.k));
         return;
     }
     if (sscanf(line, "stamped %f %f %c %f %n", &x, &y, &align, &size, &at) ==

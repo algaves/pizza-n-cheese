@@ -252,6 +252,7 @@ static void test_resize(void)
                 memset(state.menu.pieces, 0, sizeof(state.menu.pieces));
                 memset(state.menu.letters, 0, sizeof(state.menu.letters));
                 state.menu.logo = NULL;
+                state.menu.mark = NULL;
                 state.menu.picture = NULL;
                 fresh = _pc_compose_menu(&state, sizes[size][0],
                                          sizes[size][1]);

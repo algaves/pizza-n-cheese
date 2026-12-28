@@ -10,7 +10,8 @@
 static bool is_words(const char *line)
 {
     return strncmp(line, "text ", 5) == 0 || strncmp(line, "sign ", 5) == 0 ||
-           strncmp(line, "stamped ", 8) == 0 || strncmp(line, "logo ", 5) == 0;
+           strncmp(line, "stamped ", 8) == 0 || strncmp(line, "logo ", 5) == 0 ||
+           strncmp(line, "mark ", 5) == 0;
 }
 
 /* One pass over lines: the pieces, or else the words. */
