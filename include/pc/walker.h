@@ -30,9 +30,15 @@ typedef struct PC_WALKER {
     PC_PERSON person; /* a courier; alive while out of the van */
     PC_SEAT seat;
     int start_steps; /* that the van still does not answer */
-    int held_steps;  /* that the throttle has been full: then he runs */
+    /*
+     * The way held: its direction on the screen (degrees, 0 up, 90 right) and
+     * the view's angle when it was taken, so that he walks straight while the
+     * view turns after him.
+     */
+    bool held;
+    float stick, frame;
     float z;         /* px from the land */
-    float speed;     /* px/s forward, negative backwards */
+    float speed;     /* px/s */
 
     unsigned doors; /* bit 1 << kind: whose door can be drawn; the scene's */
     /* Of the sequence, while getting out or in (walker_sequence.c). */

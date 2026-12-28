@@ -164,7 +164,7 @@ static void test_twins(void)
 static void test_shore(void)
 {
     PC_BOAT *b = &world.boats.items[0];
-    PC_CONTROLS ahead = {1.0f, 0.0f, false, 0.0f, false};
+    PC_CONTROLS ahead = {.throttle = 1.0f};
     PC_VEHICLE before;
     int i, k;
 
@@ -191,7 +191,7 @@ static void test_shore(void)
 /* In open water: near its top speed, and round in the circle it is said to. */
 static void test_motion(void)
 {
-    PC_CONTROLS controls = {1.0f, 0.0f, false, 0.0f, false};
+    PC_CONTROLS controls = {.throttle = 1.0f};
     const PC_VEC2 at = {0.0f, 0.0f};
     int kind, i;
 
@@ -215,7 +215,7 @@ static void test_motion(void)
 /* The sailing van and a moored boat: solid, heard and felt. */
 static void test_player(void)
 {
-    const PC_CONTROLS throttle = {1.0f, 0.0f, false, 0.0f, false};
+    const PC_CONTROLS throttle = {.throttle = 1.0f};
     const PC_VEC2 at = {300.0f, 0.0f};
     PC_HIT found = {{0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}};
     int i;
@@ -291,7 +291,7 @@ static void ask(void)
 static void test_boarding(void)
 {
     static const PC_CONTROLS idle;
-    PC_CONTROLS astern = {-1.0f, 0.0f, false, 0.0f, false};
+    PC_CONTROLS astern = {.throttle = -1.0f};
     float mass, fuel, left;
     int i;
 

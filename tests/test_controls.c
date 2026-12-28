@@ -164,8 +164,27 @@ static void test_horn(void)
     CHECK(out.horn);
 }
 
+/* The left stick walks any way, past its dead zone, and sprints. */
+static void test_walk(void)
+{
+    PC_GAMEPAD_STATE pad = {0};
+    PC_CONTROLS keys = {.walk_y = 1.0f}, out;
+
+    pad.walk_x = 0.1f;
+    pc_map_gamepad(&out, &pad);
+    CHECK(out.walk_x == 0.0f && !out.sprint);
+    pad.walk_x = -1.0f;
+    pad.sprint = true;
+    pc_map_gamepad(&out, &pad);
+    CHECK(out.walk_x < -0.99f && out.walk_y == 0.0f && out.sprint);
+    CHECK(out.throttle == 0.0f);
+    pc_combine_controls(&out, &keys, &out);
+    CHECK(out.sprint && (out.walk_x != 0.0f) != (out.walk_y != 0.0f));
+}
+
 int main(void)
 {
+    test_walk();
     test_horn();
     test_zoom();
     test_dead_zone();

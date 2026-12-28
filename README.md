@@ -129,7 +129,7 @@ software. The program prints which one it got. Change the default with
 
 ## Controls
 
-Keyboard: W throttle, S brake/reverse, A/D steer, Space handbrake, Q/E or the mouse wheel zoom, H horn, R repair, F gets out of the van and back in (beside a boat, on and off it), B to try sailing on water, M mute, U km/h or mph, F11 or
+Keyboard: W throttle, S brake/reverse, A/D steer, Space handbrake (on foot, WASD walks toward the way pressed on the screen and Shift sprints), Q/E or the mouse wheel zoom, H horn, R repair, F gets out of the van and back in (beside a boat, on and off it), B to try sailing on water, M mute, U km/h or mph, F11 or
 Alt+Enter fullscreen, Esc quit. The top left shows the frames per second and
 the milliseconds each frame takes to make. WASD and Space are read by position, so they stay in place on any layout.
 
@@ -164,11 +164,11 @@ each ground, crashes and scrapes, falls and splashes, the sea, and the horns,
 also of a vehicle that is kept waiting. The patrolling boulder hums, placed where
 it is on screen. The sounds are in `assets/sounds/`.
 
-Gamepad: left stick steers, right trigger accelerates, left trigger brakes and
+Gamepad: left stick steers (on foot it walks any way, and the lower or right face button sprints), right trigger accelerates, left trigger brakes and
 reverses, the bottom face button (A) or the right shoulder button is the
 handbrake, pressing the left stick sounds the horn, the top face button (Y) does as the F key, and the right stick zooms. The keyboard and the gamepad are combined: on each axis the larger
 input wins, and either handbrake or horn counts. The first gamepad is used; without one,
-the first joystick, read raw: axis 0 steers, buttons 0 to 3 accelerate,
+the first joystick, read raw: axis 0 steers (axes 0 and 1 walk, button 2 sprints), buttons 0 to 3 accelerate,
 brake, handbrake and horn, and the hat zooms. No gamepad has been tested with this version on real
 hardware.
 
