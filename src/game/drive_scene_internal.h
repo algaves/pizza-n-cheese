@@ -20,6 +20,7 @@ enum {
     _PC_DRIVE_SENSOR,
     _PC_DRIVE_SPRITE, /* the car's picture, over the sensor's near end */
     _PC_DRIVE_SPRAY_OVER, /* what water shuts over a vehicle */
+    _PC_DRIVE_SOLIDS,     /* the crates and standing cones */
     _PC_DRIVE_ENGINE_SMOKE,
     _PC_DRIVE_LIGHTS,
     _PC_DRIVE_BUILDINGS /* over everything: they are tall */
@@ -85,6 +86,14 @@ void _pc_draw_menu(PC_GRAPHICS *g, PC_DRIVE_SCENE *scene);
 /* Frees its pictures; the window stays open. */
 void _pc_unload_menu(PC_DRIVE_SCENE *scene);
 
+/* The crates' and the cone's pictures; false if one is broken. */
+bool _pc_load_solids(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
+void _pc_unload_solids(PC_DRIVE_SCENE *scene);
+void _pc_draw_solids(PC_GRAPHICS *g, const PC_STAGE *s, const _PC_SCOPE *scope);
+/* False if the body has no such pictures, and casts its plain outline. */
+bool _pc_draw_solid_shadow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                           int body, const PC_POSE *pose,
+                           const _PC_SCOPE *scope);
 void _pc_draw_shadows(PC_GRAPHICS *g, const PC_STAGE *s,
                       const _PC_SCOPE *scope);
 /* The player's own; nothing aboard. */

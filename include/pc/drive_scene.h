@@ -17,6 +17,7 @@
 #include "pc/image.h"
 #include "pc/node.h"
 #include "pc/smoke.h"
+#include "pc/solids.h"
 #include "pc/sprite.h"
 #include "pc/stage.h"
 #include "pc/texture.h"
@@ -366,6 +367,9 @@ typedef struct PC_DRIVE_SCENE {
     uint8_t wall_light[PC_WALL_LIGHT_SIDE * PC_WALL_LIGHT_SIDE];
     PC_TEXTURE *body_textures[PC_DRIVE_PICTURES];
     PC_SPRITE body_sprites[PC_DRIVE_PICTURES];
+    /* props/crate.png and heavy_crate.png, and the cone's; or NULL. */
+    PC_TEXTURE *crate_art[2], *cone_stand, *cone_fall;
+    PC_CONE cones[PC_WORLD_CONES]; /* which have fallen: a picture only */
     PC_AUDIO *audio; /* not owned; it and the next two may be NULL */
     PC_SAMPLE *boulder_sample;
     PC_VOICE *boulder_voice;

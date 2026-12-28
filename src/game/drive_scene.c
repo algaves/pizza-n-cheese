@@ -109,6 +109,9 @@ static bool init_scene(PC_STAGE *s)
     scene->previous_view = scene->world.view;
     pc_init_smoke(&scene->smoke);
     pc_init_tracks(&scene->tracks);
+    for (i = 0; i < PC_WORLD_CONES; i++) {
+        pc_init_cone(&scene->cones[i], &scene->world.bodies[PC_WORLD_CONE + i]);
+    }
     scene->water.count = 0;
     _pc_fill_wall_light(scene);
 
@@ -130,6 +133,7 @@ static bool init_scene(PC_STAGE *s)
     scene->sensor = add_node(s, _PC_DRIVE_SENSOR, 0);
     scene->sprite = add_node(s, _PC_DRIVE_SPRITE, 0);
     add_node(s, _PC_DRIVE_SPRAY_OVER, 0);
+    add_node(s, _PC_DRIVE_SOLIDS, 0);
     add_node(s, _PC_DRIVE_ENGINE_SMOKE, 0);
     add_node(s, _PC_DRIVE_LIGHTS, 0);
     add_node(s, _PC_DRIVE_BUILDINGS, 0);
@@ -177,6 +181,10 @@ static void step_scene(PC_STAGE *s, const PC_CONTROLS *input, float dt)
                    &scene->roads, driven);
     pc_step_sound_mix(&scene->sound, &scene->world, &scene->tracks, driven);
     _pc_step_smoke(scene);
+    for (int cone = 0; cone < PC_WORLD_CONES; cone++) {
+        pc_step_cone(&scene->cones[cone],
+                     &scene->world.bodies[PC_WORLD_CONE + cone]);
+    }
     _pc_step_mark_fade(scene->mark_faded, &scene->world);
     _pc_step_ground(scene);
     _pc_step_water_picture(scene);

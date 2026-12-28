@@ -108,6 +108,7 @@ bool pc_load_drive_scene(void *state, PC_GRAPHICS *g, PC_AUDIO *audio)
     scene->sand_texture = load_texture(g, "ground/sand.png", 256);
     if (!(_pc_load_ground(scene, g) && load_bodies(scene, g) &&
             load_car(scene, g) && _pc_load_vehicle_art(scene, g) &&
+            _pc_load_solids(scene, g) &&
             _pc_load_beacons(scene, g) &&
             _pc_load_smoke(scene, g) && _pc_load_tracks(scene, g) &&
            _pc_load_lights(scene, g) &&
@@ -138,6 +139,7 @@ void pc_unload_drive_scene(void *state)
     pc_destroy_texture(scene->smoke_texture);
     pc_destroy_texture(scene->sand_texture);
     _pc_unload_tracks(scene);
+    _pc_unload_solids(scene);
     _pc_unload_lights(scene);
     _pc_unload_trees(scene);
     _pc_unload_station(scene);
