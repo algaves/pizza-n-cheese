@@ -8,7 +8,7 @@
 
 /* From the window's right and lower edges, pixels of the 640 x 480 screen. */
 #define DIAL_IN 172.0f /* the instrument and the counts over it, */
-#define DIAL_UP 202.0f
+#define DIAL_UP 224.0f
 #define COUNTS_DOWN 174.0f /* which end here without it */
 #define SIGNS_IN 172.0f    /* and each sign's left side beyond it */
 #define SIGN_WIDTH 68.0f
