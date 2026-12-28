@@ -26,6 +26,7 @@ typedef enum PC_SEAT {
 } PC_SEAT;
 
 typedef struct PC_WALKER {
+    bool man; /* the courier chosen; zeroed, the woman */
     PC_PERSON person; /* a courier; alive while out of the van */
     PC_SEAT seat;
     int start_steps; /* that the van still does not answer */

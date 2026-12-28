@@ -2,8 +2,8 @@
 
 67 pieces, two portraits, one lettering and the logo make every menu, window and
 input. No picture belongs to one window, and no piece has a word on it. The style
-is in `DESIGN.md`, "Interface". Nothing here is in the game yet: it was composed
-with a script, by the rules below.
+is in `DESIGN.md`, "Interface". Of the windows, only "Courier" is in the game
+(`start_window.c`); the others were composed with a script, by the rules below.
 
 | File | What it is |
 |---|---|

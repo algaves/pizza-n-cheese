@@ -212,6 +212,24 @@ typedef enum PC_STOP_MARK {
     PC_STOP_MARKS
 } PC_STOP_MARK;
 
+#define PC_START_PIECES 16 /* of assets/ui, that the start window shows */
+
+/*
+ * The window that the game opens with, where the courier is chosen, over the
+ * street and with the world still (docs/plans/interface.md). Zeroed: closed,
+ * and the woman.
+ */
+typedef struct PC_START {
+    bool open; /* set before loading to have it */
+    bool man;  /* the courier chosen */
+    PC_IMAGE *pieces[PC_START_PIECES];
+    PC_FONT *fonts[3]; /* of the dark plate, of lit keys and of cream keys */
+    /* Composed again when what it was composed for changes. */
+    PC_TEXTURE *frame, *title;
+    int width, height; /* of the window */
+    bool framed_man;
+} PC_START;
+
 /* The scene's state. Zero it once before loading (static storage is enough). */
 typedef struct PC_DRIVE_SCENE {
     PC_WORLD world;
@@ -264,6 +282,7 @@ typedef struct PC_DRIVE_SCENE {
     int post_count; /* under the piers and bridges */
     PC_POST posts[PC_MAX_POSTS];
     PC_INSTRUMENT instrument;
+    PC_START start;
     /* The round's guide; each may be NULL. The fonts: ink, and its shadow. */
     PC_TEXTURE *mark_art[PC_STOP_MARKS], *arrow_art;
     /* What goes over the arrow, and beside the counts: pizzas and money. */
