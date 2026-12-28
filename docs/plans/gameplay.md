@@ -133,11 +133,13 @@ people's states, frames and drawing serve him: not a body, never in the solver, 
   controls are ignored meanwhile.
 - **Art that exists:** `person_courier_man`, `_woman`, with `_free` and `_run`. The shipped
   level's cast is full (`PC_MAX_CAST` 10) and has no courier: load the player's apart from it.
-- **A van left on a lane** is gone round (`traffic_pass.c`): from 280 px before it, over the other
-  lane or else by the curb; who stood too near behind it backs away first. Measured over 5 minutes
-  at 26 stops: without it the queue stood for as long as the van did; with it the longest stand
-  within 250 s was some 70 s, mostly under 45 s, and 25 to 45 s without the van. On one-way
-  streets of a single lane fewer get by than on a free road.
+- **A van left on a lane** is gone round (`traffic_pass.c`): over the other lane or else by the
+  curb, decided on its lane, on the turn into it or at the line before that; who stood too near
+  behind it backs away first, and one knocked beside it drives on from where it is. Measured over
+  10 minutes at 26 stops: without this the queue stood for as long as the van did; with it at most
+  4 vehicles stand over 30 s, the queue does not grow, and the longest stand is under 3 minutes
+  (under 1 without the van). On one-way streets of a single lane few get by: the others take
+  another way.
 
 ## 6. Integration
 

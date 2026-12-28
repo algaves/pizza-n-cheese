@@ -278,6 +278,8 @@ float _pc_look_along(const PC_WORLD *w, int index, const _PC_PIECE *piece);
 float _pc_look_past(PC_WORLD *w, int index, const _PC_PIECE *pieces, int count);
 /* True if it stands too near behind that van, or its queue, to go round. */
 bool _pc_is_boxed_in(const PC_WORLD *w, int index);
+/* True if it is near the van that the player left standing. */
+bool _pc_is_by_left_van(const PC_WORLD *w, int index);
 
 /* Fills the PC_MAP_SIDE by PC_MAP_SIDE terrain grid of the demo. */
 void _pc_init_tiles(uint8_t *tiles);

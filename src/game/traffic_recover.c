@@ -35,6 +35,8 @@
  * would stay so. The odd ones wait twice as long, so that one gives way.
  */
 #define FACED 480
+#define RESUME 600          /* steps of that by a van left there, and it drives, */
+#define RESUME_ASIDE 40.0f  /* if no farther than this from its track */
 #define PASSING 10.0f /* pixels aside: more than one that pulled over */
 /*
  * On duty and between two lines it is nose to nose with someone, and cannot
@@ -161,6 +163,12 @@ void _pc_update_state(PC_WORLD *w, int index, float offset, float turned)
         change_state(car, PC_TRAFFIC_KNOCKED);
     } else if (car->reversing == 0 && fabsf(offset) < BACK_ON && fabsf(turned) < BACK_ANGLE) {
         change_state(car, PC_TRAFFIC_DRIVING);
+    } else if (car->state_steps > RESUME && car->reversing == 0 &&
+               fabsf(turned) < BACK_ANGLE && fabsf(offset) < RESUME_ASIDE &&
+               _pc_is_by_left_van(w, index)) {
+        /* Knocked while going round it: its way back runs into the van. */
+        change_state(car, PC_TRAFFIC_DRIVING);
+        car->aside = car->aim = offset;
     } else if (car->state_steps > LOST) {
         change_state(car, PC_TRAFFIC_STUCK);
     }

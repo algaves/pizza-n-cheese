@@ -16,6 +16,7 @@
 #define GOING 25.0f   /* pixels/s that the other line must allow to start */
 #define ASIDE 12.0f   /* px of aim from which it is going round */
 #define OUT 10.0f     /* px aside: farther out, traffic_recover.c backs it */
+#define AT_LINE 60.0f /* px to the lane's end: it waits at its line */
 #define BOXED 480     /* steps standing behind it before it backs away */
 
 static bool is_left(const PC_WORLD *w)
@@ -86,6 +87,22 @@ static int find_lane(const PC_WORLD *w, const PC_TRAFFIC_CAR *car, float away)
     return -1;
 }
 
+/*
+ * True if it may start on its line past there: on that lane, on the turn into
+ * it, or at the line before that turn. Farther back it would look along the
+ * other line of streets where it has nothing to go round.
+ */
+static bool is_at_hand(const PC_WORLD *w, const PC_TRAFFIC_CAR *car, int lane)
+{
+    const PC_TRACK *own = &w->traffic.map.tracks[car->route[0]];
+
+    if (car->route[0] >= w->traffic.map.lane_count) {
+        return car->route[1] == lane;
+    }
+    return car->route[0] == lane ||
+           (car->route[2] == lane && own->length - car->along < AT_LINE);
+}
+
 /* The line past it: over the other lane, or else by the curb; or 0. */
 static float choose_side(const PC_WORLD *w, int index, int lane,
                          const _PC_PIECE *there)
@@ -142,7 +159,7 @@ float _pc_look_past(PC_WORLD *w, int index, const _PC_PIECE *pieces, int count)
         if (away > 0.0f && away < SEEN && away - length >= PULL_ROOM) {
             const int lane = find_lane(w, car, away);
 
-            if (lane >= 0) {
+            if (lane >= 0 && is_at_hand(w, car, lane)) {
                 car->aim = choose_side(w, index, lane, there);
             }
         }
@@ -160,6 +177,14 @@ float _pc_look_past(PC_WORLD *w, int index, const _PC_PIECE *pieces, int count)
                : _pc_look_ahead(w, index, pieces, count);
 }
 
+bool _pc_is_by_left_van(const PC_WORLD *w, int index)
+{
+    const float *at = w->traffic.cars[index].vehicle.collider.center;
+
+    return is_left(w) && hypotf(w->car.collider.center[0] - at[0],
+                                w->car.collider.center[1] - at[1]) < SEEN;
+}
+
 bool _pc_is_boxed_in(const PC_WORLD *w, int index)
 {
     const PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
@@ -172,7 +197,7 @@ bool _pc_is_boxed_in(const PC_WORLD *w, int index)
     int count;
 
     if (car->duty != PC_DUTY_NONE || car->stood <= BOXED || fabsf(car->aside) > OUT ||
-        car->route[0] >= w->traffic.map.lane_count || !is_left(w)) {
+        !is_left(w)) {
         return false;
     }
     count = _pc_get_path(&w->traffic.map, car, SEEN, pieces);
