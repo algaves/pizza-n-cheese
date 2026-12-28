@@ -43,16 +43,18 @@ void _pc_draw_menu(PC_GRAPHICS *g, PC_DRIVE_SCENE *scene)
 {
     PC_MENU *menu = &scene->menu;
     const bool fullscreen = pc_is_graphics_fullscreen(g); /* F11 too */
+    const unsigned revision = pc_get_bindings_revision();
     int width, height;
 
     pc_get_graphics_size(g, &width, &height);
     if (menu->picture == NULL || menu->stale || width != menu->width ||
-        height != menu->height || fullscreen != menu->fullscreen) {
+        height != menu->height || fullscreen != menu->fullscreen || revision != menu->revision) {
         PC_IMAGE *image;
 
         menu->width = width;
         menu->height = height;
         menu->fullscreen = fullscreen;
+        menu->revision = revision;
         menu->stale = false;
         image = _pc_compose_menu(scene, width, height);
         pc_destroy_texture(menu->picture);

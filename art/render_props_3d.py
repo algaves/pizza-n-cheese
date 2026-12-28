@@ -1,13 +1,15 @@
-"""Renders the props with height (DESIGN.md "Props with height").
+"""Renders the trees with height (DESIGN.md "Props with height").
 
     blender -b --factory-startup --python-exit-code 1 \\
         -P art/render_props_3d.py -- [NAME ...] [--out DIR] [--samples N]
 
-NAME is posts, signal, lamps, basil, fir or palm (default all) and DIR
-assets/props/. The models, materials, sky and sun are those of
-render_traffic_signal.py, render_street_lamp.py and render_trees.py, stood
-upright and taken apart: strips for what stands or hangs, and pictures from
-above. Needs Blender 4.3; no numpy, no downloads.
+NAME is basil, fir or palm (default all) and DIR assets/props/. The models,
+materials, sky and sun are those of render_trees.py, stood upright and taken
+apart: strips for the trunks and pictures from above. Needs Blender 4.3; no
+numpy, no downloads.
+
+It also has what render_posts.py builds on: the studio's helpers, the models of
+the posts and their shadows (cast). The posts' pictures are render_posts.py's.
 
 In a model 1 unit is 1 m. Posts: +x along, +y left. Trees: +x east, +y north.
 """
@@ -91,13 +93,6 @@ class Post(lamp["Lamp"]):
         turns = [math.pi * (0.02 + 0.96 * i / 24) for i in range(25)]
         self.lathe("teal", [(0.195 * math.sin(a), -0.195 * math.cos(a))
                             for a in turns], Matrix.Translation(at))
-
-    def straight_arm(self, length, bend, count, chrome):
-        """The same arm, unrolled along +y from 0 to length px."""
-        path = [metres(0.0, y, 0.0) for y in (1.6, bend, length)]
-        self.ball(path[0])
-        self.bands(path, 0.195, 0.175, count, first=1)
-        self.collar(metres(0.0, chrome, 0.0), (0.0, 1.0, 0.0), 0.185)
 
     def head(self, deep, dressed=True):
         """The signal's box, deep px, with its lamps if dressed."""
@@ -326,30 +321,6 @@ def symmetric(image, shade):
     return width, height, bytes(out)
 
 
-def filled(image):
-    """Opaque: its rounded corners take the nearest colour in their row."""
-    width, height, data = image
-    out = bytearray(data)
-    good = [[x for x in range(width) if data[4 * (y * width + x) + 3] > 250]
-            for y in range(height)]
-    rows = [y for y in range(height) if good[y]]
-    for y in range(height):
-        row = min(rows, key=lambda r: abs(r - y))
-        for x in range(width):
-            i, near = 4 * (y * width + x), min(good[row],
-                                               key=lambda g: abs(g - x))
-            if out[i + 3] <= 250:
-                k = 4 * (row * width + near)
-                out[i:i + 3] = data[k:k + 3]
-            out[i + 3] = 255
-    return width, height, bytes(out)
-
-
-def stacked(images):
-    return (images[0][0], sum(i[1] for i in images),
-            b"".join(i[2] for i in images))
-
-
 def upright(shop, studio, name, width, low, high, shade):
     """A strip from low to high px, seen from where the sun is."""
     look(studio, (0.0, 0.0, (low + high) / 2 / METRE), (-1.0, 1.0, 0.0),
@@ -361,39 +332,6 @@ def upright(shop, studio, name, width, low, high, shade):
 
 def above(studio, x, y):
     look(studio, metres(x, y, 90.0), (0.0, 0.0, 1.0), (0.0, 1.0, 0.0))
-
-
-def posts(shop):
-    def foot():
-        post = Post()
-        post.foot(0.0)
-        return post.parts
-
-    studio = studio_of(foot)
-    above(studio, 0, 0)
-    shop.save("post_foot", shop.shot(studio, (7.5, 7.5), (20, 20)))
-
-    def pole():
-        post = Post()
-        post.pole()
-        return post.parts
-
-    upright(shop, studio_of(pole), "post_pole", STRIP, 0.0, POLE,
-            lambda v: 1.0 - 0.3 * v ** 1.5)
-
-
-def arm(shop, name, length, bend, count, chrome):
-    def parts():
-        post = Post()
-        post.straight_arm(length, bend, count, chrome)
-        return post.parts
-
-    studio = studio_of(parts)
-    turn_sun(studio, math.pi / 2)   # along it
-    above(studio, 0.0, length / 2)
-    shop.save(name, symmetric(
-        shop.shot(studio, (STRIP, length), (16, round(length * TEXELS))),
-        lambda v: 1.0))
 
 
 def cast(shop, name):
@@ -408,85 +346,6 @@ def cast(shop, name):
         cells.append(vehicle["soften"](shop.shot(studio, (cell, cell),
                                                  (cell, cell))))
     shop.save(name + "_shadow", signal["sheet"](cells, 4))
-
-
-def lamps(shop):
-    arm(shop, "lamp_arm", 23.4, 10.4, 4, 17.8)
-
-    def globe():
-        post = Post()
-        post.lantern(metres(0.0, 0.0, GLOBE - 1.5))
-        return post.parts
-
-    studio = studio_of(globe)
-    above(studio, 0, 0)
-    shop.save("lamp_head", shop.shot(studio, (12, 12), (32, 32)))
-    cast(shop, "lamp")
-    cast(shop, "lamp_double")
-
-
-def sides(shop):
-    """The four sides of the signal's box, each square to the camera."""
-    studio = studio_of(lambda: Post().head(DEPTH, dressed=False))
-    tilt = Matrix.Rotation(-TILT, 3, "Y")
-    face = tilt @ Vector((0.0, 0.0, 1.0))
-    middle = (FACE - face * DEPTH / 2) / METRE
-    images = []
-    for way, width in ((Vector((-1, 0, 0)), BOX[1]), (Vector((1, 0, 0)), BOX[1]),
-                       (Vector((0, 1, 0)), BOX[0]), (Vector((0, -1, 0)), BOX[0])):
-        back = tilt @ way
-        turn_sun(studio, math.atan2(back.y, back.x))
-        look(studio, middle, back, face)
-        images.append(filled(shop.shot(studio, (width, DEPTH), (80, 16))))
-    shop.save("signal_sides", stacked(images))
-
-
-def traffic_signal(shop):
-    arm(shop, "signal_arm", 32.7, 10.4, 4, 23.5)
-    sides(shop)
-    cast(shop, "signal")
-
-    cell, size = (36, 18), (96, 48)
-    post = None
-
-    def face():
-        nonlocal post
-        post = Post()
-        return post.head(0.0)
-
-    studio = studio_of(face)
-    above(studio, FACE.x, FACE.y)
-    cells = []
-    for heading in range(HEADINGS):
-        studio.turn(heading * vehicle["FRAMES"] // HEADINGS)
-        cells.append(shop.shot(studio, cell, size))
-    shop.save("signal_head", signal["sheet"](cells, 4))
-
-    # The lit lamps by their own light alone: each lens, and then its hood,
-    # with all that hides them cut out, over a glow.
-    signal["TEXELS"] = TEXELS
-    studio.scene.world, studio.sun.hide_render = None, True
-    cells = []
-    for lens, hoods, (name, tones) in zip(post.lenses, post.hoods,
-                                          signal["LAMPS"].items()):
-        signal["colour"](lens, tones[2:])
-        signal["shine"](lens)
-        lit = vehicle["material"](name, tones[2], 0.0, 1.0, 0.0, 1.0)
-        for ob in hoods:
-            ob.data.materials[0] = lit
-        layers = []
-        for shown in ((lens,), hoods):
-            for ob in post.parts.values():
-                ob.is_holdout = ob not in shown
-            layers.append(shop.shot(studio, cell, size))
-        points = [v.co for v in lens.data.vertices]
-        x, y = (sum(p[k] for p in points) / len(points) * METRE
-                for k in (0, 1))
-        print("lens", name, round(x, 2), round(y, 2))
-        cells.append(signal["join"](*layers, (
-            (x - FACE.x + cell[0] / 2) * TEXELS,
-            (FACE.y + cell[1] / 2 - y) * TEXELS), tones[2]))
-    shop.save("signal_lens", signal["sheet"](cells, 3))
 
 
 def tree(shop, name):
@@ -541,12 +400,8 @@ def main():
     os.makedirs(out, exist_ok=True)
     with tempfile.TemporaryDirectory() as scratch:
         shop = Shop(out, int(options["--samples"]), scratch)
-        jobs = {"posts": posts, "lamps": lamps, "signal": traffic_signal}
-        for name in args or (*jobs, *TREES):
-            if name in jobs:
-                jobs[name](shop)
-            else:
-                tree(shop, name)
+        for name in args or TREES:
+            tree(shop, name)
 
 
 main()

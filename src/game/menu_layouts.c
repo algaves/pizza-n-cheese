@@ -31,8 +31,6 @@
     "knob 194 234\n" \
     "arrow_left_ivory 170 275 12 12\n" \
     "arrow_right_ivory 298 275 12 12\n" \
-    "text 174.8 303 m #FFF4DC A\n" \
-    "text 305.2 303 m #FFF4DC D\n" \
     "screw 158 240 6 6\n" \
     "screw 317 240 6 6\n" \
     "screw 158 315 6 6\n" \
@@ -72,14 +70,10 @@
     "line 392 158 42 5\n" \
     "line 44 238 393 5\n" \
     "cap 187 250 23 20\n" \
-    "text 198 258.8 m #FFF4DC W\n" \
     "cap 213 250 23 20\n" \
-    "text 224.2 258.8 m #FFF4DC S\n" \
     "text 241.5 259.5 l #FFF4DC MOVE\n" \
     "cap 187 277 23 20\n" \
-    "text 198 285.8 m #FFF4DC A\n" \
     "cap 213 277 23 20\n" \
-    "text 224.2 285.8 m #FFF4DC D\n" \
     "text 241.5 286.5 l #FFF4DC CHANGE\n" \
     "well 327 251 107 45\n" \
     "bar 329 252 102 6\n" \
@@ -105,15 +99,7 @@
     "arrow_up 421 87 12 12\n" \
     "groove_v 421 108 11 129\n" \
     "key 417 242 20 20\n" \
-    "arrow_down 421 246 12 12\n" \
-    "cap 195 274 30 20\n" \
-    "text 210 283.5 m #FFF4DC W\n" \
-    "cap 223 274 24 20\n" \
-    "text 234.8 283.5 m #FFF4DC S\n" \
-    "text 250.5 284.2 l #FFF4DC SCROLL\n" \
-    "cap 323 274 44 20\n" \
-    "text 345 283.5 m #FFF4DC ESC\n" \
-    "text 367.5 284.2 l #FFF4DC BACK\n"
+    "arrow_down 421 246 12 12\n"
 
 #define PAUSE \
     "dim 102\n" \

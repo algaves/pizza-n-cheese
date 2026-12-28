@@ -11,7 +11,10 @@
 
 typedef enum PC_EVENT_TYPE {
     PC_EVENT_NONE,
-    /* code: SDL_Keycode below 128 (lowercase ASCII); repeats are not sent */
+    /*
+     * code: an action's letter or a window key (pc/app.h); repeats are not
+     * sent. value, if not 0: the code instead while a window is open.
+     */
     PC_EVENT_KEY_DOWN,
     PC_EVENT_KEY_UP,
     PC_EVENT_SENSOR,   /* node: the sensor; code: 1 entered, 0 left */

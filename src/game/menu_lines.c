@@ -38,6 +38,16 @@ void _pc_add_focus(_PC_LINES *lines, int left, int top, int width)
     _pc_add_line(lines, "focus %d %d %d 20\n", left, top, width);
 }
 
+void _pc_add_hint(_PC_LINES *lines, double x, double y, PC_BINDING binding,
+                  size_t size)
+{
+    char name[16];
+
+    _pc_add_line(lines, "text %.1f %.1f m " IVORY " %s\n", x, y,
+                 pc_get_key_name(binding, name,
+                                 size < sizeof(name) ? size : sizeof(name)));
+}
+
 /* A piece by its middle, d dots from (x, y) at the angle a, in degrees. */
 void _pc_add_around(_PC_LINES *lines, const char *piece, int x, int y,
                        double d, double a, int frame)
@@ -74,6 +84,8 @@ static void write_main(_PC_LINES *lines, int focus)
                      i == focus ? "#FFFFFF" : ON_GLASS, items[i].label);
     }
     _pc_add_pointing(lines, 240, 280, -90.0 + 60.0 * focus);
+    _pc_add_hint(lines, 174.8, 303.0, PC_BIND_LEFT, 6);
+    _pc_add_hint(lines, 305.2, 303.0, PC_BIND_RIGHT, 6);
 }
 
 void _pc_write_menu(_PC_LINES *lines, const PC_DRIVE_SCENE *scene,
@@ -92,14 +104,21 @@ void _pc_write_menu(_PC_LINES *lines, const PC_DRIVE_SCENE *scene,
     } else if (window == PC_MENU_OPTIONS) {
         _pc_write_options(lines, scene);
     } else {
-        if (window == PC_MENU_CONTROLS) {
-            _pc_write_controls(lines, scene->menu.scroll);
+        const bool controls = window == PC_MENU_CONTROLS;
+
+        if (controls) {
+            _pc_write_controls(lines, &scene->menu);
+            if (pc_get_awaited_binding() >= 0) {
+                count = 1; /* BACK: DEFAULT makes room for the prompt */
+            }
         }
         for (i = 0; i < count; i++) {
-            _pc_add_key(lines, items[i].left, items[i].top, items[i].width, false,
-                    items[i].label);
+            _pc_add_key(lines, items[i].left, items[i].top, items[i].width,
+                        false, items[i].label);
         }
-        _pc_add_focus(lines, items[focus].left, items[focus].top,
-                  items[focus].width);
+        if (!controls || scene->menu.row == _PC_CONTROL_ROWS) {
+            _pc_add_focus(lines, items[focus].left, items[focus].top,
+                          items[focus].width);
+        }
     }
 }

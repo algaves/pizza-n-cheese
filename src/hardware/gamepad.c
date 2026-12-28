@@ -4,6 +4,7 @@
 #include <SDL3/SDL.h>
 
 #include "pc/system.h"
+#include "bindings_internal.h"
 #include "input_internal.h"
 
 /*
@@ -101,6 +102,31 @@ static float gamepad_axis(SDL_GamepadAxis axis)
     return normalize_axis(SDL_GetGamepadAxis(gamepad, axis));
 }
 
+static bool gamepad_button(int button)
+{
+    return SDL_GetGamepadButton(gamepad, (SDL_GamepadButton)button);
+}
+
+static bool is_pressed(PC_BINDING binding)
+{
+    return gamepad_button(pc_get_pad_button(binding));
+}
+
+/* The buttons of the three held actions; see pc/bindings.h. */
+static void read_buttons(PC_GAMEPAD_STATE *pad)
+{
+    pad->handbrake =
+        is_pressed(PC_BIND_HANDBRAKE) ||
+        (pc_is_pad_button_free(PC_PAD_RIGHT_SHOULDER) &&
+         gamepad_button(PC_PAD_RIGHT_SHOULDER));
+    pad->horn = is_pressed(PC_BIND_HORN);
+    /* On foot the lower button runs too, while it is the handbrake's. */
+    pad->sprint =
+        is_pressed(PC_BIND_RUN) ||
+        (pc_get_pad_button(PC_BIND_HANDBRAKE) == PC_PAD_SOUTH &&
+         gamepad_button(PC_PAD_SOUTH));
+}
+
 /* Missing sticks and buttons read as 0. */
 void _pc_read_gamepad(PC_GAMEPAD_STATE *pad)
 {
@@ -112,16 +138,9 @@ void _pc_read_gamepad(PC_GAMEPAD_STATE *pad)
         pad->zoom = -gamepad_axis(SDL_GAMEPAD_AXIS_RIGHTY);
         pad->accelerator = gamepad_axis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER);
         pad->brake = gamepad_axis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER);
-        pad->handbrake =
-            SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_SOUTH) ||
-            SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
-        pad->horn =
-            SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_LEFT_STICK);
         pad->walk_x = pad->steer;
         pad->walk_y = -gamepad_axis(SDL_GAMEPAD_AXIS_LEFTY);
-        pad->sprint =
-            SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_SOUTH) ||
-            SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_EAST);
+        read_buttons(pad);
     } else if (joystick != NULL) {
         /*
          * shortcut: only axes 0 and 1 (walking), buttons and the hat (zoom), as the rest

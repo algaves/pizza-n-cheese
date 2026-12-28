@@ -4,6 +4,7 @@
  */
 #include <math.h>
 
+#include "pc/bindings.h"
 #include "pc/system.h"
 
 #include "start_internal.h"
@@ -101,6 +102,7 @@ void _pc_draw_start(PC_GRAPHICS *g, PC_DRIVE_SCENE *scene)
     PC_START *start = &scene->start;
     PC_FONT *const *f;
     int width, height, man;
+    char left[4], right[4];
     _PC_DOTS d;
 
     pc_get_graphics_size(g, &width, &height);
@@ -125,8 +127,10 @@ void _pc_draw_start(PC_GRAPHICS *g, PC_DRIVE_SCENE *scene)
         write_text(g, f[lit ? 1 : 2], d, _PC_KEY_X(man) + 43,
                    lit ? 211.5f : 211.1f, true, man ? "MAN" : "WOMAN");
     }
-    write_text(g, f[0], d, 127.5f, 270.8f, true, "A");
-    write_text(g, f[0], d, 153.8f, 270.8f, true, "D");
+    write_text(g, f[0], d, 127.5f, 270.8f, true,
+               pc_get_key_name(PC_BIND_LEFT, left, sizeof(left)));
+    write_text(g, f[0], d, 153.8f, 270.8f, true,
+               pc_get_key_name(PC_BIND_RIGHT, right, sizeof(right)));
     write_text(g, f[0], d, 171.0f, 271.5f, false, "CHOOSE");
     write_text(g, f[0], d, 283.5f, 270.8f, true, "ENTER");
     write_text(g, f[0], d, 316.5f, 271.5f, false, "START");

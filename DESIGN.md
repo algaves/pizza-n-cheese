@@ -1944,10 +1944,16 @@ orange, its bulbs filling as the batch cooks; ready, it blinks for 3 s and goes.
 ### Delivery markers
 
 The guide of a round (#69). By `art/render_markers.py`. Straight
-alpha, the anchor at the middle of each picture. The four kinds differ by their symbol and
-not by colour alone: **base** (a pizza box, tomato `#D4241C`), **door** (a house, amber
-`#FFB930`), **beach** (a parasol, teal `#00808A`), **park** (a tree, green
-`#3C8C28`, for parks and squares).
+alpha, the anchor at the middle of each picture. The four kinds are **base** (a
+pizza box, tomato `#D4241C`), **door** (amber `#FFB930`), **beach** (teal
+`#00808A`) and **park** (green `#3C8C28`, for parks and squares). An order's
+mark is a plain circle: a glossy ring with its inside lightly tinted. The guide
+arrow keeps the kind's symbol.
+
+**It goes away when the player is on it:** an order's mark fades out in a
+quarter of a second while the player's place (the van, or the courier on foot)
+is inside its circle, and comes back on leaving. On the CPU renderer it fades in
+two steps, by a half-faded copy.
 
 | Picture | Texels | Drawn at | Where |
 |---|---|---|---|

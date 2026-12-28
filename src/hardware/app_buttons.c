@@ -7,51 +7,17 @@
 #include <SDL3/SDL.h>
 
 #include "app_internal.h"
+#include "bindings_internal.h"
 
-/*
- * What is done once, not held: the key that the button stands for, or 0. The
- * lower and right face buttons are also held in play, where the scene ignores
- * the keys they stand for.
- */
-static int get_button_key(int button)
-{
-    switch (button) {
-    case SDL_GAMEPAD_BUTTON_NORTH:
-        return 'f';
-    case SDL_GAMEPAD_BUTTON_SOUTH:
-        return '\r';
-    case SDL_GAMEPAD_BUTTON_EAST:
-        return '\b'; /* back, in a window */
-    case SDL_GAMEPAD_BUTTON_WEST:
-        return 'r';
-    case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER:
-        return 'b';
-    case SDL_GAMEPAD_BUTTON_BACK:
-        return 'm';
-    case SDL_GAMEPAD_BUTTON_RIGHT_STICK:
-        return 'u';
-    case SDL_GAMEPAD_BUTTON_START:
-        return 'p';
-    case SDL_GAMEPAD_BUTTON_DPAD_UP:
-        return 'w';
-    case SDL_GAMEPAD_BUTTON_DPAD_DOWN:
-        return 's';
-    case SDL_GAMEPAD_BUTTON_DPAD_LEFT:
-        return 'a';
-    case SDL_GAMEPAD_BUTTON_DPAD_RIGHT:
-        return 'd';
-    default:
-        return 0;
-    }
-}
-
-static void press_key(int code)
+/* window: what it is instead while a window is open, or 0 (pc/event.h). */
+static void press_key(int code, int window)
 {
     PC_EVENT pushed = {0};
 
     if (code != 0) {
         pushed.type = PC_EVENT_KEY_DOWN;
         pushed.code = code;
+        pushed.value = (float)window;
         pc_push_event(&_pc_program.stage.events, &pushed);
     }
 }
@@ -74,12 +40,15 @@ void _pc_press_stick(int axis, int value)
           : abs(value) < STICK_OFF ? 0
                                          : held[down];
     if (now != held[down] && now != 0) {
-        press_key(down ? (now > 0 ? 's' : 'w') : (now > 0 ? 'd' : 'a'));
+        press_key(down ? (now > 0 ? 's' : 'w') : (now > 0 ? 'd' : 'a'), 0);
     }
     held[down] = now;
 }
 
 void _pc_press_button(int button)
 {
-    press_key(get_button_key(button));
+    int code, window;
+
+    _pc_get_button_codes(button, &code, &window);
+    press_key(code, window);
 }
