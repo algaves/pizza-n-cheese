@@ -41,7 +41,7 @@ static void stand(PC_WORLD *w, const PC_VEC2 at, int steps)
 
     _pc_stand_vehicle(&w->car, PC_PLAYER_KIND, at, east);
     for (i = 0; i < steps; i++) {
-        pc_step_world(w, &held);
+        pc_step_world(w, &(PC_INPUT){.controls = held});
     }
 }
 
@@ -53,7 +53,7 @@ static void honk(PC_WORLD *w, const PC_VEC2 at)
 
     stand(w, at, 1);
     for (i = 0; i < 30; i++) {
-        pc_step_world(w, &horn);
+        pc_step_world(w, &(PC_INPUT){.controls = horn});
     }
 }
 
@@ -71,7 +71,7 @@ static void wait_at(PC_WORLD *w, const PC_VEC2 door, int steps)
     p->place[0] = p->before[0] = door[0];
     p->place[1] = p->before[1] = door[1];
     for (i = 0; i < steps; i++) {
-        pc_step_world(w, &idle);
+        pc_step_world(w, &(PC_INPUT){.controls = idle});
     }
 }
 
@@ -242,7 +242,7 @@ static int crash(float speed, PC_FLEET_KIND kind)
                             world.car.ppu;
     world.car.knock = 1.0f;
     for (i = 0; i < 120; i++) {
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
         lost += d->lost;
     }
     return lost;

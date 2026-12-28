@@ -40,7 +40,7 @@ static void step(const PC_CONTROLS *input, int steps)
     int i;
 
     for (i = 0; i < steps; i++) {
-        pc_step_world(&world, input);
+        pc_step_world(&world, &(PC_INPUT){.controls = *input});
     }
 }
 
@@ -95,7 +95,7 @@ static void test_pumps(void)
     load("building gas_station 0 900");
     put_player(-110.0f, 1000.0f, 0.0f);
     for (i = 0; i < 360; i++) {
-        pc_step_world(&world, &go);
+        pc_step_world(&world, &(PC_INPUT){.controls = go});
         for (k = 0; k < world.hit_count; k++) {
             hit = hit || world.hits[k].a.type == PC_HIT_PUMPS ||
                   world.hits[k].b.type == PC_HIT_PUMPS;
@@ -107,7 +107,7 @@ static void test_pumps(void)
         load("building gas_station 0 900");
         put_player(-110.0f, 1000.0f + sides[k], 0.0f);
         for (i = 0; i < 600 && world.car.collider.center[0] < 110.0f; i++) {
-            pc_step_world(&world, &go);
+            pc_step_world(&world, &(PC_INPUT){.controls = go});
             CHECK(!world.touching);
         }
         CHECK(world.car.collider.center[0] >= 110.0f);

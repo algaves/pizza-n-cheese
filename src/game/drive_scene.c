@@ -77,6 +77,7 @@ static bool init_scene(PC_STAGE *s)
     int i;
 
     pc_init_world(&scene->world);
+    scene->input = (PC_INPUT){.seat = false};
     if (scene->level.zone_count > 0 || scene->level.road_count > 0 ||
         scene->level.building_count > 0 || scene->level.parked_count > 0 ||
         scene->level.sea || scene->level.cover_count > 0 ||
@@ -161,7 +162,9 @@ static void step_scene(PC_STAGE *s, const PC_CONTROLS *input, float dt)
         return;
     }
     scene->previous_view = scene->world.view;
-    pc_step_world(&scene->world, input);
+    scene->input.controls = *input;
+    pc_step_world(&scene->world, &scene->input);
+    scene->input = (PC_INPUT){.seat = false}; /* done, once */
     if (scene->world.sunk) { /* a cut: nothing is between the two places */
         scene->previous_view = scene->world.view;
     }
@@ -199,6 +202,7 @@ static void step_scene(PC_STAGE *s, const PC_CONTROLS *input, float dt)
     }
 }
 
+/* In play it only notes, in scene->input, what the next step will do. */
 static void handle_event(PC_STAGE *s, const PC_EVENT *event)
 {
     PC_DRIVE_SCENE *scene = s->state;
@@ -226,14 +230,13 @@ static void handle_event(PC_STAGE *s, const PC_EVENT *event)
     } else if (event->type == PC_EVENT_KEY_DOWN && event->code == 'u') {
         scene->instrument.miles = !scene->instrument.miles;
     } else if (event->type == PC_EVENT_KEY_DOWN && event->code == 'r') {
-        pc_repair_world(&scene->world);
+        scene->input.repair = true;
     } else if (event->type == PC_EVENT_KEY_DOWN && event->code == 'b') {
-        scene->world.sails = !scene->world.sails;
-        scene->world.sail_steps = 0; /* to try, without an end */
+        scene->input.sail = !scene->input.sail; /* twice is not at all */
     } else if (event->type == PC_EVENT_KEY_DOWN && event->code == 'f') {
-        scene->world.asked = true;
+        scene->input.seat = true;
     } else if (event->type == PC_EVENT_ZOOM) {
-        pc_zoom_camera(&scene->world.view, event->value);
+        scene->input.notches += event->value;
     }
 }
 

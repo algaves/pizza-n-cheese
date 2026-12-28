@@ -7,6 +7,7 @@
 #include "pc/delivery.h"
 #include "pc/heights.h"
 #include "pc/boats.h"
+#include "pc/input_step.h"
 #include "pc/item.h"
 #include "pc/body.h"
 #include "pc/camera.h"
@@ -82,8 +83,6 @@ typedef struct PC_WORLD {
     PC_EVENTS events;
     PC_BOATS boats;
     PC_WALKER walker;
-    /* The F key: the next step gets out, gets in, or on or off a boat. */
-    bool asked;
     /* He took another van in the last step: it and a parked one changed places. */
     bool swapped;
     float patrol;      /* the boulder's direction along x, 1 or -1 */
@@ -148,8 +147,11 @@ const char *pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
  */
 void pc_index_world(PC_WORLD *w);
 
-/* Advances one fixed step of PC_STEP_MS. */
-void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input);
+/*
+ * Advances one fixed step of PC_STEP_MS. The world and *input are all that it
+ * depends on: once it runs, nothing else changes a world.
+ */
+void pc_step_world(PC_WORLD *w, const PC_INPUT *input);
 
 /* The state of a vehicle of the world, whichever array it is in. */
 typedef struct PC_WORLD_VEHICLE {
@@ -167,7 +169,7 @@ bool pc_get_world_vehicle(const PC_WORLD *w, PC_HIT_REF ref,
 /*
  * True while the player drives a boat: then PC_WORLD.car is the boat, at the
  * sea's height, and PC_WORLD.handling its. car_damage stays the van's, which
- * goes with him. Set asked to get on or off.
+ * goes with him. PC_INPUT.seat gets on or off.
  */
 static inline bool pc_is_aboard(const PC_WORLD *w)
 {

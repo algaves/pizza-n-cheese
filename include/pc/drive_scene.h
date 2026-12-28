@@ -287,6 +287,12 @@ typedef struct PC_MENU {
 
 typedef struct PC_DRIVE_SCENE {
     PC_WORLD world;
+    /*
+     * What the player asked for since the last step, for the next one. It is
+     * kept while a window is open, and done as play goes on; what is pressed
+     * in a window is the window's, and never gets here.
+     */
+    PC_INPUT input;
     PC_CAMERA previous_view; /* world.view one step ago */
     PC_SMOKE smoke;
     PC_TRACKS tracks;

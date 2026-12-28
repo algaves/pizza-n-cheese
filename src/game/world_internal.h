@@ -201,8 +201,10 @@ void _pc_pay_order(PC_DELIVERY *d, int order, int price);
  * NULL.
  */
 const char *_pc_add_beach_stops(PC_WORLD *w);
-/* walker_seat.c. Does what PC_WORLD.asked wants. */
-void _pc_use_request(PC_WORLD *w);
+/* world_input.c. The first thing in a step: what is not held, but the seat. */
+void _pc_use_input(PC_WORLD *w, const PC_INPUT *input);
+/* walker_seat.c. Out, in, or on or off a boat if asked; once in each step. */
+void _pc_use_seat(PC_WORLD *w, bool asked);
 /* True if the request was a boat's: boarded, or aboard and left or not. */
 bool _pc_use_boat(PC_WORLD *w);
 /* An order for each pizza aboard, from the pizzeria PC_DELIVERY.base. */

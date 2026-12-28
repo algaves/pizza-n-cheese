@@ -76,7 +76,7 @@ static void test_mirror(void)
     pc_apply_level(&expected, &state.level, &state.roads);
     for (i = 0; i < 240; i++) {
         pc_step_stage(&stage, &input);
-        pc_step_world(&expected, &input);
+        pc_step_world(&expected, &(PC_INPUT){.controls = input});
     }
     CLOSE(state.world.car.collider.center[0], expected.car.collider.center[0],
           0.0);
@@ -103,7 +103,8 @@ static void test_zoom_event(void)
     event.type = PC_EVENT_ZOOM;
     event.value = -1.0f;
     CHECK(pc_push_event(&stage.events, &event));
-    pc_step_stage(&stage, &input);
+    pc_step_stage(&stage, &input); /* it comes after this one, */
+    pc_step_stage(&stage, &input); /* and this one does it */
     CHECK(state.world.view.zoom_factor < 1.0f);
 }
 
@@ -752,6 +753,7 @@ static void test_damaged_look(PC_GRAPHICS *g, const PC_IMAGE *target)
     const PC_NODE *car = pc_get_node(&stage.nodes, state.sprite);
     const float x = car->world.position[0], y = car->world.position[1];
     PC_TEXTURE *wrecked, *dented;
+    static const PC_CONTROLS idle;
     PC_EVENT key = {0};
     int i;
 
@@ -779,6 +781,7 @@ static void test_damaged_look(PC_GRAPHICS *g, const PC_IMAGE *target)
     key.type = PC_EVENT_KEY_DOWN;
     key.code = 'r';
     pc_drive_scene.handle(&stage, &key);
+    pc_step_stage(&stage, &idle);
     CHECK(state.world.car_damage.zones[PC_ZONE_FRONT] == 0.0f);
     CHECK(pixel_at(g, target, x, y).r == 250);
 }

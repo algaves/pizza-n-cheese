@@ -62,7 +62,7 @@ static bool begin(PC_EMERGENCY_KIND kind)
         world.events.random = seed;
         world.events.next_step = 0;
         world.traffic.step = 0;
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
         if (now->kind == kind) {
             return true;
         }
@@ -174,7 +174,7 @@ static void test_run(PC_EMERGENCY_KIND kind)
             duty[k] = traffic->cars[k].duty;
             kinds[k] = (int)traffic->cars[k].kind;
         }
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
         for (k = 0; k < traffic->count; k++) {
             const PC_TRAFFIC_CAR *car = &traffic->cars[k];
 
@@ -396,8 +396,8 @@ static void test_determinism(void)
     world.events.next_step = 0;
     other = world;
     for (i = 0; i < 40 * SECOND; i++) {
-        pc_step_world(&world, &idle);
-        pc_step_world(&other, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
+        pc_step_world(&other, &(PC_INPUT){.controls = idle});
     }
     CHECK(memcmp(&world.traffic, &other.traffic, sizeof(world.traffic)) == 0);
     CHECK(memcmp(&world.events, &other.events, sizeof(world.events)) == 0);

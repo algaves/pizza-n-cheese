@@ -155,7 +155,7 @@ static void test_crowd(int people, float px_per_s)
     start(PC_MAX_TRAFFIC, people);
     CHECK(traffic->count == PC_MAX_TRAFFIC);
     for (i = 0; i < 180 * SECOND; i++) {
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
         hits += count_traffic_hits();
         check_grants();
         for (k = 0; k < traffic->count; k++) {

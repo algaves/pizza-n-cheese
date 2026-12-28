@@ -213,7 +213,7 @@ static void test_climbs(void)
         world.car_vz = 0.0f;
         world.fuel = 1.0f;
         for (k = 0; k < 900 && down > -5.0f; k++) {
-            pc_step_world(&world, &go);
+            pc_step_world(&world, &(PC_INPUT){.controls = go});
             down = (v->collider.center[0] - r->top[0]) * r->axis[0] +
                    (v->collider.center[1] - r->top[1]) * r->axis[1];
         }
