@@ -8,10 +8,12 @@
 
 #include "draw_prop_internal.h"
 
+#define DEG_TO_RAD 0.017453293f
 #define FOOT_TOP 2.7f
 #define POLE_TOP 39.74f
 #define ARM_FROM 5.84f
-#define SIGNAL_REACH 24.0f
+/* The arm ends inside the head: drawn to its side, at 19.2. */
+#define SIGNAL_REACH 19.2f
 #define ARM_TURN 90.0f /* from the traffic's way, to its left */
 #define LAMP_REACH 19.5f
 #define DOUBLE_REACH 16.8f
@@ -135,16 +137,33 @@ void _pc_draw_tall_lamp(PC_GRAPHICS *g, const PC_POST_PARTS *art,
     _pc_flush_faces(&f);
 }
 
+static void add_stem(_PC_FACES *f, float base)
+{
+    add_pole(f, base);
+    add_neck(f, ARM_TURN, false);
+    add_arm(f, ARM_TURN, SIGNAL_REACH);
+}
+
 void _pc_draw_tall_signal(PC_GRAPHICS *g, const PC_POST_PARTS *art,
                           const PC_LIGHT *light, int lit, float base,
                           const PC_VEC2 eye)
 {
+    const float c = cosf(light->angle * DEG_TO_RAD);
+    const float s = sinf(light->angle * DEG_TO_RAD);
+    /* How far to the traffic's left the eye is. */
+    const float left = s * (eye[0] - light->foot[0]) -
+                       c * (eye[1] - light->foot[1]);
+    /* From the pole's side of the head, the arm is in front of it. */
+    const bool over = left < SIGNAL_REACH;
     _PC_FACES f;
 
     _pc_begin_faces(&f, g, art->faces, light->foot, light->angle, eye);
-    add_pole(&f, base);
-    add_neck(&f, ARM_TURN, false);
-    add_arm(&f, ARM_TURN, SIGNAL_REACH);
+    if (!over) {
+        add_stem(&f, base);
+    }
     _pc_add_signal_head(&f, art->lit, lit);
+    if (over) {
+        add_stem(&f, base);
+    }
     _pc_flush_faces(&f);
 }
