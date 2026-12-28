@@ -41,7 +41,7 @@ static void step(const PC_CONTROLS *controls, int steps)
     int i;
 
     for (i = 0; i < steps; i++) {
-        pc_step_world(&world, controls);
+        pc_step_world(&world, &(PC_INPUT){.controls = *controls});
         pc_step_tracks(&tracks, &world, &level, &network, controls);
     }
 }

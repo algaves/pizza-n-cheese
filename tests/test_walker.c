@@ -39,17 +39,13 @@ static void run(const PC_CONTROLS *controls, int steps)
     int i;
 
     for (i = 0; i < steps; i++) {
-        pc_step_world(&world, controls);
+        pc_step_world(&world, &(PC_INPUT){.controls = *controls});
     }
 }
 
 static void ask(void)
 {
-    static const PC_CONTROLS idle;
-
-    world.asked = true;
-    run(&idle, 1);
-    CHECK(!world.asked);
+    pc_step_world(&world, &(PC_INPUT){.seat = true});
 }
 
 static void test_seat(void)

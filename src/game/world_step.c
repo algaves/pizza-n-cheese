@@ -15,7 +15,7 @@
 #define ZOOM_NOTCHES_PER_S 6.0f /* with the key or stick held */
 #define SENSOR_REACH 40.0f /* farther than its corners from its center */
 
-void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
+void pc_step_world(PC_WORLD *w, const PC_INPUT *input)
 {
     const float dt = (float)(PC_STEP_MS / 1000.0);
     const PC_TERRAIN_MAP map = pc_get_world_map(w);
@@ -25,12 +25,13 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
     PC_HIT_REF refs[_PC_MAX_OBSTACLES];
     PC_VEC2 moved, move;
     int i, count;
-    PC_CONTROLS controls = *input; /* what the car is driven with */
+    PC_CONTROLS controls = input->controls; /* what the car is driven with */
     PC_DAMAGE kept;                /* the van's, while it is on a boat */
     PC_VEHICLE before;
     PC_TERRAIN_TYPE under;
     bool spanned;
 
+    _pc_use_input(w, input);
     if (w->walker.start_steps > 0 || pc_is_on_foot(w)) {
         w->walker.start_steps -= w->walker.start_steps > 0;
         controls.throttle = controls.steering = 0.0f;
@@ -46,7 +47,7 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
     }
     moved[0] = -car->center[0];
     moved[1] = -car->center[1];
-    _pc_use_request(w);
+    _pc_use_seat(w, input->seat);
     w->delivery.loaded = w->delivery.dropped = w->delivery.rang = false;
     w->delivery.tossed = false;
     w->delivery.late = w->delivery.lost = false;
@@ -98,8 +99,8 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
     if (!pc_is_on_foot(w)) { /* they are the van's */
         _pc_step_items(w);
     }
-    _pc_step_walker(w, input, dt);
-    _pc_step_delivery(w, input->horn);
+    _pc_step_walker(w, &input->controls, dt);
+    _pc_step_delivery(w, input->controls.horn);
 
     moved[0] += car->center[0];
     moved[1] += car->center[1];
@@ -135,7 +136,7 @@ void pc_step_world(PC_WORLD *w, const PC_CONTROLS *input)
                         !_pc_is_above_player(w, body.shape.center);
     }
 
-    pc_zoom_camera(&w->view, input->zoom * ZOOM_NOTCHES_PER_S * dt);
+    pc_zoom_camera(&w->view, input->controls.zoom * ZOOM_NOTCHES_PER_S * dt);
     _pc_update_view(w, dt);
     _pc_step_people(w, dt); /* it moves them out of everything */
     _pc_note_offences(w, &before);

@@ -56,7 +56,7 @@ static bool step_to_hit(float throttle)
     int i;
 
     for (i = 0; i < STEPS_PER_S; i++) {
-        pc_step_world(&w, &input);
+        pc_step_world(&w, &(PC_INPUT){.controls = input});
         if (w.hit_count > 0) {
             return true;
         }
@@ -260,7 +260,7 @@ static float crash_sideways(float gap, float speed)
               90.0f, 0.0f);
     w.car.velocity[1] = -speed * w.handling.pixels_per_meter / w.car.ppu;
     for (i = 0; i < STEPS_PER_S / 2; i++) {
-        pc_step_world(&w, &input);
+        pc_step_world(&w, &(PC_INPUT){.controls = input});
     }
     return get_total(&w.car_damage);
 }
@@ -346,7 +346,7 @@ static void test_pinned(void)
     w.bodies[PC_WORLD_BOULDER].inverse_mass *= 25.0f;
     w.bodies[PC_WORLD_BOULDER].inverse_inertia *= 25.0f;
     for (i = 0; i < 5 * STEPS_PER_S; i++) {
-        pc_step_world(&w, &input);
+        pc_step_world(&w, &(PC_INPUT){.controls = input});
         hits += w.hit_count > 0;
         if (i == STEPS_PER_S / 2) {
             after = get_total(&w.car_damage);
@@ -401,7 +401,7 @@ static float drive_away(float engine)
     w.car.knock = 0.0f;
     w.car_damage.engine = engine;
     for (i = 0; i < 3 * STEPS_PER_S; i++) {
-        pc_step_world(&w, &input);
+        pc_step_world(&w, &(PC_INPUT){.controls = input});
     }
     return w.car.collider.center[0] + 300.0f;
 }

@@ -224,7 +224,7 @@ static void test_hit(void)
     car->chassis.position[1] = start[1] / car->ppu;
     car->velocity[0] = 100.0f / car->ppu;
     for (i = 0; i < 120 && !hit; i++) {
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
         hit = world.hit_count > 0;
     }
     CHECK(hit);
@@ -236,7 +236,7 @@ static void test_hit(void)
     /* Its nose on the pot. */
     CLOSE(car->collider.center[0], 600.0 - 7.0 - 20.0, 3.0);
     for (i = 0; i < 120; i++) {
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
         CHECK(car->collider.center[0] < 580.0f);
     }
     CHECK(world.car_damage.zones[PC_ZONE_FRONT] > 0.0f);
@@ -267,7 +267,7 @@ static void test_post_hit(PC_HIT_CLASS type)
     car->chassis.position[1] = start[1] / car->ppu;
     car->velocity[0] = 100.0f / car->ppu;
     for (i = 0; i < 120 && !hit; i++) {
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
         hit = world.hit_count > 0;
     }
     CHECK(hit);
@@ -349,7 +349,7 @@ static void test_own_tree_hit(void)
 
     CHECK(apply("prop basil 60 0") == NULL);
     for (i = 0; i < 360; i++) {
-        pc_step_world(&world, &throttle);
+        pc_step_world(&world, &(PC_INPUT){.controls = throttle});
     }
     CHECK(world.car.collider.center[0] < 60.0f);
 }

@@ -50,7 +50,10 @@ void _pc_unload_start(PC_DRIVE_SCENE *scene)
     _pc_forget_start_picture(&scene->start);
 }
 
-/* The window goes, and the chosen courier is the one who walks. */
+/*
+ * The window goes, and the chosen courier is the one who walks: of the world,
+ * this is how it is set up, before its first step.
+ */
 static void start_playing(PC_DRIVE_SCENE *scene)
 {
     PC_WALKER *walker = &scene->world.walker;

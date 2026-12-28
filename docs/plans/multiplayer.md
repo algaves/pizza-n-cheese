@@ -1,7 +1,7 @@
 # Multiplayer: split screen, LAN and internet
 
-Plan for the milestone "Multiplayer: split screen, LAN and internet". Nothing here is built. It
-comes after "Gameplay: pizza delivery" (`gameplay.md`), whose `walker`, `delivery` and `asked` it
+Plan for the milestone "Multiplayer: split screen, LAN and internet". Step 1 is built. It
+comes after "Gameplay: pizza delivery" (`gameplay.md`), whose `walker` and `delivery` it
 makes per player. Checked against `release/v0.0.1` at 7117898. "Estimate" marks this plan's
 arithmetic; "Not verified" what no source or measurement confirmed. Links are in section 8.
 
@@ -11,8 +11,8 @@ arithmetic; "Not verified" what no source or measurement confirmed. Links are in
 
 | Where | What | Change |
 |---|---|---|
-| `PC_WORLD` | `car`, `handling`, `car_damage`, `car_z`, `car_vz`, `fuel`, `throttle`, `sensor`, `view`, `sea_steps`, `sunk`, `sails`, `sail_steps`, `touching`, `touch`; `boats.aboard`, `asked`, `van` | one `PC_PLAYER` each, in `PC_WORLD.players[PC_MAX_PLAYERS]` with `player_count`; `PC_HIT_CAR`'s `index` names the player |
-| `pc_step_world(w, input)` | one `PC_CONTROLS`; the scene also writes the world from key events (`drive_scene.c`: F sets `boats.asked`, B `sails`, R repairs, the wheel zooms `world.view`) | `pc_step_world(w, inputs[])`: a `PC_INPUT` per player holds the controls and those requests, so that the step's inputs are all that changes a world |
+| `PC_WORLD` | `car`, `handling`, `car_damage`, `car_z`, `car_vz`, `fuel`, `throttle`, `sensor`, `view`, `sea_steps`, `sunk`, `sails`, `sail_steps`, `touching`, `touch`; `boats.aboard`, `van` | one `PC_PLAYER` each, in `PC_WORLD.players[PC_MAX_PLAYERS]` with `player_count`; `PC_HIT_CAR`'s `index` names the player |
+| `pc_step_world(w, input)` | one `PC_INPUT` (step 1, done): the held controls, the wheel, and what F, B and R ask for once, which the scene keeps until a step takes it | `pc_step_world(w, inputs[])`: a `PC_INPUT` per player holds the controls and those requests, so that the step's inputs are all that changes a world |
 | The camera is in the world | `w->view.position` decides what is "out of sight" or "nearest" in `world_traffic.c` (relocation), `people_spawn.c`, `people_places.c`, `people_threat.c`, `events.c`, `event_route.c`, `boat_sail.c`, `boat_wakes.c` | one helper: the distance to the nearest player's view. Relocation and events need "out of sight of all"; walkers are shared out by the weights in reach of each view, within `PC_MAX_PEOPLE` 192 |
 | Events | an emergency crosses "a junction the player is about to reach" | pick the player in turn, from the events' own generator |
 | Solver | the car goes last in `_PC_SCRATCH`; only it has a height | every player's car last, in order; they collide with each other (`PC_HIT_CAR` on both sides) |
@@ -171,7 +171,7 @@ token), `net_code`, `link` (two sockets on 127.0.0.1).
 
 Step 1 is issue #87, and so on in order to step 15, issue #101.
 
-1. **Give the step every input of a player.** `PC_INPUT` holds the controls, the zoom and the
+1. **Give the step every input of a player.** (Done, `test_input`; its `world_digest.h` is for step 2 too.) `PC_INPUT` holds the controls, the zoom and the
    requests (F, B); the scene no longer writes the world on a key. Done when: a recorded run
    gives the same world as before. Depends on: the gameplay milestone (`asked`, `walker`).
 2. **Hold several players in the world.** `PC_PLAYER`, `players[]`, `PC_HIT_CAR` by index;

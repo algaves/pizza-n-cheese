@@ -64,7 +64,7 @@ static void test_minute(void)
     int i, k, on_road = 0, calm = 0, crossed = 0, scared = 0;
 
     world = start;
-    pc_step_world(&world, &idle);
+    pc_step_world(&world, &(PC_INPUT){.controls = idle});
     /* All that the walks in reach call for: parks and verges, fewer. */
     CHECK(world.people.target > PC_MAX_PEOPLE / 8);
     CHECK(world.people.target <= PC_MAX_PEOPLE / 3);
@@ -76,7 +76,7 @@ static void test_minute(void)
 
         controls.throttle = i > 30 * SECOND ? 0.4f : 0.0f;
         memcpy(last, world.people.all, sizeof(last));
-        pc_step_world(&world, &controls);
+        pc_step_world(&world, &(PC_INPUT){.controls = controls});
         sight = pc_get_people_sight(&world.view);
         for (k = 0; k < PC_MAX_PEOPLE; k++) {
             const PC_PERSON *p = &world.people.all[k];
@@ -135,8 +135,8 @@ static void test_same_twice(void)
     memcpy(&world, &start, sizeof(world));
     for (i = 0; i < 15 * SECOND; i++) {
         controls.steering = i % 240 < 40 ? 0.5f : 0.0f;
-        pc_step_world(&world, &controls);
-        pc_step_world(&other, &controls);
+        pc_step_world(&world, &(PC_INPUT){.controls = controls});
+        pc_step_world(&other, &(PC_INPUT){.controls = controls});
     }
     CHECK(memcmp(&world.people, &other.people, sizeof(world.people)) == 0);
     CHECK(memcmp(&world.car, &other.car, sizeof(world.car)) == 0);
@@ -151,7 +151,7 @@ static void test_none(void)
     load("");
     world = start;
     for (i = 0; i < 2 * SECOND; i++) {
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
     }
     CHECK(memcmp(&world.people, &none, sizeof(none)) == 0);
 }

@@ -38,10 +38,10 @@ static float crash(PC_FLEET_KIND kind)
     drive.throttle = 1.0f;
     for (i = 0; i < 360 && world.car_damage.zones[PC_ZONE_FRONT] == 0.0f;
          i++) {
-        pc_step_world(&world, &drive);
+        pc_step_world(&world, &(PC_INPUT){.controls = drive});
     }
     for (i = 0; i < 12; i++) { /* the whole crash */
-        pc_step_world(&world, &drive);
+        pc_step_world(&world, &(PC_INPUT){.controls = drive});
     }
     return world.car_damage.zones[PC_ZONE_FRONT];
 }
@@ -100,7 +100,7 @@ static void test_each(void)
 
         drive.throttle = 1.0f;
         for (k = 0; k < 120; k++) {
-            pc_step_world(&world, &drive);
+            pc_step_world(&world, &(PC_INPUT){.controls = drive});
         }
         CHECK(world.car.collider.center[1] > at[1] + 1.0f);
         CHECK(fabsf(1.0f - world.fuel - 1.0f / van->tank_seconds) < 1e-4f);

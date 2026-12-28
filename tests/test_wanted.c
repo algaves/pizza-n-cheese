@@ -138,7 +138,7 @@ static void test_ram(void)
     _pc_stand_vehicle(&world.car, PC_PLAYER_KIND, at, way);
     world.car.velocity[0] = 90.0f / world.car.ppu;
     for (i = 0; i < SECOND; i++) {
-        pc_step_world(&world, &full);
+        pc_step_world(&world, &(PC_INPUT){.controls = full});
     }
     CHECK(wanted->offence_count == 1 && !wanted->on);
 }
@@ -177,7 +177,7 @@ static int run_chase(int most)
         for (k = 0; k < world.traffic.count; k++) {
             kinds[k] = (int)world.traffic.cars[k].kind;
         }
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
         for (k = 0; k < world.traffic.count; k++) {
             if (kinds[k] != (int)world.traffic.cars[k].kind) {
                 CHECK(get_away(k) > 850.0f);
@@ -217,7 +217,7 @@ static void test_caught(void)
     /* He goes: the police drive on, and leave their looks out of sight. */
     put_on_lane(11, 0.0f);
     for (k = 0; k < 60 * SECOND && now->kind != PC_EMERGENCY_NONE; k++) {
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
     }
     CHECK(now->kind == PC_EMERGENCY_NONE && count_police() == 0);
     for (k = 0; k < world.traffic.count; k++) {
@@ -277,7 +277,7 @@ static bool wait_for_police(float reach, int most)
     int i;
 
     for (i = 0; i < most && wanted->on; i++) {
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
         if (now->kind == PC_EMERGENCY_PURSUIT &&
             get_away(now->cars[0]) < reach) {
             return true;
@@ -330,11 +330,11 @@ static void test_wreck(void)
         world.traffic_damage[wreck].engine = 1.0f;
         if (next == 1) {
             wanted->on = false;
-            pc_step_world(&world, &idle);
+            pc_step_world(&world, &(PC_INPUT){.controls = idle});
             call();
         }
         for (i = 0; i < 45 * SECOND && now->car_count < 2; i++) {
-            pc_step_world(&world, &idle);
+            pc_step_world(&world, &(PC_INPUT){.controls = idle});
         }
         CHECK(now->car_count == 2 && now->cars[1] != wreck);
         CHECK(get_away(now->cars[1]) > 850.0f);
@@ -414,18 +414,18 @@ static void test_other_event(void)
     world = start;
     world.events.next_step = 0;
     for (i = 0; i < 200 * SECOND && now->kind == PC_EMERGENCY_NONE; i++) {
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
     }
     CHECK(now->kind != PC_EMERGENCY_NONE && now->kind != PC_EMERGENCY_PURSUIT);
     call();
-    pc_step_world(&world, &idle);
+    pc_step_world(&world, &(PC_INPUT){.controls = idle});
     for (i = 0; i < world.traffic.count; i++) {
         on_duty += world.traffic.cars[i].duty != PC_DUTY_NONE &&
                    world.traffic.cars[i].duty != PC_DUTY_PURSUER;
     }
     CHECK(on_duty == 0);
     for (i = 0; i < 60 * SECOND && now->kind != PC_EMERGENCY_PURSUIT; i++) {
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
     }
     CHECK(now->kind == PC_EMERGENCY_PURSUIT && wanted->on);
     CHECK(count_police() == 1);
@@ -459,7 +459,7 @@ static void test_flight(void)
         for (i = 0; i < 90 * SECOND; i++) {
             const PC_CONTROLS c = flee(&track, &along, 130.0f);
 
-            pc_step_world(&world, &c);
+            pc_step_world(&world, &(PC_INPUT){.controls = c});
             most = now->kind == PC_EMERGENCY_PURSUIT && now->car_count > most
                        ? now->car_count
                        : most;
@@ -476,7 +476,7 @@ static void test_flight(void)
     /* He leaves the road: in the van he would keep a queue waiting. */
     _pc_stand_vehicle(&world.car, PC_PLAYER_KIND, meadow, way);
     for (i = 0; i < 120 * SECOND; i++) {
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
     }
     for (i = 0; i < world.traffic.count; i++) {
         waiting += world.traffic.cars[i].stood > 60 * SECOND;

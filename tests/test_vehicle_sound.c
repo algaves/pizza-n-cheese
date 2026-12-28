@@ -60,7 +60,7 @@ static void listen(const PC_CONTROLS *input)
 
 static void step(const PC_CONTROLS *input)
 {
-    pc_step_world(&world, input);
+    pc_step_world(&world, &(PC_INPUT){.controls = *input});
     pc_step_tracks(&tracks, &world, &level, &network, input);
     listen(input);
 }
@@ -540,7 +540,7 @@ static void test_traffic_untouched(void)
     }
     restart();
     for (i = 0; i < 1200; i++) {
-        pc_step_world(&twin, &go);
+        pc_step_world(&twin, &(PC_INPUT){.controls = go});
         step(&go);
     }
     CHECK(world.traffic.count > 0);
