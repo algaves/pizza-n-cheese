@@ -372,6 +372,16 @@ void _pc_draw_person(PC_GRAPHICS *g, const PC_PERSON *p,
                      const PC_TEXTURE *texture, bool beach, int column,
                      const PC_VEC2 at, float size, const _PC_SCOPE *scope,
                      _PC_PERSON_QUADS *quads);
+/* A heading, degrees clockwise from east, as the view shows it. */
+float _pc_turn_heading(const PC_TRANSFORM *view, float heading);
+/* draw_customers.c: who catches the pizzas; false if a picture is broken. */
+bool _pc_load_customers(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
+void _pc_unload_customers(PC_DRIVE_SCENE *scene);
+/* With their shadows, over the people of the same layer. */
+void _pc_draw_customers(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                        const _PC_SCOPE *scope, bool low);
+/* True if a customer stands on this bather's towel: then he is not drawn. */
+bool _pc_is_towel_taken(const PC_DRIVE_SCENE *scene, const PC_PERSON *bather);
 /* The player on foot and his shadow, over the people. */
 void _pc_draw_walker(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                      const _PC_SCOPE *scope);

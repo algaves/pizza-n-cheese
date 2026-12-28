@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "check.h"
+#include "pc/customer.h"
 #include "pc/van.h"
 #include "pc/world.h"
 
@@ -12,6 +13,7 @@
 static PC_LEVEL level;
 static PC_ROAD_NETWORK network;
 static PC_WORLD world, other;
+static PC_CUSTOMERS customers;
 static char text[PC_MAX_LEVEL_BYTES];
 
 static void load(PC_WORLD *w)
@@ -493,8 +495,190 @@ static void test_smaller_van_on_foot(bool loading)
     CHECK(d->state == PC_JOB_LOADING && d->pizzas == 2);
 }
 
+/* The world and the customers, which read it. */
+static void step_customers(const PC_CONTROLS *input, int steps)
+{
+    while (steps-- > 0) {
+        pc_step_world(&world, &(PC_INPUT){.controls = *input});
+        pc_step_customers(&customers, &world);
+    }
+}
+
+static const PC_CUSTOMER *find_customer(const PC_VEC2 door)
+{
+    int i;
+
+    for (i = 0; i < PC_MAX_CUSTOMERS; i++) {
+        const PC_PERSON *p = &customers.all[i].person;
+
+        if (p->alive && p->place[0] == door[0] && p->place[1] == door[1]) {
+            return &customers.all[i];
+        }
+    }
+    return NULL;
+}
+
+/* The first house, park or beach: the three groups of customers. */
+static const PC_STOP *order_kind(int group)
+{
+    PC_ORDER *order;
+    int i = 0;
+
+    if (group > 0) { /* the level's stops are there since the last test */
+        while (i < world.stops.beach_count &&
+               world.stops.beaches[i].park != (group == 1)) {
+            i++;
+        }
+    }
+    order = order_open(i);
+    order->beach = group > 0;
+    order->left = order->limit = 1000000;
+    memset(&customers, 0, sizeof(customers));
+    return pc_get_order_stop(&world.stops, order);
+}
+
+/*
+ * The box thrown to a house, a park or a beach is caught there, though it is
+ * the round's last; the catcher holds it until out of sight.
+ */
+static void test_catch(int group)
+{
+    static const PC_CONTROLS held = {.handbrake = true},
+                             horn = {.handbrake = true, .horn = true};
+    const PC_VEC2 east = {1.0f, 0.0f};
+    const PC_DELIVERY *d = &world.delivery;
+    const PC_CUSTOMER *c;
+    const PC_STOP *stop;
+    int i, last = 2, waved = 0;
+    float heading, dx, dy;
+
+    stop = order_kind(group);
+    step_customers(&held, 1);
+    c = find_customer(stop->door);
+    CHECK(c != NULL);
+    if (c == NULL) {
+        return;
+    }
+    CHECK(c->state == PC_CUSTOMER_WAITING && (c->towel >= 0) == (group == 2));
+    CHECK(c->column == 0); /* the van is far */
+    CHECK(pc_is_bather(&c->person) == (group == 2));
+
+    _pc_stand_vehicle(&world.car, PC_PLAYER_KIND, stop->at, east);
+    for (i = 0; i < 480; i++) {
+        step_customers(&held, 1);
+        waved += c->column == 1;
+        CHECK(c->column < 2);
+    }
+    CHECK(hypotf(stop->at[0] - stop->door[0], stop->at[1] - stop->door[1]) >
+              200.0f ||
+          waved > 100);
+
+    step_customers(&horn, 1);
+    CHECK(d->tosses[0].steps >= 48 && d->state == PC_JOB_TO_BASE);
+    CHECK(c->state == PC_CUSTOMER_CATCHING && c->column == 2);
+    dx = d->tosses[0].from[0] - stop->door[0];
+    dy = d->tosses[0].from[1] - stop->door[1];
+    heading = c->person.heading;
+    CLOSE(heading, atan2f(dy, dx) * 57.29578f, 0.01);
+    while (d->tosses[0].steps > 0) {
+        const int left = d->tosses[0].steps - d->tosses[0].age;
+
+        CHECK(c->column == (left <= 16 ? 3 : 2));
+        step_customers(&held, 1);
+    }
+    CHECK(d->rang && c->state == PC_CUSTOMER_HOLDING);
+    for (i = 0; i < 400; i++) { /* 4, 5, 6 and 7, and 6 again */
+        CHECK(c->column == (i < 10    ? 4
+                            : i < 30  ? 5
+                            : i < 210 ? 6
+                            : i < 390 ? 7
+                                      : 6));
+        last = c->column;
+        step_customers(&held, 1);
+    }
+    CHECK(last == 6 && c->person.alive && c->person.heading == heading);
+    CHECK(d->delivered == 1);
+
+    world.view.position[0] = stop->door[0] + 5000.0f;
+    pc_step_customers(&customers, &world);
+    CHECK(find_customer(stop->door) == NULL);
+}
+
+/* He walks up, stops short of who waits, and gives the box to them. */
+static void test_hand_over(int group)
+{
+    static const PC_CONTROLS idle;
+    const PC_DELIVERY *d = &world.delivery;
+    const PC_PERSON *p = &world.walker.person;
+    const PC_CUSTOMER *c;
+    const PC_STOP *stop;
+    PC_VEC2 from;
+    float far;
+    int i;
+
+    stop = order_kind(group);
+    far = hypotf(stop->at[0] - stop->door[0], stop->at[1] - stop->door[1]);
+    from[0] = stop->door[0] + (stop->at[0] - stop->door[0]) * 28.0f / far;
+    from[1] = stop->door[1] + (stop->at[1] - stop->door[1]) * 28.0f / far;
+    wait_at(&world, from, 1);
+    step_customers(&idle, 1);
+    c = find_customer(stop->door);
+    CHECK(c != NULL);
+    if (c == NULL) {
+        return;
+    }
+    CHECK(c->column == 2 && c->state == PC_CUSTOMER_WAITING);
+    for (i = 0; i < 160; i++) { /* on and on toward them */
+        const float dx = stop->door[0] - p->place[0];
+        const float dy = stop->door[1] - p->place[1];
+        const float a = world.view.angle * 0.01745329f, r = hypotf(dx, dy);
+        const PC_CONTROLS on = {.walk_x = (cosf(a) * dx - sinf(a) * dy) / r,
+                                .walk_y = -(sinf(a) * dx + cosf(a) * dy) / r};
+
+        step_customers(&on, 1);
+    }
+    far = hypotf(p->place[0] - stop->door[0], p->place[1] - stop->door[1]);
+    CHECK(far >= 11.0f && far <= 12.0f);
+    CHECK(c->column == 2 && d->delivered == 0);
+    for (i = 0; i < 180 && d->delivered == 0; i++) {
+        step_customers(&idle, 1);
+    }
+    CHECK(d->delivered == 1 && c->state == PC_CUSTOMER_HOLDING);
+    CHECK(c->column == 5); /* from hand to hand: nothing flew */
+    step_customers(&idle, 20);
+    CHECK(c->column == 6);
+}
+
+/* Out of time there is no box; they stay while they are seen. */
+static void test_unserved(void)
+{
+    static const PC_CONTROLS held = {.handbrake = true};
+    const PC_CUSTOMER *c;
+    const PC_STOP *stop;
+
+    stop = order_kind(0);
+    step_customers(&held, 1);
+    c = find_customer(stop->door);
+    CHECK(c != NULL);
+    if (c == NULL) {
+        return;
+    }
+    world.delivery.orders[0].left = 1;
+    world.view.position[0] = stop->door[0];
+    world.view.position[1] = stop->door[1];
+    _pc_run_clocks(&world.delivery);
+    pc_step_customers(&customers, &world);
+    CHECK(c->person.alive && c->state == PC_CUSTOMER_UNSERVED &&
+          c->column == 0);
+    world.view.position[0] += 5000.0f;
+    pc_step_customers(&customers, &world);
+    CHECK(!c->person.alive);
+}
+
 int main(void)
 {
+    int group;
+
     test_stops();
     test_round();
     test_open(false);
@@ -508,5 +692,10 @@ int main(void)
     test_smaller_van(true);
     test_smaller_van_on_foot(false);
     test_smaller_van_on_foot(true);
+    for (group = 0; group < 3; group++) {
+        test_catch(group);
+        test_hand_over(group);
+    }
+    test_unserved();
     return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }

@@ -1962,7 +1962,7 @@ two steps, by a half-faded copy.
 | `icons/mark_beach.png` | 256 x 256 | 32 px cell, ring 24 px across | on the ground at a beach order |
 | `icons/mark_park.png` | 256 x 256 | 32 px cell, ring 24 px across | on the ground at a park's or square's order |
 | `effects/pizza_flight.png` | 1536 x 768 | see "The box in flight" | the box thrown from the van; `art/render_toss.py` |
-| `effects/pizza_toss.png` | 96 x 96 | the box fills 94%; spun and scaled by the engine | the earlier flat box; shown only while `pizza_flight.png` is missing or not drawn yet |
+| `effects/pizza_toss.png` | 96 x 96 | the box fills 94%; spun and scaled by the engine | the earlier flat box; shown only while `pizza_flight.png` is missing |
 | `hud/arrow.png` | 128 x 128 | 48 x 48 px times the instrument's scale `s` | at the window's edge; points to +x, turned to the target |
 | `hud/arrow_base.png`, `arrow_door.png`, `arrow_beach.png`, `arrow_park.png` | 128 x 128 | the same | the symbol, over the arrow, never turned |
 | `hud/count_pizza.png`, `count_money.png` | 96 x 96 | 24 x 24 px times `s` | beside the numbers: a pizza box, a gold coin with a slice |
@@ -2044,7 +2044,8 @@ on foot, and while a box is in the air it is the flight's plus 180 degrees, and 
 - **Before and after:** the order closes at the throw, but its customer stays, holding the
   box, until out of sight. There is no picture of leaving with it.
 - **On foot:** the courier hands it over with 2 as he comes within 30 px, then 5, 6 and 7;
-  nothing flies. He should stop 12 px short of the customer, so that they do not overlap.
+  nothing flies. He is stopped 11 px short of the customer: they hardly overlap, and he is
+  in the mark's ring (12 px), which fades.
 - **Missing picture:** nobody is drawn, and the box still lands.
 
 ## Icons

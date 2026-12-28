@@ -6,6 +6,8 @@
 #define CLIMB 30.0f /* px: a beach's wall is some 24, a sea wall 36 */
 #define AHEAD 4.0f  /* px past the step where the height is looked at */
 #define GRAZE 1.0f  /* px that he may be into what stands */
+/* From a customer: in reach of the door, and inside its mark's ring (12). */
+#define CUSTOMER 11.0f
 
 /* Nothing of the ground: only the sea and walls. */
 static bool is_ground(const PC_WORLD *w, const PC_VEC2 from, const PC_VEC2 to)
@@ -47,6 +49,29 @@ static bool is_off_obstacles(const PC_WORLD *w, const PC_VEC2 at)
     return _pc_find_obstacles(w, at, radius - GRAZE, &near, 1) == 0;
 }
 
+/*
+ * Nearer to someone who waits for a pizza than he may stand.
+ * shortcut: once served they are only a picture, and he walks through them;
+ * keep them in the world if that is seen.
+ */
+static bool meets_customer(const PC_WORLD *w, const PC_VEC2 from,
+                           const PC_VEC2 to)
+{
+    const PC_DELIVERY *d = &w->delivery;
+    int i;
+
+    for (i = 0; i < d->order_count; i++) {
+        const float *at = pc_get_order_stop(&w->stops, &d->orders[i])->door;
+        const float away = hypotf(to[0] - at[0], to[1] - at[1]);
+
+        if (d->orders[i].open && away < CUSTOMER &&
+            away < hypotf(from[0] - at[0], from[1] - at[1])) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool _pc_can_walk(const PC_WORLD *w, const _PC_MOVERS *movers,
                   const PC_VEC2 from, const PC_VEC2 to)
 {
@@ -70,7 +95,7 @@ void _pc_slide_walker(PC_WORLD *w, const _PC_MOVERS *movers,
                             p->place[1] + tries[i][1]};
 
         if ((tries[i][0] != 0.0f || tries[i][1] != 0.0f) &&
-            is_ground(w, p->place, to) &&
+            is_ground(w, p->place, to) && !meets_customer(w, p->place, to) &&
             (in_vehicle || is_off_vehicles(w, movers, to)) &&
             (in_obstacle || is_off_obstacles(w, to))) {
             p->place[0] = to[0];
