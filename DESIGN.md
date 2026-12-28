@@ -1691,7 +1691,7 @@ not by colour alone: **base** (a pizza box, tomato `#D4241C`), **door** (a house
 
 | Picture | Texels | Drawn at | Where |
 |---|---|---|---|
-| `icons/mark_base.png` | 192 x 192 | 48 px cell, ring 40 px across | on the ground where the van loads |
+| `icons/mark_base.png` | 192 x 192 | 48 px cell, ring 40 px across | on the ground at a pizzeria's door; only if the oven's or the stack's picture is missing |
 | `icons/mark_door.png` | 128 x 128 | 32 px cell, ring 24 px across | on the ground at an order's door |
 | `icons/mark_beach.png` | 128 x 128 | 32 px cell, ring 24 px across | on the ground at a beach order |
 | `hud/arrow.png` | 128 x 128 | 48 x 48 px times the instrument's scale `s` | at the window's edge; points to +x, turned to the target |
