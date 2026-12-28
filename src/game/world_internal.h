@@ -268,8 +268,10 @@ float _pc_get_braking_speed(float ahead, float distance);
 /* The same with another braking, pixels/s^2. */
 float _pc_get_firm_speed(float braking, float ahead, float distance);
 #define _PC_DUTY_BRAKING 60.0f /* of those on duty: near what the tires hold */
+/* How far ahead it looks: _PC_SIGHT, or more after the player. */
+float _pc_get_sight(const PC_WORLD *w, int index);
 /* The braking that a vehicle counts on. */
-float _pc_get_braking(const PC_TRAFFIC_CAR *car);
+float _pc_get_braking(const PC_WORLD *w, int index);
 /*
  * How far along the path, from its pixel from on, the shape first comes within
  * half_width of it, and the piece where; or _PC_NO_HIT, and hit as it was.

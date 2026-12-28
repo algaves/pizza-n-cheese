@@ -224,7 +224,8 @@ add_library(pc_game STATIC
     src/game/traffic_people.c src/game/traffic_crossing.c
     src/game/events.c src/game/event_route.c src/game/event_way.c
     src/game/offences.c src/game/wanted.c src/game/pursuit_route.c
-    src/game/pursuit_drive.c src/game/pursuit_sight.c src/game/pursuit_call.c
+    src/game/pursuit_drive.c src/game/pursuit_ram.c src/game/pursuit_sight.c
+    src/game/pursuit_call.c
     src/game/event_chase.c src/game/event_drive.c src/game/siren_sound.c
     src/game/place_props.c
     src/game/place_rules.c
@@ -283,7 +284,7 @@ add_library(pc_game STATIC
     src/game/world_items.c src/game/level_items.c
     src/game/stop_door.c src/game/stop_find.c src/game/world_delivery.c src/game/delivery_orders.c
     src/game/delivery_hand.c src/game/delivery_toss.c src/game/beach_find.c
-    src/game/mark_fade.c
+    src/game/mark_fade.c src/game/customers.c src/game/customer_act.c
     src/game/park_find.c
     src/game/delivery_round.c src/game/delivery_pay.c
     src/game/delivery_loss.c src/game/delivery_cook.c src/game/walker_block.c src/game/walker_step.c
@@ -358,6 +359,7 @@ add_library(pc_demo STATIC
     src/game/draw_water.c
     src/game/draw_instrument.c src/game/draw_gauges.c src/game/draw_delivery.c src/game/delivery_art_load.c
     src/game/draw_counter.c src/game/draw_guide.c src/game/draw_wanted.c src/game/draw_toss.c
+    src/game/draw_customers.c
     src/game/guide_clear.c
     src/game/draw_oven.c src/game/draw_signs.c
     src/game/minimap.c src/game/draw_dial_map.c

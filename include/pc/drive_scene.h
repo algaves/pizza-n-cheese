@@ -10,6 +10,7 @@
 #include "pc/audio.h"
 #include "pc/bake.h"
 #include "pc/camera.h"
+#include "pc/customer.h"
 #include "pc/damage.h"
 #include "pc/font.h"
 #include "pc/graphics.h"
@@ -298,6 +299,7 @@ typedef struct PC_DRIVE_SCENE {
     PC_CAMERA previous_view; /* world.view one step ago */
     PC_SMOKE smoke;
     PC_TRACKS tracks;
+    PC_CUSTOMERS customers;
     PC_SOUND_MIX sound;
     PC_SOUND_DEVICE speakers;
     PC_NODE_ID bodies[PC_WORLD_BODY_COUNT];
@@ -355,7 +357,10 @@ typedef struct PC_DRIVE_SCENE {
     uint8_t mark_faded[PC_MAX_PIZZAS];
     /* What goes over the arrow, and beside the counts: pizzas and money. */
     PC_TEXTURE *symbol_art[PC_STOP_MARKS], *count_art[2];
-    PC_TEXTURE *toss_art; /* the closed box that is thrown */
+    /* The box that is thrown: 16 x 8 cells of its flight, or without them the
+     * flat one. Each may be NULL. */
+    PC_TEXTURE *flight_art, *toss_art;
+    PC_TEXTURE *catch_art[PC_PERSON_KINDS]; /* the customers', or NULL */
     /*
      * At the pizzerias: the stack of boxes, a sheet of 4 x 4, and the oven, its
      * fire low and bright, with one lit lamp. Each may be NULL.

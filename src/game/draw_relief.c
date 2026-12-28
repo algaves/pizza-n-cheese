@@ -344,6 +344,7 @@ void _pc_draw_terrain(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         _pc_draw_towels(g, scene, scope);
         _pc_draw_people_shadows(g, scene, scope, true);
         _pc_draw_people(g, scene, scope, true);
+        _pc_draw_customers(g, scene, scope, true);
         _pc_draw_boats(g, scene, eye, scope);
         _pc_draw_low_player(g, scene, scope);
         draw_pass(&v, scene, PASS_WALLS, view, cx, cy, radius, _pc_get_eye(scope));

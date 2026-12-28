@@ -112,6 +112,7 @@ static bool init_scene(PC_STAGE *s)
     for (i = 0; i < PC_WORLD_CONES; i++) {
         pc_init_cone(&scene->cones[i], &scene->world.bodies[PC_WORLD_CONE + i]);
     }
+    scene->customers = (PC_CUSTOMERS){0};
     scene->water.count = 0;
     _pc_fill_wall_light(scene);
 
@@ -186,6 +187,7 @@ static void step_scene(PC_STAGE *s, const PC_CONTROLS *input, float dt)
                      &scene->world.bodies[PC_WORLD_CONE + cone]);
     }
     _pc_step_mark_fade(scene->mark_faded, &scene->world);
+    pc_step_customers(&scene->customers, &scene->world);
     _pc_step_ground(scene);
     _pc_step_water_picture(scene);
     if (scene->instrument.sources[0] != NULL) {
