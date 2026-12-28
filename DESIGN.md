@@ -1598,12 +1598,13 @@ For the woman and the man, in the format of "People" and "Moves" (64 texel cells
 |---|---|---|---|
 | nothing | `person_courier_<who>_free.png` | `..._free_run.png` | 18, 54 (made) |
 | 1 pizza | `person_courier_<who>.png` | `..._run.png` | 18, 48 (made) |
-| 2 or 3 | `person_courier_<who>_stack.png` | `..._stack_run.png` | 18, 42 |
-| 4 or more | `person_courier_<who>_tower.png` | `..._tower_run.png` | 16, 34 |
+| 2 or 3 | `person_courier_<who>_stack.png` | `..._stack_run.png` | as with 1 pizza |
+| 4 or more | `person_courier_<who>_tower.png` | `..._tower_run.png` | as with 1 pizza |
 | getting in and out | `person_courier_<who>_van.png`, 512 x 1024 | | |
 
 The run's advance with a pile, in px a frame: `stack` 4.0 (woman) and 3.7 (man), `tower` 3.4
-and 3.2; the walk's is 2.5 for all. `art/render_courier.py` makes these sheets.
+and 3.2; the walk's is 2.5 for all. A pile does not slow him. `art/render_courier.py` makes
+these sheets.
 
 - From above, a stack looks like one box, so the number is told by the outline. `stack` is
   three boxes, each turned some 12 degrees on the one below, 8.5 x 8.5 px. `tower` is five,
@@ -1634,7 +1635,8 @@ y and "faces"; the pictures are not mirrored.
 | `delivery_c` | (4.5, -12.5) | (7, -11.5) | (7.5, -9.5) | (8, -6.5) | (8.5, -1.8) |
 | `delivery_d` | (-7, -12.5) | (-3.5, -11.5) | (-2.5, -9.5) | (-1.2, -6.5) | (0.2, -1.9) |
 
-Column 5 reaches through a closed door: show 4 until the door is at its first opening.
+Column 5 reaches out: show 4 until the door is at its last opening, on a damaged van, and at
+the passenger's door of all but `delivery_a`.
 
 Getting in, the player first runs round to Stand at the nearer door. Steps are the world's,
 120 a second, and the timings are to be tuned.
