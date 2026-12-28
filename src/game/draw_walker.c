@@ -59,7 +59,7 @@ static int get_sheet_column(const PC_WALKER *walker, const PC_DAMAGE *damage)
     return walker->column == 5 && pokes ? 4 : walker->column;
 }
 
-/* La Caja's crumpled front no longer hides the feet of who sits in it. */
+/* La Caja's bent or crumpled front no longer hides the feet of who sits. */
 static bool shows_feet(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene)
 {
     const PC_DAMAGE *damage = &scene->world.car_damage;
@@ -69,7 +69,7 @@ static bool shows_feet(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene)
     return damage->kind == PC_FLEET_DELIVERY_C &&
            (column == 4 || column == 5) &&
            (software ? get_worst_look(damage)
-                     : pc_get_zone_look(damage, PC_ZONE_FRONT)) == PC_WRECKED;
+                     : pc_get_zone_look(damage, PC_ZONE_FRONT)) >= PC_DENTED;
 }
 
 void _pc_draw_walker(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
