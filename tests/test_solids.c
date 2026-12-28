@@ -60,15 +60,16 @@ static void test_order(void)
     const PC_FOOTPRINT feet[2] = {{{0.0f, 0.0f}, 28.0f, 0.0f},
                                   {{45.0f, 20.0f}, 16.0f, 0.0f}};
     const PC_VEC2 west = {-200.0f, 0.0f}, east = {200.0f, 0.0f};
-    const PC_VEC2 south = {40.0f, 200.0f};
+    /* Nearer the heavy one's middle, but on the small one's side of it. */
+    const PC_VEC2 north = {35.0f, -200.0f};
     int order[2];
 
     pc_sort_footprints(feet, 2, west, order);
     CHECK(order[0] == 1 && order[1] == 0);
     pc_sort_footprints(feet, 2, east, order);
     CHECK(order[0] == 0 && order[1] == 1);
-    pc_sort_footprints(feet, 2, south, order); /* neither covers the other */
-    CHECK(order[0] + order[1] == 1);
+    pc_sort_footprints(feet, 2, north, order);
+    CHECK(order[0] == 0 && order[1] == 1);
 }
 
 int main(void)
