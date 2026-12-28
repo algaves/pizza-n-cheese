@@ -22,6 +22,7 @@
 #define CLOSED 240     /* for a vehicle to pass, once it is empty */
 #define CLOSED_LIT 3920 /* two whole cycles: that green comes back twice, for
                            who faces the vehicle may take the first */
+#define CLOSED_SPLIT 4160 /* the same of a split road's, which are longer */
 #define BLOCKED 120    /* standing on its turn: it does not start now */
 /*
  * Of a green that the last on the crossing may still be on it: a red is 9 s,
@@ -97,6 +98,13 @@ static bool is_anyone_coming(const PC_WORLD *w, const PC_WALK *walk,
     return false;
 }
 
+/* True if a lane's light is that of the road which it crosses. */
+static bool is_same_road(const PC_CROSSING *c, int phase)
+{
+    return phase == c->phase ||
+           (c->phase == PC_PHASE_BOTH && phase != PC_PHASE_SIDE);
+}
+
 /* True if the lanes it crosses have red for so many steps, but for the last. */
 static bool is_red_for(const PC_CROSSING *c, uint32_t step, uint32_t steps)
 {
@@ -148,7 +156,7 @@ static bool is_let_first(const PC_WORLD *w, const PC_CROSSING *c,
 
         if (car->state == PC_TRAFFIC_DRIVING && car->stood > STOOD &&
             _pc_get_request(&t->map, car, &r) && r.lane == car->route[0] &&
-            r.left < AT_LINE && t->map.tracks[r.lane].phase != c->phase &&
+            r.left < AT_LINE && !is_same_road(c, t->map.tracks[r.lane].phase) &&
             may_turn_over(&t->map, c, r.lane)) {
             return true;
         }
@@ -359,7 +367,8 @@ static void count_vehicle(PC_WORLD *w, const PC_TRAFFIC_CAR *car, int turn,
          * until those have green: only who turns into it can wait for ever.
          */
         if (!is_over(map, c, turn) ||
-            (c->controller >= 0 && map->tracks[track->from].phase == c->phase)) {
+            (c->controller >= 0 &&
+             is_same_road(c, map->tracks[track->from].phase))) {
             continue;
         }
         if (held && car->still == 0) {
@@ -395,12 +404,15 @@ void _pc_step_crossings(PC_WORLD *w)
     }
     for (i = 0; i < people->map.crossing_count; i++) {
         const bool lit = people->map.crossings[i].controller >= 0;
+        const int phase = people->map.crossings[i].phase;
         PC_CROSSING_USE *use = &people->use[i];
 
         use->refused += kept[i]; /* once, however many they are */
         if (use->refused >= (lit ? REFUSED_LIT : REFUSED)) {
             use->refused = 0;
-            use->closed = t->step + (lit ? CLOSED_LIT : CLOSED);
+            use->closed = t->step + (!lit                    ? CLOSED
+                                     : phase >= PC_PHASE_SIDE ? CLOSED_SPLIT
+                                                             : CLOSED_LIT);
         } else if (use->closed > t->step && !lit && use->on > 0) {
             use->closed = t->step + CLOSED; /* counted from when it is empty */
         } else if (use->closed <= t->step) {

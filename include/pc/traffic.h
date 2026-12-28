@@ -44,7 +44,7 @@ typedef struct PC_TRACK {
     int16_t from;          /* the junction a lane leaves; a turn's lane */
     uint8_t road, lane;    /* a lane's: 0 is the rightmost */
     bool back;             /* a lane's: against its road's direction */
-    int8_t phase;          /* of the light at a lane's end; -1 without one */
+    int8_t phase;          /* PC_PHASE at a lane's end; -1 without a light */
     float length, step;    /* pixels in all, and between points */
     uint64_t conflicts;    /* a turn's: those it may not share the junction with */
 } PC_TRACK;
@@ -145,11 +145,26 @@ typedef struct PC_TRAFFIC {
     PC_TRAFFIC_CAR cars[PC_MAX_TRAFFIC];
 } PC_TRAFFIC;
 
+/*
+ * A junction's roads take turns. Where the level splits one, the way that comes
+ * against who turns left has green a little before the other, and that one keeps
+ * it a little after: the cycle is longer for all with that controller.
+ */
+typedef enum PC_PHASE {
+    PC_PHASE_ALONG,  /* the road that goes east and west */
+    PC_PHASE_ACROSS, /* the other */
+    PC_PHASE_SIDE,   /* in a longer cycle: the road that is not split, */
+    PC_PHASE_FIRST,  /* the split one's way that goes first, */
+    PC_PHASE_SECOND, /* the way that goes last, */
+    PC_PHASE_BOTH    /* and both: at a junction that only shares the lights, and
+                        for people who cross that road */
+} PC_PHASE;
+
 typedef enum PC_LAMP { PC_LAMP_RED, PC_LAMP_AMBER, PC_LAMP_GREEN } PC_LAMP;
 
 /*
- * The lamp lit at a step. Each controller shows green to one phase, then
- * amber, then red to all, then the same to the other phase.
+ * The lamp lit at a step. Each controller shows green to one PC_PHASE, then
+ * amber, then red to all, then the same to the other road's.
  */
 PC_LAMP pc_get_lamp(int controller, int phase, uint32_t step);
 

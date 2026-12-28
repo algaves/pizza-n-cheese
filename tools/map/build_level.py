@@ -32,7 +32,7 @@ from ground import Ground, find_bridges, find_spans, get_lands
 from items import place_items
 from pictures import (check_sets, use_pictures, wish_pictures,
                       write_sets)
-from places import AREAS, CUTS, PARKED, PATHS, SPANS, STAGES
+from places import AREAS, CUTS, PARKED, PATHS, SPANS, SPLITS, STAGES
 from plots import PLOTS
 from props import DRAWN, place_props
 from ramps import check_ramps, get_ramps
@@ -118,6 +118,10 @@ def write_level(stage, lands, roads, buildings, props, ground, ramps, items):
     for (name, a, b), run in find_spans(roads.values(), ground):
         out.append("span %d %d  # %s, %s to %s" % (*run[len(run) // 2], name,
                                                    a, b))
+    out += ["", "# Junctions where each way of a street has its own green"]
+    for c in find_splits(ground.crossings):
+        out.append("split %d %d  # %s, %s" % (*map(round, c["place"]),
+                                              *get_split(c)))
     out += ["", "# Buildings: type, middle, angle (0 faces south, 90 west)"]
     for b in buildings:
         out.append("building %s %d %d angle %d" % (b.name, b.x, b.y, b.degrees))
@@ -180,6 +184,17 @@ def report(roads, buildings, props, ground):
                       else "on supports"))
 
 
+def get_split(crossing):
+    """What SPLITS calls it, or None."""
+    a, b = (r.name for r in crossing["roads"])
+    return ((a, b) if (a, b) in SPLITS else
+            (b, a) if (b, a) in SPLITS else None)
+
+
+def find_splits(crossings):
+    return [c for c in crossings if get_split(c)]
+
+
 def main():
     parser = argparse.ArgumentParser(description="Writes the map's levels.")
     parser.add_argument("out_dir")
@@ -240,6 +255,8 @@ def main():
             "%d %s" % (v, k) for k, v in counts.items())))
     lost = SPANS - {n for n, _ in find_spans(roads.values(), ground)}
     problems += ["no bridge is %s, %s to %s" % n for n in sorted(lost)]
+    lost = set(SPLITS) - {get_split(c) for c in find_splits(ground.crossings)}
+    problems += ["%s does not cross %s" % n for n in sorted(lost)]
     sets = write_sets(buildings, stages, options.texels)
     with open(os.path.join(options.out_dir, "building_sets.txt"), "w",
               encoding="ascii", newline="\n") as file:

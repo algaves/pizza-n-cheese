@@ -9,6 +9,8 @@
 #define AMBER 360   /* enough to stop, or to pass, from any road's speed */
 #define ALL_RED 120
 #define HALF (GREEN + AMBER + ALL_RED)
+#define LEAD 120 /* that the first way of a split road is ahead; a longer one
+                    makes the others stand longer than it saves */
 #define STAGGER 700 /* between controllers, so that they do not change at once */
 
 /* Pixels between junctions that change together: on a lane for one vehicle or
@@ -20,11 +22,17 @@
 
 PC_LAMP pc_get_lamp(int controller, int phase, uint32_t step)
 {
-    const uint32_t shift = (uint32_t)(controller * STAGGER + phase * HALF);
-    const uint32_t at = (step + shift) % (2 * HALF);
+    const uint32_t cycle = 2 * HALF + (phase >= PC_PHASE_SIDE ? LEAD : 0);
+    const uint32_t green = GREEN + (phase == PC_PHASE_BOTH ? LEAD : 0);
+    const uint32_t begin =
+        phase == PC_PHASE_ALONG || phase == PC_PHASE_SIDE ? 0
+        : phase == PC_PHASE_SECOND                        ? HALF + LEAD
+                                                          : HALF;
+    const uint32_t at =
+        (step + (uint32_t)(controller * STAGGER) + cycle - begin) % cycle;
 
-    return at < GREEN           ? PC_LAMP_GREEN
-           : at < GREEN + AMBER ? PC_LAMP_AMBER
+    return at < green           ? PC_LAMP_GREEN
+           : at < green + AMBER ? PC_LAMP_AMBER
                                 : PC_LAMP_RED;
 }
 

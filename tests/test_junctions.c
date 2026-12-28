@@ -1,4 +1,6 @@
 /* The lights, and who passes a junction, on the shipped level. */
+#include <string.h>
+
 #include "check.h"
 #include "pc/world.h"
 #include "read_level.h"
@@ -58,6 +60,97 @@ static void test_cycle(void)
     }
 }
 
+/* The split road's two ways: one ahead, both over before the other road's. */
+static void test_split_cycle(void)
+{
+    uint32_t step;
+    int first = 0, second = 0;
+
+    for (step = 0; step < 60 * SECOND; step++) {
+        const PC_LAMP a = pc_get_lamp(1, PC_PHASE_FIRST, step);
+        const PC_LAMP b = pc_get_lamp(1, PC_PHASE_SECOND, step);
+        const PC_LAMP both = pc_get_lamp(1, PC_PHASE_BOTH, step);
+
+        CHECK((a == PC_LAMP_RED && b == PC_LAMP_RED) || both != PC_LAMP_RED);
+        CHECK((a != PC_LAMP_GREEN && b != PC_LAMP_GREEN) ||
+              both == PC_LAMP_GREEN);
+        CHECK(both == PC_LAMP_RED ||
+              pc_get_lamp(1, PC_PHASE_SIDE, step) == PC_LAMP_RED);
+        first += a == PC_LAMP_GREEN && b == PC_LAMP_RED;
+        second += b == PC_LAMP_GREEN && a == PC_LAMP_AMBER;
+    }
+    CHECK(first > 0 && first == second);
+}
+
+/* Of one split, wherever the level has it. */
+static void check_split(void)
+{
+    int i, k = 0, first = -1;
+
+    for (i = 0; i < map->lane_count; i++) {
+        const PC_TRACK *lane = &map->tracks[i];
+
+        if (lane->phase >= 0 && lane->lane == 0) {
+            CHECK(map->lights[k++].phase == lane->phase);
+        }
+        first = lane->phase == PC_PHASE_FIRST ? i : first;
+    }
+    CHECK(k == map->light_count && first >= 0);
+    for (i = 0; i < map->lane_count && first >= 0; i++) {
+        const PC_TRACK *lane = &map->tracks[i];
+
+        /* All that share the lights have the same cycle. */
+        CHECK(lane->phase < 0 ||
+              (lane->phase >= PC_PHASE_SIDE) ==
+                  (map->junctions[lane->junction].controller ==
+                   map->junctions[map->tracks[first].junction].controller));
+    }
+    for (i = map->lane_count; i < map->track_count; i++) {
+        const PC_TRACK *a = &map->tracks[i];
+        const int phase = map->tracks[a->from].phase;
+
+        for (k = map->lane_count; k < map->track_count; k++) {
+            const PC_TRACK *b = &map->tracks[k];
+
+            CHECK((phase != PC_PHASE_FIRST && phase != PC_PHASE_SECOND) ||
+                  b->junction != a->junction ||
+                  map->tracks[b->from].phase != phase ||
+                  !(a->conflicts >> b->turn & 1));
+        }
+    }
+}
+
+static void test_splits(void)
+{
+    static PC_JUNCTION junctions[PC_MAX_JUNCTIONS];
+    const int count = map->junction_count;
+    int i, found = 0;
+
+    memcpy(junctions, map->junctions, sizeof(junctions));
+    level.split_count = 1;
+    for (i = 0; i < count && found == 0; i++) {
+        level.splits[0][0] = junctions[i].center[0];
+        level.splits[0][1] = junctions[i].center[1];
+        pc_init_world(&world);
+        if (pc_apply_level(&world, &level, &network) == NULL) {
+            check_split();
+            found++;
+        } /* else it has no lights, or no left turn that waits */
+    }
+    CHECK(found > 0);
+    /* Not twice, and not where there is no junction. */
+    level.split_count = 2;
+    level.splits[1][0] = level.splits[0][0];
+    level.splits[1][1] = level.splits[0][1];
+    pc_init_world(&world);
+    CHECK(pc_apply_level(&world, &level, &network) != NULL);
+    level.split_count = 1;
+    level.splits[0][0] += 100.0f;
+    pc_init_world(&world);
+    CHECK(pc_apply_level(&world, &level, &network) != NULL);
+    level.split_count = 0;
+}
+
 static void test_posts(void)
 {
     int i, k, lit = 0;
@@ -74,7 +167,7 @@ static void test_posts(void)
 
         CHECK(light->controller >= 0 &&
               light->controller < map->controller_count);
-        CHECK(light->phase == 0 || light->phase == 1);
+        CHECK(light->phase >= 0 && light->phase <= PC_PHASE_BOTH);
         /* On the sidewalk, off the road and off the walls. */
         pc_get_level_spot(&spot, &level, &network, light->foot[0],
                           light->foot[1]);
@@ -201,10 +294,12 @@ int main(void)
 {
     read_file();
     test_cycle();
+    test_split_cycle();
     start(0, 0);
     CHECK(traffic->count == 0);
     start(1, 0);
     test_posts();
+    test_splits();
     test_crowd(0, 10.0f);
     test_crowd(PC_MAX_PEOPLE, 7.0f);
 

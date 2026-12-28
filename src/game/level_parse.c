@@ -12,7 +12,8 @@ bool _pc_is_statement(const char *word)
     static const char *const words[] = {
         "zone", "building", "parked", "traffic", "road",
         "sea",  "island",   "area",   "path",    "prop",
-        "ramp", "people", "events", "item", "route", "span"};
+        "ramp", "people", "events", "item", "route", "span",
+        "split"};
     int i;
 
     for (i = 0; i < (int)(sizeof(words) / sizeof(words[0])); i++) {
@@ -99,11 +100,15 @@ static const char *parse_line(_PC_PARSER *p, char *line, int number)
     if (strcmp(words[0], "span") == 0) {
         return _pc_add_span(p->level, words, count);
     }
+    if (strcmp(words[0], "split") == 0) {
+        return _pc_add_split(p->level, words, count);
+    }
     if (strcmp(words[0], "item") == 0) {
         return _pc_add_item(p->level, words, count);
     }
     return "expected: zone, building, parked, traffic, road, sea, island, "
-           "area, path, prop, item, ramp, people, events, route or span";
+           "area, path, prop, item, ramp, people, events, route, span "
+           "or split";
 }
 
 bool pc_parse_level(PC_LEVEL *level, const char *text, char *error,

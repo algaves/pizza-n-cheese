@@ -48,6 +48,13 @@ void _pc_find_conflicts(PC_TRAFFIC_MAP *map);
  */
 bool _pc_add_lights(PC_TRAFFIC_MAP *map, const PC_ROAD_NETWORK *network);
 
+/*
+ * Splits the green of the road, at the junction at a point, whose left turns
+ * cross who comes against them. False if there is none, or no lights, or their
+ * controller has one split already.
+ */
+bool _pc_split_phases(PC_TRAFFIC_MAP *map, const PC_VEC2 at);
+
 #define _PC_DEGREES 57.29577951308232f /* in a radian */
 
 /* 0 to 65535. */
