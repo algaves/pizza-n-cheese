@@ -98,6 +98,15 @@ void _pc_draw_lights(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 /* Nothing on the CPU renderer. */
 void _pc_draw_light_shadows(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                             const _PC_SCOPE *scope);
+/* The feet of the posts with height, under the vehicles. */
+void _pc_draw_post_feet(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                        const _PC_SCOPE *scope);
+/*
+ * After the buildings: the posts with height that none of them hides.
+ * _pc_draw_lights, before the buildings, draws all the others.
+ */
+void _pc_draw_near_posts(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                         const _PC_SCOPE *scope);
 
 #define _PC_FADED 0.4f /* how much of a canopy is left over the car */
 /* The trees, as the lights: no shadows on the CPU renderer either. */

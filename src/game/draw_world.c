@@ -316,6 +316,7 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
             if (car != NULL) {
                 _pc_draw_buildings(g, scene, eye, &scope);
             }
+            _pc_draw_near_posts(g, scene, &scope);
         } else if (node->kind == _PC_DRIVE_SPRAY ||
                    node->kind == _PC_DRIVE_SPRAY_OVER) {
             _pc_draw_effects(g, scene,
