@@ -107,7 +107,7 @@ static void test_round(void)
     stand(&world, away, 2);
     CHECK(d->state == PC_JOB_DELIVERING);
     CHECK(d->order_count == 3);
-    CHECK(pc_get_delivery_target(&world, target));
+    CHECK(pc_get_delivery_target(&world, player, target));
     for (i = 0; i < d->order_count; i++) {
         for (j = 0; j < i; j++) {
             CHECK(d->orders[i].address != d->orders[j].address);
@@ -195,7 +195,7 @@ static void test_open(bool park)
 
     order_open(address);
     player->walker.seat = PC_SEAT_ON_FOOT;
-    CHECK(pc_get_delivery_target(&world, target));
+    CHECK(pc_get_delivery_target(&world, player, target));
     CHECK(target[0] == stop->door[0] && target[1] == stop->door[1]);
     wait_at(&world, stop->door, 300);
     CHECK(park ? fabsf(player->walker.z) < 1.0f : player->walker.z < -9.0f);
@@ -215,9 +215,9 @@ static void test_park_drawn(void)
 
     order_open(0);
     for (seed = 1; seed <= 20; seed++) {
-        pc_seed_delivery(&world, (uint32_t)seed);
+        pc_seed_delivery(player, (uint32_t)seed);
         player->delivery.pizzas = 3;
-        _pc_draw_orders(&world);
+        _pc_draw_orders(&world, player);
         for (i = 0; i < player->delivery.order_count; i++) {
             const PC_ORDER *o = &player->delivery.orders[i];
 
@@ -261,7 +261,7 @@ static int crash(float speed, PC_FLEET_KIND kind)
     int i, lost = 0;
 
     load(&world);
-    CHECK(pc_set_player_van(&world, kind));
+    CHECK(pc_set_player_van(player, kind));
     wait_at(&world, world.stops.bases[0].door, 2);
     at[0] = world.stops.bases[0].at[0] + 200.0f;
     at[1] = world.stops.bases[0].at[1];
@@ -293,7 +293,7 @@ static void test_loss(void)
     CHECK(player->delivery.pizzas == 2);
     CHECK(!player->delivery.orders[0].open);
     CHECK(crash(7.0f, PC_FLEET_DELIVERY_B) == 0); /* its armour takes it */
-    _pc_lose_all(&world);
+    _pc_lose_all(player);
     CHECK(player->delivery.state == PC_JOB_TO_BASE);
     CHECK(player->delivery.pizzas == 0);
 }

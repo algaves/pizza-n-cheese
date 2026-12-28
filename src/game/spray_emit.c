@@ -146,7 +146,7 @@ void _pc_splash(PC_TRACKS *t, const PC_WORLD *w, const PC_CRAFT *c, bool deep,
     if (!deep) { /* the ring is over the water: ahead going in */
         _pc_place(c, c->length * 0.5f, 0.0f, ahead);
         away = c->length * 0.6f * (_pc_is_wet(w, ahead[0], ahead[1],
-                                            pc_is_player_low(w))
+                                            pc_is_player_low(w, &w->players[0]))
                                      ? 1.0f
                                      : -1.0f);
     }

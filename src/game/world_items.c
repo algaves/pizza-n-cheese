@@ -16,9 +16,8 @@ void _pc_add_items(PC_WORLD *w, const PC_LEVEL *level)
     w->item_count = level->item_count;
 }
 
-bool _pc_is_near_player(const PC_WORLD *w, const PC_VEC2 at, float reach)
+bool _pc_is_near_player(const PC_PLAYER *p, const PC_VEC2 at, float reach)
 {
-    const PC_PLAYER *p = &w->players[0];
     const PC_FLEET_VEHICLE *size = &pc_fleet[p->car_damage.kind];
     const float turn = p->car.collider.angle / _PC_DEGREES;
     const float x = at[0] - p->car.collider.center[0];
@@ -30,9 +29,8 @@ bool _pc_is_near_player(const PC_WORLD *w, const PC_VEC2 at, float reach)
 }
 
 /* True if the nose, the middle or the tail of the player's is over the area. */
-bool _pc_is_on_area(const PC_WORLD *w, const PC_SERVICE *s)
+bool _pc_is_on_area(const PC_PLAYER *p, const PC_SERVICE *s)
 {
-    const PC_PLAYER *p = &w->players[0];
     const PC_POLYGON *car = &p->car.collider;
     const float half = pc_fleet[p->car_damage.kind].length / 2.0f;
     const float turn = car->angle / _PC_DEGREES;
@@ -53,9 +51,8 @@ bool _pc_is_on_area(const PC_WORLD *w, const PC_SERVICE *s)
     return false;
 }
 
-void _pc_step_items(PC_WORLD *w)
+void _pc_step_items(PC_WORLD *w, PC_PLAYER *p)
 {
-    PC_PLAYER *p = &w->players[0];
     int i;
 
     if (p->sail_steps > 0 && --p->sail_steps == 0) {
@@ -69,7 +66,7 @@ void _pc_step_items(PC_WORLD *w)
             continue;
         }
         /* Not from the water under a bridge, nor in the air. */
-        if (fabsf(p->car_z) > LAND || !_pc_is_near_player(w, item->at, REACH)) {
+        if (fabsf(p->car_z) > LAND || !_pc_is_near_player(p, item->at, REACH)) {
             continue;
         }
         item->wait = BACK_STEPS;
@@ -78,7 +75,7 @@ void _pc_step_items(PC_WORLD *w)
             p->fuel = fminf(p->fuel + FUEL, 1.0f);
             break;
         case PC_ITEM_WRENCH:
-            _pc_repair_player(w, REPAIR);
+            _pc_repair_player(p, REPAIR);
             break;
         case PC_ITEM_HELM:
             if (!p->sails || p->sail_steps > 0) { /* the trial has no end */

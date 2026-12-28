@@ -6,13 +6,14 @@
 #include "world_internal.h"
 
 /* True if no vehicle or loose thing is where the player's would stand. */
-static bool is_free(const PC_WORLD *w, const PC_VEC2 at, const PC_VEC2 way)
+static bool is_free(const PC_WORLD *w, const PC_PLAYER *p, const PC_VEC2 at,
+                    const PC_VEC2 way)
 {
     PC_VEHICLE car;
     PC_VEC2 push;
     int i;
 
-    _pc_stand_vehicle(&car, w->players[0].car_damage.kind, at, way);
+    _pc_stand_vehicle(&car, p->car_damage.kind, at, way);
     for (i = 0; i < PC_WORLD_BODY_COUNT; i++) {
         if (pc_collide_polygons(&car.collider, &w->bodies[i].shape, push)) {
             return false;
@@ -32,9 +33,8 @@ static bool is_free(const PC_WORLD *w, const PC_VEC2 at, const PC_VEC2 way)
     return true;
 }
 
-void _pc_tow_player(PC_WORLD *w)
+void _pc_tow_player(PC_WORLD *w, PC_PLAYER *p)
 {
-    PC_PLAYER *p = &w->players[0];
     const float *car = p->car.collider.center;
     float nearest = INFINITY;
     PC_VEC2 at, way;
@@ -50,7 +50,7 @@ void _pc_tow_player(PC_WORLD *w)
 
         pc_get_service_place(s, (s->from + s->to) / 2.0f, 0.0f, place);
         if (s->kind == PC_SERVICE_REPAIR && away < nearest &&
-            is_free(w, place, facing)) {
+            is_free(w, p, place, facing)) {
             nearest = away;
             at[0] = place[0];
             at[1] = place[1];
@@ -59,9 +59,9 @@ void _pc_tow_player(PC_WORLD *w)
         }
     }
     if (nearest == INFINITY) { /* no garage, or none is free */
-        _pc_find_road(w, at, way);
+        _pc_find_road(w, p, at, way);
     }
-    _pc_lose_all(w);
+    _pc_lose_all(p);
     pc_init_damage(&p->car_damage, p->car_damage.kind);
-    _pc_put_player(w, at, way);
+    _pc_put_player(w, p, at, way);
 }

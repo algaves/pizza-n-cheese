@@ -174,16 +174,17 @@ static bool may_leave(const PC_WORLD *w, int slot)
 
 void _pc_step_events(PC_WORLD *w)
 {
+    PC_PLAYER *p = &w->players[0];
     PC_EVENTS *e = &w->events;
     PC_EMERGENCY *now = &e->now;
-    const PC_WANTED *wanted = &w->players[0].wanted;
+    const PC_WANTED *wanted = &p->wanted;
     const uint32_t step = w->traffic.step;
     int i, left = 0;
 
     if (!e->on || w->traffic.count == 0) {
         return;
     }
-    _pc_step_wanted(w);
+    _pc_step_wanted(w, p);
     if (now->kind == PC_EMERGENCY_NONE) {
         if (step >= e->next_step && !wanted->on) {
             const bool started = start_event(w);

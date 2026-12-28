@@ -21,7 +21,7 @@ bool _pc_get_player_craft(const PC_DRIVE_SCENE *scene, const PC_POSE *pose,
     c->yaw = (float)car->angular_velocity;
     c->length = pc_fleet[p->car_damage.kind].length;
     c->width = pc_fleet[p->car_damage.kind].width;
-    return p->sails && !pc_is_aboard(&scene->world);
+    return p->sails && !pc_is_aboard(p);
 }
 
 /* The ripples or the foam of one, z from the land. */
@@ -53,7 +53,8 @@ void _pc_draw_hull(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                    _PC_LAYER layer, const float eye[2],
                    const _PC_SCOPE *scope, bool collar)
 {
-    const float z = scene->world.players[0].car_z;
+    const PC_PLAYER *p = &scene->world.players[0];
+    const float z = p->car_z;
     PC_CRAFT c;
 
     if (!_pc_get_player_craft(scene, &scope->car, &c) ||
@@ -64,7 +65,7 @@ void _pc_draw_hull(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     if (!collar &&
         (hypotf(c.f, c.r) >= 1.2f || !scene->tracks.wheels[0].wet ||
          fabsf(pc_get_world_height(&scene->world, c.at[0], c.at[1],
-                                   pc_is_player_low(&scene->world)) -
+                                   pc_is_player_low(&scene->world, p)) -
                z) >= 4.0f)) {
         return;
     }

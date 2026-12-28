@@ -20,7 +20,7 @@ static float find_goals(const PC_WORLD *w, float *cost)
     PC_VEC2 at, going;
     int i, k;
 
-    _pc_get_player_motion(w, at, going);
+    _pc_get_player_motion(&w->players[0], at, going);
     for (i = 0; i < map->track_count; i++) {
         const PC_TRACK *t = &map->tracks[i];
 

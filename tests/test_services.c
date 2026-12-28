@@ -124,21 +124,21 @@ static void test_empty(void)
     put_player(-900.0f, 700.0f, 0.0f);
     player->fuel = 0.0f;
     step(&go, 600);
-    speed = pc_get_player_speed(&world);
+    speed = pc_get_player_speed(player);
     CHECK(speed > 3.0f && speed < 7.5f);
     CHECK(player->car.collider.center[0] > -900.0f + 20.0f);
     step(&back, 600);
-    speed = pc_get_player_speed(&world);
+    speed = pc_get_player_speed(player);
     CHECK(speed > 3.0f && speed < 7.5f && player->car.velocity[0] < 0.0f);
 
     put_player(-900.0f, 700.0f, 0.0f);
     player->car.velocity[0] =
         10.0f * player->handling.pixels_per_meter / player->car.ppu;
     step(&go, 60); /* it rolls on, and is not driven */
-    CHECK(pc_get_player_speed(&world) < 36.0f);
-    speed = pc_get_player_speed(&world);
+    CHECK(pc_get_player_speed(player) < 36.0f);
+    speed = pc_get_player_speed(player);
     step(&back, 60);
-    CHECK(pc_get_player_speed(&world) < speed - 8.0f);
+    CHECK(pc_get_player_speed(player) < speed - 8.0f);
     CHECK(player->fuel == 0.0f);
 }
 
@@ -177,16 +177,16 @@ static void set_damage(float zones, float engine)
 static void test_garage(void)
 {
     load("building garage 600 600");
-    CLOSE(pc_get_player_health(&world), 1.0, 1e-6);
+    CLOSE(pc_get_player_health(player), 1.0, 1e-6);
     /* The wall is at 655 and the street at 681. */
     put_player(600.0f, 668.0f, 180.0f);
     set_damage(0.5f, 0.25f);
-    CLOSE(pc_get_player_health(&world), 1.0 - 2.5 / 3.0, 1e-5);
+    CLOSE(pc_get_player_health(player), 1.0 - 2.5 / 3.0, 1e-5);
     step(&idle, 120);
     CLOSE(player->car_damage.zones[PC_ZONE_LEFT], 0.25, 0.01);
     CLOSE(player->car_damage.engine, 0.0, 0.01);
     step(&idle, 180);
-    CLOSE(pc_get_player_health(&world), 1.0, 1e-6);
+    CLOSE(pc_get_player_health(player), 1.0, 1e-6);
     /* Nose in is enough; beside it is not. */
     put_player(600.0f, 685.0f, 270.0f);
     set_damage(0.5f, 0.0f);
@@ -217,7 +217,7 @@ static void test_tow(void)
     CLOSE(fabsf(remainderf(player->car.collider.angle, 360.0f)), 180.0, 1e-2);
     CLOSE(player->view.position[0], 600.0, 1.0);
     CLOSE(player->view.zoom_factor, 1.5, 1e-6);
-    CLOSE(pc_get_player_health(&world), 1.0, 1e-6);
+    CLOSE(pc_get_player_health(player), 1.0, 1e-6);
     CLOSE(player->fuel, 0.25, 1e-6); /* it is no filling station */
     step(&idle, 1);
     CHECK(!player->sunk && !player->touching);
@@ -237,7 +237,7 @@ static void test_tow(void)
     put_player(300.0f, 100.0f, 0.0f);
     set_damage(1.0f, 1.0f);
     step(&idle, 1);
-    CHECK(player->sunk && pc_get_player_health(&world) == 1.0f);
+    CHECK(player->sunk && pc_get_player_health(player) == 1.0f);
     CLOSE(player->car.collider.center[0], 0.0, 1e-2);
 }
 

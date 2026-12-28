@@ -77,7 +77,7 @@ static void step_bow(PC_TRACKS *t, PC_WAKE *wake, const PC_WORLD *w,
         wave->life = way->lasts *
                      _pc_mix(1.5f, 2.6f, _pc_smooth(1.0f, 8.0f, v));
         wave->z = pc_get_world_height(w, point.at[0], point.at[1],
-                                      pc_is_player_low(w));
+                                      pc_is_player_low(w, &w->players[0]));
         wave->top = pc_find_ramp(&w->heights, point.at[0], point.at[1],
                                  &along) != NULL;
     }

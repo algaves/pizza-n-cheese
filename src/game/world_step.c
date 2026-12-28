@@ -1,144 +1,33 @@
-#include <math.h>
-
-#include "pc/world.h"
-
-#include "pc/collision.h"
-#include "pc/ground.h"
+/* The order of a step. */
 #include "pc/timestep.h"
-#include "pc/van.h"
 
 #include "boat_internal.h"
 #include "people_internal.h"
-#include "walker_internal.h"
 #include "world_internal.h"
 
-#define ZOOM_NOTCHES_PER_S 6.0f /* with the key or stick held */
-#define SENSOR_REACH 40.0f /* farther than its corners from its center */
-
-void pc_step_world(PC_WORLD *w, const PC_INPUT *input)
+/*
+ * Each player does what is his alone; the traffic, the solver, the boats and
+ * the people know players[0] and no other yet.
+ */
+void pc_step_world(PC_WORLD *w, const PC_INPUT inputs[])
 {
-    PC_PLAYER *p = &w->players[0];
     const float dt = (float)(PC_STEP_MS / 1000.0);
     const PC_TERRAIN_MAP map = pc_get_world_map(w);
-    PC_POLYGON *car = &p->car.collider;
-    PC_GROUND ground;
-    PC_HANDLING handling; /* as the damage leaves it */
-    PC_HIT_REF refs[_PC_MAX_OBSTACLES];
-    PC_VEC2 moved, move;
-    int i, count;
-    PC_CONTROLS controls = input->controls; /* what the car is driven with */
-    PC_DAMAGE kept;                /* the van's, while it is on a boat */
-    PC_VEHICLE before;
-    PC_TERRAIN_TYPE under;
-    bool spanned;
+    _PC_TURN turns[PC_MAX_PLAYERS];
+    int i;
 
-    _pc_use_input(w, input);
-    if (p->walker.start_steps > 0 || pc_is_on_foot(w)) {
-        p->walker.start_steps -= p->walker.start_steps > 0;
-        controls.throttle = controls.steering = 0.0f;
-        controls.handbrake = true;
-    }
-    /* Half sunk it cannot drive out; the zoom is the camera's. */
-    if (p->sea_steps >= PC_SEA_CONTROL_STEPS) {
-        controls.throttle = controls.steering = 0.0f;
-        controls.handbrake = false;
-    }
-    if (!pc_is_aboard(w)) { /* a boat burns none */
-        _pc_limit_empty(w, &controls);
-    }
-    moved[0] = -car->center[0];
-    moved[1] = -car->center[1];
-    _pc_use_seat(w, input->seat);
-    p->delivery.loaded = p->delivery.dropped = p->delivery.rang = false;
-    p->delivery.tossed = false;
-    p->delivery.late = p->delivery.lost = false;
-    kept = p->car_damage;
-    before = p->car;
-
-    pc_apply_damage(&handling, &p->handling, &p->car_damage);
-    pc_sample_ground(&ground, &p->car, &handling, &map);
-    /* Under a clear span it is not on the asphalt that the tiles have there. */
-    spanned = pc_is_player_low(w) &&
-              pc_has_span(&w->heights, car->center[0], car->center[1]);
-    under = pc_get_world_terrain(w, car->center[0], car->center[1], spanned);
-    /* The sea all but stops a car: what sails goes as in the shallows. */
-    if (spanned || (p->sails && under == PC_TERRAIN_SEA)) {
-        const PC_TERRAIN *t =
-            pc_get_terrain(p->sails && under == PC_TERRAIN_SEA
-                               ? PC_TERRAIN_WATER
-                               : under);
-
-        ground = (PC_GROUND){{t->grip, t->grip},
-                             {t->stiffness, t->stiffness},
-                             {t->rolling, t->rolling},
-                             t->drag};
-    }
-    if (pc_is_aboard(w)) {
-        const int kind = w->boats.items[p->aboard - 1].kind;
-
-        _pc_drive_boat(&p->car, (PC_BOAT_KIND)kind, &controls, dt);
-    } else {
-        if (!_pc_is_airborne(w)) {
-            pc_drive_vehicle_on(&p->car, &handling, &ground, &controls, dt);
-        }
-        _pc_step_fall(w, &handling, dt, &before);
-    }
-    p->throttle = controls.throttle;
-    if (!pc_is_aboard(w)) { /* a boat has its own */
-        const float tank = pc_get_van(p->car_damage.kind)->tank_seconds;
-
-        p->fuel = fmaxf(p->fuel - fabsf(controls.throttle) * dt / tank, 0.0f);
+    for (i = 0; i < w->player_count; i++) {
+        _pc_start_player(w, &w->players[i], &inputs[i], &map, &turns[i], dt);
     }
     _pc_drive_traffic(w, &map, dt);
     _pc_step_bodies(w, &map, dt);
-    _pc_step_boats(w, &before, dt); /* it adds to the bodies' hits */
-    if (pc_is_aboard(w)) {
-        p->car_damage = kept;
+    _pc_step_boats(w, &turns[0].before, dt); /* it adds to the bodies' hits */
+    _pc_count_sea_steps(w, &map);
+    for (i = 0; i < w->player_count; i++) {
+        _pc_finish_player(w, &w->players[i], &inputs[i], &turns[i], dt);
     }
-    _pc_step_water(w, &map); /* before the sensor follows the car */
-    _pc_step_services(w, dt);
-    if (!pc_is_on_foot(w)) { /* they are the van's */
-        _pc_step_items(w);
-    }
-    _pc_step_walker(w, &input->controls, dt);
-    _pc_step_delivery(w, input->controls.horn);
-
-    moved[0] += car->center[0];
-    moved[1] += car->center[1];
-    pc_translate_polygon(&p->sensor, moved);
-    pc_rotate_polygon(&p->sensor, p->sensor.angle - car->angle, car->center);
-
-    p->sensor_hit = false;
-    for (i = 0; i < PC_WORLD_BODY_COUNT; i++) {
-        p->sensor_hit = p->sensor_hit ||
-                        pc_collide_polygons(&p->sensor, &w->bodies[i].shape,
-                                            move);
-    }
-    for (i = 0; i < w->parked_count; i++) {
-        p->sensor_hit = p->sensor_hit ||
-                        pc_collide_polygons(&p->sensor, &w->parked[i].shape,
-                                            move);
-    }
-    for (i = 0; i < w->traffic.count; i++) {
-        p->sensor_hit =
-            p->sensor_hit ||
-            (pc_collide_polygons(&p->sensor,
-                                 &w->traffic.cars[i].vehicle.collider, move) &&
-             !_pc_is_above_player(
-                 w, w->traffic.cars[i].vehicle.collider.center));
-    }
-    count = _pc_find_obstacles(w, p->sensor.center, SENSOR_REACH, refs,
-                               _PC_MAX_OBSTACLES);
-    for (i = 0; i < count && !p->sensor_hit; i++) {
-        PC_BODY body;
-
-        _pc_get_obstacle(w, refs[i], &body);
-        p->sensor_hit = pc_collide_polygons(&p->sensor, &body.shape, move) &&
-                        !_pc_is_above_player(w, body.shape.center);
-    }
-
-    pc_zoom_camera(&p->view, input->controls.zoom * ZOOM_NOTCHES_PER_S * dt);
-    _pc_update_view(w, dt);
     _pc_step_people(w, dt); /* it moves them out of everything */
-    _pc_note_offences(w, &before);
+    for (i = 0; i < w->player_count; i++) {
+        _pc_note_offences(w, &w->players[i], &turns[i].before);
+    }
 }

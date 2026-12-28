@@ -59,7 +59,7 @@ void pc_get_boat_velocity(const PC_VEHICLE *v, PC_VEC2 out);
 typedef enum PC_BOAT_STATE {
     PC_BOAT_MOORED, /* nothing moves it */
     PC_BOAT_SAILING,
-    PC_BOAT_BOARDED /* by the player: PC_WORLD.car moves it */
+    PC_BOAT_BOARDED /* by a player: PC_PLAYER.car moves it */
 } PC_BOAT_STATE;
 
 typedef struct PC_BOAT {

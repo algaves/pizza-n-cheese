@@ -41,12 +41,13 @@ static void init_hit(PC_HIT *hit, const _PC_SCRATCH *s, const PC_CONTACT *c)
 static int8_t damage(PC_WORLD *w, PC_HIT_REF ref, const PC_CONTACT *c,
                      float severity)
 {
-    PC_PLAYER *p = &w->players[0];
     const float *from = c->points[0];
     const float *to = c->points[c->count - 1];
 
     /* The world still has the poses that the contacts were found with. */
     if (ref.type == PC_HIT_CAR) {
+        PC_PLAYER *p = &w->players[ref.index];
+
         return (int8_t)pc_add_damage(
             &p->car_damage, &p->car.collider, from, to,
             severity * pc_get_van(p->car_damage.kind)->armour);
@@ -68,7 +69,9 @@ static void step_damage(PC_WORLD *w, float dt)
 {
     int i;
 
-    pc_step_damage(&w->players[0].car_damage, dt);
+    for (i = 0; i < w->player_count; i++) {
+        pc_step_damage(&w->players[i].car_damage, dt);
+    }
     for (i = 0; i < w->parked_count; i++) {
         pc_step_damage(&w->parked_damage[i], dt);
     }

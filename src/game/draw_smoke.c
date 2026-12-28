@@ -106,14 +106,15 @@ static int count_puffs(const PC_SMOKE *smoke)
 
 void _pc_step_smoke(PC_DRIVE_SCENE *scene)
 {
+    const PC_PLAYER *p = &scene->world.players[0];
     const PC_HIT_REF car = {PC_HIT_CAR, 0};
     PC_WORLD_VEHICLE vehicle;
 
     pc_step_smoke(&scene->smoke);
-    if (scene->tracks.sinking[0].count == 0 && !pc_is_aboard(&scene->world) &&
-        !pc_is_player_under_span(&scene->world) && /* it would be over it */
+    if (scene->tracks.sinking[0].count == 0 && !pc_is_aboard(p) &&
+        !pc_is_player_under_span(&scene->world, p) && /* it would be over it */
         pc_get_world_vehicle(&scene->world, car, &vehicle)) {
-        if (!pc_is_on_foot(&scene->world)) { /* the engine is off */
+        if (!pc_is_on_foot(p)) { /* the engine is off */
             pc_emit_exhaust(&scene->smoke, 0, &vehicle);
         }
         pc_emit_engine_smoke(&scene->smoke, 0, &vehicle);

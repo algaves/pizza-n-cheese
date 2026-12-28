@@ -48,8 +48,10 @@ static inline const PC_SEA_PLACE *_pc_get_sea_place(const PC_SEA_ROUTE *r,
 /* True if he is on the water below a vehicle there, so not in its way. */
 static inline bool _pc_is_player_below(const PC_WORLD *w, const PC_VEC2 at)
 {
-    return pc_is_aboard(w) ||
-           (pc_is_player_low(w) &&
+    const PC_PLAYER *p = &w->players[0];
+
+    return pc_is_aboard(p) ||
+           (pc_is_player_low(w, p) &&
             pc_get_height(&w->heights, at[0], at[1]) >=
                 -w->heights.drop / 2.0f);
 }
@@ -70,15 +72,15 @@ float _pc_get_shape_distance(const PC_POLYGON *p, const PC_VEC2 at);
 
 /*
  * Leaves the boat where it is, if he is aboard, with the van's handling back.
- * The caller must then put PC_WORLD.car and car_z somewhere.
+ * The caller must then put PC_PLAYER.car and car_z somewhere.
  */
-void _pc_drop_boat(PC_WORLD *w);
+void _pc_drop_boat(PC_WORLD *w, PC_PLAYER *p);
 
 /* The boats against each other and the player, with their hits. */
 void _pc_collide_boats(PC_WORLD *w);
 /*
  * All of the above, after the bodies' step, which starts the hits. player is
- * PC_WORLD.car before the step.
+ * players[0].car before the step.
  */
 void _pc_step_boats(PC_WORLD *w, const PC_VEHICLE *player, float dt);
 

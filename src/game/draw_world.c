@@ -113,13 +113,15 @@ static void draw_player(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 void _pc_draw_low_player(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                          const _PC_SCOPE *scope)
 {
-    if (pc_is_aboard(&scene->world) ||
-        !pc_is_player_under_span(&scene->world)) {
+    const PC_PLAYER *p = &scene->world.players[0];
+
+    if (pc_is_aboard(p) ||
+        !pc_is_player_under_span(&scene->world, p)) {
         return;
     }
     _pc_draw_player_shadow(g, scene, scope);
     _pc_set_height_view(g, &scope->view, _pc_get_eye(scope)->position,
-                        scene->world.players[0].car_z);
+                        p->car_z);
     draw_player(g, scene, &scope->car, scope->zoom);
     pc_set_graphics_view(g, &scope->view);
 }
@@ -127,6 +129,7 @@ void _pc_draw_low_player(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 static void draw_node(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                       const PC_NODE *node, const _PC_SCOPE *scope)
 {
+    const PC_PLAYER *p = &scene->world.players[0];
     const float zoom = scope->zoom;
     PC_POSE pose;
 
@@ -159,8 +162,8 @@ static void draw_node(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         _pc_draw_beacons(g, scene, node->link, &pose);
         break;
     case _PC_DRIVE_SPRITE:
-        if (!pc_is_aboard(&scene->world) && /* else with the boats */
-            !pc_is_player_under_span(&scene->world)) {
+        if (!pc_is_aboard(p) && /* else with the boats */
+            !pc_is_player_under_span(&scene->world, p)) {
             draw_player(g, scene, &pose, zoom);
         }
         break;
@@ -268,7 +271,7 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
 
     scope.car.position[0] = eye[0];
     scope.car.position[1] = eye[1];
-    scope.on_foot = pc_is_on_foot(&scene->world);
+    scope.on_foot = pc_is_on_foot(player);
     if (scope.on_foot) { /* it is over him: the walls lean away from there */
         const PC_PERSON *p = &player->walker.person;
 

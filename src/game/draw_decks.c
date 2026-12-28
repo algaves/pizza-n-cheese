@@ -68,7 +68,7 @@ static HOLE find_hole(const PC_WORLD *w, const PC_POSE *player)
                  {cosf(turn), sinf(turn)},
                  pc_fleet[p->car_damage.kind].length / 2.0f};
 
-    if (pc_is_aboard(w)) {
+    if (pc_is_aboard(p)) {
         const PC_BOAT *b = &w->boats.items[p->aboard - 1];
 
         hole.half = pc_boats[b->kind].length / 2.0f;
@@ -156,7 +156,7 @@ void _pc_draw_deck(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, int column,
         return;
     }
     squares = ground->deck_squares[slot];
-    if (!shadow && pc_is_player_low(&scene->world)) {
+    if (!shadow && pc_is_player_low(&scene->world, &scene->world.players[0])) {
         squares &= ~draw_thin(g, scene, ground->decks[slot], cell, squares,
                               player);
     }

@@ -58,9 +58,9 @@ static void test_seat(void)
     PC_VEC2 at;
 
     load();
-    CHECK(!pc_is_on_foot(&world)); /* the world starts in the van */
+    CHECK(!pc_is_on_foot(player)); /* the world starts in the van */
     ask();
-    CHECK(pc_is_on_foot(&world));
+    CHECK(pc_is_on_foot(player));
     CHECK(him[1] < car[1] - 8.0f); /* the driver's side, heading east */
     at[0] = car[0];
     run(&ahead, 2 * SECOND);
@@ -70,14 +70,14 @@ static void test_seat(void)
     load();
     ask();
     ask();
-    CHECK(!pc_is_on_foot(&world));
+    CHECK(!pc_is_on_foot(player));
     at[0] = car[0];
     run(&ahead, PC_START_STEPS - 2);
     CHECK(car[0] == at[0]);
     run(&ahead, 2 * SECOND);
     CHECK(car[0] > at[0] + 10.0f);
     ask(); /* it moves */
-    CHECK(!pc_is_on_foot(&world));
+    CHECK(!pc_is_on_foot(player));
 }
 
 /* Where a second of walking that way takes him, from the van's side. */
@@ -122,7 +122,8 @@ static bool has_room(const PC_STOP *stop, const _PC_MOVERS *none)
             const PC_VEC2 at = {stop->door[0] + (float)x,
                                 stop->door[1] + (float)y};
 
-            if (x * x + y * y <= 144 && _pc_can_walk(&world, none, at, at)) {
+            if (x * x + y * y <= 144 &&
+                _pc_can_walk(&world, player, none, at, at)) {
                 return true;
             }
         }
@@ -162,7 +163,7 @@ static void test_walls(void)
             const PC_VEC2 to = {at[0] - s->way[0] * 0.4f,
                                 at[1] - s->way[1] * 0.4f};
 
-            if (!_pc_can_walk(&world, &none, at, to)) {
+            if (!_pc_can_walk(&world, player, &none, at, to)) {
                 break;
             }
             at[0] = to[0];
@@ -202,7 +203,7 @@ static void test_sea_walls(void)
             for (k = 0; k < 80; k++) {
                 const PC_VEC2 to = {at[0] + 0.4f, at[1]};
 
-                if (!_pc_can_walk(&world, &none, at, to)) {
+                if (!_pc_can_walk(&world, player, &none, at, to)) {
                     break;
                 }
                 at[0] = to[0];
@@ -240,7 +241,7 @@ static void test_decks(void)
                     const PC_VEC2 to = {at[0] + ways[i][0],
                                         at[1] + ways[i][1]};
 
-                    if (!_pc_can_walk(&world, &none, at, to)) {
+                    if (!_pc_can_walk(&world, player, &none, at, to)) {
                         break;
                     }
                     at[0] = to[0];
@@ -355,7 +356,7 @@ static void test_swap(void)
     slot = stand_by(PC_FLEET_DELIVERY_D);
     CHECK(slot >= 0);
     ask();
-    CHECK(!pc_is_on_foot(&world));
+    CHECK(!pc_is_on_foot(player));
     CHECK(world.parked_count == count);
     CHECK(player->car_damage.kind == PC_FLEET_DELIVERY_D);
     CHECK(player->car_damage.engine == 0.0f && player->fuel == 1.0f);
@@ -375,7 +376,7 @@ static void test_swap(void)
     ask();
     CHECK(stand_by(PC_FLEET_WAGON) >= 0);
     ask();
-    CHECK(pc_is_on_foot(&world));
+    CHECK(pc_is_on_foot(player));
 }
 
 /* Steps until he is at the wheel or on foot; -1 if never. */
@@ -415,7 +416,7 @@ static void test_sequence(void)
     ask();
     CHECK(player->walker.seat == PC_SEAT_GETTING_IN);
     CHECK(run_sequence(&ahead) > SECOND);
-    CHECK(!pc_is_on_foot(&world) && !player->walker.person.alive);
+    CHECK(!pc_is_on_foot(player) && !player->walker.person.alive);
     CHECK(player->walker.door == 0 && car[0] == x);
     /* The engine started as the door began to close. */
     CHECK(player->walker.start_steps > 0 &&
@@ -448,7 +449,7 @@ static void test_blocked_doors(void)
             CHECK(player->walker.side == 1);
             CHECK(run_sequence(&idle) > 0);
         } else {
-            CHECK(!pc_is_on_foot(&world));
+            CHECK(!pc_is_on_foot(player));
         }
     }
 }

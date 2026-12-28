@@ -26,7 +26,7 @@ void _pc_step_horn(PC_SOUND_MIX *m, const PC_WORLD *w,
     float pitch;
     PC_SOUND sound = pc_get_horn(p->car_damage.kind, &pitch);
 
-    if (pc_is_aboard(w)) {
+    if (pc_is_aboard(p)) {
         sound = PC_SOUND_HORN_BOAT;
         pitch = 1.0f;
     }
@@ -66,10 +66,10 @@ static bool is_kept(const PC_WORLD *w, int i)
                          pc_fleet[player->car_damage.kind].length) / 2.0f +
                         AHEAD;
 
-    return !_pc_is_above_player(w, p->center) && hypotf(dx, dy) <= NEAR &&
-           car->state == PC_TRAFFIC_DRIVING &&
+    return !_pc_is_above_player(w, player, p->center) &&
+           hypotf(dx, dy) <= NEAR && car->state == PC_TRAFFIC_DRIVING &&
            car->still >= WAITING && ahead >= 0.0f && ahead <= reach &&
-           fabsf(aside) < ASIDE && pc_get_player_speed(w) < 3.6f * SLOW &&
+           fabsf(aside) < ASIDE && pc_get_player_speed(player) < 3.6f * SLOW &&
            (car->route[0] >= w->traffic.map.lane_count ||
             _pc_get_lane_lamp(&w->traffic, car->route[0]) != PC_LAMP_RED);
 }

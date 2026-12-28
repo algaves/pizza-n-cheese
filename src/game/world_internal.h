@@ -78,7 +78,8 @@ void _pc_add_near_obstacles(const PC_WORLD *w, const PC_BODY *player,
                             _PC_SCRATCH *s);
 
 /* spans.c. True if what is at that place is up on the land, and he is not. */
-bool _pc_is_above_player(const PC_WORLD *w, const PC_VEC2 at);
+bool _pc_is_above_player(const PC_WORLD *w, const PC_PLAYER *p,
+                         const PC_VEC2 at);
 /* Takes out the contacts of his with what passes over him; how many are left. */
 int _pc_drop_contacts_above(const PC_WORLD *w, const _PC_SCRATCH *s,
                             PC_CONTACT *contacts, int count);
@@ -87,6 +88,23 @@ int _pc_drop_contacts_above(const PC_WORLD *w, const _PC_SCRATCH *s,
 void _pc_record_hits(PC_WORLD *w, const _PC_SCRATCH *s,
                      const PC_CONTACT *contacts, float (*impulses)[2],
                      int count, float dt);
+
+/* --- A player's own part of a step: world_player.c --- */
+
+/* What the end of his part needs from its start. */
+typedef struct _PC_TURN {
+    PC_CONTROLS controls; /* what the car is driven with */
+    PC_DAMAGE kept;       /* the van's, while it is on a boat */
+    PC_VEHICLE before;
+    PC_VEC2 from; /* where the car was before all of it */
+} _PC_TURN;
+
+/* What he asks for, and his car driven; before everything else moves. */
+void _pc_start_player(PC_WORLD *w, PC_PLAYER *p, const PC_INPUT *input,
+                      const PC_TERRAIN_MAP *map, _PC_TURN *turn, float dt);
+/* The sea, the services, the walk, the delivery, his sensor and his view. */
+void _pc_finish_player(PC_WORLD *w, PC_PLAYER *p, const PC_INPUT *input,
+                       const _PC_TURN *turn, float dt);
 
 /* Steps the loose bodies, then collides them and the car. */
 void _pc_step_bodies(PC_WORLD *w, const PC_TERRAIN_MAP *map, float dt);
@@ -110,7 +128,7 @@ void _pc_get_player_handling(PC_HANDLING *h, PC_FLEET_KIND kind);
 /* True for the delivery vehicles, the only ones that the player takes. */
 bool _pc_is_van(PC_FLEET_KIND kind);
 /* walker_swap.c. The player's van and the parked one in slot i change places. */
-void _pc_swap_van(PC_WORLD *w, int i);
+void _pc_swap_van(PC_WORLD *w, PC_PLAYER *p, int i);
 /* Each vehicle looks around 15 times a second. */
 #define _PC_THINK_STEPS 8
 /*
@@ -139,31 +157,35 @@ bool _pc_is_place_open(const PC_WORLD *w, int index, const PC_VEC2 place,
 /* As new, standing there and facing along way. */
 void _pc_stand_vehicle(PC_VEHICLE *v, PC_FLEET_KIND kind, const PC_VEC2 at,
                        const PC_VEC2 way);
-/* Counts the steps in the sea, and takes the player's car out of it. */
 /* world_fall.c. before: the car as it was at the start of the step. */
-bool _pc_is_airborne(const PC_WORLD *w);
-void _pc_step_fall(PC_WORLD *w, const PC_HANDLING *handling, float dt,
-                   const PC_VEHICLE *before);
-void _pc_step_water(PC_WORLD *w, const PC_TERRAIN_MAP *map);
+bool _pc_is_airborne(const PC_WORLD *w, const PC_PLAYER *p);
+void _pc_step_fall(PC_WORLD *w, PC_PLAYER *p, const PC_HANDLING *handling,
+                   float dt, const PC_VEHICLE *before);
+/* world_water.c. The traffic's steps in the sea; */
+void _pc_count_sea_steps(PC_WORLD *w, const PC_TERRAIN_MAP *map);
+/* and his, which takes his car out of it. */
+void _pc_step_water(PC_WORLD *w, PC_PLAYER *p);
 /* world_services.c. With an empty tank the engine only drives at a crawl. */
-void _pc_limit_empty(const PC_WORLD *w, PC_CONTROLS *controls);
+void _pc_limit_empty(const PC_PLAYER *p, PC_CONTROLS *controls);
 /* The nearest place of a lane with nothing on it, or where the game starts. */
-void _pc_find_road(const PC_WORLD *w, PC_VEC2 at, PC_VEC2 way);
+void _pc_find_road(const PC_WORLD *w, const PC_PLAYER *p, PC_VEC2 at,
+                   PC_VEC2 way);
 /* Stands the player's car there, and the view with it: a cut. */
-void _pc_put_player(PC_WORLD *w, const PC_VEC2 at, const PC_VEC2 way);
+void _pc_put_player(PC_WORLD *w, PC_PLAYER *p, const PC_VEC2 at,
+                    const PC_VEC2 way);
 /* To the nearest garage with room, or else to a road, repaired. */
-void _pc_tow_player(PC_WORLD *w);
+void _pc_tow_player(PC_WORLD *w, PC_PLAYER *p);
 /* Takes so much off the damage of each zone and of the engine. */
-void _pc_repair_player(PC_WORLD *w, float amount);
+void _pc_repair_player(PC_PLAYER *p, float amount);
 /*
  * Fills the tank of the player who stands before a filling station, repairs
  * him before a garage, and tows him there if he has no health left.
  */
-void _pc_step_services(PC_WORLD *w, float dt);
+void _pc_step_services(PC_WORLD *w, PC_PLAYER *p, float dt);
 /* True if at is within reach of the player's vehicle's sides. */
-bool _pc_is_near_player(const PC_WORLD *w, const PC_VEC2 at, float reach);
+bool _pc_is_near_player(const PC_PLAYER *p, const PC_VEC2 at, float reach);
 /* True if some of the player's vehicle stands on the ground of a PC_SERVICE. */
-bool _pc_is_on_area(const PC_WORLD *w, const PC_SERVICE *s);
+bool _pc_is_on_area(const PC_PLAYER *p, const PC_SERVICE *s);
 /* stop_door.c: where one on foot stands, on the pavement before the door. */
 void _pc_set_door(PC_STOP *stop, const PC_LEVEL *level,
                   const PC_ROAD_NETWORK *network);
@@ -175,24 +197,24 @@ void _pc_clear_doors(PC_WORLD *w);
 /* After the traffic's map: NULL, or what did not fit. */
 const char *_pc_add_stops(PC_WORLD *w, const PC_LEVEL *level,
                           const PC_ROAD_NETWORK *network);
-void _pc_step_delivery(PC_WORLD *w, bool horn);
+void _pc_step_delivery(PC_WORLD *w, PC_PLAYER *p, bool horn);
 /* delivery_toss.c */
 void _pc_step_tosses(PC_DELIVERY *d);
-void _pc_toss_pizza(PC_WORLD *w, bool horn);
+void _pc_toss_pizza(PC_WORLD *w, PC_PLAYER *p, bool horn);
 /* delivery_cook.c. A van's worth into the oven, and a step of it there. */
-void _pc_start_batch(PC_WORLD *w);
+void _pc_start_batch(PC_PLAYER *p);
 void _pc_cook(PC_DELIVERY *d);
 /* delivery_hand.c. The pizzas taken at a door, handed over and lost. */
-void _pc_take_pizzas(PC_WORLD *w);
-void _pc_hand_over(PC_WORLD *w);
-void _pc_lose_pizza(PC_WORLD *w);
+void _pc_take_pizzas(PC_WORLD *w, PC_PLAYER *p);
+void _pc_hand_over(PC_WORLD *w, PC_PLAYER *p);
+void _pc_lose_pizza(PC_PLAYER *p);
 /* delivery_loss.c. By the step's crashes; and all, to the sea or the tow. */
-void _pc_lose_in_crashes(PC_WORLD *w);
-void _pc_lose_all(PC_WORLD *w);
+void _pc_lose_in_crashes(PC_WORLD *w, PC_PLAYER *p);
+void _pc_lose_all(PC_PLAYER *p);
 /* Back to a pizzeria once no order is open. */
 void _pc_close_round(PC_DELIVERY *d);
 /* delivery_round.c. The drawn orders into a round, each with its time. */
-void _pc_set_round(PC_WORLD *w);
+void _pc_set_round(PC_WORLD *w, PC_PLAYER *p);
 /* delivery_pay.c. A step of every open order's clock. */
 void _pc_run_clocks(PC_DELIVERY *d);
 void _pc_pay_order(PC_DELIVERY *d, int order, int price);
@@ -202,21 +224,21 @@ void _pc_pay_order(PC_DELIVERY *d, int order, int price);
  */
 const char *_pc_add_beach_stops(PC_WORLD *w);
 /* world_input.c. The first thing in a step: what is not held, but the seat. */
-void _pc_use_input(PC_WORLD *w, const PC_INPUT *input);
+void _pc_use_input(PC_WORLD *w, PC_PLAYER *p, const PC_INPUT *input);
 /* walker_seat.c. Out, in, or on or off a boat if asked; once in each step. */
-void _pc_use_seat(PC_WORLD *w, bool asked);
+void _pc_use_seat(PC_WORLD *w, PC_PLAYER *p, bool asked);
 /* A place in the open, if a lane reaches it; false if there is no room left. */
 bool _pc_add_open_stop(PC_WORLD *w, const PC_VEC2 spot, bool park);
 /* park_find.c. After the beaches'. What did not fit, or NULL. */
 const char *_pc_add_park_stops(PC_WORLD *w, const PC_LEVEL *level,
                                const PC_ROAD_NETWORK *network);
 /* True if the request was a boat's: boarded, or aboard and left or not. */
-bool _pc_use_boat(PC_WORLD *w);
+bool _pc_use_boat(PC_WORLD *w, PC_PLAYER *p);
 /* An order for each pizza aboard, from the pizzeria PC_DELIVERY.base. */
-void _pc_draw_orders(PC_WORLD *w);
+void _pc_draw_orders(PC_WORLD *w, PC_PLAYER *p);
 void _pc_add_items(PC_WORLD *w, const PC_LEVEL *level);
 /* Gives the player those that he is over, and counts the others back. */
-void _pc_step_items(PC_WORLD *w);
+void _pc_step_items(PC_WORLD *w, PC_PLAYER *p);
 /* Thinks for each vehicle and moves it, before the bodies' step. */
 void _pc_drive_traffic(PC_WORLD *w, const PC_TERRAIN_MAP *ground, float dt);
 

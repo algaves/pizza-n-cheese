@@ -14,9 +14,10 @@
 static PC_TERRAIN_TYPE get_under(const PC_WORLD *w)
 {
     const PC_PLAYER *p = &w->players[0];
+
     return pc_get_world_terrain(w, p->car.collider.center[0],
                                 p->car.collider.center[1],
-                                pc_is_player_low(w));
+                                pc_is_player_low(w, p));
 }
 
 static bool is_water(PC_TERRAIN_TYPE t)
@@ -75,7 +76,7 @@ static void land(PC_SOUND_MIX *m, const PC_WORLD *w, float jump)
 static void step_fall(PC_SOUND_MIX *m, const PC_WORLD *w)
 {
     const PC_PLAYER *p = &w->players[0];
-    const bool airborne = _pc_is_airborne(w);
+    const bool airborne = _pc_is_airborne(w, p);
     const float jump = (p->car_vz - m->car_vz) / _PC_PPM;
 
     if (airborne) {
@@ -95,10 +96,11 @@ static void step_fall(PC_SOUND_MIX *m, const PC_WORLD *w)
 static void step_plunge(PC_SOUND_MIX *m, const PC_WORLD *w,
                         const PC_TRACKS *t)
 {
+    const PC_PLAYER *p = &w->players[0];
     const bool wet = t->wheels[0].wet;
-    const float speed = pc_get_player_speed(w) / 3.6f;
+    const float speed = pc_get_player_speed(p) / 3.6f;
     const bool shore =
-        (pc_is_afloat(w) ? wet != m->wet
+        (pc_is_afloat(p) ? wet != m->wet
                   : wet && !m->wet && get_under(w) == PC_TERRAIN_WATER) &&
         speed > 1.0f;
     const bool deep = t->sinking[0].count > 0 && m->sinking == 0;
@@ -109,7 +111,8 @@ static void step_plunge(PC_SOUND_MIX *m, const PC_WORLD *w,
         m->soaked = false;
     }
     /* Through the shallows to the deep is one entry, not two. */
-    if ((shore || deep) && !m->aloft && (pc_is_afloat(w) || !m->soaked)) {
+    if ((shore || deep) && !m->aloft &&
+        (pc_is_afloat(p) || !m->soaked)) {
         const bool heavy = speed >= HEAVY_PLUNGE;
 
         splash(m, heavy,

@@ -10,17 +10,18 @@
 #define DROP_STEPS 180   /* standing at a door, to hand a pizza over */
 #define LAND 9.0f        /* px of height: not from under a bridge */
 
-static bool is_at_door(const PC_WORLD *w, const PC_STOP *stop)
+static bool is_at_door(const PC_PLAYER *p, const PC_STOP *stop)
 {
     PC_VEC2 at;
 
-    pc_get_player_place(w, at);
+    pc_get_player_place(p, at);
 
     return hypotf(at[0] - stop->door[0], at[1] - stop->door[1]) <= DOOR_REACH;
 }
 
 /* On foot at an order's door; in the open, at the ground's height. */
-static bool is_delivering(const PC_WORLD *w, const PC_ORDER *order)
+static bool is_delivering(const PC_WORLD *w, const PC_PLAYER *p,
+                          const PC_ORDER *order)
 {
     const PC_STOP *stop = pc_get_order_stop(&w->stops, order);
     const float ground =
@@ -28,14 +29,13 @@ static bool is_delivering(const PC_WORLD *w, const PC_ORDER *order)
             ? pc_get_height(&w->heights, stop->door[0], stop->door[1])
             : 0.0f;
 
-    return pc_is_on_foot(w) && fabsf(w->players[0].walker.z - ground) <= LAND &&
-           is_at_door(w, stop);
+    return pc_is_on_foot(p) && fabsf(p->walker.z - ground) <= LAND &&
+           is_at_door(p, stop);
 }
 
 /* Only on foot: the van does not fit at the door. */
-void _pc_take_pizzas(PC_WORLD *w)
+void _pc_take_pizzas(PC_WORLD *w, PC_PLAYER *p)
 {
-    PC_PLAYER *p = &w->players[0];
     PC_DELIVERY *d = &p->delivery;
     int i;
 
@@ -45,7 +45,7 @@ void _pc_take_pizzas(PC_WORLD *w)
     /* Not while he is still getting out or in. */
     for (i = 0; i < w->stops.base_count && p->walker.seat == PC_SEAT_ON_FOOT;
          i++) {
-        if (is_at_door(w, &w->stops.bases[i])) {
+        if (is_at_door(p, &w->stops.bases[i])) {
             d->base = i;
             d->pizzas = pc_get_van((PC_FLEET_KIND)p->car_damage.kind)->pizzas;
             d->state = PC_JOB_LOADING;
@@ -71,15 +71,14 @@ void _pc_close_round(PC_DELIVERY *d)
 }
 
 /* On foot, with the pizzas; from the van they are thrown (delivery_toss.c). */
-void _pc_hand_over(PC_WORLD *w)
+void _pc_hand_over(PC_WORLD *w, PC_PLAYER *p)
 {
-    PC_PLAYER *p = &w->players[0];
     PC_DELIVERY *d = &p->delivery;
     int i, at = -1;
 
     /* With none aboard, they wait in a van that he left. */
     for (i = 0; d->pizzas > 0 && i < d->order_count && at < 0; i++) {
-        if (d->orders[i].open && is_delivering(w, &d->orders[i])) {
+        if (d->orders[i].open && is_delivering(w, p, &d->orders[i])) {
             at = i;
         }
     }
@@ -96,9 +95,9 @@ void _pc_hand_over(PC_WORLD *w)
 }
 
 /* One of those aboard, and with it the order with the least time left. */
-void _pc_lose_pizza(PC_WORLD *w)
+void _pc_lose_pizza(PC_PLAYER *p)
 {
-    PC_DELIVERY *d = &w->players[0].delivery;
+    PC_DELIVERY *d = &p->delivery;
     int i;
 
     if (d->pizzas == 0) {

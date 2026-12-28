@@ -72,9 +72,8 @@ void _pc_get_player_handling(PC_HANDLING *h, PC_FLEET_KIND kind)
     h->rear_stiffness *= k;
 }
 
-bool pc_set_player_van(PC_WORLD *w, PC_FLEET_KIND kind)
+bool pc_set_player_van(PC_PLAYER *p, PC_FLEET_KIND kind)
 {
-    PC_PLAYER *p = &w->players[0];
     const float angle = p->car.collider.angle / _PC_DEGREES;
     const PC_VEC2 way = {cosf(angle), sinf(angle)};
     const PC_VEC2 at = {p->car.collider.center[0], p->car.collider.center[1]};
@@ -83,7 +82,7 @@ bool pc_set_player_van(PC_WORLD *w, PC_FLEET_KIND kind)
         return false;
     }
     p->car_damage.kind = kind;
-    if (pc_is_aboard(w)) {
+    if (pc_is_aboard(p)) {
         _pc_get_player_handling(&p->van, kind);
     } else {
         _pc_stand_vehicle(&p->car, kind, at, way);

@@ -25,10 +25,9 @@ static float get_run_speed(const PC_PERSON *p, bool loaded, float *advance)
     return SPRINT * (loaded ? look->run_speed : woman ? 54.0f : 46.0f);
 }
 
-static void walk(PC_WORLD *w, const _PC_MOVERS *movers,
+static void walk(PC_WORLD *w, PC_PLAYER *player, const _PC_MOVERS *movers,
                  const PC_CONTROLS *input, float dt)
 {
-    PC_PLAYER *player = &w->players[0];
     PC_WALKER *walker = &player->walker;
     PC_PERSON *p = &walker->person;
     const PC_PERSON_LOOK *look = &pc_people[p->kind];
@@ -59,7 +58,7 @@ static void walk(PC_WORLD *w, const _PC_MOVERS *movers,
         float gone;
 
         _pc_set_person_move(p, runs ? PC_MOVE_RUN : PC_MOVE_WALK);
-        _pc_slide_walker(w, movers, step);
+        _pc_slide_walker(w, player, movers, step);
         gone = hypotf(p->place[0] - x, p->place[1] - y);
         /* The frames are counted by the boxed run's advance. */
         p->distance += runs ? gone * look->run_advance / advance : gone;
@@ -76,9 +75,9 @@ static void walk(PC_WORLD *w, const _PC_MOVERS *movers,
  * Where a shove leaves him: there, or if something stands there, the nearest
  * free place around. He stays where he is if there is none.
  */
-static void settle(PC_WORLD *w, const _PC_MOVERS *movers, const PC_VEC2 to)
+static void settle(PC_WORLD *w, PC_PLAYER *player, const _PC_MOVERS *movers,
+                   const PC_VEC2 to)
 {
-    PC_PLAYER *player = &w->players[0];
     PC_PERSON *p = &player->walker.person;
     int ring, i;
 
@@ -88,7 +87,7 @@ static void settle(PC_WORLD *w, const _PC_MOVERS *movers, const PC_VEC2 to)
             const PC_VEC2 at = {to[0] + cosf(angle) * RING * (float)ring,
                                 to[1] + sinf(angle) * RING * (float)ring};
 
-            if (_pc_can_walk(w, movers, at, at) &&
+            if (_pc_can_walk(w, player, movers, at, at) &&
                 pc_get_height(&w->heights, at[0], at[1]) <=
                     player->walker.z + 1.0f) {
                 p->place[0] = at[0];
@@ -100,9 +99,9 @@ static void settle(PC_WORLD *w, const _PC_MOVERS *movers, const PC_VEC2 to)
 }
 
 /* A vehicle that runs into him fells him; a slow one shoves him aside. */
-static void meet_vehicles(PC_WORLD *w, const _PC_MOVERS *movers)
+static void meet_vehicles(PC_WORLD *w, PC_PLAYER *player,
+                          const _PC_MOVERS *movers)
 {
-    PC_PLAYER *player = &w->players[0];
     PC_PERSON *p = &player->walker.person;
     PC_VEC2 push, to;
     float depth;
@@ -115,26 +114,26 @@ static void meet_vehicles(PC_WORLD *w, const _PC_MOVERS *movers)
     }
     to[0] = p->place[0] + push[0] * (depth + SHOVE);
     to[1] = p->place[1] + push[1] * (depth + SHOVE);
-    settle(w, movers, to);
+    settle(w, player, movers, to);
     if (p->state == PC_PERSON_WALKING &&
         m->velocity[0] * push[0] + m->velocity[1] * push[1] >= KNOCK) {
         _pc_fell_person(w, p, m, push);
         player->walker.speed = 0.0f;
-        _pc_lose_pizza(w);
+        _pc_lose_pizza(player);
     }
 }
 
-void _pc_step_walker(PC_WORLD *w, const PC_CONTROLS *input, float dt)
+void _pc_step_walker(PC_WORLD *w, PC_PLAYER *player, const PC_CONTROLS *input,
+                     float dt)
 {
-    PC_PLAYER *player = &w->players[0];
     PC_PERSON *p = &player->walker.person;
     _PC_MOVERS movers;
 
-    if (!pc_is_on_foot(w)) {
+    if (!pc_is_on_foot(player)) {
         return;
     }
     if (player->walker.seat != PC_SEAT_ON_FOOT) { /* nothing hits him there */
-        _pc_step_sequence(w, dt);
+        _pc_step_sequence(w, player, dt);
         return;
     }
     _pc_find_movers(w, &movers);
@@ -142,7 +141,7 @@ void _pc_step_walker(PC_WORLD *w, const PC_CONTROLS *input, float dt)
     p->before[1] = p->place[1];
     p->steps += p->steps < UINT16_MAX;
     if (p->state == PC_PERSON_WALKING) {
-        walk(w, &movers, input, dt);
+        walk(w, player, &movers, input, dt);
     } else {
         _pc_step_fallen(w, &movers, p, dt);
         if (p->state == PC_PERSON_FLEEING) { /* he does not: he stands */
@@ -150,6 +149,6 @@ void _pc_step_walker(PC_WORLD *w, const PC_CONTROLS *input, float dt)
             _pc_set_person_move(p, PC_MOVE_STAND);
         }
     }
-    meet_vehicles(w, &movers);
+    meet_vehicles(w, player, &movers);
     player->walker.z = pc_get_height(&w->heights, p->place[0], p->place[1]);
 }

@@ -69,14 +69,14 @@ void _pc_draw_player_shadow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     PC_POSE pose = scope->car;
     const float ground =
         pc_get_world_height(w, pose.position[0], pose.position[1],
-                            pc_is_player_low(w));
+                            pc_is_player_low(w, p));
     /* In the air the shadow stays on what is below. */
     const float high = fmaxf(p->car_z - ground, 0.0f);
     PC_QUAD collar[PC_OUTLINE];
     PC_CRAFT craft;
     float wet;
 
-    if (pc_is_aboard(w)) {
+    if (pc_is_aboard(p)) {
         return;
     }
     pose.position[0] += 0.7f * high;
@@ -99,7 +99,7 @@ void _pc_draw_player_shadow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         _pc_set_height_view(g, &scope->view, get_from(scope, &pose),
                             pc_get_world_height(w, pose.position[0],
                                                 pose.position[1],
-                                                pc_is_player_low(w)));
+                                                pc_is_player_low(w, p)));
         _pc_draw_vehicle_shadow(g, scene, p->car_damage.kind, &pose);
         _pc_draw_door_shadow(g, scene, &pose);
     }
@@ -132,7 +132,8 @@ void _pc_draw_shadows(PC_GRAPHICS *g, const PC_STAGE *s,
         }
     }
     draw_traffic(g, s, scope);
-    if (!pc_is_player_under_span(&scene->world)) { /* then with the boats */
+    /* Else with the boats. */
+    if (!pc_is_player_under_span(&scene->world, &scene->world.players[0])) {
         _pc_draw_player_shadow(g, scene, scope);
     }
     _pc_draw_tree_bases(g, scene, scope);

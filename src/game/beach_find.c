@@ -28,7 +28,7 @@ static bool is_walk(const PC_WORLD *w, const PC_VEC2 from, const PC_VEC2 to)
         const PC_VEC2 at = {from[0] + dx * (float)i / (float)steps,
                             from[1] + dy * (float)i / (float)steps};
 
-        if (!_pc_can_walk(w, &none, before, at)) {
+        if (!_pc_can_walk(w, &w->players[0], &none, before, at)) {
             return false;
         }
         before[0] = at[0];

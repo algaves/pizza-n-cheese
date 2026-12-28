@@ -95,6 +95,7 @@ static bool find_side(PC_STOP *out, const PC_TRAFFIC_MAP *map,
 const char *_pc_add_stops(PC_WORLD *w, const PC_LEVEL *level,
                           const PC_ROAD_NETWORK *network)
 {
+    PC_PLAYER *p = &w->players[0];
     PC_STOPS *stops = &w->stops;
     const char *problem = NULL;
     int i;
@@ -120,10 +121,10 @@ const char *_pc_add_stops(PC_WORLD *w, const PC_LEVEL *level,
             problem = "too many pizzerias or addresses";
         }
     }
-    w->players[0].delivery.state =
+    p->delivery.state =
         stops->base_count > 0 && stops->address_count > 0 ? PC_JOB_TO_BASE
                                                           : PC_JOB_NONE;
-    _pc_start_batch(w);
+    _pc_start_batch(p);
 
     return problem;
 }

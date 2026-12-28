@@ -3,18 +3,17 @@
 
 #include "world_internal.h"
 
-float pc_get_player_speed(const PC_WORLD *w)
+float pc_get_player_speed(const PC_PLAYER *p)
 {
-    const PC_PLAYER *p = &w->players[0];
     const float *v = p->car.velocity; /* world units/s */
 
     return hypotf(v[0], v[1]) * (float)p->car.ppu /
            (float)p->handling.pixels_per_meter * 3.6f;
 }
 
-float pc_get_player_health(const PC_WORLD *w)
+float pc_get_player_health(const PC_PLAYER *p)
 {
-    const PC_DAMAGE *d = &w->players[0].car_damage;
+    const PC_DAMAGE *d = &p->car_damage;
     const float lost = d->zones[PC_ZONE_FRONT] + d->zones[PC_ZONE_REAR] +
                        d->zones[PC_ZONE_LEFT] + d->zones[PC_ZONE_RIGHT] +
                        2.0f * d->engine;
@@ -22,9 +21,9 @@ float pc_get_player_health(const PC_WORLD *w)
     return fmaxf(1.0f - lost / 3.0f, 0.0f);
 }
 
-void _pc_repair_player(PC_WORLD *w, float amount)
+void _pc_repair_player(PC_PLAYER *p, float amount)
 {
-    PC_DAMAGE *d = &w->players[0].car_damage;
+    PC_DAMAGE *d = &p->car_damage;
     int i;
 
     for (i = 0; i < PC_DAMAGE_ZONES; i++) {
@@ -36,11 +35,13 @@ void _pc_repair_player(PC_WORLD *w, float amount)
 bool pc_get_world_vehicle(const PC_WORLD *w, PC_HIT_REF ref,
                           PC_WORLD_VEHICLE *out)
 {
-    const PC_PLAYER *p = &w->players[0];
     PC_BODY car;
     const PC_BODY *body;
 
-    if (ref.type == PC_HIT_CAR) {
+    if (ref.type == PC_HIT_CAR && ref.index >= 0 &&
+        ref.index < w->player_count) {
+        const PC_PLAYER *p = &w->players[ref.index];
+
         pc_load_vehicle_body(&car, &p->car, &p->handling);
         body = &car;
         out->shape = &p->car.collider;
@@ -75,11 +76,14 @@ bool pc_get_world_vehicle(const PC_WORLD *w, PC_HIT_REF ref,
 
 void pc_repair_world(PC_WORLD *w)
 {
-    PC_PLAYER *p = &w->players[0];
     int i;
 
-    p->fuel = 1.0f;
-    pc_init_damage(&p->car_damage, p->car_damage.kind);
+    for (i = 0; i < w->player_count; i++) {
+        PC_PLAYER *p = &w->players[i];
+
+        p->fuel = 1.0f;
+        pc_init_damage(&p->car_damage, p->car_damage.kind);
+    }
     for (i = 0; i < w->parked_count; i++) {
         pc_init_damage(&w->parked_damage[i], w->parked_damage[i].kind);
     }

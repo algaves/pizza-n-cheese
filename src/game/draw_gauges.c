@@ -69,7 +69,7 @@ void _pc_draw_gauges(PC_GRAPHICS *g, const PC_WORLD *w, float x, float y,
                           worn = {245, 179, 36, 255},
                           low = {232, 57, 50, 255},
                           water = {95, 200, 216, 255};
-    const float health = pc_get_player_health(w);
+    const float health = pc_get_player_health(p);
 
     draw_gauge(g, x, y, scale, HEALTH_FROM, HEALTH_TO, health,
                health > 0.6f ? sound : health > 0.3f ? worn : low);

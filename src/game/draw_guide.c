@@ -74,10 +74,11 @@ static void draw_picture(PC_GRAPHICS *g, const PC_TEXTURE *texture, float x,
 static void draw_arrow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                        const _PC_SCOPE *scope, const PC_VEC2 target)
 {
+    const PC_PLAYER *p = &scene->world.players[0];
     const float s = get_scale(scope);
     const float middle_x = scope->width / 2.0f;
     const float middle_y = scope->height / 2.0f;
-    const PC_DELIVERY *job = &scene->world.players[0].delivery;
+    const PC_DELIVERY *job = &p->delivery;
     const int order = pc_get_delivery_order(job);
     const PC_STOP_MARK kind =
         job->state == PC_JOB_TO_BASE ? PC_STOP_MARK_BASE
@@ -115,7 +116,7 @@ static void draw_arrow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         pc_draw_geometry(g, NULL, v, 3, NULL, 0);
     }
     draw_picture(g, scene->symbol_art[kind], x, y, ARROW_SIDE * s, 0.0f);
-    pc_get_player_place(&scene->world, from);
+    pc_get_player_place(p, from);
     snprintf(text, sizeof(text), "%.0f M",
              hypotf(target[0] - from[0], target[1] - from[1]) / PX_PER_M);
     draw_distance(g, scene, scope, x, y, dx, dy, k < edge, text);
@@ -152,7 +153,7 @@ void _pc_draw_delivery_guide(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     if (d->state == PC_JOB_NONE) {
         return;
     }
-    if (pc_get_delivery_target(w, target)) {
+    if (pc_get_delivery_target(w, p, target)) {
         draw_arrow(g, scene, scope, target);
     }
     snprintf(text, sizeof(text), "%d/%d", d->pizzas,

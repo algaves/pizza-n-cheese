@@ -9,9 +9,8 @@
 #define CRAWL 2.0f        /* m/s that an empty tank leaves: walking pace */
 #define EASE 1.0f         /* m/s under it from which the throttle falls */
 
-void _pc_limit_empty(const PC_WORLD *w, PC_CONTROLS *controls)
+void _pc_limit_empty(const PC_PLAYER *p, PC_CONTROLS *controls)
 {
-    const PC_PLAYER *p = &w->players[0];
     const float speed = p->car.velocity[0] * (float)p->car.ppu /
                         p->handling.pixels_per_meter;
 
@@ -22,28 +21,27 @@ void _pc_limit_empty(const PC_WORLD *w, PC_CONTROLS *controls)
     }
 }
 
-void _pc_step_services(PC_WORLD *w, float dt)
+void _pc_step_services(PC_WORLD *w, PC_PLAYER *p, float dt)
 {
-    PC_PLAYER *p = &w->players[0];
     int i;
 
-    if (pc_get_player_health(w) <= 0.0f) {
-        _pc_tow_player(w);
+    if (pc_get_player_health(p) <= 0.0f) {
+        _pc_tow_player(w, p);
         return;
     }
-    if (pc_get_player_speed(w) >= STANDING) {
+    if (pc_get_player_speed(p) >= STANDING) {
         return;
     }
     for (i = 0; i < w->service_count; i++) {
         const PC_SERVICE *s = &w->services[i];
 
-        if (!_pc_is_on_area(w, s)) {
+        if (!_pc_is_on_area(p, s)) {
             continue;
         }
         if (s->kind == PC_SERVICE_FUEL) {
             p->fuel = fminf(p->fuel + dt / FILL_SECONDS, 1.0f);
         } else {
-            _pc_repair_player(w, dt / REPAIR_SECONDS);
+            _pc_repair_player(p, dt / REPAIR_SECONDS);
         }
     }
 }

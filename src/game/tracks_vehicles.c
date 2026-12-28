@@ -24,12 +24,13 @@ static void lift(PC_WHEELS *g)
 static void step_shore(PC_TRACKS *t, const PC_WORLD *w, PC_WHEELS *g,
                        const PC_CRAFT *c)
 {
+    const PC_PLAYER *p = &w->players[0];
     const PC_TERRAIN_TYPE under =
-        pc_get_world_terrain(w, c->at[0], c->at[1], pc_is_player_low(w));
+        pc_get_world_terrain(w, c->at[0], c->at[1], pc_is_player_low(w, p));
     const bool wet =
         under == PC_TERRAIN_WATER || under == PC_TERRAIN_SEA;
 
-    if ((w->players[0].sails ? wet != g->wet
+    if ((p->sails ? wet != g->wet
                   : wet && !g->wet && under == PC_TERRAIN_WATER) &&
         hypotf(c->f, c->r) > 1.0f) {
         _pc_splash(t, w, c, false, 1.0f);
@@ -56,7 +57,7 @@ static void step_player(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
         t->aboard = p->aboard;
         t->wake.begun[0] = t->wake.begun[1] = false;
     }
-    if (pc_is_aboard(w)) {
+    if (pc_is_aboard(p)) {
         const PC_BOAT *b = &w->boats.items[p->aboard - 1];
 
         lift(g);
@@ -69,7 +70,7 @@ static void step_player(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
     if (p->sunk || (w->heights.drop > 0.0f &&
                     p->car_z > pc_get_world_height(w, v.shape->center[0],
                                                    v.shape->center[1],
-                                                   pc_is_player_low(w)) +
+                                                   pc_is_player_low(w, p)) +
                                    2.0f)) {
         lift(g);
         t->wake.begun[0] = t->wake.begun[1] = false;

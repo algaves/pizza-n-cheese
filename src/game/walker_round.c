@@ -7,9 +7,8 @@
 #define CORNER 4.0f /* px out from the van's corners, on the way round */
 
 /* The van's axes: where he is, from its middle. */
-static void get_local(const PC_WORLD *w, const PC_VEC2 at, PC_VEC2 local)
+static void get_local(const PC_PLAYER *p, const PC_VEC2 at, PC_VEC2 local)
 {
-    const PC_PLAYER *p = &w->players[0];
     const float a = p->car.collider.angle / _PC_DEGREES;
     const float dx = at[0] - p->car.collider.center[0];
     const float dy = at[1] - p->car.collider.center[1];
@@ -40,10 +39,10 @@ static bool is_blocked(const PC_VEC2 a, const PC_VEC2 b, const PC_VEC2 h)
 }
 
 /* What to make for now: the goal, or a corner of the van on the way to it. */
-static void find_way(const PC_WORLD *w, const PC_VEC2 from, const PC_VEC2 goal,
+static void find_way(const PC_PLAYER *p, const PC_VEC2 from, const PC_VEC2 goal,
                      PC_VEC2 next)
 {
-    const PC_FLEET_VEHICLE *size = &pc_fleet[w->players[0].car_damage.kind];
+    const PC_FLEET_VEHICLE *size = &pc_fleet[p->car_damage.kind];
     const PC_VEC2 box = {size->length / 2.0f + 1.0f, size->width / 2.0f + 1.0f};
     const float x = size->length / 2.0f + CORNER;
     const float y = size->width / 2.0f + CORNER;
@@ -86,9 +85,8 @@ static void find_way(const PC_WORLD *w, const PC_VEC2 from, const PC_VEC2 goal,
 }
 
 /* Running round to Stand; true once there. */
-bool _pc_run_to_door(PC_WORLD *w, float dt)
+bool _pc_run_to_door(PC_PLAYER *player, float dt)
 {
-    PC_PLAYER *player = &w->players[0];
     PC_PERSON *p = &player->walker.person;
     const PC_PERSON_LOOK *look = &pc_people[p->kind];
     const bool boxes = player->walker.boxes;
@@ -97,9 +95,9 @@ bool _pc_run_to_door(PC_WORLD *w, float dt)
     PC_VEC2 from, goal, next;
     float dx, dy, left, gone;
 
-    get_local(w, p->place, from);
-    _pc_get_stand(w, player->walker.side, _PC_DOOR_STAND, goal);
-    find_way(w, from, goal, next);
+    get_local(player, p->place, from);
+    _pc_get_stand(player, player->walker.side, _PC_DOOR_STAND, goal);
+    find_way(player, from, goal, next);
     dx = next[0] - from[0];
     dy = next[1] - from[1];
     left = hypotf(dx, dy);

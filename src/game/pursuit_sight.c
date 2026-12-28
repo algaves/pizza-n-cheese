@@ -9,14 +9,13 @@
 #define SIDE_ROOM 3.0f /* pixels beside it */
 #define LOW 4.0f       /* pixels under the land: no way for it */
 
-void _pc_get_player_motion(const PC_WORLD *w, PC_VEC2 at, PC_VEC2 going)
+void _pc_get_player_motion(const PC_PLAYER *p, PC_VEC2 at, PC_VEC2 going)
 {
-    const PC_PLAYER *p = &w->players[0];
     PC_BODY car;
 
-    pc_get_player_place(w, at);
+    pc_get_player_place(p, at);
     going[0] = going[1] = 0.0f;
-    if (!pc_is_on_foot(w)) {
+    if (!pc_is_on_foot(p)) {
         pc_load_vehicle_body(&car, &p->car, &p->handling);
         going[0] = car.velocity[0];
         going[1] = car.velocity[1];

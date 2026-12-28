@@ -104,8 +104,8 @@ static bool init_scene(PC_STAGE *s)
     }
     p->walker.doors = _pc_get_doors(scene);
     p->walker.man = scene->start.man;
-    if (pc_get_out(&scene->world)) { /* he starts beside the van */
-        pc_snap_view(&scene->world);
+    if (pc_get_out(&scene->world, p)) { /* he starts beside the van */
+        pc_snap_view(p);
     }
     scene->previous_view = p->view;
     pc_init_smoke(&scene->smoke);
@@ -174,7 +174,7 @@ static void step_scene(PC_STAGE *s, const PC_CONTROLS *input, float dt)
     if (crowded == 0 && scene->world.crowded > 0) { /* once is enough */
         fprintf(stderr, "More things touch, or are near, than fit\n");
     }
-    driven = pc_is_on_foot(&scene->world) ? &none : input;
+    driven = pc_is_on_foot(p) ? &none : input;
     pc_step_tracks(&scene->tracks, &scene->world, &scene->level,
                    &scene->roads, driven);
     pc_step_sound_mix(&scene->sound, &scene->world, &scene->tracks, driven);

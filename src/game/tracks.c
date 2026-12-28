@@ -47,7 +47,7 @@ PC_SPRAY_PUFF *_pc_add_spray(PC_TRACKS *t, const PC_WORLD *w,
     p->to = to;
     p->life = life;
     p->drag = DRAG;
-    p->z = pc_get_world_height(w, x, y, pc_is_player_low(w));
+    p->z = pc_get_world_height(w, x, y, pc_is_player_low(w, &w->players[0]));
     p->top = pc_find_ramp(&w->heights, x, y, &along) != NULL;
     p->born = t->step;
     p->row = (uint8_t)row;

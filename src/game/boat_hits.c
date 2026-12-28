@@ -23,7 +23,7 @@ static int find_near(const PC_WORLD *w, bool near[CAR + 1])
 {
     const PC_PLAYER *p = &w->players[0];
     const PC_BOATS *boats = &w->boats;
-    const bool low = pc_is_player_low(w);
+    const bool low = pc_is_player_low(w, p);
     int i, k, count = 0;
 
     memset(near, 0, (CAR + 1) * sizeof(near[0]));
@@ -32,7 +32,7 @@ static int find_near(const PC_WORLD *w, bool near[CAR + 1])
         const float *at = car ? p->car.collider.center
                               : boats->items[i].vehicle.collider.center;
         const float length =
-            car ? (pc_is_aboard(w)
+            car ? (pc_is_aboard(p)
                        ? pc_boats[boats->items[p->aboard - 1].kind].length
                        : pc_fleet[p->car_damage.kind].length)
                 : pc_boats[boats->items[i].kind].length;

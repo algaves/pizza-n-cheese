@@ -15,21 +15,21 @@
 #define FINE 30       /* of his money, or what he has */
 #define LOW 4.0f      /* pixels under the land: a car cannot follow there */
 
-bool _pc_is_in_reach(const PC_WORLD *w)
+bool _pc_is_in_reach(const PC_WORLD *w, const PC_PLAYER *p)
 {
     PC_VEC2 at;
 
-    pc_get_player_place(w, at);
-    if (pc_is_aboard(w) ||
+    pc_get_player_place(p, at);
+    if (pc_is_aboard(p) ||
         pc_get_world_height(w, at[0], at[1], false) < -LOW) {
         return false;
     }
-    return pc_is_on_foot(w) ||
-           (w->players[0].sea_steps == 0 && !pc_is_player_low(w));
+    return pc_is_on_foot(p) ||
+           (p->sea_steps == 0 && !pc_is_player_low(w, p));
 }
 
 /* How far a police car that can still drive is, or INFINITY. */
-static float get_away(const PC_WORLD *w, int index)
+static float get_away(const PC_WORLD *w, const PC_PLAYER *p, int index)
 {
     const PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
     PC_VEC2 at;
@@ -37,15 +37,15 @@ static float get_away(const PC_WORLD *w, int index)
     if (car->duty != PC_DUTY_PURSUER || car->state == PC_TRAFFIC_STUCK) {
         return INFINITY;
     }
-    pc_get_player_place(w, at);
+    pc_get_player_place(p, at);
     return hypotf(car->vehicle.collider.center[0] - at[0],
                   car->vehicle.collider.center[1] - at[1]);
 }
 
-bool _pc_is_cornered_by(const PC_WORLD *w, int index)
+bool _pc_is_cornered_by(const PC_WORLD *w, const PC_PLAYER *p, int index)
 {
-    return (pc_is_on_foot(w) || pc_get_player_speed(w) < STANDING) &&
-           get_away(w, index) < BESIDE && _pc_is_in_reach(w);
+    return (pc_is_on_foot(p) || pc_get_player_speed(p) < STANDING) &&
+           get_away(w, p, index) < BESIDE && _pc_is_in_reach(w, p);
 }
 
 bool _pc_is_wreck(const PC_WORLD *w, int index)
@@ -54,9 +54,8 @@ bool _pc_is_wreck(const PC_WORLD *w, int index)
            w->traffic.cars[index].sea_steps > 0;
 }
 
-static void end_chase(PC_WORLD *w, PC_WANTED_END how)
+static void end_chase(PC_WORLD *w, PC_PLAYER *p, PC_WANTED_END how)
 {
-    PC_PLAYER *p = &w->players[0];
     PC_WANTED *wanted = &p->wanted;
 
     wanted->on = false;
@@ -70,9 +69,9 @@ static void end_chase(PC_WORLD *w, PC_WANTED_END how)
     }
 }
 
-void _pc_step_wanted(PC_WORLD *w)
+void _pc_step_wanted(PC_WORLD *w, PC_PLAYER *p)
 {
-    PC_WANTED *wanted = &w->players[0].wanted;
+    PC_WANTED *wanted = &p->wanted;
     const PC_EMERGENCY *now = &w->events.now;
     const uint32_t step = w->traffic.step;
     int i, there = 0;
@@ -86,8 +85,8 @@ void _pc_step_wanted(PC_WORLD *w)
             /* Those of the last chase may still be about. */
             w->traffic.cars[now->cars[i]].duty = PC_DUTY_PURSUER;
             there += !_pc_is_wreck(w, now->cars[i]);
-            near = near || get_away(w, now->cars[i]) < NEAR;
-            cornered = cornered || _pc_is_cornered_by(w, now->cars[i]);
+            near = near || get_away(w, p, now->cars[i]) < NEAR;
+            cornered = cornered || _pc_is_cornered_by(w, p, now->cars[i]);
         }
     }
     if (there < wanted->police && step % CALL_AGAIN == 0 &&
@@ -96,12 +95,12 @@ void _pc_step_wanted(PC_WORLD *w)
         _pc_call_police(w);
     }
     if (now->kind == PC_EMERGENCY_NONE || now->kind == PC_EMERGENCY_PURSUIT) {
-        wanted->away = near && _pc_is_in_reach(w) ? 0 : wanted->away + 1;
+        wanted->away = near && _pc_is_in_reach(w, p) ? 0 : wanted->away + 1;
     }
     wanted->beside = cornered ? wanted->beside + 1 : 0;
     if (wanted->beside >= HELD) {
-        end_chase(w, PC_WANTED_CAUGHT);
+        end_chase(w, p, PC_WANTED_CAUGHT);
     } else if (wanted->away >= LONE || step - wanted->last > LONGEST) {
-        end_chase(w, PC_WANTED_ESCAPED);
+        end_chase(w, p, PC_WANTED_ESCAPED);
     }
 }

@@ -35,6 +35,7 @@ static bool is_cooking(const PC_DELIVERY *job)
 int _pc_count_signs(const PC_WORLD *w)
 {
     const PC_PLAYER *p = &w->players[0];
+
     return (p->sail_steps > 0) + is_cooking(&p->delivery);
 }
 

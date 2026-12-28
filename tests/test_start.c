@@ -115,7 +115,7 @@ int main(void)
     CHECK(!state.start.open && state.walker_art[0][0] != NULL);
     CHECK(state.world.players[0].walker.person.kind == PC_PERSON_COURIER_MAN);
     step(1, 0.0f);
-    CHECK(!state.input.seat && pc_is_on_foot(&state.world));
+    CHECK(!state.input.seat && pc_is_on_foot(&state.world.players[0]));
     stop();
 
     start(g); /* the mouse alone: the ENTER key */

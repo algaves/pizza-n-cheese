@@ -16,9 +16,9 @@
 #define MOST_STEPS 150
 
 /* The van inside an order's circle. A boulevard's far lanes count too. */
-static bool is_in_reach(const PC_WORLD *w, const PC_ORDER *order)
+static bool is_in_reach(const PC_WORLD *w, const PC_PLAYER *p,
+                        const PC_ORDER *order)
 {
-    const PC_PLAYER *p = &w->players[0];
     const PC_STOP *stop = pc_get_order_stop(&w->stops, order);
     const float *van = p->car.collider.center;
 
@@ -27,12 +27,11 @@ static bool is_in_reach(const PC_WORLD *w, const PC_ORDER *order)
         return false;
     }
     return hypotf(van[0] - stop->at[0], van[1] - stop->at[1]) <= REACH ||
-           (!order->beach && _pc_is_on_area(w, &stop->area));
+           (!order->beach && _pc_is_on_area(p, &stop->area));
 }
 
-static void launch(PC_WORLD *w, const PC_ORDER *order)
+static void launch(PC_WORLD *w, PC_PLAYER *p, const PC_ORDER *order)
 {
-    PC_PLAYER *p = &w->players[0];
     const PC_STOP *stop = pc_get_order_stop(&w->stops, order);
     const float *van = p->car.collider.center;
     PC_TOSS *toss = p->delivery.tosses;
@@ -69,26 +68,25 @@ void _pc_step_tosses(PC_DELIVERY *d)
     }
 }
 
-void _pc_toss_pizza(PC_WORLD *w, bool horn)
+void _pc_toss_pizza(PC_WORLD *w, PC_PLAYER *p, bool horn)
 {
-    PC_PLAYER *p = &w->players[0];
     PC_DELIVERY *d = &p->delivery;
     const bool pressed = horn && !d->horn;
     int i, at = -1;
 
     d->horn = horn;
-    if (!pressed || d->pizzas == 0 || pc_is_on_foot(w) || pc_is_aboard(w)) {
+    if (!pressed || d->pizzas == 0 || pc_is_on_foot(p) || pc_is_aboard(p)) {
         return;
     }
     /* One a press: of those in reach, the one with the least time left. */
     for (i = 0; i < d->order_count; i++) {
-        if (d->orders[i].open && is_in_reach(w, &d->orders[i]) &&
+        if (d->orders[i].open && is_in_reach(w, p, &d->orders[i]) &&
             (at < 0 || d->orders[i].left < d->orders[at].left)) {
             at = i;
         }
     }
     if (at >= 0) {
-        launch(w, &d->orders[at]);
+        launch(w, p, &d->orders[at]);
         d->tossed = true;
         _pc_pay_order(d, at,
                       pc_get_van((PC_FLEET_KIND)p->car_damage.kind)->price);

@@ -294,6 +294,7 @@ add_library(pc_game STATIC
     src/game/world_input.c
     src/game/world_map.c
     src/game/world_step.c
+    src/game/world_player.c
     src/game/world_traffic.c src/game/world_water.c
     src/game/world_fall.c src/game/heights.c
     src/game/heights_load.c src/game/heights_fine.c

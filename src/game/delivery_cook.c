@@ -5,9 +5,8 @@
 
 #define COOK_STEPS 480 /* 4 s for each pizza */
 
-void _pc_start_batch(PC_WORLD *w)
+void _pc_start_batch(PC_PLAYER *p)
 {
-    PC_PLAYER *p = &w->players[0];
     p->delivery.oven_age = 0;
     p->delivery.oven_steps =
         pc_get_van((PC_FLEET_KIND)p->car_damage.kind)->pizzas * COOK_STEPS;

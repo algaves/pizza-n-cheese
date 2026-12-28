@@ -41,9 +41,9 @@ void _pc_step_seat_sound(PC_SOUND_MIX *m, const PC_WORLD *w)
     const PC_PLAYER *p = &w->players[0];
     const bool closing = p->walker.seat == PC_SEAT_GETTING_IN &&
                          p->walker.start_steps > 0;
-    const int seat = pc_is_on_foot(w) && !closing ? ON_FOOT : IN;
+    const int seat = pc_is_on_foot(p) && !closing ? ON_FOOT : IN;
     const bool moves = (p->walker.doors & (1u << p->car_damage.kind)) != 0;
-    const int door = pc_is_on_foot(w) ? p->walker.door : 0;
+    const int door = pc_is_on_foot(p) ? p->walker.door : 0;
     const int was = m->door;
     const int van = get_van(w);
     const bool changed = m->seat != UNKNOWN && m->seat != seat &&

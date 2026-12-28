@@ -41,17 +41,15 @@ static const PHASE out[] = {
     {24, _PC_DOOR_STAND, -1, 0, OPEN},
     {32, _PC_DOOR_STAND, 6, 90, CLOSING}};
 
-static void put(PC_WORLD *w, const PC_VEC2 local)
+static void put(PC_PLAYER *p, const PC_VEC2 local)
 {
-    PC_PLAYER *p = &w->players[0];
     _pc_place_beside(p->car.collider.center, p->car.collider.angle, local,
                      p->walker.person.place);
 }
 
 /* Back at the wheel. */
-static void sit(PC_WORLD *w)
+static void sit(PC_PLAYER *p)
 {
-    PC_PLAYER *p = &w->players[0];
     p->walker.seat = PC_SEAT_DRIVING;
     p->walker.person.alive = false;
     p->walker.door = 0;
@@ -70,9 +68,8 @@ static int get_door(const PHASE *f, int step)
 }
 
 /* Where the phase has him after so many of its steps. */
-static void pose(PC_WORLD *w, const PHASE *phases)
+static void pose(PC_PLAYER *player, const PHASE *phases)
 {
-    PC_PLAYER *player = &w->players[0];
     PC_WALKER *walker = &player->walker;
     PC_PERSON *p = &walker->person;
     const PHASE *f = &phases[walker->phase];
@@ -83,14 +80,14 @@ static void pose(PC_WORLD *w, const PHASE *phases)
     float length;
 
     /* From where the phase before left him: one skipped goes nowhere. */
-    _pc_get_stand(w, walker->side,
+    _pc_get_stand(player, walker->side,
                   walker->phase > 0 ? phases[walker->phase - 1].point
                                     : f->point,
                   from);
-    _pc_get_stand(w, walker->side, f->point, to);
+    _pc_get_stand(player, walker->side, f->point, to);
     local[0] = from[0] + (to[0] - from[0]) * t;
     local[1] = from[1] + (to[1] - from[1]) * t;
-    put(w, local);
+    put(player, local);
     length = hypotf(to[0] - from[0], to[1] - from[1]);
     _pc_set_person_move(p, length > 0.0f ? PC_MOVE_WALK : PC_MOVE_STAND);
     p->distance += length / (float)f->steps;
@@ -110,13 +107,12 @@ static void pose(PC_WORLD *w, const PHASE *phases)
     }
 }
 
-static void finish(PC_WORLD *w)
+static void finish(PC_PLAYER *p)
 {
-    PC_PLAYER *p = &w->players[0];
     PC_WALKER *walker = &p->walker;
 
     if (walker->seat == PC_SEAT_GETTING_IN) {
-        sit(w);
+        sit(p);
         return;
     }
     walker->seat = PC_SEAT_ON_FOOT;
@@ -128,9 +124,8 @@ static void finish(PC_WORLD *w)
     _pc_set_person_move(&walker->person, PC_MOVE_STAND);
 }
 
-static void begin(PC_WORLD *w, PC_SEAT seat, int side)
+static void begin(PC_PLAYER *p, PC_SEAT seat, int side)
 {
-    PC_PLAYER *p = &w->players[0];
     PC_WALKER *walker = &p->walker;
 
     walker->seat = seat;
@@ -142,25 +137,23 @@ static void begin(PC_WORLD *w, PC_SEAT seat, int side)
     walker->z = p->car_z;
 }
 
-void _pc_begin_getting_out(PC_WORLD *w, int side)
+void _pc_begin_getting_out(PC_PLAYER *p, int side)
 {
-    PC_PLAYER *p = &w->players[0];
     p->walker.carrying = p->delivery.pizzas > 0;
-    begin(w, PC_SEAT_GETTING_OUT, side);
+    begin(p, PC_SEAT_GETTING_OUT, side);
     p->walker.boxes = false;
     p->walker.column = out[0].column;
     p->walker.person.heading = p->car.collider.angle;
 }
 
-void _pc_begin_getting_in(PC_WORLD *w, int side)
+void _pc_begin_getting_in(PC_PLAYER *p, int side)
 {
-    begin(w, PC_SEAT_GETTING_IN, side);
-    w->players[0].walker.phase = -1;
+    begin(p, PC_SEAT_GETTING_IN, side);
+    p->walker.phase = -1;
 }
 
-void _pc_step_sequence(PC_WORLD *w, float dt)
+void _pc_step_sequence(PC_WORLD *w, PC_PLAYER *player, float dt)
 {
-    PC_PLAYER *player = &w->players[0];
     PC_WALKER *walker = &player->walker;
     PC_PERSON *p = &walker->person;
     const bool getting_in = walker->seat == PC_SEAT_GETTING_IN;
@@ -174,12 +167,12 @@ void _pc_step_sequence(PC_WORLD *w, float dt)
     walker->z = player->car_z;
     /* A cut: the sea or the tow has the van, and him in it. */
     if (player->sunk) {
-        sit(w);
-        pc_snap_view(w);
+        sit(player);
+        pc_snap_view(player);
         return;
     }
     if (walker->phase < 0) {
-        if (_pc_run_to_door(w, dt)) {
+        if (_pc_run_to_door(player, dt)) {
             walker->phase = walker->step = 0;
         } else if (++walker->step >= GIVE_UP) {
             walker->seat = PC_SEAT_ON_FOOT;
@@ -188,7 +181,7 @@ void _pc_step_sequence(PC_WORLD *w, float dt)
         walker->z = pc_get_height(&w->heights, p->place[0], p->place[1]);
         return;
     }
-    pose(w, phases);
+    pose(player, phases);
     if (++walker->step < phases[walker->phase].steps) {
         return;
     }
@@ -199,6 +192,6 @@ void _pc_step_sequence(PC_WORLD *w, float dt)
         walker->phase++;
     }
     if (walker->phase >= count) {
-        finish(w);
+        finish(player);
     }
 }

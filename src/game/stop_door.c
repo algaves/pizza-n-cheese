@@ -53,7 +53,7 @@ static void clear_door(const PC_WORLD *w, PC_STOP *stop)
             PC_VEC2 door;
 
             pc_get_service_place(s, s->from + out, aside[i], door);
-            if (_pc_can_walk(w, &none, door, door)) {
+            if (_pc_can_walk(w, &w->players[0], &none, door, door)) {
                 stop->door[0] = door[0];
                 stop->door[1] = door[1];
                 return;

@@ -85,7 +85,7 @@ static int get_open_door(const PC_DRIVE_SCENE *scene)
     const PC_PLAYER *p = &w->players[0];
     const int kind = p->car_damage.kind;
 
-    return pc_is_on_foot(w) && p->walker.door > 0 &&
+    return pc_is_on_foot(p) && p->walker.door > 0 &&
                    scene->doors[kind].levels[PC_INTACT][0] != NULL
                ? kind
                : -1;

@@ -11,6 +11,7 @@
 void _pc_step_water_loop(PC_SOUND_MIX *m, const PC_WORLD *w,
                          const PC_TRACKS *t)
 {
+    const PC_PLAYER *player = &w->players[0];
     const PC_HIT_REF car = {PC_HIT_CAR, 0};
     PC_SOUND sample = m->loops[PC_LOOP_WATER].sample == PC_SOUND_BUBBLES
                           ? PC_SOUND_BUBBLES
@@ -18,13 +19,14 @@ void _pc_step_water_loop(PC_SOUND_MIX *m, const PC_WORLD *w,
     float gain = 0.0f, pitch = m->loops[PC_LOOP_WATER].pitch;
     PC_WORLD_VEHICLE v;
 
-    if (pc_is_afloat(w) && t->wheels[0].wet && pc_get_world_vehicle(w, car, &v)) {
+    if (pc_is_afloat(player) && t->wheels[0].wet &&
+        pc_get_world_vehicle(w, car, &v)) {
         float f, r, speed, turn;
 
         _pc_get_motion(&v, &f, &r);
         speed = hypotf(f, r);
         turn =
-            _pc_clamp((float)w->players[0].car.angular_velocity * speed / 6.0f,
+            _pc_clamp((float)player->car.angular_velocity * speed / 6.0f,
                       -1.0f, 1.0f);
         sample = PC_SOUND_WAKE;
         gain = _pc_gain(_pc_mix(-18.0f, -6.0f,

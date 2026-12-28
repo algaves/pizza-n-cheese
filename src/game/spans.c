@@ -44,19 +44,19 @@ PC_TERRAIN_TYPE pc_get_world_terrain(const PC_WORLD *w, float x, float y,
                : on_top;
 }
 
-bool pc_is_player_low(const PC_WORLD *w)
+bool pc_is_player_low(const PC_WORLD *w, const PC_PLAYER *p)
 {
     return w->heights.drop > 0.0f &&
-           w->players[0].car_z < -w->heights.drop / 2.0f;
+           p->car_z < -w->heights.drop / 2.0f;
 }
 
-bool pc_is_player_under_span(const PC_WORLD *w)
+bool pc_is_player_under_span(const PC_WORLD *w, const PC_PLAYER *player)
 {
-    const PC_POLYGON *p = &w->players[0].car.collider;
+    const PC_POLYGON *p = &player->car.collider;
     bool under;
     int i;
 
-    if (!pc_is_player_low(w)) {
+    if (!pc_is_player_low(w, player)) {
         return false;
     }
     under = pc_has_span(&w->heights, p->center[0], p->center[1]);
@@ -66,9 +66,10 @@ bool pc_is_player_under_span(const PC_WORLD *w)
     return under;
 }
 
-bool _pc_is_above_player(const PC_WORLD *w, const PC_VEC2 at)
+bool _pc_is_above_player(const PC_WORLD *w, const PC_PLAYER *p,
+                         const PC_VEC2 at)
 {
-    return pc_is_player_low(w) && pc_get_height(&w->heights, at[0], at[1]) >=
+    return pc_is_player_low(w, p) && pc_get_height(&w->heights, at[0], at[1]) >=
                                       -w->heights.drop / 2.0f;
 }
 
@@ -82,7 +83,8 @@ int _pc_drop_contacts_above(const PC_WORLD *w, const _PC_SCRATCH *s,
         const int other = k->a == s->player ? k->b : k->a;
 
         if ((k->a != s->player && k->b != s->player) ||
-            !_pc_is_above_player(w, s->bodies[other].shape.center)) {
+            !_pc_is_above_player(w, &w->players[0],
+                                 s->bodies[other].shape.center)) {
             contacts[kept++] = *k;
         }
     }

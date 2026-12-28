@@ -114,7 +114,7 @@ void _pc_draw_instrument(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                   -100.0f + 200.0f * p->fuel);
     _pc_turn_dial(&d, PC_HUD_NEEDLE, 53.0f, 53.0f, 8.0f, 30.0f,
                   100.0f - 200.0f * p->car_damage.engine);
-    draw_pointers(&d, pc_get_player_speed(w), scene->sound.engine.rpm);
+    draw_pointers(&d, pc_get_player_speed(p), scene->sound.engine.rpm);
     if (!d.in->with_map) {
         _pc_draw_signs(&d, w);
     }

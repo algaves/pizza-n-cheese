@@ -39,9 +39,10 @@ static float get_severity(const PC_HIT *h)
                  is_vehicle(h->b) ? h->severity[1] : 0.0f);
 }
 
+/* Of the one who hears it. */
 static bool is_players(const PC_HIT *h)
 {
-    return h->a.type == PC_HIT_CAR || h->b.type == PC_HIT_CAR;
+    return pc_is_players_car(h->a, 0) || pc_is_players_car(h->b, 0);
 }
 
 static PC_SOUND pick_class(PC_SOUND_MIX *m, int c)
@@ -73,7 +74,7 @@ static void sound_hit(PC_SOUND_MIX *m, const PC_WORLD *w, const PC_HIT *h)
 {
     const float s = get_severity(h);
     const PC_HIT_REF other =
-        h->a.type == PC_HIT_CAR || !is_vehicle(h->b) ? h->b : h->a;
+        pc_is_players_car(h->a, 0) || !is_vehicle(h->b) ? h->b : h->a;
     const bool loose = other.type == PC_HIT_PROP &&
                        other.index < PC_WORLD_HEAVY_CRATE;
     float db, base;

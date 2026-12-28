@@ -32,9 +32,8 @@ void _pc_get_door_point(PC_FLEET_KIND kind, int side, int point, PC_VEC2 out)
     out[1] = side == 0 ? points[kind][point][1] : -points[kind][point][1];
 }
 
-void _pc_get_stand(const PC_WORLD *w, int side, int point, PC_VEC2 out)
+void _pc_get_stand(const PC_PLAYER *p, int side, int point, PC_VEC2 out)
 {
-    const PC_PLAYER *p = &w->players[0];
     _pc_get_door_point((PC_FLEET_KIND)p->car_damage.kind, side, point, out);
     if (point == _PC_DOOR_STAND && p->walker.carrying) {
         out[1] += side == 0 ? -PILED : PILED;
@@ -50,10 +49,10 @@ void _pc_place_beside(const float *center, float angle, const PC_VEC2 local,
     out[1] = center[1] + s * local[0] + c * local[1];
 }
 
-bool _pc_has_door_room(const PC_WORLD *w, const _PC_MOVERS *movers,
-                       const PC_POLYGON *van, PC_FLEET_KIND kind, int side)
+bool _pc_has_door_room(const PC_WORLD *w, const PC_PLAYER *p,
+                       const _PC_MOVERS *movers, const PC_POLYGON *van,
+                       PC_FLEET_KIND kind, int side)
 {
-    const PC_PLAYER *p = &w->players[0];
     /* The front of each door's hinge. */
     static const float hinges[PC_FLEET_KINDS] = {
         [PC_FLEET_DELIVERY_A] = 8.6f, [PC_FLEET_DELIVERY_B] = 2.6f,
@@ -69,7 +68,7 @@ bool _pc_has_door_room(const PC_WORLD *w, const _PC_MOVERS *movers,
         local[0] = stand[0];
         local[1] = stand[1] + (side == 0 ? -PILED : PILED);
         _pc_place_beside(van->center, van->angle, local, at);
-        if (!_pc_can_walk(w, movers, van->center, at)) {
+        if (!_pc_can_walk(w, p, movers, van->center, at)) {
             return false;
         }
     }
@@ -77,7 +76,7 @@ bool _pc_has_door_room(const PC_WORLD *w, const _PC_MOVERS *movers,
         local[0] = x;
         local[1] = y;
         _pc_place_beside(van->center, van->angle, local, at);
-        if (!_pc_can_walk(w, movers, van->center, at)) {
+        if (!_pc_can_walk(w, p, movers, van->center, at)) {
             return false;
         }
         if (x >= end) {
@@ -118,8 +117,9 @@ static bool is_traffic_beside(const PC_WORLD *w, const PC_POLYGON *van,
     return false;
 }
 
-int _pc_choose_door(const PC_WORLD *w, const _PC_MOVERS *movers,
-                    const PC_POLYGON *van, PC_FLEET_KIND kind, int first)
+int _pc_choose_door(const PC_WORLD *w, const PC_PLAYER *p,
+                    const _PC_MOVERS *movers, const PC_POLYGON *van,
+                    PC_FLEET_KIND kind, int first)
 {
     int i;
 
@@ -129,7 +129,7 @@ int _pc_choose_door(const PC_WORLD *w, const _PC_MOVERS *movers,
     for (i = 0; i < 2; i++) {
         const int side = i == 0 ? first : 1 - first;
 
-        if (_pc_has_door_room(w, movers, van, kind, side)) {
+        if (_pc_has_door_room(w, p, movers, van, kind, side)) {
             return side;
         }
     }

@@ -134,6 +134,7 @@ float pc_get_engine_misfire(const PC_ENGINE_SOUND *e)
 
 void _pc_step_player_engine(PC_SOUND_MIX *m, const PC_WORLD *w, float quiet)
 {
+    const PC_PLAYER *p = &w->players[0];
     static const float made_at[PC_VAN_LOOPS] = {850.0f,  1250.0f, 1850.0f,
                                                 2700.0f, 3900.0f, 1900.0f,
                                                 3600.0f};
@@ -147,7 +148,7 @@ void _pc_step_player_engine(PC_SOUND_MIX *m, const PC_WORLD *w, float quiet)
     const PC_HIT_REF car = {PC_HIT_CAR, 0};
     /* A boat's is another: sound, and lower. */
     const float damage =
-        pc_is_aboard(w) ? 0.0f : w->players[0].car_damage.engine;
+        pc_is_aboard(p) ? 0.0f : p->car_damage.engine;
     PC_ENGINE_SOUND *e = &m->engine;
     PC_WORLD_VEHICLE v;
     float gains[PC_VAN_LOOPS], f, r, detune, level, rattle;
@@ -156,7 +157,7 @@ void _pc_step_player_engine(PC_SOUND_MIX *m, const PC_WORLD *w, float quiet)
     if (!pc_get_world_vehicle(w, car, &v)) {
         return;
     }
-    if (pc_is_on_foot(w)) { /* it is off: no revs, the loops soon silent */
+    if (pc_is_on_foot(p)) { /* it is off: no revs, the loops soon silent */
         e->rpm = e->target = e->load = 0.0f;
         /* The seven and the rattle, which follows them. */
         for (i = PC_LOOP_ENGINE; i <= PC_LOOP_RATTLE; i++) {
@@ -172,11 +173,11 @@ void _pc_step_player_engine(PC_SOUND_MIX *m, const PC_WORLD *w, float quiet)
     }
     _pc_get_motion(&v, &f, &r);
     pc_step_engine_sound(e, f, v.throttle, _pc_get_rear_grip(w, v.shape),
-                         damage, _pc_is_airborne(w));
+                         damage, _pc_is_airborne(w, p));
     level = quiet * _pc_get_start_gain(m, w, e);
     pc_get_engine_gains(e, gains);
     detune = pc_get_engine_detune(e, damage) * trims[v.kind] *
-             (pc_is_aboard(w) ? 0.8f : 1.0f);
+             (pc_is_aboard(p) ? 0.8f : 1.0f);
     level *= pc_get_engine_misfire(e);
     for (i = 0; i < PC_VAN_LOOPS; i++) {
         _pc_set_loop(m, PC_LOOP_ENGINE + i, PC_SOUND_ENGINE_IDLE + i,

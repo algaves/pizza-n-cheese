@@ -76,7 +76,7 @@ void pc_apply_damage(PC_HANDLING *out, const PC_HANDLING *h,
                      const PC_DAMAGE *d);
 
 typedef enum PC_HIT_CLASS {
-    PC_HIT_CAR, /* the player's; index 0 */
+    PC_HIT_CAR,     /* PC_WORLD.players: that player's car */
     PC_HIT_PARKED,
     PC_HIT_TRAFFIC, /* PC_WORLD.traffic.cars */
     PC_HIT_PROP,    /* PC_WORLD.bodies */

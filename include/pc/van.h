@@ -24,6 +24,6 @@ const PC_VAN *pc_get_van(PC_FLEET_KIND kind);
  * it is the van that waits. Its damage and the fuel stay as they are. False,
  * and nothing changes, if it is not a delivery vehicle.
  */
-bool pc_set_player_van(PC_WORLD *w, PC_FLEET_KIND kind);
+bool pc_set_player_van(PC_PLAYER *p, PC_FLEET_KIND kind);
 
 #endif

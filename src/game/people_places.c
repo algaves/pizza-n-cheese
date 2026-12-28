@@ -32,6 +32,7 @@ bool _pc_is_kind_at_home(const PC_WORLD *w, int kind, const PC_VEC2 at)
 static float get_distance(const PC_WORLD *w, const PC_VEC2 at)
 {
     const PC_PLAYER *p = &w->players[0];
+
     return hypotf(at[0] - p->view.position[0], at[1] - p->view.position[1]);
 }
 

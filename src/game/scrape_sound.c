@@ -1,4 +1,4 @@
-/* The bodywork along something hard, from PC_WORLD.touch. */
+/* The bodywork along something hard, from PC_PLAYER.touch. */
 #include "sound_internal.h"
 
 #define LEAST 1.0f    /* m/s along it */

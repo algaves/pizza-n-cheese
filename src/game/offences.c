@@ -8,9 +8,9 @@
 #define LEAST_SPEED 2.5f  /* m/s of his own into it: else it hit him */
 #define LEAST_CHANGE 1.5f /* m/s of change of either: less is a touch */
 
-static void add_offence(PC_WORLD *w)
+static void add_offence(PC_WORLD *w, PC_PLAYER *p)
 {
-    PC_WANTED *wanted = &w->players[0].wanted;
+    PC_WANTED *wanted = &p->wanted;
     const uint32_t step = w->traffic.step;
     int i, kept = 0;
 
@@ -64,11 +64,11 @@ static int find_victim(PC_WANTED *wanted, uint32_t step, PC_HIT_REF who)
 }
 
 /* A contact of his; before is his vehicle as it went into it. */
-static void note_contact(PC_WORLD *w, const PC_HIT *hit, const PC_BODY *before)
+static void note_contact(PC_WORLD *w, PC_PLAYER *p, const PC_HIT *hit,
+                         const PC_BODY *before)
 {
-    PC_PLAYER *p = &w->players[0];
     PC_WANTED *wanted = &p->wanted;
-    const bool first = hit->a.type == PC_HIT_CAR;
+    const bool first = pc_is_players_car(hit->a, (int)(p - w->players));
     const PC_HIT_REF who = first ? hit->b : hit->a;
     const float speed = (before->velocity[0] * hit->normal[0] +
                          before->velocity[1] * hit->normal[1]) *
@@ -84,34 +84,34 @@ static void note_contact(PC_WORLD *w, const PC_HIT *hit, const PC_BODY *before)
             fmaxf(hit->severity[0], hit->severity[1]) < LEAST_CHANGE) {
             return;
         }
-        add_offence(w);
+        add_offence(w, p);
     }
     wanted->victims[i].seen = w->traffic.step;
 }
 
-void _pc_note_offences(PC_WORLD *w, const PC_VEHICLE *before)
+void _pc_note_offences(PC_WORLD *w, PC_PLAYER *p, const PC_VEHICLE *before)
 {
-    const PC_PLAYER *p = &w->players[0];
+    const int player = (int)(p - w->players);
     PC_BODY car;
     int i;
 
-    if (!w->events.on || w->traffic.count == 0 || pc_is_on_foot(w) ||
-        pc_is_aboard(w)) {
+    if (!w->events.on || w->traffic.count == 0 || pc_is_on_foot(p) ||
+        pc_is_aboard(p)) {
         return;
     }
     pc_load_vehicle_body(&car, before, &p->handling);
     for (i = 0; i < w->hit_count; i++) {
-        if (w->hits[i].a.type == PC_HIT_CAR ||
-            w->hits[i].b.type == PC_HIT_CAR) {
-            note_contact(w, &w->hits[i], &car);
+        if (pc_is_players_car(w->hits[i].a, player) ||
+            pc_is_players_car(w->hits[i].b, player)) {
+            note_contact(w, p, &w->hits[i], &car);
         }
     }
     if (p->touching) { /* also too lightly to be a hit */
-        note_contact(w, &p->touch, &car);
+        note_contact(w, p, &p->touch, &car);
     }
     for (i = 0; i < w->people.bump_count; i++) {
-        if (w->people.bumps[i].by.type == PC_HIT_CAR) {
-            add_offence(w);
+        if (pc_is_players_car(w->people.bumps[i].by, player)) {
+            add_offence(w, p);
         }
     }
 }

@@ -124,6 +124,7 @@ static void look_at_waiting(LOOK *look, const PC_WORLD *w,
 float _pc_see_people(const PC_WORLD *w, int index, const _PC_PIECE *pieces,
                      int count)
 {
+    const PC_PLAYER *player = &w->players[0];
     const PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
     const float *eye = car->vehicle.collider.center;
     const PC_FLEET_VEHICLE *size = &pc_fleet[car->kind];
@@ -149,8 +150,8 @@ float _pc_see_people(const PC_WORLD *w, int index, const _PC_PIECE *pieces,
             look_at(&look, p, false);
         }
     }
-    if (pc_is_on_foot(w)) {
-        look_at(&look, &w->players[0].walker.person, true);
+    if (pc_is_on_foot(player)) {
+        look_at(&look, &player->walker.person, true);
     }
     /* Off its lane, its path is not its route. */
     if (w->people.wanted > 0 && car->state == PC_TRAFFIC_DRIVING &&
@@ -165,7 +166,7 @@ bool _pc_has_person_near(const PC_WORLD *w, const PC_VEC2 place, float reach)
     const PC_PLAYER *player = &w->players[0];
     int i;
 
-    if (pc_is_on_foot(w) &&
+    if (pc_is_on_foot(player) &&
         hypotf(player->walker.person.place[0] - place[0],
                player->walker.person.place[1] - place[1]) <= reach) {
         return true;

@@ -12,10 +12,11 @@ static bool is_in_sea(const PC_TERRAIN_MAP *map, const PC_VEHICLE *v)
                              v->collider.center[1]) == PC_TERRAIN_SEA;
 }
 
-void _pc_find_road(const PC_WORLD *w, PC_VEC2 at, PC_VEC2 way)
+void _pc_find_road(const PC_WORLD *w, const PC_PLAYER *player, PC_VEC2 at,
+                   PC_VEC2 way)
 {
     const PC_TRAFFIC_MAP *map = &w->traffic.map;
-    const float *car = w->players[0].car.collider.center;
+    const float *car = player->car.collider.center;
     float nearest = _PC_NO_HIT;
     int i, k;
 
@@ -46,17 +47,17 @@ void _pc_find_road(const PC_WORLD *w, PC_VEC2 at, PC_VEC2 way)
     }
 }
 
-void _pc_put_player(PC_WORLD *w, const PC_VEC2 at, const PC_VEC2 way)
+void _pc_put_player(PC_WORLD *w, PC_PLAYER *p, const PC_VEC2 at,
+                    const PC_VEC2 way)
 {
-    PC_PLAYER *p = &w->players[0];
     const float zoom = p->view.zoom_factor;
 
-    _pc_drop_boat(w); /* first: it takes the car's place for the boat's */
+    _pc_drop_boat(w, p); /* first: it takes the car's place for the boat's */
     _pc_stand_vehicle(&p->car, p->car_damage.kind, at, way);
     p->sunk = true;
     p->sea_steps = 0;
     p->car_z = p->car_vz = 0.0f;
-    if (pc_is_on_foot(w)) {
+    if (pc_is_on_foot(p)) {
         return; /* the view is his, not the van's */
     }
     pc_init_camera(&p->view, &p->car);
@@ -64,11 +65,8 @@ void _pc_put_player(PC_WORLD *w, const PC_VEC2 at, const PC_VEC2 way)
     p->view.zoom *= zoom;
 }
 
-void _pc_step_water(PC_WORLD *w, const PC_TERRAIN_MAP *map)
+void _pc_count_sea_steps(PC_WORLD *w, const PC_TERRAIN_MAP *map)
 {
-    PC_PLAYER *p = &w->players[0];
-    const float *car = p->car.collider.center;
-    PC_VEC2 at, way;
     int i;
 
     for (i = 0; i < w->traffic.count; i++) {
@@ -77,17 +75,24 @@ void _pc_step_water(PC_WORLD *w, const PC_TERRAIN_MAP *map)
         other->sea_steps =
             is_in_sea(map, &other->vehicle) ? other->sea_steps + 1 : 0;
     }
+}
+
+void _pc_step_water(PC_WORLD *w, PC_PLAYER *p)
+{
+    const float *car = p->car.collider.center;
+    PC_VEC2 at, way;
+
     /* One that falls sinks only once it is down; also under a clear span. */
     p->sea_steps = pc_get_world_terrain(w, car[0], car[1],
-                                        pc_is_player_low(w)) ==
+                                        pc_is_player_low(w, p)) ==
                                PC_TERRAIN_SEA &&
-                           !pc_is_afloat(w) && !_pc_is_airborne(w)
+                           !pc_is_afloat(p) && !_pc_is_airborne(w, p)
                        ? p->sea_steps + 1
                        : 0;
     p->sunk = p->sea_steps >= PC_SINK_STEPS;
     if (p->sunk) {
-        _pc_lose_all(w);
-        _pc_find_road(w, at, way);
-        _pc_put_player(w, at, way);
+        _pc_lose_all(p);
+        _pc_find_road(w, p, at, way);
+        _pc_put_player(w, p, at, way);
     }
 }

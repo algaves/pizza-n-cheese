@@ -127,7 +127,7 @@ static void test_power_up(void)
     }
     CHECK(!player->sunk && player->sea_steps == 0 && player->throttle == 1.0f);
     CHECK(tracks.sinking[0].count == 0 && tracks.wave_count > 0);
-    printf("top speed afloat: %.1f km/h\n", pc_get_player_speed(&world));
+    printf("top speed afloat: %.1f km/h\n", pc_get_player_speed(player));
     player->sails = false;
     pc_step_world(&world, &(PC_INPUT){.controls = go});
     pc_step_tracks(&tracks, &world, &level, &network, &go);

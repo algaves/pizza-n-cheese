@@ -202,7 +202,7 @@ void _pc_step_boats(PC_WORLD *w, const PC_VEHICLE *player, float dt)
             _pc_keep_afloat(w, &boats->items[i].vehicle, &before[i]);
         }
     }
-    if (pc_is_aboard(w)) { /* the others see it there */
+    if (pc_is_aboard(p)) { /* the others see it there */
         _pc_keep_afloat(w, &p->car, player);
         boats->items[p->aboard - 1].vehicle = p->car;
     }

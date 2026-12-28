@@ -11,6 +11,7 @@
 #include "pc/people.h"
 
 struct PC_WORLD; /* pc/world.h, which includes this */
+struct PC_PLAYER;
 
 #define PC_START_STEPS 120 /* from getting in until the van answers, 1 s */
 
@@ -47,8 +48,8 @@ typedef struct PC_WALKER {
  * Puts him beside the driver's door, or the other one. False, and nothing
  * changes, if the van moves, is not on dry land, or neither side is free.
  */
-bool pc_get_out(struct PC_WORLD *w);
+bool pc_get_out(struct PC_WORLD *w, struct PC_PLAYER *p);
 /* The camera jumps to him: a cut, as at the start. */
-void pc_snap_view(struct PC_WORLD *w);
+void pc_snap_view(struct PC_PLAYER *p);
 
 #endif

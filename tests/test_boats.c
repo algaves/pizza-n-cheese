@@ -296,17 +296,17 @@ static void test_boarding(void)
           NULL);
     put_van(-900.0f, 0.0f); /* far from it */
     ask();
-    CHECK(!pc_is_aboard(&world));
+    CHECK(!pc_is_aboard(player));
     put_van(-430.0f, 300.0f); /* a ship is not for him */
     ask();
-    CHECK(!pc_is_aboard(&world));
+    CHECK(!pc_is_aboard(player));
 
     put_van(-430.0f, 0.0f);
     mass = player->handling.mass;
     player->car_damage.engine = 0.5f;
     fuel = player->fuel;
     ask();
-    CHECK(pc_is_aboard(&world) && pc_is_afloat(&world));
+    CHECK(pc_is_aboard(player) && pc_is_afloat(player));
     CHECK(world.boats.items[0].state == PC_BOAT_BOARDED);
     CLOSE(player->car.collider.center[0], -370.0, 2.0);
     CLOSE(player->car_z, -world.heights.drop, 1e-4);
@@ -321,19 +321,19 @@ static void test_boarding(void)
 
     /* Far from land, and too fast near it, he stays aboard. */
     ask();
-    CHECK(pc_is_aboard(&world));
+    CHECK(pc_is_aboard(player));
     astern.throttle = 1.0f;
     for (i = 0; i < 60 * SECOND && player->car.collider.center[0] > -345.0f;
          i++) {
         pc_step_world(&world, &(PC_INPUT){.controls = astern});
     }
     CHECK(player->car.collider.center[0] <= -345.0f);
-    for (i = 0; i < 40 * SECOND && pc_get_player_speed(&world) > 1.0f; i++) {
+    for (i = 0; i < 40 * SECOND && pc_get_player_speed(player) > 1.0f; i++) {
         pc_step_world(&world, &(PC_INPUT){.controls = idle});
     }
     left = player->car.collider.center[0];
     ask();
-    CHECK(!pc_is_aboard(&world));
+    CHECK(!pc_is_aboard(player));
     CHECK(world.boats.items[0].state == PC_BOAT_MOORED);
     CLOSE(world.boats.items[0].vehicle.collider.center[0], left, 2.0);
     CHECK(player->car.collider.count == 4 && player->handling.mass == mass);
@@ -345,12 +345,12 @@ static void test_boarding(void)
 
     /* The same boat can be taken again. */
     ask();
-    CHECK(pc_is_aboard(&world));
+    CHECK(pc_is_aboard(player));
 
     /* Another van, chosen meanwhile, is the one that he gets off with. */
-    CHECK(pc_set_player_van(&world, PC_FLEET_DELIVERY_C));
+    CHECK(pc_set_player_van(player, PC_FLEET_DELIVERY_C));
     ask();
-    CHECK(!pc_is_aboard(&world));
+    CHECK(!pc_is_aboard(player));
     CHECK(player->car_damage.kind == PC_FLEET_DELIVERY_C);
     CHECK(player->handling.mass == 1800.0f);
     CLOSE(hypotf(player->car.collider.x[1] - player->car.collider.x[0],

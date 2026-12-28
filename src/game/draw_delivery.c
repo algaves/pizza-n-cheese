@@ -118,7 +118,7 @@ static void draw_mark(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
 {
     /* On foot it is the door, or the place on the sand, that counts. */
     const bool door =
-        kind == PC_STOP_MARK_BASE || pc_is_on_foot(&scene->world);
+        kind == PC_STOP_MARK_BASE || pc_is_on_foot(&scene->world.players[0]);
     const float *at = door ? stop->door : stop->at;
     /* On the sand it is lower, and seen from the eye. */
     const float low =

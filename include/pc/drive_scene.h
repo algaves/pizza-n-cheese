@@ -294,7 +294,7 @@ typedef struct PC_DRIVE_SCENE {
      * in a window is the window's, and never gets here.
      */
     PC_INPUT input;
-    PC_CAMERA previous_view; /* world.view one step ago */
+    PC_CAMERA previous_view; /* players[0].view one step ago */
     PC_SMOKE smoke;
     PC_TRACKS tracks;
     PC_SOUND_MIX sound;

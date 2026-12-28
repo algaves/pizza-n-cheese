@@ -18,8 +18,10 @@
 
 static bool is_left(const PC_WORLD *w)
 {
-    return pc_is_on_foot(w) && !pc_is_afloat(w) &&
-           pc_get_player_speed(w) < 3.0f;
+    const PC_PLAYER *p = &w->players[0];
+
+    return pc_is_on_foot(p) && !pc_is_afloat(p) &&
+           pc_get_player_speed(p) < 3.0f;
 }
 
 /*

@@ -99,9 +99,11 @@ void _pc_step_tyres(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
                     PC_WHEELS *g, float wheel, float throttle, bool handbrake,
                     bool quiet, _PC_UNDER *under)
 {
+    const PC_PLAYER *p = &w->players[0];
     const PC_TYRE_MOTION motion = {c->f,     c->r,     c->yaw,
                                    wheel,    throttle, handbrake};
-    const bool below = !quiet && pc_is_player_low(w); /* the traffic never is */
+    /* The traffic never is. */
+    const bool below = !quiet && pc_is_player_low(w, p);
     int i;
 
     memset(under, 0, sizeof(*under));
@@ -120,7 +122,7 @@ void _pc_step_tyres(PC_TRACKS *t, const PC_WORLD *w, const PC_LEVEL *level,
         _PC_LOOK look;
 
         _pc_place(c, ax * _PC_PPM, ay * _PC_PPM, at);
-        pc_get_tyre_slip(&s, &w->players[0].handling, &motion, front, side,
+        pc_get_tyre_slip(&s, &p->handling, &motion, front, side,
                          (PC_TYRE_GROUND)one->ground);
         if (one->placed) {
             moved = hypotf(at[0] - one->last[0], at[1] - one->last[1]);

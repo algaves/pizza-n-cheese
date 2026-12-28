@@ -8,9 +8,8 @@
 
 #include "world_internal.h"
 
-void _pc_swap_van(PC_WORLD *w, int i)
+void _pc_swap_van(PC_WORLD *w, PC_PLAYER *p, int i)
 {
-    PC_PLAYER *p = &w->players[0];
     const PC_DAMAGE left = p->car_damage;
     const PC_DAMAGE taken = w->parked_damage[i];
     const PC_FLEET_KIND kind = (PC_FLEET_KIND)taken.kind;

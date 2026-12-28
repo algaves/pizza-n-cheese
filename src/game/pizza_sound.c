@@ -22,7 +22,7 @@ void _pc_step_pizza_sound(PC_SOUND_MIX *m, const PC_WORLD *w)
         m->lost_wait = 0;
         return;
     }
-    if (p->sea_steps == SEA_STEPS && d->pizzas > 0 && !pc_is_on_foot(w)) {
+    if (p->sea_steps == SEA_STEPS && d->pizzas > 0 && !pc_is_on_foot(p)) {
         play(m, PC_SOUND_PIZZA_LOST_SEA, -12.0f);
     }
     if (m->lost_wait > 0) { /* once, however many follow */

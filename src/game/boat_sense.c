@@ -139,6 +139,7 @@ static void look_at(const PC_WORLD *w, const PC_BOAT *b,
 
 void _pc_look_from_boat(const PC_WORLD *w, int index, _PC_BOAT_VIEW *view)
 {
+    const PC_PLAYER *p = &w->players[0];
     const PC_BOATS *boats = &w->boats;
     const PC_BOAT *b = &boats->items[index];
     const float speed =
@@ -157,7 +158,8 @@ void _pc_look_from_boat(const PC_WORLD *w, int index, _PC_BOAT_VIEW *view)
             look_at(w, b, &boats->items[i].vehicle, sight, view);
         }
     }
-    if (pc_is_player_low(w) && !pc_is_aboard(w)) { /* else it is a boat */
-        look_at(w, b, &w->players[0].car, sight, view);
+    if (pc_is_player_low(w, p) &&
+        !pc_is_aboard(p)) { /* else it is a boat */
+        look_at(w, b, &p->car, sight, view);
     }
 }

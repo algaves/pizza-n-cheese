@@ -22,13 +22,14 @@
 
 static bool may_home(const PC_WORLD *w, const PC_TRAFFIC_CAR *car)
 {
+    const PC_PLAYER *p = &w->players[0];
     const PC_POLYGON *shape = &car->vehicle.collider;
     const float angle = shape->angle / _PC_DEGREES;
-    const bool off = w->players[0].wanted.off_lane > OFF_LANE;
+    const bool off = p->wanted.off_lane > OFF_LANE;
     PC_VEC2 at, going;
     float dx, dy;
 
-    _pc_get_player_motion(w, at, going);
+    _pc_get_player_motion(p, at, going);
     dx = at[0] - shape->center[0];
     dy = at[1] - shape->center[1];
     if (hypotf(dx, dy) > (off ? FAR_OFF : car->homing ? KEEP : CLOSE)) {
@@ -37,7 +38,7 @@ static bool may_home(const PC_WORLD *w, const PC_TRAFFIC_CAR *car)
     /* Going its way along the road, he is followed better from the lane. */
     return (off || hypotf(going[0], going[1]) < SLOW ||
             dx * cosf(angle) + dy * sinf(angle) < 0.0f) &&
-           _pc_is_in_reach(w) && _pc_is_line_open(w, car, at);
+           _pc_is_in_reach(w, p) && _pc_is_line_open(w, car, at);
 }
 
 void _pc_think_pursuit(PC_WORLD *w, int index)
@@ -96,6 +97,7 @@ static void go_round(const PC_WORLD *w, int index, float away, PC_VEC2 to)
 
 void _pc_pursue(PC_WORLD *w, int index, float offset, PC_CONTROLS *controls)
 {
+    const PC_PLAYER *p = &w->players[0];
     PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
     const PC_POLYGON *shape = &car->vehicle.collider;
     const float angle = shape->angle / _PC_DEGREES;
@@ -106,12 +108,12 @@ void _pc_pursue(PC_WORLD *w, int index, float offset, PC_CONTROLS *controls)
         _pc_rejoin(w, index, offset, controls);
         return;
     }
-    if (_pc_is_cornered_by(w, index)) { /* it waits for him to give up */
+    if (_pc_is_cornered_by(w, p, index)) { /* it waits for him to give up */
         car->target_speed = 0.0f;
         car->still = car->reversing = 0;
         return;
     }
-    _pc_get_player_motion(w, at, going);
+    _pc_get_player_motion(p, at, going);
     at[0] += LEAD * going[0];
     at[1] += LEAD * going[1];
     away = hypotf(at[0] - shape->center[0], at[1] - shape->center[1]);

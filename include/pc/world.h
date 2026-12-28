@@ -54,7 +54,7 @@ typedef struct PC_RAIL {
 } PC_RAIL;
 
 /*
- * Plain data: a copy is a complete, independent world. About 3 MiB: keep it in
+ * Plain data: a copy is a complete, independent world. About 4 MiB: keep it in
  * static storage, also what a function returns.
  */
 typedef struct PC_WORLD {
@@ -118,10 +118,17 @@ const char *pc_apply_level(PC_WORLD *w, const PC_LEVEL *level,
 void pc_index_world(PC_WORLD *w);
 
 /*
- * Advances one fixed step of PC_STEP_MS. The world and *input are all that it
- * depends on: once it runs, nothing else changes a world.
+ * Advances one fixed step of PC_STEP_MS. The world and the inputs, one for
+ * each of its player_count players, are all that it depends on: once it runs,
+ * nothing else changes a world.
  */
-void pc_step_world(PC_WORLD *w, const PC_INPUT *input);
+void pc_step_world(PC_WORLD *w, const PC_INPUT inputs[]);
+
+/* True if ref is the car of that player, an index of PC_WORLD.players. */
+static inline bool pc_is_players_car(PC_HIT_REF ref, int player)
+{
+    return ref.type == PC_HIT_CAR && ref.index == player;
+}
 
 /* The state of a vehicle of the world, whichever array it is in. */
 typedef struct PC_WORLD_VEHICLE {
@@ -137,25 +144,25 @@ bool pc_get_world_vehicle(const PC_WORLD *w, PC_HIT_REF ref,
                           PC_WORLD_VEHICLE *out);
 
 /*
- * True while the player drives a boat: then PC_WORLD.car is the boat, at the
- * sea's height, and PC_WORLD.handling its. car_damage stays the van's, which
+ * True while the player drives a boat: then PC_PLAYER.car is the boat, at the
+ * sea's height, and PC_PLAYER.handling its. car_damage stays the van's, which
  * goes with him. PC_INPUT.seat gets on or off.
  */
-static inline bool pc_is_aboard(const PC_WORLD *w)
+static inline bool pc_is_aboard(const PC_PLAYER *p)
 {
-    return w->players[0].aboard > 0;
+    return p->aboard > 0;
 }
 
-/* True while the player walks; PC_WORLD.car is then the van that waits. */
-static inline bool pc_is_on_foot(const PC_WORLD *w)
+/* True while the player walks; PC_PLAYER.car is then the van that waits. */
+static inline bool pc_is_on_foot(const PC_PLAYER *p)
 {
-    return w->players[0].walker.seat != PC_SEAT_DRIVING;
+    return p->walker.seat != PC_SEAT_DRIVING;
 }
 
 /* True if water carries what the player drives. */
-static inline bool pc_is_afloat(const PC_WORLD *w)
+static inline bool pc_is_afloat(const PC_PLAYER *p)
 {
-    return w->players[0].sails || pc_is_aboard(w);
+    return p->sails || pc_is_aboard(p);
 }
 
 /*
@@ -166,27 +173,27 @@ float pc_get_world_height(const PC_WORLD *w, float x, float y, bool below);
 PC_TERRAIN_TYPE pc_get_world_terrain(const PC_WORLD *w, float x, float y,
                                      bool below);
 /* True if he is down on the sea or the sand: it is then below that counts. */
-bool pc_is_player_low(const PC_WORLD *w);
+bool pc_is_player_low(const PC_WORLD *w, const PC_PLAYER *p);
 /* The same, and some of him is under a clear span, or just beside it. */
-bool pc_is_player_under_span(const PC_WORLD *w);
+bool pc_is_player_under_span(const PC_WORLD *w, const PC_PLAYER *p);
 
 /* The player's, in km/h. */
-float pc_get_player_speed(const PC_WORLD *w);
+float pc_get_player_speed(const PC_PLAYER *p);
 /*
  * 0 to 1, from the damage: 0 with a dead engine and one zone gone, or as much
  * spread otherwise; the engine counts as two zones. At 0 the car is towed.
  */
-float pc_get_player_health(const PC_WORLD *w);
+float pc_get_player_health(const PC_PLAYER *p);
 
 /* Where the player is, whatever he drives, or walking. */
-void pc_get_player_place(const PC_WORLD *w, PC_VEC2 out);
+void pc_get_player_place(const PC_PLAYER *p, PC_VEC2 out);
 /* Which orders come is drawn from it; set it before the first step. */
-void pc_seed_delivery(PC_WORLD *w, uint32_t seed);
+void pc_seed_delivery(PC_PLAYER *p, uint32_t seed);
 /*
  * Where the round sends the player: the nearest pizzeria, or the open order
  * with the least time left. False if nowhere.
  */
-bool pc_get_delivery_target(const PC_WORLD *w, PC_VEC2 out);
+bool pc_get_delivery_target(const PC_WORLD *w, const PC_PLAYER *p, PC_VEC2 out);
 
 /* Leaves every vehicle undamaged. */
 void pc_repair_world(PC_WORLD *w);

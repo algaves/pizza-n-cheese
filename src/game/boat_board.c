@@ -1,6 +1,6 @@
 /*
  * The player gets on a boat beside his van, and off it beside land. The van
- * goes with him: aboard, PC_WORLD.car is the boat, and where he leaves it the
+ * goes with him: aboard, PC_PLAYER.car is the boat, and where he leaves it the
  * van stands again.
  */
 #include <math.h>
@@ -21,9 +21,8 @@
 #define TRAFFIC_ROOM 100.0f /* px, middle to middle: it has to brake */
 #define LEVEL 4.0f        /* px that the ground under it may differ */
 
-static bool board(PC_WORLD *w)
+static bool board(PC_WORLD *w, PC_PLAYER *p)
 {
-    PC_PLAYER *p = &w->players[0];
     PC_BOATS *boats = &w->boats;
     PC_VEC2 mine, its;
     float nearest = REACH;
@@ -32,7 +31,7 @@ static bool board(PC_WORLD *w)
 
     pc_get_boat_velocity(&p->car, mine);
     if (hypotf(mine[0], mine[1]) > SLOW * _PC_BOAT_PPM ||
-        _pc_is_airborne(w)) {
+        _pc_is_airborne(w, p)) {
         return false;
     }
     for (i = 0; i < boats->count; i++) {
@@ -40,7 +39,7 @@ static bool board(PC_WORLD *w)
         /* From the deck of a clear span there is no way down to it. */
         const bool reached =
             boats->items[i].kind < PC_BOAT_CARGO &&
-            (pc_is_player_low(w) ||
+            (pc_is_player_low(w, p) ||
              !pc_has_span(&w->heights, hull->center[0], hull->center[1]));
         const float away =
             reached ? _pc_get_shape_distance(hull, p->car.collider.center)
@@ -69,9 +68,8 @@ static bool board(PC_WORLD *w)
     return true;
 }
 
-void _pc_drop_boat(PC_WORLD *w)
+void _pc_drop_boat(PC_WORLD *w, PC_PLAYER *p)
 {
-    PC_PLAYER *p = &w->players[0];
     PC_BOAT *b;
 
     if (p->aboard == 0) {
@@ -87,9 +85,9 @@ void _pc_drop_boat(PC_WORLD *w)
 }
 
 /* Dry, level ground under all of the van, and nothing on it, nor a boat. */
-static bool has_room(const PC_WORLD *w, const PC_VEC2 at, const PC_VEC2 way)
+static bool has_room(const PC_WORLD *w, const PC_PLAYER *p, const PC_VEC2 at,
+                     const PC_VEC2 way)
 {
-    const PC_PLAYER *p = &w->players[0];
     const PC_TERRAIN_MAP map = pc_get_world_map(w);
     const PC_FLEET_VEHICLE *van = &pc_fleet[p->car_damage.kind];
     const float height = pc_get_height(&w->heights, at[0], at[1]);
@@ -123,9 +121,9 @@ static bool has_room(const PC_WORLD *w, const PC_VEC2 at, const PC_VEC2 way)
 }
 
 /* The nearest place for the van, in rings around the boat. */
-static bool find_land(const PC_WORLD *w, PC_VEC2 at, PC_VEC2 way)
+static bool find_land(const PC_WORLD *w, const PC_PLAYER *p, PC_VEC2 at,
+                      PC_VEC2 way)
 {
-    const PC_PLAYER *p = &w->players[0];
     const PC_TERRAIN_MAP map = pc_get_world_map(w);
     const PC_BOAT *b = &w->boats.items[p->aboard - 1];
     const float *middle = p->car.collider.center;
@@ -150,7 +148,7 @@ static bool find_land(const PC_WORLD *w, PC_VEC2 at, PC_VEC2 way)
 
                 way[0] = cosf(angle);
                 way[1] = sinf(angle);
-                if (has_room(w, at, way)) {
+                if (has_room(w, p, at, way)) {
                     return true;
                 }
             }
@@ -159,16 +157,15 @@ static bool find_land(const PC_WORLD *w, PC_VEC2 at, PC_VEC2 way)
     return false;
 }
 
-bool _pc_use_boat(PC_WORLD *w)
+bool _pc_use_boat(PC_WORLD *w, PC_PLAYER *p)
 {
-    PC_PLAYER *p = &w->players[0];
     PC_VEC2 at, way;
 
     if (p->aboard == 0) {
-        return board(w);
+        return board(w, p);
     }
-    if (pc_get_player_speed(w) <= SLOW * 3.6f && find_land(w, at, way)) {
-        _pc_drop_boat(w);
+    if (pc_get_player_speed(p) <= SLOW * 3.6f && find_land(w, p, at, way)) {
+        _pc_drop_boat(w, p);
         _pc_stand_vehicle(&p->car, p->car_damage.kind, at, way);
         p->car_z = pc_get_height(&w->heights, at[0], at[1]);
         p->car_vz = 0.0f;

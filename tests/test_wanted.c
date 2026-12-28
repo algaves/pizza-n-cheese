@@ -69,7 +69,7 @@ static void hit(int i, float severity, float speed)
     world.hit_count = 1;
     player->touching = false;
     world.traffic.step++;
-    _pc_note_offences(&world, &before);
+    _pc_note_offences(&world, player, &before);
     world.hit_count = 0;
 }
 
@@ -108,12 +108,12 @@ static void test_offences(void)
     for (i = 0; i < 3; i++) {
         world.people.bumps[i].by.type = PC_HIT_TRAFFIC;
     }
-    _pc_note_offences(&world, &player->car);
+    _pc_note_offences(&world, player, &player->car);
     CHECK(wanted->offence_count == 0);
     for (i = 0; i < 3; i++) {
         world.people.bumps[i].by.type = PC_HIT_CAR;
     }
-    _pc_note_offences(&world, &player->car);
+    _pc_note_offences(&world, player, &player->car);
     CHECK(wanted->on);
 
     world = start; /* a level without events */
@@ -350,8 +350,8 @@ static void test_on_foot(void)
     world = start;
     put_on_lane(88, 0.0f);
     call();
-    pc_get_out(&world);
-    CHECK(pc_is_on_foot(&world));
+    pc_get_out(&world, player);
+    CHECK(pc_is_on_foot(player));
     run_chase(100 * SECOND);
     CHECK(wanted->end == PC_WANTED_CAUGHT);
     CHECK(player->walker.person.state != PC_PERSON_FALLEN);

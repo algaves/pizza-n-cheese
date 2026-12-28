@@ -82,12 +82,14 @@ static void join(const PC_QUAD *points, int row, PC_QUAD *out)
 static bool is_afloat(const PC_WORLD *w, const PC_HULL *hull, float x,
                       float y)
 {
+    const PC_PLAYER *p = &w->players[0];
+
     if (!hull->van) { /* a boat is always at the sea's height */
         return _pc_is_wet(w, x, y, true);
     }
-    return _pc_is_wet(w, x, y, pc_is_player_low(w)) &&
-           fabsf(pc_get_world_height(w, x, y, pc_is_player_low(w)) -
-                 w->players[0].car_z) < TOUCH;
+    return _pc_is_wet(w, x, y, pc_is_player_low(w, p)) &&
+           fabsf(pc_get_world_height(w, x, y, pc_is_player_low(w, p)) -
+                 p->car_z) < TOUCH;
 }
 
 float pc_get_collar(const PC_WORLD *w, const PC_HULL *hull, const PC_CRAFT *c,

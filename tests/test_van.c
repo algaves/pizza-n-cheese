@@ -69,8 +69,8 @@ static void test_bola(void)
     CHECK(before.center_height == 0.5f && before.brake_force == 11000.0f);
     CHECK(pc_get_van(PC_FLEET_DELIVERY_A)->tank_seconds == 300.0f);
     CHECK(pc_get_van(PC_FLEET_DELIVERY_A)->armour == 1.0f);
-    CHECK(pc_set_player_van(&world, PC_FLEET_DELIVERY_B));
-    CHECK(pc_set_player_van(&world, PC_FLEET_DELIVERY_A));
+    CHECK(pc_set_player_van(player, PC_FLEET_DELIVERY_B));
+    CHECK(pc_set_player_van(player, PC_FLEET_DELIVERY_A));
     CHECK(memcmp(&before, &player->handling, sizeof(before)) == 0);
 }
 
@@ -88,7 +88,7 @@ static void test_each(void)
 
         pc_init_world(&world);
         _pc_stand_vehicle(&player->car, PC_PLAYER_KIND, at, way);
-        CHECK(pc_set_player_van(&world, kinds[i]));
+        CHECK(pc_set_player_van(player, kinds[i]));
         CHECK(player->car_damage.kind == kinds[i]);
         CHECK(van->pizzas == pizzas[i]);
         CHECK(van->price >= 10);
@@ -106,12 +106,12 @@ static void test_each(void)
         CHECK(player->car.collider.center[1] > at[1] + 1.0f);
         CHECK(fabsf(1.0f - player->fuel - 1.0f / van->tank_seconds) < 1e-4f);
 
-        _pc_tow_player(&world);
+        _pc_tow_player(&world, player);
         CHECK(player->car_damage.kind == kinds[i]);
         CHECK(player->handling.mass == size->mass);
         CHECK(fabsf(get_length() - size->length) < 0.01f);
     }
-    CHECK(!pc_set_player_van(&world, PC_FLEET_HATCHBACK));
+    CHECK(!pc_set_player_van(player, PC_FLEET_HATCHBACK));
     CHECK(player->car_damage.kind == PC_FLEET_DELIVERY_D);
 }
 
@@ -124,7 +124,7 @@ static void test_aboard(void)
     player->aboard = 1;
     player->van = player->handling;
     boat = player->car;
-    CHECK(pc_set_player_van(&world, PC_FLEET_DELIVERY_C));
+    CHECK(pc_set_player_van(player, PC_FLEET_DELIVERY_C));
     CHECK(memcmp(&boat, &player->car, sizeof(boat)) == 0);
     CHECK(player->van.mass == 1800.0f);
     CHECK(player->handling.mass == 1200.0f);

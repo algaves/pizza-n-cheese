@@ -131,7 +131,7 @@ static void walk_and_drive(void)
     CHECK(run_to(corners[1]) && run_to(corners[0]) && run_to(van));
     press('f', &idle);
     hold(&idle, 6 * SECOND);
-    CHECK(!pc_is_on_foot(w));
+    CHECK(!pc_is_on_foot(&w->players[0]));
 
     factor = w->players[0].view.zoom_factor;
     send(PC_EVENT_ZOOM, 0, -2.0f, &idle);
@@ -140,14 +140,16 @@ static void walk_and_drive(void)
     hold(&in, SECOND);
     CHECK(w->players[0].view.zoom_factor > factor);
     hold(&horn, SECOND / 2);
-    for (i = 0; i < 40 && pc_get_player_health(w) == 1.0f; i++) {
+    for (i = 0; i < 40 && pc_get_player_health(&w->players[0]) == 1.0f; i++) {
         hold(&turn, SECOND);
     }
-    CHECK(pc_get_player_health(w) < 1.0f && w->players[0].fuel < 1.0f);
+    CHECK(pc_get_player_health(&w->players[0]) < 1.0f &&
+          w->players[0].fuel < 1.0f);
     CHECK(job->random != before && job->order_count > 0);
     press('r', &back);
     hold(&back, 1);
-    CHECK(pc_get_player_health(w) == 1.0f && w->players[0].fuel > 0.99f);
+    CHECK(pc_get_player_health(&w->players[0]) == 1.0f &&
+          w->players[0].fuel > 0.99f);
     hold(&back, 2 * SECOND);
     press('b', &turn);
     hold(&turn, 1);
@@ -200,22 +202,22 @@ static void sail(void)
     hold(&idle, SECOND / 2);
     press('f', &idle);
     hold(&idle, 1);
-    CHECK(pc_is_aboard(w));
+    CHECK(pc_is_aboard(&w->players[0]));
     hold(&astern, 2 * SECOND);
     hold(&ahead, SECOND);
-    for (i = 0; i < 20 && pc_is_aboard(w); i++) {
+    for (i = 0; i < 20 && pc_is_aboard(&w->players[0]); i++) {
         hold(&idle, SECOND);
         press('f', &idle);
         hold(&idle, 1);
     }
-    CHECK(!pc_is_aboard(w));
+    CHECK(!pc_is_aboard(&w->players[0]));
     push(PC_EVENT_KEY_DOWN, 'f', 0.0f); /* all of them in one frame */
     push(PC_EVENT_KEY_DOWN, 'r', 0.0f);
     push(PC_EVENT_KEY_DOWN, 'b', 0.0f);
     push(PC_EVENT_ZOOM, 0, 1.0f);
     hold(&idle, 2);
-    CHECK(pc_is_aboard(w) && w->players[0].sails &&
-          pc_get_player_health(w) == 1.0f);
+    CHECK(pc_is_aboard(&w->players[0]) && w->players[0].sails &&
+          pc_get_player_health(&w->players[0]) == 1.0f);
     hold(&astern, 3 * SECOND);
 }
 

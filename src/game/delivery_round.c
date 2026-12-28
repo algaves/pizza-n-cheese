@@ -14,17 +14,18 @@
 #define ON_SAND 48.0f /* px/s: the walk from the van to the open and back, */
 #define BOARD 4.0f    /* s: and getting out and in */
 
-static float get_away(const PC_WORLD *w, const float *from, int order)
+static float get_away(const PC_WORLD *w, const PC_PLAYER *p, const float *from,
+                      int order)
 {
     const float *at =
-        pc_get_order_stop(&w->stops, &w->players[0].delivery.orders[order])->at;
+        pc_get_order_stop(&w->stops, &p->delivery.orders[order])->at;
 
     return hypotf(at[0] - from[0], at[1] - from[1]);
 }
 
-void _pc_set_round(PC_WORLD *w)
+void _pc_set_round(PC_WORLD *w, PC_PLAYER *p)
 {
-    PC_DELIVERY *d = &w->players[0].delivery;
+    PC_DELIVERY *d = &p->delivery;
     const float *from = w->stops.bases[d->base].at;
     float length = 0.0f, walks = 0.0f;
     int i, k;
@@ -34,14 +35,14 @@ void _pc_set_round(PC_WORLD *w)
         int nearest = i;
 
         for (k = i + 1; k < d->order_count; k++) {
-            if (get_away(w, from, k) < get_away(w, from, nearest)) {
+            if (get_away(w, p, from, k) < get_away(w, p, from, nearest)) {
                 nearest = k;
             }
         }
         next = d->orders[nearest];
         d->orders[nearest] = d->orders[i];
         d->orders[i] = next;
-        length += get_away(w, from, i);
+        length += get_away(w, p, from, i);
         from = pc_get_order_stop(&w->stops, &next)->at;
         if (next.beach) { /* those after it wait for that walk too */
             const PC_STOP *sand = pc_get_order_stop(&w->stops, &next);
