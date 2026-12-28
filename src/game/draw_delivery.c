@@ -12,6 +12,7 @@
 
 #define BASE_SIDE 48.0f /* world pixels of a mark's picture */
 #define ORDER_SIDE 32.0f
+#define THROW_SIDE 85.0f /* on the lane: its ring is the reach of a throw */
 #define BREATH_STEPS 120 /* a second, from 1 to 1.1 of its size and back */
 #define ROUND 24         /* sides of a plain ring */
 
@@ -110,7 +111,9 @@ static void draw_mark(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
             ? pc_get_height_scale(
                   pc_get_height(&scene->world.heights, at[0], at[1]))
             : 1.0f;
-    const float side = kind == PC_STOP_MARK_BASE ? BASE_SIDE : ORDER_SIDE;
+    const float side = kind == PC_STOP_MARK_BASE ? BASE_SIDE
+                       : door                     ? ORDER_SIDE
+                                                  : THROW_SIDE;
     const float breath =
         1.05f - 0.05f * cosf((float)(scene->world.traffic.step % BREATH_STEPS) /
                              BREATH_STEPS * 6.2831853f);

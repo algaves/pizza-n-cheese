@@ -175,7 +175,10 @@ void _pc_clear_doors(PC_WORLD *w);
 /* After the traffic's map: NULL, or what did not fit. */
 const char *_pc_add_stops(PC_WORLD *w, const PC_LEVEL *level,
                           const PC_ROAD_NETWORK *network);
-void _pc_step_delivery(PC_WORLD *w);
+void _pc_step_delivery(PC_WORLD *w, bool horn);
+/* delivery_toss.c */
+void _pc_step_tosses(PC_DELIVERY *d);
+void _pc_toss_pizza(PC_WORLD *w, bool horn);
 /* delivery_cook.c. A van's worth into the oven, and a step of it there. */
 void _pc_start_batch(PC_WORLD *w);
 void _pc_cook(PC_DELIVERY *d);

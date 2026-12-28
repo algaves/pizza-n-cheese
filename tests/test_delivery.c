@@ -45,6 +45,18 @@ static void stand(PC_WORLD *w, const PC_VEC2 at, int steps)
     }
 }
 
+/* One press of the horn, the van standing at a place. */
+static void honk(PC_WORLD *w, const PC_VEC2 at)
+{
+    static const PC_CONTROLS horn = {.handbrake = true, .horn = true};
+    int i;
+
+    stand(w, at, 1);
+    for (i = 0; i < 30; i++) {
+        pc_step_world(w, &horn);
+    }
+}
+
 /* Out of the van, waiting at a pizzeria's door or an order's. */
 static void wait_at(PC_WORLD *w, const PC_VEC2 door, int steps)
 {
@@ -109,7 +121,7 @@ static void test_round(void)
         CHECK(i == 0 || d->orders[i].limit > d->orders[i - 1].limit);
     }
     CHECK(pc_get_delivery_order(d) >= 0);
-    /* With the van on the stop, and on foot at the door. */
+    /* From the van with its horn, and on foot at the door. */
     for (i = d->order_count - 1; i >= 0; i--) {
         const PC_STOP *stop = pc_get_order_stop(&world.stops, &d->orders[i]);
 
@@ -117,6 +129,11 @@ static void test_round(void)
             world.walker.seat = PC_SEAT_DRIVING;
             world.walker.person.alive = false;
             stand(&world, stop->at, 300);
+            CHECK(d->delivered == 2 - i); /* not by standing there */
+            honk(&world, away);
+            CHECK(d->delivered == 2 - i); /* nor from anywhere */
+            honk(&world, stop->at); /* held: one box, which then lands */
+            stand(&world, stop->at, 200);
         } else {
             wait_at(&world, stop->door, 300);
         }
@@ -127,7 +144,7 @@ static void test_round(void)
     CHECK(d->state == PC_JOB_TO_BASE);
 }
 
-/* A beach's order: on foot, down on the sand, not from the van. */
+/* A beach's order: thrown from its lane, or on foot down on the sand. */
 static void test_beach(void)
 {
     const PC_DELIVERY *d = &world.delivery;
@@ -151,7 +168,22 @@ static void test_beach(void)
     order->address = 0;
     stop = pc_get_order_stop(&world.stops, order);
     stand(&world, stop->at, 300);
-    CHECK(d->delivered == 0); /* the van does not deliver it */
+    CHECK(d->delivered == 0);
+    honk(&world, stop->at);
+    CHECK(d->delivered == 1 && d->tosses[0].steps > 0 && d->tosses[0].beach);
+    stand(&world, stop->at, 200);
+    CHECK(d->tosses[0].steps == 0); /* landed */
+
+    load(&world);
+    wait_at(&world, world.stops.bases[0].door, 2);
+    world.walker.seat = PC_SEAT_DRIVING;
+    world.walker.person.alive = false;
+    stand(&world, away, 2);
+    for (i = 1; i < d->order_count; i++) {
+        world.delivery.orders[i].open = false;
+    }
+    order->beach = true;
+    order->address = 0;
     wait_at(&world, stop->door, 300);
     CHECK(world.walker.z < -9.0f);
     CHECK(d->delivered == 1);
