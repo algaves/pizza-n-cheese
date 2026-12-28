@@ -1701,7 +1701,7 @@ not by colour alone: **base** (a pizza box, tomato `#D4241C`), **door** (a house
 | `hud/count_pizza.png`, `count_money.png` | 96 x 96 | 24 x 24 px times `s` | beside the numbers: a pizza box, a gold coin with a slice |
 
 - A ground mark is drawn with the items, under the vehicles, always upright on the screen; its middle is the
-  stop. It may breathe between 1 and 1.1 of its size, once a second.
+  stop. A mark at a door is drawn over the posts' arms and the trees' leaves, so that they do not hide it. It may breathe between 1 and 1.1 of its size, once a second.
 - An order that closes takes its mark and arrow away.
 - Without a picture the plain shape is drawn.
 

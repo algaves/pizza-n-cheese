@@ -130,7 +130,7 @@ void _pc_unload_oven(PC_DRIVE_SCENE *scene);
 void _pc_draw_ovens(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                     const _PC_SCOPE *scope);
 void _pc_draw_delivery_marks(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
-                             const _PC_SCOPE *scope);
+                             const _PC_SCOPE *scope, bool doors);
 /* Of the plain shapes, when a picture is missing. */
 extern const PC_COLOR _pc_stop_colors[PC_STOP_MARKS];
 /* draw_signs.c: how many signs are beside the instrument. */
