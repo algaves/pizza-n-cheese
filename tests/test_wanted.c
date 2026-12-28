@@ -314,6 +314,35 @@ static void test_escape(void)
     CHECK(world.delivery.money == 100);
 }
 
+/* A wreck beside him is no police: another comes, in this chase or the next. */
+static void test_wreck(void)
+{
+    int next, i;
+
+    for (next = 0; next < 2; next++) {
+        int wreck;
+
+        world = start;
+        put_on_lane(11, 0.0f);
+        call();
+        CHECK(wait_for_police(300.0f, 45 * SECOND));
+        wreck = now->cars[0];
+        world.traffic_damage[wreck].engine = 1.0f;
+        if (next == 1) {
+            wanted->on = false;
+            pc_step_world(&world, &idle);
+            call();
+        }
+        for (i = 0; i < 45 * SECOND && now->car_count < 2; i++) {
+            pc_step_world(&world, &idle);
+        }
+        CHECK(now->car_count == 2 && now->cars[1] != wreck);
+        CHECK(get_away(now->cars[1]) > 850.0f);
+        run_chase(60 * SECOND);
+        CHECK(wanted->end == PC_WANTED_CAUGHT);
+    }
+}
+
 /* Out of the van, he is what they are after. */
 static void test_on_foot(void)
 {
@@ -463,6 +492,7 @@ int main(void)
     test_ram();
     test_caught();
     test_escape();
+    test_wreck();
     test_on_foot();
     test_off_road();
     test_other_event();

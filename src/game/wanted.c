@@ -47,6 +47,12 @@ bool _pc_is_cornered_by(const PC_WORLD *w, int index)
            get_away(w, index) < BESIDE && _pc_is_in_reach(w);
 }
 
+bool _pc_is_wreck(const PC_WORLD *w, int index)
+{
+    return w->traffic_damage[index].engine >= 1.0f ||
+           w->traffic.cars[index].sea_steps > 0;
+}
+
 static void end_chase(PC_WORLD *w, PC_WANTED_END how)
 {
     PC_WANTED *wanted = &w->events.wanted;
@@ -77,7 +83,7 @@ void _pc_step_wanted(PC_WORLD *w)
         if (now->borrowed[i]) {
             /* Those of the last chase may still be about. */
             w->traffic.cars[now->cars[i]].duty = PC_DUTY_PURSUER;
-            there++;
+            there += !_pc_is_wreck(w, now->cars[i]);
             near = near || get_away(w, now->cars[i]) < NEAR;
             cornered = cornered || _pc_is_cornered_by(w, now->cars[i]);
         }
@@ -87,7 +93,9 @@ void _pc_step_wanted(PC_WORLD *w)
          now->kind == PC_EMERGENCY_PURSUIT)) {
         _pc_call_police(w);
     }
-    wanted->away = near && _pc_is_in_reach(w) ? 0 : wanted->away + 1;
+    if (now->kind == PC_EMERGENCY_NONE || now->kind == PC_EMERGENCY_PURSUIT) {
+        wanted->away = near && _pc_is_in_reach(w) ? 0 : wanted->away + 1;
+    }
     wanted->beside = cornered ? wanted->beside + 1 : 0;
     if (wanted->beside >= HELD) {
         end_chase(w, PC_WANTED_CAUGHT);

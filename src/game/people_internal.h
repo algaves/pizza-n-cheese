@@ -346,15 +346,22 @@ int _pc_find_spare(const PC_WORLD *w);
  * as the step found it.
  */
 void _pc_note_offences(PC_WORLD *w, const PC_VEHICLE *before);
-/* wanted.c. Calls the police, and tells when the chase is over. */
+/* wanted.c. True if it will not drive again: another comes in its place. */
+bool _pc_is_wreck(const PC_WORLD *w, int index);
+/* Calls the police, and tells when the chase is over. */
 void _pc_step_wanted(PC_WORLD *w);
 /* True if he is on the land, where a car can get to him. */
 bool _pc_is_in_reach(const PC_WORLD *w);
 /* True if he stands, or walks, and that one of the police is beside him. */
 bool _pc_is_cornered_by(const PC_WORLD *w, int index);
-/* pursuit_route.c. One more police car, from out of sight; false if no lane
+/* pursuit_call.c. One more police car, from out of sight; false if no lane
  * will do now. */
 bool _pc_call_police(PC_WORLD *w);
+/*
+ * pursuit_route.c. Pixels from each lane's end, of PC_MAX_TRACKS, to a lane by
+ * him. Notes how far he is from any track.
+ */
+void _pc_find_pursuit_costs(PC_WORLD *w, float *cost);
 /* The way to him along the lanes, from the turns it does not hold yet. */
 void _pc_plan_pursuit(PC_WORLD *w, int index);
 /* pursuit_sight.c. Where he is, and his velocity in pixels/s; on foot he has none. */

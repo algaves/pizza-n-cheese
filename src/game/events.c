@@ -150,8 +150,9 @@ static bool may_leave(const PC_WORLD *w, int slot)
     const float away = get_away(w, slot);
 
     if (now->kind == PC_EMERGENCY_PURSUIT) {
-        return !w->events.wanted.on &&
-               (away > HIDDEN || car->sea_steps >= PC_SINK_STEPS);
+        return w->events.wanted.on
+                   ? away > HIDDEN && _pc_is_wreck(w, slot)
+                   : away > HIDDEN || car->sea_steps >= PC_SINK_STEPS;
     }
     if (car->sea_steps >= PC_SINK_STEPS || away > GONE) { /* not to be seen */
         return true;
