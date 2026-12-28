@@ -5,7 +5,6 @@
  * in texels of a block.
  */
 #include <math.h>
-#include <string.h>
 
 #include "draw_prop_internal.h"
 

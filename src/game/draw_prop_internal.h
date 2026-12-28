@@ -35,12 +35,11 @@ void _pc_draw_above(PC_GRAPHICS *g, const PC_TREE_PICTURE *art,
                     const PC_VEC2 middle, float side, int cell, int cells,
                     float opacity);
 /*
- * A strip across the texture along the 2 or 3 points, as seen, each at its v.
+ * A strip across the texture between the 2 points, as seen, each at its v.
  * Its width is width world pixels.
  */
 void _pc_draw_strip(PC_GRAPHICS *g, const PC_TEXTURE *texture,
-                    const PC_VEC2 *points, const float *v, int count,
-                    float width);
+                    const PC_VEC2 *points, const float *v, float width);
 
 /*
  * A flat post's cell, in world pixels, along the traffic's way and to its left
