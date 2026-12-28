@@ -101,7 +101,7 @@ static float walk_for_a_second(float x, float y, PC_VEC2 way)
     return hypotf(way[0], way[1]);
 }
 
-/* The way held is the way gone, straight, while the view turns after him. */
+/* The way held is the way gone, and the view does not turn. */
 static void test_walking(void)
 {
     PC_VEC2 way;
@@ -110,7 +110,7 @@ static void test_walking(void)
     /* The van heads east, so left on the screen is north, away from it. */
     straight = walk_for_a_second(-1.0f, 0.0f, way);
     CHECK(straight > 10.0f && way[1] < 0.0f && fabsf(way[0]) < 0.5f);
-    CHECK(world.view.angle != -90.0f);
+    CHECK(world.view.angle == -90.0f);
     aslant = walk_for_a_second(-1.0f, 1.0f, way);
     CHECK(aslant < straight + 0.5f);
 }

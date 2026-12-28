@@ -6,7 +6,8 @@
 
 #define TURN 720.0f       /* degrees/s */
 #define LEAST_PUSH 0.25f  /* of the way to walk: less stands */
-#define NEW_WAY 20.0f     /* degrees: a change of the way held */
+#define SPRINT 2.0f       /* times the run of the people's table, */
+#define STRIDE 1.4f       /* in longer steps, or the legs blur */
 #define KNOCK 20.0f       /* px/s: a slower hull only shoves */
 #define SHOVE 0.05f       /* px past the hull */
 #define WAYS 16           /* around him, when a shove ends in a wall */
@@ -19,26 +20,9 @@ static float get_run_speed(const PC_PERSON *p, bool loaded, float *advance)
     const PC_PERSON_LOOK *look = &pc_people[p->kind];
     const bool woman = p->kind == PC_PERSON_COURIER_WOMAN;
 
-    *advance = loaded ? look->run_advance : woman ? 4.8f : 4.6f;
+    *advance = STRIDE * (loaded ? look->run_advance : woman ? 4.8f : 4.6f);
 
-    return loaded ? look->run_speed : woman ? 54.0f : 46.0f;
-}
-
-/* The heading in the world of the way held. */
-static float get_heading(PC_WORLD *w, const PC_CONTROLS *input)
-{
-    PC_WALKER *walker = &w->walker;
-    const float stick =
-        atan2f(input->walk_x, input->walk_y) * _PC_DEGREES;
-
-    if (!walker->held ||
-        fabsf(remainderf(stick - walker->stick, 360.0f)) > NEW_WAY) {
-        walker->held = true;
-        walker->stick = stick;
-        walker->frame = w->view.angle;
-    }
-    /* Up on the screen is -90 - the view's angle in the world. */
-    return -90.0f - walker->frame + stick;
+    return SPRINT * (loaded ? look->run_speed : woman ? 54.0f : 46.0f);
 }
 
 static void walk(PC_WORLD *w, const _PC_MOVERS *movers,
@@ -53,7 +37,9 @@ static void walk(PC_WORLD *w, const _PC_MOVERS *movers,
     bool runs = false;
 
     if (push >= LEAST_PUSH) {
-        heading = get_heading(w, input);
+        /* The view stands: up on the screen is -90 - its angle. */
+        heading = -90.0f - w->view.angle +
+                  atan2f(input->walk_x, input->walk_y) * _PC_DEGREES;
         _pc_turn_person(p, heading, TURN * dt);
         runs = input->sprint &&
                pc_get_terrain_at(&map, p->place[0], p->place[1]) !=
@@ -62,7 +48,6 @@ static void walk(PC_WORLD *w, const _PC_MOVERS *movers,
                      : look->walk_speed * push;
     } else {
         heading = p->heading;
-        walker->held = false;
     }
     walker->speed = speed;
     angle = heading / _PC_DEGREES; /* the way held, as the picture turns */
@@ -155,7 +140,6 @@ void _pc_step_walker(PC_WORLD *w, const PC_CONTROLS *input, float dt)
     if (p->state == PC_PERSON_WALKING) {
         walk(w, &movers, input, dt);
     } else {
-        w->walker.held = false;
         _pc_step_fallen(w, &movers, p, dt);
         if (p->state == PC_PERSON_FLEEING) { /* he does not: he stands */
             _pc_set_person_state(w, p, PC_PERSON_WALKING);

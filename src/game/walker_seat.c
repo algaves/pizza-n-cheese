@@ -47,7 +47,6 @@ static void stand_up(PC_WORLD *w, const PC_VEC2 at)
     p->place[0] = p->before[0] = at[0];
     p->place[1] = p->before[1] = at[1];
     w->walker.start_steps = 0;
-    w->walker.held = false;
     w->walker.speed = 0.0f;
 }
 
