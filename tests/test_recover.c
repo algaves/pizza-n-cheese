@@ -379,6 +379,61 @@ static int count_moving(void)
     return count;
 }
 
+/*
+ * As at a corner of the shipped level: a fire engine that turned too far has a
+ * wall askew a few pixels before it, and one that waits behind it at its tail.
+ */
+static void test_wedged(void)
+{
+    const PC_TRAFFIC_MAP *map = &traffic->map;
+    PC_POLYGON *wall = &world.buildings[0].shape;
+    PC_TRAFFIC_CAR *behind = &traffic->cars[1];
+    PC_VEC2 at, way;
+    float angle;
+    int i, lane = 0;
+
+    start(2);
+    world.props.count = 0;
+    while (map->tracks[lane].lane != 0 || map->tracks[lane].length < 800.0f) {
+        lane++;
+    }
+    car->kind = PC_FLEET_FIRE_ENGINE;
+    pc_init_rectangle_polygon(&car->vehicle.collider,
+                              pc_fleet[car->kind].length,
+                              pc_fleet[car->kind].width);
+    put(car, lane, 400.0f, 67.0f);
+    car->route[0] = (uint16_t)lane;
+    car->along = 400.0f;
+    pc_init_rectangle_polygon(wall, 110.0f, 110.0f);
+    pc_get_track_point(map, lane, 400.0f, at, way);
+    at[0] -= way[1] * 7.5f;
+    at[1] += way[0] * 7.5f;
+    car->vehicle.chassis.position[0] = at[0] / car->vehicle.ppu;
+    car->vehicle.chassis.position[1] = at[1] / car->vehicle.ppu;
+    pc_set_polygon_position(&car->vehicle.collider, at);
+    angle = car->vehicle.collider.angle;
+    at[0] += 94.0f * cosf(angle / 57.29578f) - 29.0f * sinf(angle / 57.29578f);
+    at[1] += 94.0f * sinf(angle / 57.29578f) + 29.0f * cosf(angle / 57.29578f);
+    pc_set_polygon_position(wall, at);
+    pc_set_polygon_angle(wall, angle + 24.0f);
+    world.building_count = 1;
+    pc_index_world(&world);
+    put(behind, lane, 361.0f, -15.0f);
+    behind->route[0] = (uint16_t)lane;
+    behind->along = 361.0f;
+    for (i = 0; i < 20 * SECOND && (i < 2 || car->state != PC_TRAFFIC_DRIVING);
+         i++) {
+        /* In sight, or whoever is stuck is taken away. */
+        world.view.position[0] = car->vehicle.collider.center[0];
+        world.view.position[1] = car->vehicle.collider.center[1];
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
+    }
+    printf("wedged at a wall: %s in %.1f s\n",
+           car->state == PC_TRAFFIC_DRIVING ? "back" : "not back",
+           (float)i / (float)SECOND);
+    CHECK(car->state == PC_TRAFFIC_DRIVING);
+}
+
 /* The player hunts them: they recover, and nobody sees one appear. */
 static void test_rampage(void)
 {
@@ -480,6 +535,7 @@ int main(void)
     test_facing(154, 203);
     test_facing(156, 162);
     test_facing(167, 290);
+    test_wedged();
     test_rampage();
 
     return report();

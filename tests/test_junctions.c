@@ -143,6 +143,25 @@ static void check_line(const PC_TRAFFIC_CAR *car, bool *past)
 }
 
 /*
+ * True as its light turns red, if it has stood at the line for all of the green
+ * and the amber.
+ */
+static bool has_lost_green(const PC_TRAFFIC_CAR *car)
+{
+    const PC_TRACK *lane = &map->tracks[car->route[0]];
+    const int controller = map->junctions[lane->junction].controller;
+
+    return car->route[0] < map->lane_count && lane->phase >= 0 &&
+           car->stood > 7 * SECOND &&
+           car->along + pc_fleet[car->kind].length / 2.0f >
+               lane->length - 25.0f &&
+           pc_get_lamp(controller, lane->phase, traffic->step) ==
+               PC_LAMP_RED &&
+           pc_get_lamp(controller, lane->phase, traffic->step - 1) ==
+               PC_LAMP_AMBER;
+}
+
+/*
  * The most that fit, for a while: they flow, and nothing touches; with people
  * at the crossings, at least px_per_s each.
  */
@@ -150,7 +169,7 @@ static void test_crowd(int people, float px_per_s)
 {
     bool past[PC_MAX_TRAFFIC] = {false};
     float moved[PC_MAX_TRAFFIC] = {0.0f};
-    int i, k, hits = 0, longest = 0;
+    int i, k, hits = 0, longest = 0, lost = 0;
 
     start(PC_MAX_TRAFFIC, people);
     CHECK(traffic->count == PC_MAX_TRAFFIC);
@@ -164,13 +183,15 @@ static void test_crowd(int people, float px_per_s)
             check_line(car, &past[k]);
             moved[k] += fabsf(car->vehicle.velocity[0]) * car->vehicle.ppu /
                         (float)SECOND;
+            lost += has_lost_green(car);
             longest = car->still > longest ? car->still : longest;
         }
     }
-    printf("%d people: %d hits, at most %d s standing\n", world.people.count,
-           hits, longest / SECOND);
+    printf("%d people: %d hits, at most %d s standing, %d lost a green\n",
+           world.people.count, hits, longest / SECOND, lost);
     CHECK(hits == 0);
     CHECK(longest < 60 * SECOND);
+    CHECK(lost < 20); /* some 24 if nobody passes at the amber */
     for (k = 0; k < traffic->count; k++) {
         CHECK(moved[k] > 180.0f * px_per_s);
     }
