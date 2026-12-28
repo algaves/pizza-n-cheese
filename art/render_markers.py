@@ -1,6 +1,5 @@
 """Renders the guide of a round (DESIGN.md "Delivery markers"): in
-assets/icons/ mark_base.png, mark_door.png, mark_beach.png and mark_park.png,
-which lie on the ground at a stop, always upright on the screen; in assets/hud/ arrow.png, which
+in assets/hud/ arrow.png, which
 turns to the target, with arrow_base.png, arrow_door.png and arrow_beach.png and
 arrow_park.png to lay over it, never turned, and count_pizza.png and count_money.png for beside
 the numbers.
@@ -9,8 +8,8 @@ the numbers.
         -P art/render_markers.py -- [--out DIR] [--samples N] [--only NAME ...]
 
 DIR is assets/ by default. The symbols are small models that lean back to show
-their front, on a plate of domed enamel that takes their shadow; an order's mark is a
-plain ring with a tinted inside. Uses the
+their front, on a plate of domed enamel that takes their shadow. The marks
+on the ground are make_halo.py's. Uses the
 instrument's shapes and studio (render_hud.py). Needs Blender 4.3; no numpy, no
 downloads.
 """
@@ -223,54 +222,6 @@ def plate(b, kind, radius):
     symbol(b, (x * unit, y * unit, rise + 4.4 * unit), size * unit)
 
 
-def hoop(b, name, inner, outer, low, high):
-    """A ring as round as a tube."""
-    middle, half = (inner + outer) / 2, (outer - inner) / 2
-    ring(b, name, [(inner, low)] + [
-        (middle - half * math.cos(math.pi * i / 16),
-         high - half + half * math.sin(math.pi * i / 16))
-        for i in range(17)] + [(outer, low)])
-
-
-def mark(b, kind, radius, line):
-    wide = 0.12 * radius + 0.5
-    b.lathe("hud", "ink", [(radius, -2), (radius, -0.6), (0.05, -0.6)],
-            move(0, 0, 0), 160)
-    hoop(b, "cream", radius - line - wide, radius - line, -1, 0.95 * wide)
-    plate(b, kind, radius - line - wide + 0.2)
-
-
-# An order's mark: a glossy ring, its inside tinted, no symbol.
-TINTS = {"door": (0xFF, 0xB9, 0x30), "beach": (0x00, 0x80, 0x8A),
-         "park": (0x3C, 0x8C, 0x28)}
-TINT = 0.28                         # how much of the ground the inside hides
-
-
-def circle_mark(b, kind):
-    hoop(b, "ink", 11.6, 12.0, -2, -0.4)
-    hoop(b, kind, 9.0, 11.7, -1, 2.0)
-    hoop(b, "cream", 8.4, 9.2, -1, 0.5)
-
-
-def tinted(image, ink, reach=0.72):
-    """A flat wash under the picture, to so much of its width."""
-    width, height, data = image
-    out, edge = bytearray(data), reach * width / 2
-    for y in range(height):
-        for x in range(width):
-            far = math.hypot(x + 0.5 - width / 2, y + 0.5 - height / 2)
-            under = TINT * min(1.0, max(0.0, edge - far + 0.5))
-            at = 4 * (y * width + x)
-            top = data[at + 3] / 255
-            alpha = top + under * (1 - top)
-            if alpha:
-                for k, tone in enumerate(ink):
-                    out[at + k] = round((data[at + k] * top + tone * under
-                                         * (1 - top)) / alpha)
-            out[at + 3] = round(255 * alpha)
-    return width, height, bytes(out)
-
-
 BADGE = 7.6                         # an arrow's symbol's radius, in its units
 
 
@@ -326,10 +277,6 @@ def count_money(b):
 # Name: its folder, its builder, its size in units, and whether it stands still
 # or turns.
 PICTURES = {
-    "mark_base": ("icons", lambda b: mark(b, "base", 20.0, 0.8), 48, "still"),
-    "mark_door": ("icons", lambda b: circle_mark(b, "door"), 32, "still"),
-    "mark_beach": ("icons", lambda b: circle_mark(b, "beach"), 32, "still"),
-    "mark_park": ("icons", lambda b: circle_mark(b, "park"), 32, "still"),
     "arrow": ("hud", arrow, 32, "turns"),
     "arrow_base": ("hud", lambda b: arrow_symbol(b, "base"), 32, "still"),
     "arrow_door": ("hud", lambda b: arrow_symbol(b, "door"), 32, "still"),
@@ -338,10 +285,6 @@ PICTURES = {
     "count_pizza": ("hud", count_pizza, 24, "edged"),
     "count_money": ("hud", count_money, 24, "edged"),
 }
-
-# The marks of an order are also drawn large, from the van: more texels.
-FINER = {"mark_door": 2, "mark_beach": 2, "mark_park": 2}
-
 
 def edged(image, reach=3.4):
     """What has no plate gets a thin dark line round it, for pale ground."""
@@ -394,10 +337,8 @@ def render(name, samples, path):
         studio.turn(heading)
         studio.sun.data.angle = math.radians(4.0)   # crisp at this size
         images.append(studio.frame(
-            (size, size), size * TEXELS * FINER.get(name, 1), samples, path))
+            (size, size), size * TEXELS, samples, path))
     image = hud["mean"](images)
-    if name.startswith("mark_") and name[5:] in TINTS:
-        image = tinted(image, TINTS[name[5:]])
     return hud["spread"](edged(image) if kind == "edged" else image)
 
 

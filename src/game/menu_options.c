@@ -42,6 +42,10 @@ void _pc_write_options(_PC_LINES *lines, const PC_DRIVE_SCENE *scene)
     int count, i;
 
     items = _pc_get_menu_items(PC_MENU_OPTIONS, &count);
+    _pc_add_hint(lines, 198.0, 258.8, PC_BIND_ACCELERATE, 4);
+    _pc_add_hint(lines, 224.2, 258.8, PC_BIND_BRAKE, 4);
+    _pc_add_hint(lines, 198.0, 285.8, PC_BIND_LEFT, 4);
+    _pc_add_hint(lines, 224.2, 285.8, PC_BIND_RIGHT, 4);
     write_volume(lines, items[menu->channel].label,
                  10 - menu->quieter[menu->channel]);
     for (i = 0; i < count; i++) {

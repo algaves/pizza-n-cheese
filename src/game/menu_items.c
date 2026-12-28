@@ -26,6 +26,7 @@ static const _PC_ITEM option_items[] = {
 
 static const _PC_ITEM control_items[] = {
     {60, 274, 113, 20, ACT_BACK, "BACK"},
+    {323, 274, 104, 20, ACT_DEFAULT, "DEFAULT"},
 };
 
 static const _PC_ITEM pause_items[] = {

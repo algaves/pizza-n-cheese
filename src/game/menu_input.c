@@ -21,6 +21,8 @@ void _pc_open_menu(PC_MENU *menu, PC_MENU_WINDOW window)
     menu->window = window;
     menu->focus = window == PC_MENU_QUIT ? 1 : 0; /* NO */
     menu->scroll = 0;
+    menu->row = 0;
+    menu->side = 0;
     menu->stale = true;
 }
 
@@ -95,6 +97,9 @@ void _pc_accept_menu(PC_DRIVE_SCENE *scene, _PC_ACTION action)
     case ACT_BACK:
         pop(menu);
         break;
+    case ACT_DEFAULT:
+        pc_reset_bindings();
+        break;
     case ACT_SPEED:
         _pc_change_menu(scene, action, scene->instrument.miles ? -1 : 1);
         break;
@@ -117,6 +122,9 @@ void _pc_focus_menu(PC_MENU *menu, int focus)
 
     items = _pc_get_menu_items(menu->window, &count);
     menu->focus = (focus + count) % count;
+    if (menu->window == PC_MENU_CONTROLS) {
+        menu->row = _PC_CONTROL_ROWS; /* its entries are the foot's */
+    }
     if (items[menu->focus].action >= ACT_MASTER &&
         items[menu->focus].action <= ACT_EFFECTS) {
         menu->channel = items[menu->focus].action - ACT_MASTER;
@@ -139,18 +147,21 @@ void _pc_press_menu(PC_DRIVE_SCENE *scene, int key)
     const _PC_ITEM *items;
     int count, way;
 
+    if (pc_get_awaited_binding() >= 0) {
+        return; /* the next press is the binding's, not the window's */
+    }
     items = _pc_get_menu_items(menu->window, &count);
     way = key == 'a' || key == 'w' ? -1 : key == 'd' || key == 's' ? 1 : 0;
     if (key == 27 || key == '\b') {
         go_back(menu);
     } else if (key == 'p' && menu->window == PC_MENU_PAUSE) {
         close_menu(menu);
+    } else if (menu->window == PC_MENU_CONTROLS) {
+        _pc_press_controls(scene, key);
     } else if (key == '\r' || (key == 'p' && menu->window == PC_MENU_MAIN)) {
         _pc_accept_menu(scene, items[menu->focus].action);
     } else if (way == 0) {
         return;
-    } else if (menu->window == PC_MENU_CONTROLS) {
-        _pc_scroll_menu(menu, key == 'w' || key == 's' ? way : 0);
     } else if (menu->window == PC_MENU_OPTIONS && (key == 'a' || key == 'd')) {
         _pc_change_menu(scene, items[menu->focus].action, way);
     } else {

@@ -6,6 +6,7 @@
 #include "pc/van.h"
 #include "pc/world.h"
 
+#include "mark_fade.h"
 #include "world_internal.h"
 
 static PC_LEVEL level;
@@ -205,6 +206,58 @@ static void test_open(bool park)
     }
 }
 
+/* The mark goes while the player is in its ring, and comes back. */
+static void test_mark_fade(void)
+{
+    static const PC_CONTROLS held = {.handbrake = true};
+    uint8_t faded[PC_MAX_PIZZAS] = {0};
+    const PC_DELIVERY *d = &world.delivery;
+    const PC_STOP *stop;
+    PC_VEC2 outside;
+    int i;
+
+    stop = pc_get_order_stop(&world.stops, order_open(0));
+    outside[0] = stop->at[0] + 100.0f;
+    outside[1] = stop->at[1];
+    stand(&world, stop->at, 1);
+    for (i = 1; i <= _PC_FADE_STEPS + 5; i++) {
+        _pc_step_mark_fade(faded, &world);
+        CHECK(faded[0] == (i < _PC_FADE_STEPS ? i : _PC_FADE_STEPS));
+    }
+    stand(&world, outside, 1);
+    for (i = 0; i < _PC_FADE_STEPS; i++) {
+        _pc_step_mark_fade(faded, &world);
+    }
+    CHECK(faded[0] == 0);
+
+    /* Hidden, the horn throws all the same, and the closed order resets. */
+    stand(&world, stop->at, 1);
+    for (i = 0; i < _PC_FADE_STEPS; i++) {
+        _pc_step_mark_fade(faded, &world);
+    }
+    honk(&world, stop->at);
+    CHECK(d->delivered == 1);
+    _pc_step_mark_fade(faded, &world);
+    CHECK(faded[0] == 0);
+
+    /* On foot it is the door's ring, not the lane's. */
+    order_open(0);
+    world.walker.seat = PC_SEAT_ON_FOOT;
+    wait_at(&world, stop->at, 1);
+    _pc_step_mark_fade(faded, &world);
+    CHECK(faded[0] == 0);
+    wait_at(&world, stop->door, 1);
+    for (i = 0; i < _PC_FADE_STEPS; i++) {
+        _pc_step_mark_fade(faded, &world);
+    }
+    CHECK(faded[0] == _PC_FADE_STEPS);
+    for (i = 0; i < 300; i++) {
+        pc_step_world(&world, &(PC_INPUT){.controls = held});
+    }
+    CHECK(d->delivered == 1);
+
+}
+
 /* Some rounds have a place in a park or square. */
 static void test_park_drawn(void)
 {
@@ -317,6 +370,129 @@ static void test_oven(void)
     CHECK(d->oven_age < 4);
 }
 
+/* In the van and gone from the first pizzeria: the round is given out. */
+static void leave_base(PC_WORLD *w)
+{
+    PC_VEC2 away;
+
+    w->walker.seat = PC_SEAT_DRIVING;
+    w->walker.person.alive = false;
+    away[0] = w->stops.bases[0].at[0] + 200.0f;
+    away[1] = w->stops.bases[0].at[1];
+    stand(w, away, 2);
+    CHECK(w->delivery.state == PC_JOB_DELIVERING);
+}
+
+/* Takes the load at the first pizzeria and drives off with it. */
+static void set_out(PC_WORLD *w)
+{
+    load(w);
+    wait_at(w, w->stops.bases[0].door, 2);
+    leave_base(w);
+}
+
+/* Throws the first open order that there is. */
+static void throw_one(PC_WORLD *w)
+{
+    PC_DELIVERY *d = &w->delivery;
+    const int i = pc_get_delivery_order(d);
+
+    CHECK(i >= 0);
+    if (i >= 0) {
+        honk(w, pc_get_order_stop(&w->stops, &d->orders[i])->at);
+    }
+}
+
+/*
+ * A smaller van leaves a pizza, and its order, in the old one: with the hands
+ * empty the pizzeria gives again, or he goes back for it.
+ */
+static void test_smaller_van(bool back)
+{
+    const PC_DELIVERY *d = &world.delivery;
+    PC_VEC2 target;
+    int i, slot = -1;
+
+    set_out(&world);
+    for (i = 0; i < world.parked_count; i++) {
+        if (world.parked_damage[i].kind == PC_FLEET_DELIVERY_D) {
+            slot = i;
+        }
+    }
+    CHECK(slot >= 0);
+    if (slot < 0) {
+        return;
+    }
+    _pc_swap_van(&world, slot);
+    CHECK(d->pizzas == 2 && world.parked_pizzas[slot] == 1);
+    throw_one(&world);
+    throw_one(&world);
+    CHECK(d->pizzas == 0 && d->delivered == 2);
+    CHECK(d->state == PC_JOB_DELIVERING);
+    i = pc_get_delivery_order(d);
+    CHECK(i >= 0 && d->orders[i].left > 0);
+    if (back) {
+        _pc_swap_van(&world, slot);
+        CHECK(d->pizzas == 1 && world.parked_pizzas[slot] == 0);
+        throw_one(&world);
+        CHECK(d->delivered == 3);
+        CHECK(d->state == PC_JOB_TO_BASE);
+        return;
+    }
+    CHECK(pc_get_delivery_target(&world, target));
+    CHECK(target[0] == world.stops.bases[0].at[0] &&
+          target[1] == world.stops.bases[0].at[1]);
+    world.delivery.oven_age = world.delivery.oven_steps;
+    wait_at(&world, world.stops.bases[0].door, 2);
+    CHECK(d->state == PC_JOB_LOADING);
+    CHECK(d->pizzas == 2 && d->order_count == 0);
+    CHECK(world.parked_pizzas[slot] == 0);
+    leave_base(&world);
+    CHECK(d->order_count == 2 && d->orders[0].open && d->orders[1].open);
+}
+
+/* As the last, handed over on foot; then the swap while still at the door. */
+static void test_smaller_van_on_foot(bool loading)
+{
+    const PC_DELIVERY *d = &world.delivery;
+    int i, slot = -1;
+
+    load(&world);
+    for (i = 0; i < world.parked_count; i++) {
+        if (world.parked_damage[i].kind == PC_FLEET_DELIVERY_D) {
+            slot = i;
+        }
+    }
+    CHECK(slot >= 0);
+    if (slot < 0) {
+        return;
+    }
+    wait_at(&world, world.stops.bases[0].door, 2);
+    if (loading) {
+        _pc_swap_van(&world, slot);
+    }
+    leave_base(&world);
+    if (!loading) {
+        _pc_swap_van(&world, slot);
+    }
+    CHECK(d->order_count == (loading ? 2 : 3));
+    for (i = 0; i < 2; i++) {
+        const int order = pc_get_delivery_order(d);
+
+        CHECK(order >= 0);
+        if (order >= 0) {
+            wait_at(&world,
+                    pc_get_order_stop(&world.stops, &d->orders[order])->door,
+                    200);
+        }
+    }
+    CHECK(d->pizzas == 0 && d->delivered == 2);
+    CHECK(d->state == (loading ? PC_JOB_TO_BASE : PC_JOB_DELIVERING));
+    world.delivery.oven_age = world.delivery.oven_steps;
+    wait_at(&world, world.stops.bases[0].door, 2);
+    CHECK(d->state == PC_JOB_LOADING && d->pizzas == 2);
+}
+
 int main(void)
 {
     test_stops();
@@ -324,8 +500,13 @@ int main(void)
     test_open(false);
     test_open(true);
     test_park_drawn();
+    test_mark_fade();
     test_late();
     test_loss();
     test_oven();
+    test_smaller_van(false);
+    test_smaller_van(true);
+    test_smaller_van_on_foot(false);
+    test_smaller_van_on_foot(true);
     return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }

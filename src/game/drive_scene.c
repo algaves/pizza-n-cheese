@@ -5,6 +5,7 @@
 #include <stdio.h>
 
 #include "drive_scene_internal.h"
+#include "mark_fade.h"
 #include "relief_internal.h"
 
 /* Full volume within this distance, then falling as its inverse. */
@@ -176,6 +177,7 @@ static void step_scene(PC_STAGE *s, const PC_CONTROLS *input, float dt)
                    &scene->roads, driven);
     pc_step_sound_mix(&scene->sound, &scene->world, &scene->tracks, driven);
     _pc_step_smoke(scene);
+    _pc_step_mark_fade(scene->mark_faded, &scene->world);
     _pc_step_ground(scene);
     _pc_step_water_picture(scene);
     if (scene->instrument.sources[0] != NULL) {
@@ -207,6 +209,15 @@ static void handle_event(PC_STAGE *s, const PC_EVENT *event)
 {
     PC_DRIVE_SCENE *scene = s->state;
     const bool key = event->type == PC_EVENT_KEY_DOWN;
+    PC_EVENT in_window;
+
+    /* A button that is Enter or Back in a window, and an action in play. */
+    if (key && event->value != 0.0f &&
+        (scene->menu.window != PC_MENU_NONE || scene->start.open)) {
+        in_window = *event;
+        in_window.code = (int32_t)event->value;
+        event = &in_window;
+    }
 
     if (event->type != PC_EVENT_KEY_UP) { /* a release shows nothing */
         scene->menu.stale = true;

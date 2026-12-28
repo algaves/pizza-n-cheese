@@ -7,8 +7,10 @@
  * load, pc_start_stage. Each frame: pc_read_controls, pc_advance_timestep,
  * that many pc_step_stage, view reset to identity, pc_draw_stage,
  * pc_present_graphics (the scene clears, the app presents). Keys go to
- * stage.events: keycodes under 128, the arrows as w, a, s and d, and the
- * gamepad's buttons and stick as the keys of app_buttons.c. Closing the window
+ * stage.events as fixed codes, whatever is bound (pc/bindings.h): w, a, s and
+ * d to move, f, r, m, b and u for what is done once, and Enter, Esc,
+ * Backspace and p; the arrows as w, a, s and d, and the gamepad's buttons and
+ * stick the same way (src/hardware/bindings_press.c). Closing the window
  * or a stage that stops running end the program; F11 and Alt+Enter switch
  * fullscreen (not on the web, where F11 is the browser's) and are not sent to
  * the scene.
