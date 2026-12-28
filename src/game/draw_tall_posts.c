@@ -12,7 +12,7 @@
 #define FOOT_TOP 2.7f
 #define POLE_TOP 39.74f
 #define ARM_FROM 5.84f
-/* The arm ends inside the head: drawn to its side, at 19.2. */
+/* The arm ends at the head's side. */
 #define SIGNAL_REACH 19.2f
 #define ARM_TURN 90.0f /* from the traffic's way, to its left */
 #define LAMP_REACH 19.5f
