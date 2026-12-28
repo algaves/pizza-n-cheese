@@ -1942,21 +1942,21 @@ The guide of a round (#69). By `art/render_markers.py`. Straight
 alpha, the anchor at the middle of each picture. The four kinds are **base** (a
 pizza box, tomato `#D4241C`), **door** (amber `#FFB930`), **beach** (teal
 `#00808A`) and **park** (green `#3C8C28`, for parks and squares). An order's
-mark is a halo of light, by `art/make_halo.py`: a glowing ring on the ground and
-a wall of light that stands on it. The guide arrow keeps the kind's symbol.
+mark is a faint halo, by `art/make_halo.py`: a thin ring on the ground and a
+see-through wall that stands on it, in flat colour, with no glow. The guide arrow keeps the kind's symbol.
 
 **The wall** is a cylinder of 24 quads standing on the ring, whose diameter is
 three quarters of the mark's drawn cell; its height is that diameter. A
 point so high shows as for the posts, `540 / (540 - h)` from the eye. Its
 picture goes once round it, `u` from 0 to 256 clockwise from east, the foot at
-`v` 64 and the top at 0, and turns once in 6 seconds. It is drawn over the
+`v` 64 and the top at 0, and does not turn. It is drawn over the
 ground mark and the vehicles, both of them fading together, back quads first,
 alpha blended.
 
 **Two rising rings** make it read as 3D from right above: the ground mark again,
 at a height that goes from 0 to the wall's in 1.6 s and starts over, the two
 half a turn apart, each at the size the eye sees it at that height, its alpha
-falling from 0.9 to 0.
+falling from 0.6 to 0.
 
 **It goes away when the player is on it:** an order's mark fades out in a
 quarter of a second while the player's place (the van, or the courier on foot)
