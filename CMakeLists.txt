@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(pizza-n-cheese VERSION 0.1.0 LANGUAGES C)
+project(pizza-n-cheese VERSION 0.0.1 LANGUAGES C)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
