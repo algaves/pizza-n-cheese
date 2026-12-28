@@ -65,7 +65,9 @@ static void test_minute(void)
 
     world = start;
     pc_step_world(&world, &idle);
-    CHECK(world.people.count == PC_MAX_PEOPLE);
+    /* All that the walks in reach call for: parks and verges, fewer. */
+    CHECK(world.people.target > PC_MAX_PEOPLE / 2);
+    CHECK(world.people.count == world.people.target);
     for (i = 0; i < 60 * SECOND; i++) {
         PC_CONTROLS controls = {0};
         float sight;
