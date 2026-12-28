@@ -5,6 +5,8 @@
 
 #define PATIENCE 480        /* steps standing: then nobody waits for it, so that
                                what blocks it can move */
+#define PINNED 900          /* or in one place, though it backs away and tries
+                               again: who would let it by waits for it too */
 #define REACH 450.0f        /* pixels before a junction that is kept for it: who
                                is on it needs some 2 s to leave */
 #define YIELD 300.0f        /* pixels along the road, ahead of it */
@@ -21,7 +23,10 @@ bool _pc_is_rushing(const PC_WORLD *w, int index)
     const PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
 
     return car->duty != PC_DUTY_NONE && car->state == PC_TRAFFIC_DRIVING &&
-           car->stood < PATIENCE && !_pc_is_halted(w, index);
+           car->stood < PATIENCE &&
+           !(car->duty == PC_DUTY_RESPONDER &&
+             w->events.now.pinned > PINNED) &&
+           !_pc_is_halted(w, index);
 }
 
 /* The next of the event's that rushes, from number n; or -1. */

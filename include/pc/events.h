@@ -35,7 +35,7 @@ typedef struct PC_EMERGENCY {
                               -1 once it has left it */
     uint32_t began, caught_at; /* steps of the traffic */
     bool borrowed[PC_EVENT_CARS]; /* still wears the look it was lent */
-    int pinned;        /* steps that a fugitive has been about pinned_at, */
+    int pinned;        /* steps that the first has been about pinned_at, */
     PC_VEC2 pinned_at; /* back and forth or standing */
     uint16_t meet; /* the junction it cuts across the player at */
     float due;     /* seconds from its start until the player is there; or -1 */

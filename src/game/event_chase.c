@@ -17,9 +17,9 @@ static float get_distance(const PC_WORLD *w, int a, int b)
 }
 
 /* Backing away and trying again is not getting away either. */
-static void count_pinned(PC_EMERGENCY *now, const PC_TRAFFIC_CAR *fugitive)
+void _pc_count_pinned(PC_EMERGENCY *now, const PC_TRAFFIC_CAR *car)
 {
-    const float *at = fugitive->vehicle.collider.center;
+    const float *at = car->vehicle.collider.center;
 
     if (now->pinned == 0 || hypotf(at[0] - now->pinned_at[0],
                                    at[1] - now->pinned_at[1]) > ABOUT) {
@@ -40,7 +40,7 @@ void _pc_step_chase(PC_WORLD *w)
     if (now->caught || fugitive->duty != PC_DUTY_FUGITIVE) {
         return;
     }
-    count_pinned(now, fugitive);
+    _pc_count_pinned(now, fugitive);
     caught = fugitive->state == PC_TRAFFIC_STUCK;
     for (i = 1; i < now->car_count; i++) {
         caught = caught || ((fugitive->stood > CORNERED ||
