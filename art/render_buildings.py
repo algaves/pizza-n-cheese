@@ -2599,6 +2599,9 @@ class Set:
         cell = (max(a[2] for a in self.row["awnings"]) + 4, AWNING_CELL)
         rows = []
         self.show("awning")
+        # The building over and behind it would leave the cloth black.
+        for name, ob in self.studio.parts.items():
+            ob.hide_render = name.split("_")[0] != "awning"
         for side, x, *_ in self.row["awnings"]:
             turn = Matrix.Rotation(side * math.pi / 2, 3, "Z")
             out = turn @ Vector((0.0, -1.0, 0.0))
@@ -2608,6 +2611,8 @@ class Set:
             self.camera.rotation_euler = (0.0, 0.0, side * math.pi / 2)
             self.camera.location = (at.x, at.y, 40.0)
             rows.append(self.frame(cell, ROOF_TEXELS, samples, path))
+        for ob in self.studio.parts.values():
+            ob.hide_render = False
         return (rows[0][0], sum(r[1] for r in rows),
                 b"".join(r[2] for r in rows))
 
