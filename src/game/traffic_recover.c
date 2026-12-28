@@ -157,6 +157,23 @@ static bool must_back_away(const PC_WORLD *w, int index)
            car->still > FACED + index % 2 * FACED;
 }
 
+/*
+ * True if a siren stands on the line where it passes who waits in its lane:
+ * going back into the lane it would turn into them, again each time it reverses.
+ */
+static bool is_on_pass(const PC_TRAFFIC_MAP *map, const PC_TRAFFIC_CAR *car,
+                       float offset)
+{
+    float line;
+
+    if (car->duty != PC_DUTY_RESPONDER || car->route[0] >= map->lane_count) {
+        return false;
+    }
+    line = _pc_get_pass(map, car->route[0], -1);
+
+    return line != 0.0f && fabsf(offset - line) < BACK_ON;
+}
+
 void _pc_update_state(PC_WORLD *w, int index, float offset, float turned)
 {
     PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
@@ -205,6 +222,11 @@ void _pc_update_state(PC_WORLD *w, int index, float offset, float turned)
         change_state(car, PC_TRAFFIC_KNOCKED);
     } else if (car->reversing == 0 && fabsf(offset) < BACK_ON && fabsf(turned) < BACK_ANGLE) {
         change_state(car, PC_TRAFFIC_DRIVING);
+    } else if (car->state_steps > REVERSE && car->reversing == 0 &&
+               fabsf(turned) < BACK_ANGLE &&
+               is_on_pass(&w->traffic.map, car, offset)) {
+        change_state(car, PC_TRAFFIC_DRIVING);
+        car->aside = car->aim = offset;
     } else if (car->state_steps > RESUME && car->reversing == 0 &&
                fabsf(turned) < BACK_ANGLE && fabsf(offset) < RESUME_ASIDE &&
                _pc_is_by_left_van(w, index)) {
