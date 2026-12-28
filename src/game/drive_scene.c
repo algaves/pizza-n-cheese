@@ -204,7 +204,9 @@ static void handle_event(PC_STAGE *s, const PC_EVENT *event)
     PC_DRIVE_SCENE *scene = s->state;
     const bool key = event->type == PC_EVENT_KEY_DOWN;
 
-    scene->menu.stale = true; /* it may change what a window shows */
+    if (event->type != PC_EVENT_KEY_UP) { /* a release shows nothing */
+        scene->menu.stale = true;
+    }
     if (key && event->code == 'm') {
         scene->muted = !scene->muted;
         pc_set_audio_muted(scene->audio, scene->muted);

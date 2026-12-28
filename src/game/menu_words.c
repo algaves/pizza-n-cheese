@@ -37,8 +37,13 @@ static const PC_LETTERS *get_letters(PC_MENU *menu, const char *font,
             return menu->letters[i].letters;
         }
     }
-    if (i == PC_MENU_LETTERS ||
-        !pc_get_asset_path(path, sizeof(path), font)) {
+    if (i == PC_MENU_LETTERS) { /* another size's: start again */
+        while (i > 0) {
+            pc_destroy_letters(menu->letters[--i].letters);
+            menu->letters[i].letters = NULL;
+        }
+    }
+    if (!pc_get_asset_path(path, sizeof(path), font)) {
         return NULL;
     }
     menu->letters[i].font = font; /* a literal */

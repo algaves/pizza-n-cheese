@@ -7,14 +7,13 @@
 #include <SDL3/SDL.h>
 
 #include "app_internal.h"
-#include "app_buttons.h"
 
 /*
  * What is done once, not held: the key that the button stands for, or 0. The
  * lower and right face buttons are also held in play, where the scene ignores
  * the keys they stand for.
  */
-static int get_button_key(Uint8 button)
+static int get_button_key(int button)
 {
     switch (button) {
     case SDL_GAMEPAD_BUTTON_NORTH:
@@ -61,18 +60,18 @@ static void press_key(int code)
 #define STICK_OFF 9000 /* and under it, the next may come */
 
 /* The left stick as the keys that move in a window; in play they do nothing. */
-void _pc_press_stick(const SDL_GamepadAxisEvent *axis)
+void _pc_press_stick(int axis, int value)
 {
     static int held[2]; /* -1, 0 or 1, across and down */
-    const int down = axis->axis == SDL_GAMEPAD_AXIS_LEFTY;
+    const int down = axis == SDL_GAMEPAD_AXIS_LEFTY;
     int now;
 
-    if (axis->axis != SDL_GAMEPAD_AXIS_LEFTX && !down) {
+    if (axis != SDL_GAMEPAD_AXIS_LEFTX && !down) {
         return;
     }
-    now = axis->value > STICK_ON    ? 1
-          : axis->value < -STICK_ON ? -1
-          : abs(axis->value) < STICK_OFF ? 0
+    now = value > STICK_ON    ? 1
+          : value < -STICK_ON ? -1
+          : abs(value) < STICK_OFF ? 0
                                          : held[down];
     if (now != held[down] && now != 0) {
         press_key(down ? (now > 0 ? 's' : 'w') : (now > 0 ? 'd' : 'a'));
@@ -80,7 +79,7 @@ void _pc_press_stick(const SDL_GamepadAxisEvent *axis)
     held[down] = now;
 }
 
-void _pc_press_button(const SDL_GamepadButtonEvent *button)
+void _pc_press_button(int button)
 {
-    press_key(get_button_key(button->button));
+    press_key(get_button_key(button));
 }

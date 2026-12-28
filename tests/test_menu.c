@@ -10,6 +10,7 @@
 #include "pc/image.h"
 
 #include "check.h"
+#include "drive_scene_internal.h"
 #include "menu_internal.h"
 
 static PC_STAGE stage;
@@ -180,6 +181,49 @@ static void test_main_and_quit(void)
     pc_unload_drive_scene(&state);
 }
 
+/* One scene, resized: the words are the same as if it had started so. */
+static void test_resize(void)
+{
+    static const int sizes[2][2] = {{640, 480}, {1280, 720}};
+    int size, window;
+
+    start(PC_MENU_MAIN);
+    for (size = 0; size < 2; size++) {
+        for (window = PC_MENU_MAIN; window <= PC_MENU_QUIT; window++) {
+            PC_IMAGE *used, *fresh;
+            int pitch;
+
+            state.menu.window = (PC_MENU_WINDOW)window;
+            state.menu.focus = 0;
+            state.menu.depth = 1;
+            state.menu.focused[0] = 0;
+            used = _pc_compose_menu(&state, sizes[size][0], sizes[size][1]);
+            {
+                /* Keep what has piled up, and compose with nothing loaded. */
+                const PC_MENU kept = state.menu;
+
+                memset(state.menu.pieces, 0, sizeof(state.menu.pieces));
+                memset(state.menu.letters, 0, sizeof(state.menu.letters));
+                state.menu.logo = NULL;
+                state.menu.picture = NULL;
+                fresh = _pc_compose_menu(&state, sizes[size][0],
+                                         sizes[size][1]);
+                _pc_unload_menu(&state);
+                state.menu = kept;
+            }
+            CHECK(used != NULL && fresh != NULL);
+            if (used != NULL && fresh != NULL) {
+                CHECK(memcmp(pc_get_image_pixels(used, &pitch),
+                             pc_get_image_pixels(fresh, &pitch),
+                             4u * sizes[size][0] * sizes[size][1]) == 0);
+            }
+            pc_destroy_image(used);
+            pc_destroy_image(fresh);
+        }
+    }
+    stop();
+}
+
 static void save(const char *folder, const char *name, int width)
 {
     char path[1024];
@@ -228,6 +272,7 @@ int main(int argc, char **argv)
     test_pause();
     test_options();
     test_main_and_quit();
+    test_resize();
     if (argc > 1) {
         capture(argv[1], 640, 480);
         capture(argv[1], 1280, 720);

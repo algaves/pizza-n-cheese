@@ -6,7 +6,6 @@
 
 #include <stdio.h>
 
-#include "app_buttons.h"
 #include "app_internal.h"
 #include "sdl_internal.h"
 #include "pc/input.h"
@@ -67,10 +66,10 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event)
         pc_push_event(&_pc_program.stage.events, &pushed);
     }
     if (event->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
-        _pc_press_button(&event->gbutton);
+        _pc_press_button(event->gbutton.button);
     }
     if (event->type == SDL_EVENT_GAMEPAD_AXIS_MOTION) {
-        _pc_press_stick(&event->gaxis);
+        _pc_press_stick(event->gaxis.axis, event->gaxis.value);
     }
     if (event->type == SDL_EVENT_KEY_DOWN || event->type == SDL_EVENT_KEY_UP) {
         SDL_Keycode key = event->key.key;

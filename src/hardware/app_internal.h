@@ -49,4 +49,11 @@ void _pc_draw_counter(PC_GRAPHICS *g);
 void _pc_unload_counter(void); /* before the graphics go, or are reset */
 void _pc_count_frame(double start, double end);
 
+/*
+ * app_buttons.c: a button of SDL_GamepadButton, or a value of an
+ * SDL_GamepadAxis, pushed to the stage as a key.
+ */
+void _pc_press_button(int button);
+void _pc_press_stick(int axis, int value);
+
 #endif
