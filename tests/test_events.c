@@ -271,6 +271,31 @@ static void test_patience(void)
     CHECK(!_pc_is_rushing(&world, now->cars[0]));
 }
 
+/* Backing away starts its patience again, but not its time about one place. */
+static void test_pinned(void)
+{
+    PC_TRAFFIC_CAR *car;
+    int i;
+
+    if (!begin(PC_EMERGENCY_FIRE)) {
+        return;
+    }
+    car = &traffic->cars[now->cars[0]];
+    car->vehicle.knock = 0.0f;
+    for (i = 0; i < 1000; i++) {
+        car->stood = i % 400;
+        _pc_step_events(&world);
+        CHECK(car->duty == PC_DUTY_RESPONDER);
+        if (i == 800) {
+            CHECK(_pc_is_rushing(&world, now->cars[0]));
+        }
+    }
+    CHECK(!_pc_is_rushing(&world, now->cars[0]));
+    car->vehicle.collider.center[0] += 100.0f; /* it has got away */
+    _pc_step_events(&world);
+    CHECK(_pc_is_rushing(&world, now->cars[0]));
+}
+
 /* The player stands before it on a junction: it lets the others pass. */
 static void test_back_away(void)
 {
@@ -463,6 +488,7 @@ int main(void)
     test_run(PC_EMERGENCY_CHASE);
     test_right_of_way();
     test_patience();
+    test_pinned();
     test_back_away();
     test_other_way();
     test_making_way();

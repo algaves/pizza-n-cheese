@@ -11,7 +11,9 @@
 #define HALF (GREEN + AMBER + ALL_RED)
 #define STAGGER 700 /* between controllers, so that they do not change at once */
 
-#define NEAR 64.0f /* pixels */
+/* Pixels between junctions that change together: on a lane for one vehicle or
+   two, lights out of step waste the greens on a full exit. */
+#define NEAR 90.0f
 #define CURB 5.0f  /* pixels from the road's edge to the foot */
 /* And from the crossing road's: the head clears who waits at the line. */
 #define SET_BACK 16.0f

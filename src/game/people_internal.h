@@ -333,6 +333,8 @@ bool _pc_find_event_way(const PC_WORLD *w, int cars, float slack,
 
 /* Notes when a chase is over. */
 void _pc_step_chase(PC_WORLD *w);
+/* Steps that it has been about one place, back and forth or standing. */
+void _pc_count_pinned(PC_EMERGENCY *now, const PC_TRAFFIC_CAR *car);
 /* True for those of a chase that is over: they stay where they are. */
 bool _pc_is_halted(const PC_WORLD *w, int index);
 

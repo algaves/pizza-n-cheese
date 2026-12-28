@@ -192,6 +192,8 @@ void _pc_step_events(PC_WORLD *w)
     }
     if (now->kind == PC_EMERGENCY_CHASE) {
         _pc_step_chase(w);
+    } else if (now->kind != PC_EMERGENCY_PURSUIT) { /* one vehicle alone */
+        _pc_count_pinned(now, &w->traffic.cars[now->cars[0]]);
     }
     /* The player's own chase ends any other event, and lasts while it is on. */
     if (now->kind == PC_EMERGENCY_PURSUIT
