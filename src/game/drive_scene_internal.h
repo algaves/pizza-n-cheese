@@ -165,6 +165,8 @@ void _pc_draw_delivery_marks(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                              const _PC_SCOPE *scope, _PC_MARKS which);
 /* Of the plain shapes, when a picture is missing. */
 extern const PC_COLOR _pc_stop_colors[PC_STOP_MARKS];
+/* A house's door, a towel on a beach or a place in a park or square. */
+PC_STOP_MARK _pc_get_order_mark(const PC_STOPS *stops, const PC_ORDER *order);
 /* draw_signs.c: how many signs are beside the instrument. */
 int _pc_count_signs(const PC_WORLD *w);
 /*
