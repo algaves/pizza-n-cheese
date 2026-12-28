@@ -1947,7 +1947,8 @@ arrow keeps the kind's symbol.
 
 **It goes away when the player is on it:** an order's mark fades out in a
 quarter of a second while the player's place (the van, or the courier on foot)
-is inside its circle, and comes back on leaving.
+is inside its circle, and comes back on leaving. On the CPU renderer it fades in
+two steps, by a half-faded copy.
 
 | Picture | Texels | Drawn at | Where |
 |---|---|---|---|
