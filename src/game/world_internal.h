@@ -164,6 +164,14 @@ void _pc_step_services(PC_WORLD *w, float dt);
 bool _pc_is_near_player(const PC_WORLD *w, const PC_VEC2 at, float reach);
 /* True if some of the player's vehicle stands on the ground of a PC_SERVICE. */
 bool _pc_is_on_area(const PC_WORLD *w, const PC_SERVICE *s);
+/* stop_door.c: where one on foot stands, on the pavement before the door. */
+void _pc_set_door(PC_STOP *stop, const PC_LEVEL *level,
+                  const PC_ROAD_NETWORK *network);
+/* Its area reaches the far lanes of a boulevard. */
+void _pc_reach_across(PC_STOP *out, const PC_TRAFFIC_MAP *map,
+                      const PC_ROAD_NETWORK *network);
+/* Once all stands: moves each door that something takes. */
+void _pc_clear_doors(PC_WORLD *w);
 /* After the traffic's map: NULL, or what did not fit. */
 const char *_pc_add_stops(PC_WORLD *w, const PC_LEVEL *level,
                           const PC_ROAD_NETWORK *network);
@@ -276,6 +284,13 @@ float _pc_look_along(const PC_WORLD *w, int index, const _PC_PIECE *piece);
  * player left on its lane: it sets the vehicle's aim.
  */
 float _pc_look_past(PC_WORLD *w, int index, const _PC_PIECE *pieces, int count);
+#define _PC_PASS_ROOM 3.0f /* px between the van and who passes it */
+/*
+ * pass_side.c: the px right of its track on which it goes round the van, away
+ * pixels ahead on the piece there; or 0 if there is none, or not yet.
+ */
+float _pc_choose_pass_side(const PC_WORLD *w, int index, float away,
+                           const _PC_PIECE *there);
 /* True if it stands too near behind that van, or its queue, to go round. */
 bool _pc_is_boxed_in(const PC_WORLD *w, int index);
 /* True if it is near the van that the player left standing. */

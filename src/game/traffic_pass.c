@@ -11,12 +11,9 @@
                        before a wide junction */
 #define STOP_SHORT 70.0f /* px kept to it when there is no way past yet */
 #define PULL_ROOM 55.0f  /* px to it, nose to tail, that pulling out takes */
-#define ROOM 3.0f     /* px between the two, side by side */
 #define PASSING 35.0f /* pixels/s, while going round */
-#define GOING 25.0f   /* pixels/s that the other line must allow to start */
 #define ASIDE 12.0f   /* px of aim from which it is going round */
 #define OUT 10.0f     /* px aside: farther out, traffic_recover.c backs it */
-#define AT_LINE 60.0f /* px to the lane's end: it waits at its line */
 #define BOXED 480     /* steps standing behind it before it backs away */
 
 static bool is_left(const PC_WORLD *w)
@@ -36,7 +33,7 @@ static float find_van(const PC_WORLD *w, const PC_TRAFFIC_CAR *car,
     const float beside = (pc_fleet[car->kind].width +
                           pc_fleet[w->car_damage.kind].width) /
                              2.0f +
-                         ROOM;
+                         _PC_PASS_ROOM;
     int i;
 
     for (i = 0; i < count && pieces[i].start < SEEN; i++) {
@@ -71,71 +68,6 @@ static float look(const PC_WORLD *w, int index, const _PC_PIECE *pieces,
     return _pc_look_with(w, index, moved, count, &how);
 }
 
-/* The lane, of those on its way, that is so many pixels ahead; or -1. */
-static int find_lane(const PC_WORLD *w, const PC_TRAFFIC_CAR *car, float away)
-{
-    float start = -car->along;
-    int i;
-
-    for (i = 0; i < PC_MAX_ROUTE; i++) {
-        start += w->traffic.map.tracks[car->route[i]].length;
-        if (away <= start) {
-            return car->route[i] < w->traffic.map.lane_count ? car->route[i]
-                                                             : -1;
-        }
-    }
-    return -1;
-}
-
-/*
- * True if it may start on its line past there: on that lane, on the turn into
- * it, or at the line before that turn. Farther back it would look along the
- * other line of streets where it has nothing to go round.
- */
-static bool is_at_hand(const PC_WORLD *w, const PC_TRAFFIC_CAR *car, int lane)
-{
-    const PC_TRACK *own = &w->traffic.map.tracks[car->route[0]];
-
-    if (car->route[0] >= w->traffic.map.lane_count) {
-        return car->route[1] == lane;
-    }
-    return car->route[0] == lane ||
-           (car->route[2] == lane && own->length - car->along < AT_LINE);
-}
-
-/* The line past it: over the other lane, or else by the curb; or 0. */
-static float choose_side(const PC_WORLD *w, int index, int lane,
-                         const _PC_PIECE *there)
-{
-    const PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
-    const float length = (pc_fleet[car->kind].length +
-                          pc_fleet[w->car_damage.kind].length) /
-                         2.0f;
-    const float need = (pc_fleet[car->kind].width +
-                        pc_fleet[w->car_damage.kind].width) /
-                           2.0f +
-                       ROOM;
-    const float *van = w->car.collider.center;
-    int side;
-
-    for (side = -1; side <= 1; side += 2) {
-        const float pass =
-            fabsf(_pc_get_pass(&w->traffic.map, lane, side));
-        const float aside = (float)side * fmaxf(pass, need);
-        /* Beside it and a length past: walls, trees and who comes. */
-        _PC_PIECE past = *there;
-
-        past.at[0] = van[0] - past.way[0] * length - past.way[1] * aside;
-        past.at[1] = van[1] - past.way[1] * length + past.way[0] * aside;
-        past.start = 0.0f;
-        past.length = 2.0f * length;
-        if (_pc_look_along(w, index, &past) >= GOING) {
-            return aside;
-        }
-    }
-    return 0.0f;
-}
-
 float _pc_look_past(PC_WORLD *w, int index, const _PC_PIECE *pieces, int count)
 {
     PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
@@ -157,11 +89,7 @@ float _pc_look_past(PC_WORLD *w, int index, const _PC_PIECE *pieces, int count)
         car->aim = 0.0f;
         away = find_van(w, car, pieces, count, &there);
         if (away > 0.0f && away < SEEN && away - length >= PULL_ROOM) {
-            const int lane = find_lane(w, car, away);
-
-            if (lane >= 0 && is_at_hand(w, car, lane)) {
-                car->aim = choose_side(w, index, lane, there);
-            }
+            car->aim = _pc_choose_pass_side(w, index, away, there);
         }
     }
     if (car->aim != 0.0f) {

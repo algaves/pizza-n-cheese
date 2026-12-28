@@ -7,15 +7,7 @@
 #define MAX_WALK 120.0f /* px from the door to the lane's middle */
 #define HALF 40.0f      /* of the stop, each side of the door */
 #define SIDE 24.0f      /* the lane must pass this near the door's line */
-/*
- * From the wall to who stands at the door: out from under the awning and the
- * roof, but on the pavement, this short of the lane's middle.
- */
-#define OUTSIDE 28.0f
-#define LEAST_OUTSIDE 7.0f
-#define OFF_LANE 24.0f
 #define STEP 8.0f       /* px between the points of a lane that are tried */
-#define ACROSS 130.0f   /* px past that lane: a boulevard's other side */
 
 static bool is_address(const char *name)
 {
@@ -71,57 +63,8 @@ static bool find_stop(PC_STOP *out, const PC_TRAFFIC_MAP *map,
         }
     }
     s->to = best + STEP;
-    pc_get_service_place(
-        s,
-        s->from + fmaxf(fminf(OUTSIDE, best - s->from - OFF_LANE),
-                        LEAST_OUTSIDE),
-        0.0f, out->door);
 
     return best < INFINITY;
-}
-
-/*
- * A boulevard's median is crossed, so that a van on the far lanes serves too:
- * no door needs a U-turn there.
- */
-static void reach_across(PC_STOP *out, const PC_TRAFFIC_MAP *map,
-                         const PC_ROAD_NETWORK *network)
-{
-    PC_SERVICE *s = &out->area;
-    const float near = s->to;
-    int lane, road = -1;
-
-    for (lane = 0; lane < map->lane_count && road < 0; lane++) {
-        float along;
-
-        for (along = 0.0f; along < map->tracks[lane].length; along += STEP) {
-            PC_VEC2 point, way;
-
-            pc_get_track_point(map, lane, along, point, way);
-            if (point[0] == out->at[0] && point[1] == out->at[1]) {
-                road = map->tracks[lane].road;
-                break;
-            }
-        }
-    }
-    if (road < 0 || network->paths[road].type != PC_ROAD_BOULEVARD) {
-        return;
-    }
-    for (lane = 0; lane < map->lane_count; lane++) {
-        float along;
-
-        for (along = 0.0f; map->tracks[lane].road == road &&
-                           along < map->tracks[lane].length;
-             along += STEP) {
-            PC_VEC2 point, way, at;
-
-            pc_get_track_point(map, lane, along, point, way);
-            pc_get_service_offset(s, point, at);
-            if (at[0] > near && at[0] < near + ACROSS && fabsf(at[1]) < SIDE) {
-                s->to = fmaxf(s->to, at[0] + STEP);
-            }
-        }
-    }
 }
 
 /*
@@ -167,7 +110,8 @@ const char *_pc_add_stops(PC_WORLD *w, const PC_LEVEL *level,
             !find_side(&stop, &w->traffic.map, b, base)) {
             continue;
         }
-        reach_across(&stop, &w->traffic.map, network);
+        _pc_set_door(&stop, level, network);
+        _pc_reach_across(&stop, &w->traffic.map, network);
         if (base && stops->base_count < PC_MAX_BASES) {
             stops->bases[stops->base_count++] = stop;
         } else if (!base && stops->address_count < PC_MAX_ADDRESSES) {
