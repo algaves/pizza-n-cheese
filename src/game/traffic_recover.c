@@ -46,6 +46,7 @@
  */
 #define SQUEEZED 240
 #define BETWEEN 2.0f /* pixels from both */
+#define TOUCHING 12.0f /* pixels between two, nose to tail: neither can turn */
 #define HUNTING 150 /* after the player it backs away from whatever stops it */
 
 static void change_state(PC_TRAFFIC_CAR *car, PC_TRAFFIC_STATE state)
@@ -98,6 +99,31 @@ bool _pc_find_track(const PC_TRAFFIC_MAP *map, PC_TRAFFIC_CAR *car)
     return true;
 }
 
+/* True if one right before it tries to go back to its lane, and cannot. */
+static bool is_wedging(const PC_WORLD *w, int index)
+{
+    const PC_TRAFFIC *t = &w->traffic;
+    const PC_TRAFFIC_CAR *car = &t->cars[index];
+    const PC_POLYGON *own = &car->vehicle.collider;
+    const float angle = own->angle / _PC_DEGREES;
+    int i;
+
+    for (i = 0; i < t->count; i++) {
+        const PC_TRAFFIC_CAR *other = &t->cars[i];
+        const float dx = other->vehicle.collider.center[0] - own->center[0];
+        const float dy = other->vehicle.collider.center[1] - own->center[1];
+
+        if (other->state == PC_TRAFFIC_REJOINING &&
+            other->state_steps > FACED &&
+            dx * cosf(angle) + dy * sinf(angle) > 0.0f &&
+            hypotf(dx, dy) < (pc_fleet[car->kind].length +
+                              pc_fleet[other->kind].length) / 2.0f + TOUCHING) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /*
  * True if one that drives has stood where it is in the way: on a turn, or
  * passing others when one came against it. Who is on duty is also given turns
@@ -123,7 +149,8 @@ static bool must_back_away(const PC_WORLD *w, int index)
         fabsf(car->aim - car->aside) > BETWEEN) {
         return true;
     }
-    if (_pc_is_boxed_in(w, index)) {
+    if (_pc_is_boxed_in(w, index) ||
+        (car->stood > FACED && is_wedging(w, index))) {
         return true;
     }
     return turning && car->held_count == 0 &&

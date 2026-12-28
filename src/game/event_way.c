@@ -12,6 +12,8 @@
 #define SAME_PLACE 20.0f    /* pixels along, between two lanes' points */
 #define LEAST_PASS 19.0f    /* pixels between two middles, side by side */
 #define MOST_PASS 27.0f     /* more: there is a median between them */
+#define WHOLE_GREEN 480     /* steps that it lasts */
+#define LATEST 150          /* steps of amber left, to be over the line by red */
 #define HEARD 400.0f        /* pixels to a crossing that nobody starts over */
 
 bool _pc_is_rushing(const PC_WORLD *w, int index)
@@ -130,6 +132,25 @@ static bool is_flushed(const PC_WORLD *w, int lane)
     return false;
 }
 
+/*
+ * True if it has stood at its line for all of a green that others, who cross
+ * its turn, have taken: then it passes behind them, at the start of the amber.
+ */
+static bool may_go_late(const PC_WORLD *w, int index, int lane)
+{
+    const PC_TRAFFIC *t = &w->traffic;
+    const PC_TRAFFIC_CAR *car = &t->cars[index];
+    const PC_TRACK *track = &t->map.tracks[lane];
+    /* Once it has the turn it does not ask for it any more. */
+    const uint32_t since =
+        car->arrived != 0 ? car->arrived : car->waited_from;
+
+    return t->step - since > WHOLE_GREEN &&
+           _pc_get_lane_lamp(t, lane) == PC_LAMP_AMBER &&
+           pc_get_lamp(t->map.junctions[track->junction].controller,
+                       track->phase, t->step + LATEST) == PC_LAMP_AMBER;
+}
+
 bool _pc_has_leave(const PC_WORLD *w, int index, int lane, int turn)
 {
     if (w->events.now.kind != PC_EMERGENCY_NONE) {
@@ -140,7 +161,8 @@ bool _pc_has_leave(const PC_WORLD *w, int index, int lane, int turn)
             return false;
         }
     }
-    return _pc_get_lane_lamp(&w->traffic, lane) == PC_LAMP_GREEN;
+    return _pc_get_lane_lamp(&w->traffic, lane) == PC_LAMP_GREEN ||
+           may_go_late(w, index, lane);
 }
 
 bool _pc_must_make_way(const PC_WORLD *w, int index)
