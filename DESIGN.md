@@ -1301,79 +1301,28 @@ pot, in px east and south.
 
 ### Props with height
 
-Street lamps, traffic signals and trees built of parts at their real heights
-(#145). They replace the three sets above, which stay until the engine draws
-these. Everything stands upright, and leans only with the view: a point at
-height `h` shows at `eye + (p - eye) * 540 / (540 - h)`, as walls do. Pictures
-are in `assets/props/`, made by `art/render_props_3d.py`, straight alpha, at the
-density they are drawn at: do not reduce them at load.
-
-"Along" and "left" are as for the old signal: the travel of the traffic, and
-that driver's left, from the middle of the foot, in px. "Up" is the height.
+Trees, street lamps and traffic signals stand upright at their real heights
+(#145) and lean only with the view: a point at height `h` shows at
+`eye + (p - eye) * 540 / (540 - h)`, as walls do. Trees are built of strips and
+of pictures from above, as follows; the posts are solids, in the next section.
+Pictures are in `assets/props/`, straight alpha, at the density they are drawn
+at: do not reduce them at load. `art/render_props_3d.py` makes the trees'.
 
 | Picture `props/` | Texels | Covers, px | What |
 |---|---|---|---|
-| `post_foot.png` | 20 * 20 | 7.5 * 7.5 | the foot of every post, from above |
-| `post_pole.png` | 16 * 52 | 6 wide, 39 high | the pole of every post |
-| `lamp_arm.png` | 16 * 62 | 6 wide, 23.4 long | a lamp's arm |
-| `lamp_head.png` | 32 * 32 | 12 * 12 | a lamp's globe, from above |
-| `signal_arm.png` | 16 * 87 | 6 wide, 32.7 long | the signal's arm |
-| `signal_head.png` | 384 * 192, 4 * 4 headings | cell 36 along * 18 left | the head's face, lamps off |
-| `signal_lens.png` | 288 * 48, 3 * 1: red, amber, green | the same cell | the lit lamp |
-| `signal_sides.png` | 80 * 64, 4 rows: near, far, left, right | a side of the box | the head's sides, opaque |
 | `tree_<name>_pot.png` | 48 * 48 | 18 * 18 | pot and soil, from above |
 | `tree_<name>_trunk.png` | 24 * see below | 9 wide | trunk |
 | `tree_<name>_canopy.png` | 640 * 160, 4 shapes | cell 60 * 60 | canopy, from straight above |
+| `tree_<name>_shadow.png` | 512 * 128, 4 shapes | cell 96 * 96, its middle (24, 24) east, south of the foot | shadow |
 
-**Strips** (pole, trunk, arm): `u` goes across, `v` from the top, or the arm's
-far end, at 0 to the foot, or the pole, at 1. Project the points of the axis,
-then widen on the screen by half the width to each side, square to the
-projected axis. They are the same on both sides of the axis, so they turn to
-the eye unnoticed. One shorter than about 0.1 px is not drawn. Where an arm
-bends, share the two corners between its parts, square to the mean of their
-directions.
+**Trunk:** a strip, `v` from the top at 0 to the foot at 1. Project the points
+of the axis, then widen on the screen by half the width to each side, square to
+the projected axis. It is the same on both sides of the axis, so it turns to
+the eye unnoticed. One shorter than about 0.1 px is not drawn.
 
-**From above** (foot, pot, globe, canopy): a square at its height, its middle
-projected and its side times the same scale. Draw them at world angle 0, never
-turned: the light is the world's. Only `signal_head` turns, with a frame for
-each heading, chosen as for the old signal.
-
-| Part | Along, left, up |
-|---|---|
-| foot | (0, 0, 0) |
-| pole | (0, 0, 0) to (0, 0, 39) |
-| lamp's arm | v 1 at (0, -2, 39), v 0.556 at (0, 6.5, 45), v 0 at (0, 19.5, 45) |
-| lamp's globe | (0, 19.5, 48) |
-| double lamp | the same pole, and two arms and globes: this one, but ending at 16.8 instead of 19.5, and its mirror image, every left negated |
-| signal's arm | v 1 at (-1.1, -1.7, 39), v 0.682 at (3.6, 5.4, 45), v 0 at (16, 24, 45) |
-
-The arm begins 2 px behind the pole's middle with a round end, which covers the
-pole's top when the eye is right over it.
-
-**Signal's head:** a box slanted 27 degrees to show its face to the driver and
-the sky, so its corners are at different heights. Project each corner by its
-own.
-
-| Corner | Face | Back |
-|---|---|---|
-| near left | (2.9, 28.8, 44.3) | (5.3, 28.8, 39.5) |
-| near right | (2.9, 19.2, 44.3) | (5.3, 19.2, 39.5) |
-| far left | (29.1, 28.8, 57.7) | (31.6, 28.8, 52.9) |
-| far right | (29.1, 19.2, 57.7) | (31.6, 19.2, 52.9) |
-
-- **Sides:** each a row of `signal_sides.png`, seen from outside with the face
-  above: `v` 0 on the face's edge and 1 on the back's. `u` 0 to 1 is left to
-  right for who looks at it: near side, from the left corners to the right
-  ones; far side, right to left; left side, far to near; right side, near to
-  far. Draw a side only if its projected corners go round the way they do seen
-  from outside. The back is never seen.
-- **Face and lens:** the cell lies in the face's plane, around its middle
-  (16, 24, 51): its corners are at along -2 and 34, left 15 and 33, and up 41.8
-  at along -2 and 60.2 at along 34. The picture's right is along, its top left.
-  The face is always seen. The lens goes over it at the same four corners. The
-  lamps' middles are at along 24.5 (red, the highest and farthest), 15.7 and 7.
-
-**Trees**, all upright over the foot; the canopy hides the pot from right above:
+**From above** (pot, canopy): a square at its height, its middle projected and
+its side times the same scale. Draw them at world angle 0, never turned: the
+light is the world's.
 
 | Tree | Pot, up | Trunk, up | Trunk's texels | Canopy, up |
 |---|---|---|---|---|
@@ -1381,29 +1330,231 @@ own.
 | fir | 6 | 5 to 40 | 24 * 47 | 40 |
 | palm | 6 | 5 to 60 | 24 * 73 | 60 |
 
-Foliage is about 45 px wide, a palm's 52, before the scale of its height.
+The canopy hides the pot from right above. Foliage is about 45 px wide, a
+palm's 52, before the scale of its height.
 
 **Shadows** lie on the ground, under the vehicles, from the upright models: 0.84
-px to the south east for each px of height. Trees: 4 shapes in a row, never
-turned. Posts: 4 * 4 headings as before, turned.
-
-| Picture `props/` | Texels | Cell | Middle of the cell from the foot |
-|---|---|---|---|
-| `tree_<name>_shadow.png` | 512 * 128 | 96 px, 128 texels | (24, 24) east, south |
-| `signal_shadow.png` | 560 * 560 | 140 px, 140 texels | (17, 23) along, left |
-| `lamp_shadow.png` | 448 * 448 | 112 px, 112 texels | (0, 15) along, left |
-| `lamp_double_shadow.png` | 592 * 592 | 148 px, 148 texels | (0, 0) |
+px to the south east for each px of height.
 
 - **Order:** shadows, then feet and pots, under the vehicles; over them the
-  trunks and canopies, then each post: pole, arms, and the head's sides, face
-  and lens, or the globes. A trunk or a pole goes over the vehicles, as they
-  pass behind it as seen from the eye.
+  trunks and canopies, then the posts. A trunk or a pole goes over the vehicles,
+  as they pass behind it as seen from the eye.
 - **Colliders** do not change: a radius of 7 px for a pot and 3 px for a post,
-  at the foot. The foot is 5.8 px wide.
+  at the foot.
 - **Fade:** measure from the car to the canopy where it is drawn. Fade the
   canopy alone: the trunk and the pot stay.
 - **In sight:** a part shows up to `h / (540 - h)` of its distance from the eye
   farther out than its foot: 0.13 at the most.
+
+### Posts as solids
+
+Street lamps and traffic signals are solids at their real size, drawn as the
+buildings are (#159): each face has a picture made square to it, with no
+perspective or foreshortening of its own, and the engine projects its corners,
+each by its own height. `art/post_parts.py` has the numbers and prints the
+table below; `art/render_posts.py` makes the pictures from the same numbers.
+
+| Picture `props/` | Texels | What |
+|---|---|---|
+| `posts.png`, opaque | 512 * 160: 4 * 2 blocks of 128 * 80 | every face of every post, once for each of 8 lights |
+| `posts_lit.png`, straight alpha | 108 * 45: 3 columns, red, amber, green | the lit lens, 36 * 36 at the top; under it the lit underside of its brow, 22 * 6 from (1, 38) of the column |
+| `signal_shadow.png` | 560 * 560, 4 * 4 headings | cell 140 px, its middle (17, 23) along, left of the foot |
+| `lamp_shadow.png` | 448 * 448, 4 * 4 headings | cell 112 px, its middle (0, 15) |
+| `lamp_double_shadow.png` | 592 * 592, 4 * 4 headings | cell 148 px, its middle (0, 0) |
+
+**Parts.** Each has its own frame, in px: `x` out, `y` to the left of `x`, and
+up. Its `turn` is that of `x` from the travel of the traffic ("along"), toward
+that driver's left, in degrees. So `along = x cos(turn) - y sin(turn)` and
+`left = x sin(turn) + y cos(turn)`.
+
+| Post | Its parts, with their turn, in the order they are drawn |
+|---|---|
+| every one | foot 0, under the vehicles; the rest over them, from pole 0 |
+| signal | neck 56.31, arm to 24 at 56.31, head 0: sides, face, lit lens, then the three brows |
+| lamp | neck 90, arm to 19.5 at 90, globe |
+| double lamp | twin neck and arm to 16.8 at 90, the same at -90, then both globes |
+
+- **Pole and arm:** one square tube 3.4 px wide, up to a neck that slants out to
+  the arm, whose top is at 46.7. The neck and the arm share the slanted cut
+  between them. The far end is inside the globe or under the head. The pole
+  begins on top of the foot and not at the ground, or it would cover the
+  foot's near side, which is drawn before the vehicles.
+- **Head:** 29.4 * 9.6 px and 5.4 deep, its face's middle at (16, 24, 51),
+  slanted 27 degrees from facing the sky. The slant stays: upright, the lamps
+  would be a sliver to an eye that is nearly overhead, and hide one another. Red
+  is the highest and farthest, then amber, and green is the lowest.
+- **Brows:** one flat, short visor over each lamp, in place of the deep round
+  hoods, which hid the lamps from the far side. From right above one hides 1 px
+  of a lens 7.6 px wide.
+- **Globe:** its middle is at the arm's far end. It has eight sides that narrow
+  downwards, eight slopes above them and a flat top, the last two of one
+  picture from above, as for a building's dome. It never turns with its post:
+  here `x` is east and `y` north. Side `k`, 0 to 7, looks `45 * k` degrees
+  clockwise of east: turn side 0's corners by that, and take block `k`. Slope
+  `k` is made the same way, with `u` and `v` turned about the picture's middle
+  (92, 12); slopes and top are always of block 0.
+
+**Faces.** Each line of the table is a picture, its side, and its corners as
+`x,y,up@u,v`, clockwise from the top left as seen from outside; `u` and `v` are
+texels inside a block, from its top left.
+
+- **Block:** `floor((angle - turn - side) / 45 + 0.5) mod 8`, with the post's
+  angle in degrees clockwise from east. The column is the block mod 4, the row
+  the block / 4. A side's picture is lit as it is when that side looks
+  `45 * block` degrees clockwise of east, so one picture serves all of them.
+- **Turned away:** draw a face only if its projected corners go round clockwise
+  on the screen, `y` down: twice the signed area is positive. No other test is
+  needed, for tops neither.
+- **Filtering:** each picture has a border of one texel of its own colours, so
+  use the corners as they are, with no inset.
+- **Pole cut short** (behind a building): any `up` between 2.7 and 39.74 is a
+  corner, with `v = 25 + (39.74 - up) * 50 / 37.04`.
+- **Lit lens:** a square of 13 px in the face's plane round its lens, over the
+  face and under the brows, with the lens and a glow that reaches past the
+  head; its corners are at the end of the table, from the cell's top left. The
+  lit lamp's `brow_under` comes from `posts_lit.png` too, in place of
+  its own: the same corners, `u - 80 + 36 * column` and `v - 27`. Neither has
+  a block.
+- **Left out**, as they are never seen, or too thin to be missed: the back of
+  the head (only from over 960 px ahead of it), the ends of the brows, the far
+  end of an arm and the underside of its straight part.
+
+    foot
+      foot_top 0:
+        -2.9,2.9,2.7@105,1 2.9,2.9,2.7@121,1 2.9,-2.9,2.7@121,17
+        -2.9,-2.9,2.7@105,17
+      foot_side 0:
+        2.9,-2.9,2.7@1,67 2.9,2.9,2.7@17,67 2.9,2.9,0@17,73 2.9,-2.9,0@1,73
+      foot_side 90:
+        2.9,2.9,2.7@1,67 -2.9,2.9,2.7@17,67 -2.9,2.9,0@17,73 2.9,2.9,0@1,73
+      foot_side 180:
+        -2.9,2.9,2.7@1,67 -2.9,-2.9,2.7@17,67 -2.9,-2.9,0@17,73 -2.9,2.9,0@1,73
+      foot_side -90:
+        -2.9,-2.9,2.7@1,67 2.9,-2.9,2.7@17,67 2.9,-2.9,0@17,73 -2.9,-2.9,0@1,73
+    pole
+      pole 0:
+        1.7,-1.7,39.74@118,25 1.7,1.7,39.74@127,25 1.7,1.7,2.7@127,75
+        1.7,-1.7,2.7@118,75
+      pole 90:
+        1.7,1.7,39.74@118,25 -1.7,1.7,39.74@127,25 -1.7,1.7,2.7@127,75
+        1.7,1.7,2.7@118,75
+      pole 180:
+        -1.7,1.7,39.74@118,25 -1.7,-1.7,39.74@127,25 -1.7,-1.7,2.7@127,75
+        -1.7,1.7,2.7@118,75
+      pole -90:
+        -1.7,-1.7,39.74@118,25 1.7,-1.7,39.74@127,25 1.7,-1.7,2.7@127,75
+        -1.7,-1.7,2.7@118,75
+    neck
+      neck_top 0:
+        -1.7,1.7,39.74@51,45 5.84,1.7,46.7@77.95,45 5.84,-1.7,46.7@77.95,54
+        -1.7,-1.7,39.74@51,54
+      neck_side -90:
+        -1.7,-1.7,39.74@51,56 5.84,-1.7,46.7@77.95,56
+        7.16,-1.7,43.3@74.44,64.98 1.7,-1.7,38.26@54.93,64.98
+      neck_side 90:
+        5.84,1.7,46.7@77.95,56 -1.7,1.7,39.74@51,56 1.7,1.7,38.26@54.93,64.98
+        7.16,1.7,43.3@74.44,64.98
+      neck_side 0:
+        7.16,-1.7,43.3@74.44,56 7.16,1.7,43.3@74.44,65 1.7,1.7,38.26@54.93,65
+        1.7,-1.7,38.26@54.93,56
+    neck, twin
+      neck_top 0:
+        0,1.7,41.31@57.08,45 5.84,1.7,46.7@77.95,45 5.84,-1.7,46.7@77.95,54
+        0,-1.7,41.31@57.08,54
+      neck_side -90:
+        0,-1.7,41.31@57.08,56 5.84,-1.7,46.7@77.95,56
+        7.16,-1.7,43.3@74.44,64.98 0,-1.7,38.26@51.64,61.93
+      neck_side 90:
+        5.84,1.7,46.7@77.95,56 0,1.7,41.31@57.08,56 0,1.7,38.26@51.64,61.93
+        7.16,1.7,43.3@74.44,64.98
+      neck_side 0:
+        7.16,-1.7,43.3@74.44,56 7.16,1.7,43.3@74.44,65 0,1.7,38.26@51.64,65
+        0,-1.7,38.26@51.64,56
+    arm, to 24
+      arm_top 0:
+        5.84,1.7,46.7@1,45 24,1.7,46.7@48.89,45 24,-1.7,46.7@48.89,54
+        5.84,-1.7,46.7@1,54
+      arm_side -90:
+        5.84,-1.7,46.7@1,56 24,-1.7,46.7@48.89,56 24,-1.7,43.3@48.89,65
+        7.16,-1.7,43.3@4.48,65
+      arm_side 90:
+        24,1.7,46.7@48.89,56 5.84,1.7,46.7@1,56 7.16,1.7,43.3@4.48,65
+        24,1.7,43.3@48.89,65
+    head
+      head_near 180:
+        2.9,28.8,44.33@81,41 2.9,19.2,44.33@107,41 5.35,19.2,39.51@107,55
+        5.35,28.8,39.51@81,55
+      head_far 0:
+        29.1,19.2,57.67@81,25 29.1,28.8,57.67@107,25 31.55,28.8,52.86@107,39
+        31.55,19.2,52.86@81,39
+      head_side -90:
+        2.9,19.2,44.33@1,29 29.1,19.2,57.67@79,29 31.55,19.2,52.86@79,43
+        5.35,19.2,39.51@1,43
+      head_side 90:
+        29.1,28.8,57.67@79,29 2.9,28.8,44.33@1,29 5.35,28.8,39.51@1,43
+        31.55,28.8,52.86@79,43
+      head_face 0:
+        2.9,28.8,44.33@1,1 29.1,28.8,57.67@79,1 29.1,19.2,57.67@79,27
+        2.9,19.2,44.33@1,27
+    brow, red
+      brow_out 0:
+        28.1,20,59.19@81,57 28.1,28,59.19@103,57 28.92,28,57.58@103,63
+        28.92,20,57.58@81,63
+      brow_under 180:
+        27.48,28,58.87@81,65 27.48,20,58.87@103,65 28.3,20,57.27@103,71
+        28.3,28,57.27@81,71
+      brow_front 0:
+        28.1,28,59.19@81,73 28.1,20,59.19@103,73 27.48,20,58.87@103,75
+        27.48,28,58.87@81,75
+    brow, amber
+      brow_out 0:
+        19.37,20,54.74@81,57 19.37,28,54.74@103,57 20.19,28,53.13@103,63
+        20.19,20,53.13@81,63
+      brow_under 180:
+        18.75,28,54.42@81,65 18.75,20,54.42@103,65 19.56,20,52.82@103,71
+        19.56,28,52.82@81,71
+      brow_front 0:
+        19.37,28,54.74@81,73 19.37,20,54.74@103,73 18.75,20,54.42@103,75
+        18.75,28,54.42@81,75
+    brow, green
+      brow_out 0:
+        10.64,20,50.29@81,57 10.64,28,50.29@103,57 11.46,28,48.68@103,63
+        11.46,20,48.68@81,63
+      brow_under 180:
+        10.01,28,49.97@81,65 10.01,20,49.97@103,65 10.83,20,48.37@103,71
+        10.83,28,48.37@81,71
+      brow_front 0:
+        10.64,28,50.29@81,73 10.64,20,50.29@103,73 10.01,20,49.97@103,75
+        10.01,28,49.97@81,75
+    globe
+      globe_side 0:
+        3.79,-1.57,47@20,67 3.79,1.57,47@29,67 2.68,1.11,44@27.68,76
+        2.68,-1.11,44@21.32,76
+      globe_top 0:
+        3.79,1.57,47@101.92,7.89 3.79,-1.57,47@101.92,16.11
+        2.54,-1.05,50.5@98.65,14.76 2.54,1.05,50.5@98.65,9.24
+      globe_top 0:
+        2.54,1.05,50.5@98.65,9.24 2.54,-1.05,50.5@98.65,14.76
+        1.05,-2.54,50.5@94.76,18.65 -1.05,-2.54,50.5@89.24,18.65
+        -2.54,-1.05,50.5@85.35,14.76 -2.54,1.05,50.5@85.35,9.24
+        -1.05,2.54,50.5@89.24,5.35 1.05,2.54,50.5@94.76,5.35
+    lit lenses
+      red: 18.94,30.5,52.5 30.52,30.5,58.4 30.52,17.5,58.4 18.94,17.5,52.5
+      amber: 10.21,30.5,48.05 21.79,30.5,53.95 21.79,17.5,53.95 10.21,17.5,48.05
+      green: 1.48,30.5,43.6 13.06,30.5,49.5 13.06,17.5,49.5 1.48,17.5,43.6
+
+**Cost:** a signal is 13 to 20 faces, a lamp 12 to 19 and a double one 23 to
+33, of which a globe takes 9 to 11: 8 slopes, a top of 6 triangles, and at most
+4 sides that hardly show. The rest are quads. All but the lit parts is one
+opaque texture, so a lamp is one draw call; the lit lens comes between the face
+and the brows. The CPU renderer may draw a globe as its outer ring alone, flat
+at 47, with the corners' own `u` and `v`: 6 triangles. Higher, the arm's end
+would show beside it.
+
+Until the engine draws them, `post_foot`, `post_pole`, `lamp_arm`, `lamp_head`,
+`signal_arm`, `signal_head`, `signal_lens` and `signal_sides.png` stay in
+`assets/props/`, made by `art/render_props_3d.py`; then they can go. The shadows
+keep their names, cells and middles, so both can use them.
 
 ### Smoke
 
