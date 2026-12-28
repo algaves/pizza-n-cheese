@@ -43,10 +43,13 @@ One state in `PC_WORLD.delivery.state`, stepped by `_pc_step_delivery` after `_p
 | Pick it for | the steady choice, never far behind | rough driving: it forgives hits, so it keeps its pizzas | the most pay a trip, if driven gently and planned well | the fastest; the best pay a pizza, but fragile |
 
 Which one earns the most was checked in #70 with a model of the drive (speeds by engine, drag and
-curves over the lane graph, no traffic; the game's own draw and limits; 60 rounds a pizzeria, at
-top cruising speeds of 50, 75 and 110 km/h). Driven without crashes each of the four is the best
-at some pizzeria and speed, by a few percent; with one crash of 8 m/s every 90 s of driving La
-Nonna wins everywhere. It is a model: play decides.
+curves over the lane graph, no traffic; the game's own draw and limits; 200 rounds a pizzeria, at
+top cruising speeds of 50, 75 and 110 km/h). Driven without crashes each of the four earns the most
+somewhere: La Bola at the first pizzeria from 75 km/h, La Nonna at the northern one (and at the
+first at 50), La Caja at the second, the sedan at the third; mostly by a few percent. With one
+crash every 90 s of driving, La Nonna wins everywhere at 8 m/s (its `armour` keeps every pizza);
+at 10 m/s La Bola, La Nonna and La Caja share the wins and the sedan has none. It is a model: play
+decides.
 
 - There are four delivery vehicles. The fourth is the pizza sedan (#77): red with cream stripes,
   a spoiler and a slice on the roof, `delivery_d`. It was designed but has no atlases yet; the
@@ -138,9 +141,9 @@ people's states, frames and drawing serve him: not a body, never in the solver, 
   curb, decided on its lane, on the turn into it or at the line before that; who stood too near
   behind it backs away first, and one knocked beside it drives on from where it is. Measured over
   10 minutes at 18 stops: without this the queue stood for as long as the van did. With it the
-  queue does not grow (at most 5 vehicles stand over 30 s at once). Where the lane leaves no
-  room to pass (22 of the 260 stops), the others take another way, but one that is already
-  behind the van waits for as long as it stays.
+  queue does not grow (at most 5 vehicles stand over 30 s at once). Where there is little room
+  beside the van fewer get by, and the others take another way. One case stayed stuck: on a
+  one-way lane a fire engine on a call waited behind the van for all of 30 minutes.
 
 ## 6. Integration
 
