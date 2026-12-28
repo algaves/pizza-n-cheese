@@ -1357,7 +1357,7 @@ table below; `art/render_posts.py` makes the pictures from the same numbers.
 | Picture `props/` | Texels | What |
 |---|---|---|
 | `posts.png`, opaque | 512 * 160: 4 * 2 blocks of 128 * 80 | every face of every post, once for each of 8 lights |
-| `posts_lit.png`, straight alpha | 108 * 44: 3 columns, red, amber, green | the lit lens, 36 * 36 at the top; under it the lit underside of its brow, 22 * 6 from (1, 37) of the column |
+| `posts_lit.png`, straight alpha | 108 * 45: 3 columns, red, amber, green | the lit lens, 36 * 36 at the top; under it the lit underside of its brow, 22 * 6 from (1, 38) of the column |
 | `signal_shadow.png` | 560 * 560, 4 * 4 headings | cell 140 px, its middle (17, 23) along, left of the foot |
 | `lamp_shadow.png` | 448 * 448, 4 * 4 headings | cell 112 px, its middle (0, 15) |
 | `lamp_double_shadow.png` | 592 * 592, 4 * 4 headings | cell 148 px, its middle (0, 0) |
@@ -1381,10 +1381,11 @@ that driver's left, in degrees. So `along = x cos(turn) - y sin(turn)` and
   foot's near side, which is drawn before the vehicles.
 - **Head:** 29.4 * 9.6 px and 5.4 deep, its face's middle at (16, 24, 51),
   slanted 27 degrees from facing the sky. The slant stays: upright, the lamps
-  would be a sliver to an eye that is nearly overhead, and hide one another. Red is
-  the highest and farthest, then amber, and green is the lowest.
+  would be a sliver to an eye that is nearly overhead, and hide one another. Red
+  is the highest and farthest, then amber, and green is the lowest.
 - **Brows:** one flat, short visor over each lamp, in place of the deep round
-  hoods, which hid the lamps from the far side.
+  hoods, which hid the lamps from the far side. From right above one hides 1 px
+  of a lens 7.6 px wide.
 - **Globe:** its middle is at the arm's far end. It has eight sides that narrow
   downwards, eight slopes above them and a flat top, the last two of one
   picture from above, as for a building's dome. It never turns with its post:
@@ -1410,8 +1411,9 @@ texels inside a block, from its top left.
   corner, with `v = 25 + (39.74 - up) * 50 / 37.04`.
 - **Lit lens:** a square of 13 px in the face's plane round its lens, over the
   face and under the brows, with the lens and a glow that reaches past the
-  head. The lit lamp's `brow_under` comes from `posts_lit.png` too, in place of
-  its own: the same corners, `u - 80 + 36 * column` and `v - 28`. Neither has
+  head; its corners are at the end of the table, from the cell's top left. The
+  lit lamp's `brow_under` comes from `posts_lit.png` too, in place of
+  its own: the same corners, `u - 80 + 36 * column` and `v - 27`. Neither has
   a block.
 - **Left out**, as they are never seen, or too thin to be missed: the back of
   the head (only from over 960 px ahead of it), the ends of the brows, the far
@@ -1496,57 +1498,56 @@ texels inside a block, from its top left.
         2.9,19.2,44.33@1,27
     brow, red
       brow_out 0:
-        27.92,20,59.54@81,57 27.92,28,59.54@103,57 28.92,28,57.58@103,63
+        28.1,20,59.19@81,57 28.1,28,59.19@103,57 28.92,28,57.58@103,63
         28.92,20,57.58@81,63
       brow_under 180:
-        27.3,28,59.23@81,65 27.3,20,59.23@103,65 28.3,20,57.27@103,71
+        27.48,28,58.87@81,65 27.48,20,58.87@103,65 28.3,20,57.27@103,71
         28.3,28,57.27@81,71
       brow_front 0:
-        27.92,28,59.54@81,73 27.92,20,59.54@103,73 27.3,20,59.23@103,75
-        27.3,28,59.23@81,75
+        28.1,28,59.19@81,73 28.1,20,59.19@103,73 27.48,20,58.87@103,75
+        27.48,28,58.87@81,75
     brow, amber
       brow_out 0:
-        19.19,20,55.09@81,57 19.19,28,55.09@103,57 20.19,28,53.13@103,63
+        19.37,20,54.74@81,57 19.37,28,54.74@103,57 20.19,28,53.13@103,63
         20.19,20,53.13@81,63
       brow_under 180:
-        18.57,28,54.78@81,65 18.57,20,54.78@103,65 19.56,20,52.82@103,71
+        18.75,28,54.42@81,65 18.75,20,54.42@103,65 19.56,20,52.82@103,71
         19.56,28,52.82@81,71
       brow_front 0:
-        19.19,28,55.09@81,73 19.19,20,55.09@103,73 18.57,20,54.78@103,75
-        18.57,28,54.78@81,75
+        19.37,28,54.74@81,73 19.37,20,54.74@103,73 18.75,20,54.42@103,75
+        18.75,28,54.42@81,75
     brow, green
       brow_out 0:
-        10.46,20,50.64@81,57 10.46,28,50.64@103,57 11.46,28,48.68@103,63
+        10.64,20,50.29@81,57 10.64,28,50.29@103,57 11.46,28,48.68@103,63
         11.46,20,48.68@81,63
       brow_under 180:
-        9.83,28,50.33@81,65 9.83,20,50.33@103,65 10.83,20,48.37@103,71
+        10.01,28,49.97@81,65 10.01,20,49.97@103,65 10.83,20,48.37@103,71
         10.83,28,48.37@81,71
       brow_front 0:
-        10.46,28,50.64@81,73 10.46,20,50.64@103,73 9.83,20,50.33@103,75
-        9.83,28,50.33@81,75
+        10.64,28,50.29@81,73 10.64,20,50.29@103,73 10.01,20,49.97@103,75
+        10.01,28,49.97@81,75
     globe
       globe_side 0:
         3.79,-1.57,47@20,67 3.79,1.57,47@29,67 2.68,1.11,44@27.68,76
         2.68,-1.11,44@21.32,76
       globe_top 0:
         3.79,1.57,47@101.92,7.89 3.79,-1.57,47@101.92,16.11
-        2.03,-0.84,51@97.32,14.2 2.03,0.84,51@97.32,9.8
+        2.54,-1.05,50.5@98.65,14.76 2.54,1.05,50.5@98.65,9.24
       globe_top 0:
-        2.03,0.84,51@97.32,9.8 2.03,-0.84,51@97.32,14.2
-        0.84,-2.03,51@94.2,17.32 -0.84,-2.03,51@89.8,17.32
-        -2.03,-0.84,51@86.68,14.2 -2.03,0.84,51@86.68,9.8
-        -0.84,2.03,51@89.8,6.68 0.84,2.03,51@94.2,6.68
+        2.54,1.05,50.5@98.65,9.24 2.54,-1.05,50.5@98.65,14.76
+        1.05,-2.54,50.5@94.76,18.65 -1.05,-2.54,50.5@89.24,18.65
+        -2.54,-1.05,50.5@85.35,14.76 -2.54,1.05,50.5@85.35,9.24
+        -1.05,2.54,50.5@89.24,5.35 1.05,2.54,50.5@94.76,5.35
     lit lenses
       red: 18.94,30.5,52.5 30.52,30.5,58.4 30.52,17.5,58.4 18.94,17.5,52.5
       amber: 10.21,30.5,48.05 21.79,30.5,53.95 21.79,17.5,53.95 10.21,17.5,48.05
       green: 1.48,30.5,43.6 13.06,30.5,49.5 13.06,17.5,49.5 1.48,17.5,43.6
 
-**Cost:** a signal is at most 22 quads, and a lamp about 22 and a double one
-about 40, of which the globe takes 14: 3 or 4 sides, 8 slopes, and the top
-of 6 triangles. All of a post but the lit parts is one opaque texture, so it is
-one draw call. The CPU renderer may draw a globe as its outer ring alone, flat
-at 49, with the corners' own `u` and `v`: 6 triangles, within 2 px of the slopes
-at the edge of the view.
+**Cost:** a signal is 13 to 20 faces, a lamp 12 to 19 and a double one 23 to
+33, of which a globe takes 9 to 11: 8 slopes, a top of 6 triangles, and at most
+4 sides that hardly show. The rest are quads. All of a post but the lit parts is one opaque texture, so one draw call. The CPU renderer may draw a globe as its outer ring alone, flat
+at 47, with the corners' own `u` and `v`: 6 triangles. Higher, the arm's end
+would show beside it.
 
 Until the engine draws them, `post_foot`, `post_pole`, `lamp_arm`, `lamp_head`,
 `signal_arm`, `signal_head`, `signal_lens` and `signal_sides.png` stay in

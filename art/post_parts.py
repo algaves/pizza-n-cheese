@@ -24,9 +24,9 @@ SIGNAL_TURN = math.degrees(math.atan2(24.0, 16.0))
 FACE, TILT = (16.0, 24.0, 51.0), math.radians(27.0)     # of the head
 HEAD, DEEP = (14.7, 4.8), 5.4       # half its face; how deep
 PITCH = 9.8                         # from lamp to lamp
-BROW, BROW_AT, BROW_OUT = 4.0, (4.0, 4.7), 2.2  # half; over its lamp; how far
+BROW, BROW_AT, BROW_OUT = 4.0, (4.0, 4.7), 1.8  # half; over its lamp; how far
 
-GLOBE = ((2.9, 44.0), (4.1, 47.0), (2.2, 51.0))         # radius, up
+GLOBE = ((2.9, 44.0), (4.1, 47.0), (2.75, 50.5))         # radius, up
 GLOBE_CELL = 8.4
 LIT, LIT_CELL = 13.0, 36            # px and texels of a lit lens
 
