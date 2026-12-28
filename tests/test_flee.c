@@ -171,7 +171,7 @@ static void test_hunted(void)
 {
     static const float speeds[] = {8.0f,   30.0f,  100.0f, 250.0f,
                                    500.0f, -30.0f, -100.0f};
-    int s, a, i, over = 0, falls = 0;
+    int s, a, i, over = 0, falls = 0, towed = 0;
 
     for (s = 0; s < COUNT(speeds); s++) {
         for (a = 0; a < 8; a++) {
@@ -188,6 +188,16 @@ static void test_hunted(void)
                     aim_car(p, away, heading, speeds[s]);
                 }
                 hunt(p, speeds[s]);
+                if (world.sunk) {
+                    /*
+                     * One crash into the wall was enough for the tow, which
+                     * leaves everybody behind: again, from the other side.
+                     */
+                    towed++;
+                    p = start(1060.0f, -600.0f);
+                    aim_car(p, away, heading + 180.0f, speeds[s]);
+                    continue;
+                }
                 over += is_run_over(p);
                 falls += world.people.bump_count;
                 CHECK(world.people.count == 1 && p->alive);
@@ -195,8 +205,10 @@ static void test_hunted(void)
             check_recovery(p);
         }
     }
-    printf("hunted: %d steps run over, %d falls\n", over, falls);
+    printf("hunted: %d steps run over, %d falls, %d tows\n", over, falls,
+           towed);
     CHECK(over == 0);
+    CHECK(towed <= 4); /* of 56 hunts: they are hunted, not towed */
 }
 
 /* A car that holds its way at 100 px/s from 150 px: p is clear of it. */

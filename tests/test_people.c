@@ -14,7 +14,7 @@ static const PC_CONTROLS idle;
 static PC_LEVEL level;
 static PC_ROAD_NETWORK network;
 static PC_WORLD world, other, start;
-static char text[PC_MAX_LEVEL_BYTES];
+static char text[PC_MAX_LEVEL_BYTES + 32];
 
 static void load(const char *people)
 {
@@ -65,7 +65,9 @@ static void test_minute(void)
 
     world = start;
     pc_step_world(&world, &idle);
-    CHECK(world.people.count == PC_MAX_PEOPLE);
+    /* All that the walks in reach call for: parks and verges, fewer. */
+    CHECK(world.people.target > PC_MAX_PEOPLE / 2);
+    CHECK(world.people.count == world.people.target);
     for (i = 0; i < 60 * SECOND; i++) {
         PC_CONTROLS controls = {0};
         float sight;

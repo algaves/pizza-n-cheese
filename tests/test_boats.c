@@ -70,10 +70,10 @@ static void test_level(void)
     CHECK(pc_find_boat("boat_cutter") == PC_BOAT_CUTTER);
 }
 
+/* Down where the boats are: under a clear span, not on its deck. */
 static bool is_wet(const PC_WORLD *w, float x, float y)
 {
-    const PC_TERRAIN_MAP map = pc_get_world_map(w);
-    const PC_TERRAIN_TYPE t = pc_get_terrain_at(&map, x, y);
+    const PC_TERRAIN_TYPE t = pc_get_world_terrain(w, x, y, true);
 
     return t == PC_TERRAIN_WATER || t == PC_TERRAIN_SEA;
 }

@@ -123,6 +123,8 @@ float pc_get_height(const PC_HEIGHTS *h, float x, float y);
 
 /* The same for what is down on the sea or the sand: under the clear spans. */
 float pc_get_height_below(const PC_HEIGHTS *h, float x, float y);
+/* True in a cell with a pier or a bridge: the water beside it counts as high. */
+bool pc_has_deck(const PC_HEIGHTS *h, float x, float y);
 /* True in a cell with a clear span, where those two may differ. */
 bool pc_has_span(const PC_HEIGHTS *h, float x, float y);
 
