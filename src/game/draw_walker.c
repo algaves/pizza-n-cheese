@@ -48,12 +48,12 @@ static PC_DAMAGE_LOOK get_worst_look(const PC_DAMAGE *damage)
     return look;
 }
 
-/* Column 5 reaches out: through a door that is not wide open or is crumpled
+/* Column 5 reaches out: through a door that is not wide open or is bent
  * short, and on the passenger's side of all but La Bola through the driver's. */
 static int get_sheet_column(const PC_WALKER *walker, const PC_DAMAGE *damage)
 {
     const bool pokes =
-        walker->door < 4 || get_worst_look(damage) == PC_WRECKED ||
+        walker->door < 4 || get_worst_look(damage) != PC_INTACT ||
         (walker->side != 0 && damage->kind != PC_FLEET_DELIVERY_A);
 
     return walker->column == 5 && pokes ? 4 : walker->column;

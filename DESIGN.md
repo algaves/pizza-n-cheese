@@ -1634,7 +1634,7 @@ y and "faces"; the pictures are not mirrored.
 | `delivery_c` | (4.5, -12.5) | (7, -11.5) | (7.5, -9.5) | (8, -6.5) | (8.5, -1.8) |
 | `delivery_d` | (-7, -12.5) | (-3.5, -11.5) | (-2.5, -9.5) | (-1.2, -6.5) | (0.2, -1.9) |
 
-Column 5 reaches out: show 4 until the door is at its last opening, on a wrecked van, and at
+Column 5 reaches out: show 4 until the door is at its last opening, on a damaged van, and at
 the passenger's door of all but `delivery_a`.
 
 Getting in, the player first runs round to Stand at the nearer door. Steps are the world's,
