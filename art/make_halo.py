@@ -1,7 +1,6 @@
-"""Draws an order's mark as a faint halo (DESIGN.md "Delivery markers"): in
-assets/icons/, mark_base.png, mark_door.png, mark_beach.png and mark_park.png, the thin ring
-on the ground, and halo_base.png, halo_door.png, halo_beach.png and halo_park.png, the faint
-wall that stands on it, unrolled.
+"""Draws the marks on the ground (DESIGN.md "Delivery markers"): in
+assets/icons/, mark_base.png, mark_door.png, mark_beach.png and mark_park.png,
+a thin ring in the kind's colour.
 
     python3 art/make_halo.py [DIR]
 
@@ -31,22 +30,11 @@ def ground(colour, side=256):
     return image
 
 
-def wall(colour, wide=256, tall=64):
-    """A faint band at the foot, gone at the top: the same all round."""
-    image = Image.new("RGBA", (wide, tall))
-    for y in range(tall):
-        up = 1 - (y + 0.5) / tall          # 0 at the foot, 1 at the top
-        for x in range(wide):
-            image.putpixel((x, y), colour + (round(255 * 0.3 * (1 - up) ** 1.5),))
-    return image
-
-
 def main():
     folder = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
         os.path.dirname(os.path.abspath(__file__)), "..", "assets", "icons")
     for kind, colour in KINDS.items():
         ground(colour).save(os.path.join(folder, f"mark_{kind}.png"))
-        wall(colour).save(os.path.join(folder, f"halo_{kind}.png"))
 
 
 main()
