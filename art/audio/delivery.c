@@ -1,7 +1,7 @@
 /*
  * What happens to the pizzas, and the doors of the vans, once each.
  * delivery <out.wav> <load|deliver|lost|lost_sea|late|open|close|door_bell|
- * hand_bell> <variant 1..>
+ * hand_bell|toss> <variant 1..>
  *
  * All of it is things that are really there: boxes of thick cardboard, coins,
  * the counter's bell, a kitchen timer, a latch, a door of sheet metal, the
@@ -238,6 +238,26 @@ static void hand_bell(double *out)
     }
 }
 
+/* A box thrown: the air it cuts, rising as it leaves and falling as it goes. */
+static void toss(double *out)
+{
+    double *x = zeros(n);
+    BQ dull = biquad(LP, 3200, .6, SR);
+    BQ air = biquad(BP, 400, 1.4, SR);
+    for (int i = 0; i < n; i++) {
+        const double t = (double)i / n;
+        if (i % 64 == 0) { /* the pitch moves, the filter's state stays */
+            const BQ next = biquad(BP, 380 + 1500 * sin(PI * t), 1.4, SR);
+            air.b0 = next.b0, air.b1 = next.b1, air.b2 = next.b2;
+            air.a1 = next.a1, air.a2 = next.a2;
+        }
+        x[i] = run(&dull, run(&air, gauss(&r))) * pow(sin(PI * pow(t, .7)), 2);
+    }
+    mix_rms(out, x, n, -18);
+    free(x);
+    box(out, .001, .45, 1.35); /* it leaves the hand */
+}
+
 int main(int argc, char **argv)
 {
     static const struct {
@@ -248,14 +268,15 @@ int main(int argc, char **argv)
                   {"lost", .75, 1.6, 4500},     {"lost_sea", 1.20, 1.4, 4500},
                   {"late", 1.20, 1.2, 5000},    {"open", .60, 1.3, 5000},
                   {"close", .50, 1.6, 5000},
-                  {"door_bell", 1.20, 1.2, 6000}, {"hand_bell", 1.10, 1.2, 7000}};
+                  {"door_bell", 1.20, 1.2, 6000}, {"hand_bell", 1.10, 1.2, 7000},
+                  {"toss", .40, 1.0, 5000}};
     int e = 0, v;
     double *out, most = 0;
     if (argc < 4)
         return 1;
-    while (e < 9 && strcmp(argv[2], events[e].name))
+    while (e < 10 && strcmp(argv[2], events[e].name))
         e++;
-    if (e == 9)
+    if (e == 10)
         return 1;
     v = atoi(argv[3]);
     r.s = 12000 + 97 * (uint64_t)e + 7919 * (uint64_t)v;
@@ -270,7 +291,8 @@ int main(int argc, char **argv)
     case 5: open_door(out); break;
     case 6: close_door(out); break;
     case 7: door_bell(out); break;
-    default: hand_bell(out);
+    case 8: hand_bell(out); break;
+    default: toss(out);
     }
     filter(out, n, biquad(LP, events[e].top, .6, SR), 1);
     for (int i = 0; i < n; i++)

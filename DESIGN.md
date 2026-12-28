@@ -1694,8 +1694,9 @@ not by colour alone: **base** (a pizza box, tomato `#D4241C`), **door** (a house
 | Picture | Texels | Drawn at | Where |
 |---|---|---|---|
 | `icons/mark_base.png` | 192 x 192 | 48 px cell, ring 40 px across | on the ground at a pizzeria's door; only if the oven's or the stack's picture is missing |
-| `icons/mark_door.png` | 128 x 128 | 32 px cell, ring 24 px across | on the ground at an order's door |
-| `icons/mark_beach.png` | 128 x 128 | 32 px cell, ring 24 px across | on the ground at a beach order |
+| `icons/mark_door.png` | 256 x 256 | 32 px cell, ring 24 px across | on the ground at an order's door |
+| `icons/mark_beach.png` | 256 x 256 | 32 px cell, ring 24 px across | on the ground at a beach order |
+| `effects/pizza_toss.png` | 96 x 96 | the box fills 94%; scaled by the engine | the box in flight, closed, from straight above; `art/render_toss.py` |
 | `hud/arrow.png` | 128 x 128 | 48 x 48 px times the instrument's scale `s` | at the window's edge; points to +x, turned to the target |
 | `hud/arrow_base.png`, `arrow_door.png`, `arrow_beach.png` | 128 x 128 | the same | the symbol, over the arrow, never turned |
 | `hud/count_pizza.png`, `count_money.png` | 96 x 96 | 24 x 24 px times `s` | beside the numbers: a pizza box, a gold coin with a slice |
