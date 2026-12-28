@@ -376,6 +376,8 @@ bool _pc_is_hunting(const PC_WORLD *w, int index);
  * he stands or lets go, or it would push him along and never catch him.
  */
 float _pc_get_ram(const PC_WORLD *w);
+/* pursuit_ram.c. How fast it may come, on its lane, to him if he stands. */
+float _pc_get_arrival_speed(const PC_WORLD *w, int index);
 /* The engine and the tires that it hunts him with. */
 void _pc_tune_pursuit(PC_HANDLING *h);
 /* True if a police car can go straight there. */

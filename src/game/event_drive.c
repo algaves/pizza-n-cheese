@@ -7,7 +7,7 @@
 #define FUGITIVE_BOOST 1.5f
 #define HUNTING_BOOST 3.0f  /* after the player, */
 #define HUNTING_SPEED 350.0f /* pixels/s at most: to stop within its sight */
-#define HUNTING_GRIP 1.6f   /* times SIDEWAYS and CHANGING */
+#define HUNTING_GRIP 1.4f   /* times SIDEWAYS and CHANGING */
 #define SIDEWAYS 55.0f      /* pixels/s^2: no more than this in a curve */
 #define CHANGING 35.0f      /* the same while it goes from line to line */
 #define PASSING 120.0f      /* pixels/s beside those that stand */

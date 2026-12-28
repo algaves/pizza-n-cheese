@@ -19,7 +19,7 @@
 /* Times what the traffic has: it keeps up with every delivery vehicle. */
 #define POWER 2.4f
 #define FORCE 1.45f
-#define GRIP 1.35f
+#define GRIP 1.6f
 #define BRAKES 1.3f
 
 void _pc_tune_pursuit(PC_HANDLING *h)

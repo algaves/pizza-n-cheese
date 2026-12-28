@@ -22,6 +22,7 @@
 #define TURN 20.0f     /* degrees at a time to go round something, */
 #define TURNS 8        /* so many times, to each side by turns */
 #define FREE 50.0f     /* pixels/s: slower, something is in the way */
+#define LAST_ROUND 80.0f /* pixels from his van: up to here it goes round */
 
 /*
  * Turns to, a place so far away, to the side where the way there is free: the
@@ -90,6 +91,17 @@ static float get_ram_speed(const PC_WORLD *w, const PC_TRAFFIC_CAR *car,
                               fmaxf(leaving + ram, CREEPING), away - TOUCHING);
 }
 
+float _pc_get_arrival_speed(const PC_WORLD *w, int index)
+{
+    PC_VEC2 at, going;
+
+    _pc_get_player_motion(w, at, going);
+    if (!_pc_is_hunting(w, index) || hypotf(going[0], going[1]) > SLOW) {
+        return _PC_NO_HIT;
+    }
+    return get_ram_speed(w, &w->traffic.cars[index], at, going);
+}
+
 void _pc_pursue(PC_WORLD *w, int index, float offset, PC_CONTROLS *controls)
 {
     PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
@@ -122,7 +134,8 @@ void _pc_pursue(PC_WORLD *w, int index, float offset, PC_CONTROLS *controls)
     at[0] += lead * going[0];
     at[1] += lead * going[1];
     away = hypotf(at[0] - shape->center[0], at[1] - shape->center[1]);
-    if (away > SIGHT) { /* nearer, he is what is in the way */
+    /* Nearer, he is what is in the way. */
+    if (away > (_pc_is_hunting(w, index) ? LAST_ROUND : SIGHT)) {
         go_round(w, index, away, at);
     }
     dx = at[0] - shape->center[0];
