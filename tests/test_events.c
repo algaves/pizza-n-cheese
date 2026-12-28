@@ -296,6 +296,41 @@ static void test_pinned(void)
     CHECK(_pc_is_rushing(&world, now->cars[0]));
 }
 
+/* On its turn without holding it, it does not wait for who waits for it. */
+static void test_stuck_holder(void)
+{
+    const PC_TRAFFIC_MAP *map = &traffic->map;
+    PC_TRAFFIC_CAR *car, *other;
+    const PC_TRACK *turn;
+    int i, across = -1;
+
+    if (!begin(PC_EMERGENCY_FIRE)) {
+        return;
+    }
+    car = &traffic->cars[now->cars[0]];
+    other = &traffic->cars[now->cars[0] == 0 ? 1 : 0];
+    for (i = 0; i < traffic->count; i++) {
+        _pc_release_all(&traffic->cars[i]);
+    }
+    _pc_start_route(map, car, car->route[1], 10.0f);
+    turn = &map->tracks[car->route[0]];
+    for (i = map->lane_count; i < map->track_count; i++) {
+        if (map->tracks[i].junction == turn->junction &&
+            (turn->conflicts >> map->tracks[i].turn & 1)) {
+            across = i;
+        }
+    }
+    CHECK(across >= 0);
+    other->held_count = 1;
+    other->held[0] = (uint16_t)across;
+    other->stood = 480;
+    _pc_yield(&world, now->cars[0]);
+    CHECK(car->held_count == 0);
+    other->stood = 481;
+    _pc_yield(&world, now->cars[0]);
+    CHECK(car->held_count == 1 && car->held[0] == car->route[0]);
+}
+
 /* The player stands before it on a junction: it lets the others pass. */
 static void test_back_away(void)
 {
@@ -489,6 +524,7 @@ int main(void)
     test_right_of_way();
     test_patience();
     test_pinned();
+    test_stuck_holder();
     test_back_away();
     test_other_way();
     test_making_way();
