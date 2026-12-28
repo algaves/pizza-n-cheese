@@ -95,7 +95,8 @@ void _pc_hand_over(PC_WORLD *w)
     d->drop_steps = at >= 0 && at == d->drop_order ? d->drop_steps + 1 : 0;
     d->drop_order = at;
     if (at >= 0 && d->drop_steps >= DROP_STEPS) {
-        _pc_pay_order(d, at);
+        _pc_pay_order(d, at,
+                      pc_get_van((PC_FLEET_KIND)w->car_damage.kind)->price);
         d->drop_steps = 0;
     }
     _pc_close_round(d);

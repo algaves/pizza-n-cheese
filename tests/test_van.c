@@ -90,6 +90,7 @@ static void test_each(void)
         CHECK(pc_set_player_van(&world, kinds[i]));
         CHECK(world.car_damage.kind == kinds[i]);
         CHECK(van->pizzas == pizzas[i]);
+        CHECK(van->price >= 10);
         CHECK(world.handling.mass == size->mass);
         CHECK(world.handling.engine_power == van->engine_power);
         CHECK(fabsf(world.car.collider.center[0] - at[0]) < 0.01f);

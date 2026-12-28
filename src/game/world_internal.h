@@ -184,7 +184,7 @@ void _pc_close_round(PC_DELIVERY *d);
 void _pc_set_round(PC_WORLD *w);
 /* delivery_pay.c. A step of every open order's clock. */
 void _pc_run_clocks(PC_DELIVERY *d);
-void _pc_pay_order(PC_DELIVERY *d, int order);
+void _pc_pay_order(PC_DELIVERY *d, int order, int price);
 /*
  * beach_find.c. After the people, who have the places. What did not fit, or
  * NULL.

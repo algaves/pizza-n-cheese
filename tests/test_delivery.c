@@ -106,9 +106,7 @@ static void test_round(void)
     stand(&other, away, 2);
     for (i = 0; i < d->order_count; i++) {
         CHECK(other.delivery.orders[i].address == d->orders[i].address);
-        /* A beach's has 20 s more, which the next one does not. */
-        CHECK(i == 0 || d->orders[i].limit > d->orders[i - 1].limit ||
-              d->orders[i - 1].beach);
+        CHECK(i == 0 || d->orders[i].limit > d->orders[i - 1].limit);
     }
     CHECK(pc_get_delivery_order(d) >= 0);
     /* With the van on the stop, and on foot at the door. */
@@ -124,7 +122,7 @@ static void test_round(void)
         }
         CHECK(d->delivered == 3 - i);
     }
-    CHECK(d->money >= 3 * 10 && d->money <= 3 * 15);
+    CHECK(d->money >= 3 * 12 && d->money <= 3 * 17);
     CHECK(d->pizzas == 0);
     CHECK(d->state == PC_JOB_TO_BASE);
 }
