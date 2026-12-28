@@ -119,7 +119,8 @@ void _pc_draw_shadows(PC_GRAPHICS *g, const PC_STAGE *s,
     _pc_draw_pumps(g, scene, scope);
     for (i = PC_WORLD_CONE; i < PC_WORLD_BODY_COUNT; i++) {
         if (_pc_get_visible_pose(pc_get_node(nodes, scene->bodies[i]), scope,
-                                 &pose)) {
+                                 &pose) &&
+            !_pc_draw_solid_shadow(g, scene, i, &pose, scope)) {
             draw_plain(g, &scene->world.bodies[i].shape, pose);
         }
     }
