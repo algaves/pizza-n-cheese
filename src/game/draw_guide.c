@@ -80,7 +80,7 @@ static void draw_arrow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     const PC_DELIVERY *job = &scene->world.delivery;
     const int order = pc_get_delivery_order(job);
     const PC_STOP_MARK kind =
-        job->state == PC_JOB_TO_BASE ? PC_STOP_MARK_BASE
+        pc_is_empty_handed(job) ? PC_STOP_MARK_BASE
         : order < 0 ? PC_STOP_MARK_DOOR
                     : _pc_get_order_mark(&scene->world.stops,
                                          &job->orders[order]);
