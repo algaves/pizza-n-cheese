@@ -219,6 +219,8 @@ add_library(pc_game STATIC
     src/game/people_places.c src/game/people_way.c
     src/game/traffic_people.c src/game/traffic_crossing.c
     src/game/events.c src/game/event_route.c src/game/event_way.c
+    src/game/offences.c src/game/wanted.c src/game/pursuit_route.c
+    src/game/pursuit_drive.c src/game/pursuit_sight.c src/game/pursuit_call.c
     src/game/event_chase.c src/game/event_drive.c src/game/siren_sound.c
     src/game/place_props.c
     src/game/place_rules.c
@@ -331,7 +333,9 @@ add_library(pc_demo STATIC
     src/game/draw_damage.c
     src/game/draw_door.c
     src/game/door_art_load.c
-    src/game/draw_lights.c
+    src/game/draw_lights.c src/game/draw_flat_posts.c
+    src/game/draw_tall_posts.c src/game/draw_signal_head.c
+    src/game/post_hidden.c src/game/prop_view.c
     src/game/draw_roof.c
     src/game/draw_rooftop.c
     src/game/draw_shadows.c
@@ -342,7 +346,7 @@ add_library(pc_demo STATIC
     src/game/draw_strips.c
     src/game/draw_water.c
     src/game/draw_instrument.c src/game/draw_gauges.c src/game/draw_delivery.c
-    src/game/draw_counter.c src/game/draw_guide.c src/game/draw_toss.c
+    src/game/draw_counter.c src/game/draw_guide.c src/game/draw_wanted.c src/game/draw_toss.c
     src/game/guide_clear.c
     src/game/draw_oven.c src/game/draw_signs.c
     src/game/minimap.c src/game/draw_dial_map.c
@@ -357,7 +361,7 @@ add_library(pc_demo STATIC
     src/game/relief_light.c
     src/game/draw_ramps.c
     src/game/draw_mound.c
-    src/game/draw_trees.c
+    src/game/draw_trees.c src/game/draw_canopies.c
     src/game/draw_walls.c
     src/game/draw_world.c
     src/game/start_window.c
@@ -374,7 +378,8 @@ add_library(pc_demo STATIC
     src/game/drive_scene_load.c
     src/game/drive_scene_ground.c
     src/game/drive_scene_sound.c
-    src/game/prop_art_load.c
+    src/game/prop_art_load.c src/game/tall_art_load.c
+    src/game/tree_art_load.c
     src/game/station_art_load.c src/game/draw_station.c
     src/game/draw_items.c
     src/game/person_art_load.c src/game/draw_people.c
@@ -530,7 +535,7 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     target_include_directories(test_limits PRIVATE src/game)
     target_include_directories(test_bridges PRIVATE src/game)
     add_project_test(road pc_game)
-    foreach(name walk_map people flee crossings events items)
+    foreach(name walk_map people flee crossings events wanted items)
         add_project_test(${name} pc_game)
         target_include_directories(test_${name} PRIVATE src/game)
         target_compile_definitions(test_${name} PRIVATE

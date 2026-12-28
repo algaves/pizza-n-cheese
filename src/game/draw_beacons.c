@@ -95,9 +95,11 @@ void _pc_draw_beacons(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, int index,
     const PC_TRAFFIC *t = &scene->world.traffic;
     const PC_TRAFFIC_CAR *car = &t->cars[index];
     const PC_FLEET_VEHICLE *size = &pc_fleet[car->kind];
+    const PC_EMERGENCY *now = &scene->world.events.now;
     /* The second police car of a chase blinks against the first. */
     const uint32_t shift =
-        index == scene->world.events.now.cars[2] ? BLINK : 0;
+        index == now->cars[now->kind == PC_EMERGENCY_PURSUIT ? 1 : 2] ? BLINK
+                                                                      : 0;
     const PC_TEXTURE *lit =
         scene->beacons[car->kind][(t->step + shift) / BLINK % 2];
 

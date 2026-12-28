@@ -222,6 +222,14 @@ float _pc_yield(PC_WORLD *w, int index);
 void _pc_update_state(PC_WORLD *w, int index, float offset, float turned);
 /* Steers one that is rejoining, and sets its target speed. */
 void _pc_rejoin(PC_WORLD *w, int index, float offset, PC_CONTROLS *controls);
+/*
+ * The same to a point, no faster than most: round what stands, looking reach
+ * pixels ahead, and back if it is blocked.
+ */
+void _pc_drive_toward(PC_WORLD *w, int index, const PC_VEC2 to, float reach,
+                      float most, PC_CONTROLS *controls);
+/* Puts it on the nearest track, wherever it stands. False if none will do. */
+bool _pc_find_track(const PC_TRAFFIC_MAP *map, PC_TRAFFIC_CAR *car);
 /* Gives back the turns that its tail has left, or all of them. */
 void _pc_release_passed(const PC_TRAFFIC_MAP *map, PC_TRAFFIC_CAR *car);
 void _pc_release_all(PC_TRAFFIC_CAR *car);

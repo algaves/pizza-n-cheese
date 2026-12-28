@@ -96,8 +96,8 @@ decides.
   (`ON_SAND`) and 4 s (`BOARD`). All clocks start on leaving the base. A fuller van has longer
   last limits, never shorter first ones.
 - **Pay:** the van's `price` for each pizza delivered in time (section 2), plus a tip of up to 5 by
-  the share of the limit that was left, rounded down. `PC_DELIVERY.money` and `delivered` only
-  grow. Out of time, the order closes and pays nothing; nothing is ever charged.
+  the share of the limit that was left, rounded down. `PC_DELIVERY.money` and `delivered`
+  grow. Out of time, the order closes and pays nothing; only the fine below is ever charged.
 - **Crashes:** each hit of `PC_WORLD.hits` on `PC_HIT_CAR` whose change of speed (times `armour`)
   is `LOSS_FROM` 6 m/s (22 km/h into a wall) or more loses one pizza, and one more for each 6 m/s
   above. A hit under it loses none; `damage.c`'s `HARMLESS` is 2.5. The order with the least time
@@ -108,6 +108,8 @@ decides.
 - **On foot:** knocked down by a vehicle, one of the pizzas in hand is lost, with its order.
 
 **From the van** (issue #149, over what is said above of a van that stands on a stop): a press of the horn inside the mark's circle throws the box to the door or to the beach's towel, without stopping. One box a press, the order with the least time left first. On foot the door still works as before.
+
+- **Fine:** caught by the police after hitting too much, the player pays 30, or what he has (`wanted.c`; `pedestrians.md`, section 7).
 
 ## 5. On foot
 

@@ -22,6 +22,7 @@
 #define NEW_TRACK 20.0f     /* pixels nearer that another has to be */
 #define FULL_LOCK 25.0f     /* degrees to where it goes, for all the steering */
 #define REJOIN_SPEED 30.0f  /* pixels/s */
+#define CHASE_BACK 80.0f    /* the same for police that chase the player */
 #define REJOIN_AIM 45.0f    /* pixels ahead, at least */
 #define AVOIDED 45.0f       /* pixels/s: slower ahead, it passes beside, */
 #define ASIDE 40.0f         /* if it may go as fast so many degrees aside */
@@ -53,7 +54,7 @@ static void change_state(PC_TRAFFIC_CAR *car, PC_TRAFFIC_STATE state)
 }
 
 /* Its way back: the nearest track, counting the turning, or its own. */
-static bool find_track(const PC_TRAFFIC_MAP *map, PC_TRAFFIC_CAR *car)
+bool _pc_find_track(const PC_TRAFFIC_MAP *map, PC_TRAFFIC_CAR *car)
 {
     const PC_POLYGON *shape = &car->vehicle.collider;
     const int own = car->route[0];
@@ -144,7 +145,7 @@ void _pc_update_state(PC_WORLD *w, int index, float offset, float turned)
         if (speed > CALM) { /* it may stay touching what it hit */
             car->state_steps = 0;
         } else if (car->state_steps > CALM_STEPS) {
-            change_state(car, find_track(&w->traffic.map, car)
+            change_state(car, _pc_find_track(&w->traffic.map, car)
                                   ? PC_TRAFFIC_REJOINING
                                   : PC_TRAFFIC_STUCK);
         }
@@ -158,6 +159,15 @@ void _pc_update_state(PC_WORLD *w, int index, float offset, float turned)
         } else if (must_back_away(w, index)) {
             change_state(car, PC_TRAFFIC_REJOINING);
             car->reversing = REVERSE;
+        }
+    } else if (car->state == PC_TRAFFIC_CHASING) {
+        if (car->duty != PC_DUTY_PURSUER) { /* it is over */
+            car->homing = false;
+            change_state(car, PC_TRAFFIC_KNOCKED);
+        } else if (!car->homing && car->reversing == 0 &&
+                   fabsf(offset) < 2.0f * BACK_ON &&
+                   fabsf(turned) < BACK_ANGLE) {
+            change_state(car, PC_TRAFFIC_DRIVING);
         }
     } else if (speed > 2.0f * REJOIN_SPEED) { /* hit again */
         change_state(car, PC_TRAFFIC_KNOCKED);
@@ -258,18 +268,28 @@ static float find_way(const PC_WORLD *w, int index, const _PC_PIECE *ahead,
 
 void _pc_rejoin(PC_WORLD *w, int index, float offset, PC_CONTROLS *controls)
 {
-    PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
-    const float *center = car->vehicle.collider.center;
+    const PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
     const float aim = fmaxf(REJOIN_AIM, 1.5f * fabsf(offset));
-    const float angle = car->vehicle.collider.angle / _PC_DEGREES;
-    _PC_PIECE pieces[_PC_MAX_PIECES], ahead = {0}, behind;
-    float speed;
+    _PC_PIECE pieces[_PC_MAX_PIECES];
     const int count = _pc_get_path(&w->traffic.map, car, aim, pieces);
     const _PC_PIECE *last = &pieces[count - 1];
-    const float dx =
-        last->at[0] + last->way[0] * (aim - last->start) - center[0];
-    const float dy =
-        last->at[1] + last->way[1] * (aim - last->start) - center[1];
+    const PC_VEC2 to = {last->at[0] + last->way[0] * (aim - last->start),
+                        last->at[1] + last->way[1] * (aim - last->start)};
+
+    _pc_drive_toward(
+        w, index, to, aim,
+        car->state == PC_TRAFFIC_CHASING ? CHASE_BACK : REJOIN_SPEED, controls);
+}
+
+void _pc_drive_toward(PC_WORLD *w, int index, const PC_VEC2 to, float reach,
+                      float most, PC_CONTROLS *controls)
+{
+    PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
+    const float *center = car->vehicle.collider.center;
+    const float angle = car->vehicle.collider.angle / _PC_DEGREES;
+    _PC_PIECE ahead = {0}, behind;
+    float speed;
+    const float dx = to[0] - center[0], dy = to[1] - center[1];
     const float bearing =
         remainderf(atan2f(dy, dx) - angle, 2.0f * 3.14159265f) * _PC_DEGREES;
 
@@ -279,7 +299,7 @@ void _pc_rejoin(PC_WORLD *w, int index, float offset, PC_CONTROLS *controls)
     ahead.at[1] = center[1];
     ahead.way[0] = cosf(angle);
     ahead.way[1] = sinf(angle);
-    ahead.length = aim;
+    ahead.length = reach;
     behind = ahead;
     behind.way[0] = -ahead.way[0];
     behind.way[1] = -ahead.way[1];
@@ -298,9 +318,10 @@ void _pc_rejoin(PC_WORLD *w, int index, float offset, PC_CONTROLS *controls)
         return;
     }
     speed = _pc_look_along(w, index, &ahead);
-    /* Round what does not move; behind other vehicles it waits. */
-    if (speed < AVOIDED && speed < _pc_look_ahead(w, index, &ahead, 1)) {
+    /* Round what does not move; behind vehicles it waits, but in a chase. */
+    if (speed < AVOIDED && (car->state == PC_TRAFFIC_CHASING ||
+                            speed < _pc_look_ahead(w, index, &ahead, 1))) {
         controls->steering = find_way(w, index, &ahead, controls->steering);
     }
-    car->target_speed = fminf(REJOIN_SPEED, speed);
+    car->target_speed = fminf(most, speed);
 }
