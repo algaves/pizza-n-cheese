@@ -338,7 +338,9 @@ class Building:
 
     def awnings(self, stripes, materials, scallop):
         """The row's awnings, in fat bulging stripes with round lips."""
-        reach = 12.4
+        # Cloth that ends short of its cell, so that a house does not hide its door.
+        short = self.row.get("short", 1.0)
+        reach, scallop = 12.4 * short, scallop * short
         for (side, x, width, high, low), count in zip(
                 self.row["awnings"], stripes):
             place, step = self.wall(side)[0], width / count

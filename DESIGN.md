@@ -223,7 +223,7 @@ but the awnings are opaque, so the CPU renderer copies them fast.
 |---|---|---|
 | `<name>_roof.png` | 4; 2 for `arena`, `terminal` and `hangar` | the footprint and its overhang, with all that stands on the roof |
 | `<name>_wallS.png`, `E`, `N`, `W` | 2 | that side and its overhang, seen from its front; from the ground to the top of the edge |
-| `<name>_awning.png` | 4 | one row for each awning, 14 px deep, the wall at the top; as wide as the widest plus 4 px, centred |
+| `<name>_awning.png` | 4 | one row for each awning, 14 px deep, the wall at the top; as wide as the widest plus 4 px, centred. Those of `house`, `flats` and `apartments` end 9 px out, clear below, so that they do not hide the delivery mark at the door |
 
 | Type | Footprint | Floors | Corner radius | Overhang | Edge, low to high | Ridge |
 |---|---|---|---|---|---|---|
