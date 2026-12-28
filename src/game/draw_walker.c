@@ -1,6 +1,6 @@
 /*
- * The player on foot: the courier, with a box while pizzas are with him and
- * else empty-handed, over the people.
+ * The player on foot: the courier, empty-handed or with as many boxes as the
+ * pizzas with him show, over the people.
  */
 #include <string.h>
 
@@ -10,17 +10,38 @@
 #define SHADOW_SIDE 16.0f /* world pixels */
 #define SOUTH_EAST 2.5f   /* from the feet, in the world */
 
+/* Which pile so many pizzas make. */
+static int get_pile(int pizzas)
+{
+    return pizzas <= 0 ? 0 : pizzas == 1 ? 1 : pizzas <= 3 ? 2 : 3;
+}
+
+/* A run with a pile has shorter strides: the column is that of the frame the
+ * people's stride would reach at this much farther. */
+static PC_PERSON_FRAME get_frame(const PC_PERSON *p, int pile)
+{
+    /* px a frame: the stack and the tower, the woman and the man */
+    static const float run[2][2] = {{4.0f, 3.7f}, {3.4f, 3.2f}};
+    PC_PERSON stride = *p;
+
+    if (pile >= 2 && p->move == PC_MOVE_RUN) {
+        stride.distance *= pc_people[p->kind].run_advance /
+                           run[pile - 2][p->kind == PC_PERSON_COURIER_MAN];
+    }
+    return pc_get_person_frame(&stride);
+}
+
 void _pc_draw_walker(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                      const _PC_SCOPE *scope)
 {
     const PC_PERSON *p = &scene->world.walker.person;
-    const PC_PERSON_FRAME frame = pc_get_person_frame(p);
     const PC_WALKER *walker = &scene->world.walker;
     const bool at_door = walker->seat != PC_SEAT_ON_FOOT;
-    const int loaded =
-        at_door ? walker->boxes : scene->world.delivery.pizzas > 0;
-    const PC_TEXTURE *texture =
-        scene->walker_art[loaded][frame.atlas == PC_ATLAS_RUN];
+    int pile = !at_door || walker->boxes
+                   ? get_pile(scene->world.delivery.pizzas)
+                   : 0;
+    const PC_PERSON_FRAME frame = get_frame(p, pile);
+    const PC_TEXTURE *texture;
     _PC_PERSON_QUADS quads;
     float size;
     PC_VEC2 at;
@@ -41,8 +62,14 @@ void _pc_draw_walker(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     if (sheet >= 0) {
         texture = scene->walker_van;
         column = sheet;
-    } else if (texture == NULL) { /* no run picture: he walks fast */
-        texture = scene->walker_art[loaded][0];
+    } else {
+        while (pile > 0 && scene->walker_art[pile][0] == NULL) {
+            pile--; /* without the tower the stack, and so down */
+        }
+        texture = scene->walker_art[pile][frame.atlas == PC_ATLAS_RUN];
+        if (texture == NULL) { /* no run picture: he walks fast */
+            texture = scene->walker_art[pile][0];
+        }
     }
     at[0] = scope->walker.position[0];
     at[1] = scope->walker.position[1];

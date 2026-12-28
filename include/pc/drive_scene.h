@@ -231,6 +231,9 @@ typedef struct PC_START {
 } PC_START;
 
 /* The scene's state. Zero it once before loading (static storage is enough). */
+/* What the courier carries: nothing, one box, two or three, more. */
+#define PC_PILES 4
+
 typedef struct PC_DRIVE_SCENE {
     PC_WORLD world;
     PC_CAMERA previous_view; /* world.view one step ago */
@@ -256,8 +259,9 @@ typedef struct PC_DRIVE_SCENE {
     PC_TEXTURE *person_art[PC_PERSON_KINDS][PC_PERSON_PICTURES];
     PC_TEXTURE *towels[PC_TOWELS]; /* or NULL */
     PC_TEXTURE *person_shadow; /* or NULL, as on the CPU renderer */
-    /* The courier's, hands free and with a box, walk and run; or NULL. */
-    PC_TEXTURE *walker_art[2][2];
+    /* The courier's: hands free, one box, the stack and the tower, each walk
+     * and run; or NULL. */
+    PC_TEXTURE *walker_art[PC_PILES][2];
     PC_TEXTURE *walker_shadow; /* as person_shadow */
     /* Getting in and out, person_courier_woman_van.png; or NULL. */
     PC_TEXTURE *walker_van;

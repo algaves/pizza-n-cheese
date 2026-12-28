@@ -144,9 +144,13 @@ function(list_web_assets out assets looks)
     foreach(name person_shadow person_courier_woman person_courier_woman_run
             person_courier_woman_free person_courier_woman_free_run
             person_courier_woman_van
+            person_courier_woman_stack person_courier_woman_stack_run
+            person_courier_woman_tower person_courier_woman_tower_run
             person_courier_man person_courier_man_run
             person_courier_man_free person_courier_man_free_run
-            person_courier_man_van)
+            person_courier_man_van
+            person_courier_man_stack person_courier_man_stack_run
+            person_courier_man_tower person_courier_man_tower_run)
         if(EXISTS ${assets}/sprites/${name}.png)
             list(APPEND people ${name}.png)
         endif()

@@ -96,8 +96,7 @@ bool _pc_run_to_door(PC_WORLD *w, float dt)
     float dx, dy, left, gone;
 
     get_local(w, p->place, from);
-    _pc_get_door_point((PC_FLEET_KIND)w->car_damage.kind, w->walker.side,
-                       _PC_DOOR_STAND, goal);
+    _pc_get_stand(w, w->walker.side, _PC_DOOR_STAND, goal);
     find_way(w, from, goal, next);
     dx = next[0] - from[0];
     dy = next[1] - from[1];

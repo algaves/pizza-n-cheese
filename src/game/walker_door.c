@@ -9,6 +9,7 @@
 
 #define BESIDE 5.0f   /* px from the flank to the strip's middle, */
 #define BEHIND 1.0f   /* from Stand back: with his radius, the design's 5 */
+#define PILED 3.0f    /* px farther out with boxes, clear of the roof */
 #define SPACING 3.0f  /* px between the places looked at */
 #define NEAR 40.0f    /* px: traffic this near the driver's door, */
 #define SOON 1.5f     /* s: now or then, is on his side */
@@ -29,6 +30,14 @@ void _pc_get_door_point(PC_FLEET_KIND kind, int side, int point, PC_VEC2 out)
 
     out[0] = points[kind][point][0];
     out[1] = side == 0 ? points[kind][point][1] : -points[kind][point][1];
+}
+
+void _pc_get_stand(const PC_WORLD *w, int side, int point, PC_VEC2 out)
+{
+    _pc_get_door_point((PC_FLEET_KIND)w->car_damage.kind, side, point, out);
+    if (point == _PC_DOOR_STAND && w->walker.carrying) {
+        out[1] += side == 0 ? -PILED : PILED;
+    }
 }
 
 void _pc_place_beside(const float *center, float angle, const PC_VEC2 local,
