@@ -2476,6 +2476,11 @@ How they go together, with every size and each window's layout, is in
 menu. Its slice is the icon, `assets/favicon/`: `favicon.svg` is the source, save the
 one of 16 px, drawn apart in `art/interface/icon_16.svg`. The icons are not of dots.
 
+**Signature:** `assets/ui/algaves.png`, 600 * 100 with alpha, "Algaves™" in ivory
+on a dark rim, by `art/render_signature.py`. In the main menu between the logo
+and the window, about 100 * 17 dots wide and high, in the window's pixels as the
+logo, scaled down smoothly.
+
 ## Sound
 
 Real things, rounder and warmer than life, and a little exaggerated: an even, low
