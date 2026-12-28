@@ -63,8 +63,9 @@ Nonna wins everywhere. It is a model: play decides.
   `flats` or `flats_green` (293 there). `pc_get_stop` is the one place that says so.
 - **The stop:** a rectangle before the door, out to a lane within 120 px (`MAX_WALK`) of the front
   wall. On a boulevard it reaches on across the median to the far lanes, so that no door needs a
-  U-turn there. The door, where one on foot stands, is 28 px (`OUTSIDE`) from the wall, out from
-  under the awning, but at least 24 px short of the lane's middle.
+  U-turn there. The door, where one on foot stands, is up to 28 px (`OUTSIDE`) from the wall, out from under
+  the awning, but on the pavement: 4 px short of the kerb and at least 7 (`stop_door.c`). Where
+  something stands there, it moves along the wall or back toward it.
 - **Never unreachable:** a building is kept only if a lane passes before it (a pizzeria, before
   any of its sides); `test_map` checks that every lane reaches every other. The shipped level has 4
   pizzerias, 256 addresses and 30 beach places. Measured over the lane graph, which never turns
@@ -136,10 +137,10 @@ people's states, frames and drawing serve him: not a body, never in the solver, 
 - **A van left on a lane** is gone round (`traffic_pass.c`): over the other lane or else by the
   curb, decided on its lane, on the turn into it or at the line before that; who stood too near
   behind it backs away first, and one knocked beside it drives on from where it is. Measured over
-  10 minutes at 26 stops: without this the queue stood for as long as the van did; with it at most
-  4 vehicles stand over 30 s, the queue does not grow, and the longest stand is under 3 minutes
-  (under 1 without the van). On one-way streets of a single lane few get by: the others take
-  another way.
+  10 minutes at 18 stops: without this the queue stood for as long as the van did. With it the
+  queue does not grow (at most 5 vehicles stand over 30 s at once). Where the lane leaves no
+  room to pass (22 of the 260 stops), the others take another way, but one that is already
+  behind the van waits for as long as it stays.
 
 ## 6. Integration
 
