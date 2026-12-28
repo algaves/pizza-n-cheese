@@ -400,13 +400,13 @@ static void test_traffic(PC_GRAPHICS *g, const PC_IMAGE *target)
 
 /*
  * Where a lamp of the lens shows, seen from over the foot: as in DESIGN.md, on
- * the slanted face, which is 44.33 up at along 2.9 and 57.67 at along 29.1.
+ * the slanted face, which is 44.33 up at along -15.55 and 57.67 at along 10.65.
  */
 static void get_lens_place(const PC_LIGHT *light, float along, float left,
                            PC_VEC2 out)
 {
     const _PC_PART part = {along, left,
-                           44.33f + (along - 2.9f) * (57.67f - 44.33f) / 26.2f};
+                           44.33f + (along + 15.55f) * (57.67f - 44.33f) / 26.2f};
 
     _pc_project_part(out, light->foot, light->angle, part, light->foot);
 }
@@ -441,7 +441,7 @@ static PC_COLOR light_pixel_at(PC_GRAPHICS *g, const PC_IMAGE *target,
 static void test_lights(PC_GRAPHICS *g, const PC_IMAGE *target)
 {
     static const float around[4][2] = {{2, 0}, {0, 2}, {-2, 0}, {0, -2}};
-    static const float middles[3] = {24.73f, 16.0f, 7.27f}; /* by PC_LAMP */
+    static const float middles[3] = {6.28f, -2.45f, -11.18f}; /* by PC_LAMP */
     PC_TRAFFIC *t = &state.world.traffic;
     PC_LIGHT *light = &t->map.lights[0];
     PC_TEXTURE *lens = state.post_parts.lit;

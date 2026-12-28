@@ -16,7 +16,7 @@ static const _PC_POST tall_signal_shadow = {140.0f, 140.0f, 17.0f, 23.0f};
 static const _PC_POST tall_lamp_shadows[2] = {{112.0f, 112.0f, 0.0f, 15.0f},
                                           {148.0f, 148.0f, 0.0f, 0.0f}};
 /* Where the heads are, over the ground. */
-static const _PC_PART signal_head = {16.0f, 24.0f, 0.0f};
+static const _PC_PART signal_head = {-2.45f, 24.0f, 0.0f};
 static const _PC_PART lamp_head = {0.0f, 19.5f, 0.0f};
 
 typedef enum PASS {

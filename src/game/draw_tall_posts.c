@@ -11,9 +11,8 @@
 #define FOOT_TOP 2.7f
 #define POLE_TOP 39.74f
 #define ARM_FROM 5.84f
-#define SIGNAL_TURN 56.31f
 #define SIGNAL_REACH 24.0f
-#define LAMP_TURN 90.0f
+#define ARM_TURN 90.0f /* from the traffic's way, to its left */
 #define LAMP_REACH 19.5f
 #define DOUBLE_REACH 16.8f
 
@@ -121,7 +120,7 @@ void _pc_draw_tall_lamp(PC_GRAPHICS *g, const PC_POST_PARTS *art,
     _pc_begin_faces(&f, g, art->faces, lamp->foot, lamp->angle, eye);
     add_pole(&f, base);
     for (i = 0; i < arms; i++) {
-        const float turn = i == 0 ? LAMP_TURN : -LAMP_TURN;
+        const float turn = i == 0 ? ARM_TURN : -ARM_TURN;
 
         add_neck(&f, turn, twin);
         add_arm(&f, turn, reach);
@@ -144,8 +143,8 @@ void _pc_draw_tall_signal(PC_GRAPHICS *g, const PC_POST_PARTS *art,
 
     _pc_begin_faces(&f, g, art->faces, light->foot, light->angle, eye);
     add_pole(&f, base);
-    add_neck(&f, SIGNAL_TURN, false);
-    add_arm(&f, SIGNAL_TURN, SIGNAL_REACH);
+    add_neck(&f, ARM_TURN, false);
+    add_arm(&f, ARM_TURN, SIGNAL_REACH);
     _pc_add_signal_head(&f, art->lit, lit);
     _pc_flush_faces(&f);
 }
