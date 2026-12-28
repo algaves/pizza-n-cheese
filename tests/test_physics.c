@@ -378,7 +378,7 @@ static void test_camera_zoom(void)
 static void test_camera_smooth(void)
 {
     static PC_WORLD w;
-    PC_CONTROLS input = {1.0f, 0.0f, false, 0, false};
+    PC_CONTROLS input = {.throttle = 1.0f};
     float angle, spin = 0.0f, x = 0.0f, y = 0.0f;
     float jerk = 0.0f, side = 0.0f, moved = 0.0f;
     int step, i;
@@ -463,7 +463,7 @@ static void test_slow_frames(void)
 static void test_camera_keeps_car_visible(void)
 {
     static PC_WORLD w;
-    PC_CONTROLS input = {1, 0, false, 0, false};
+    PC_CONTROLS input = {.throttle = 1};
     float worst = 0.0f;
     int step;
 
@@ -498,7 +498,7 @@ static float random_axis(void)
 static void test_world_random_drive(void)
 {
     static PC_WORLD w;
-    PC_CONTROLS input = {0.0f, 0.0f, false, 0, false};
+    PC_CONTROLS input = {.throttle = 0.0f};
     float worst = 0.0f, travelled = 0.0f;
     int step, i, car_hits = 0;
 
@@ -568,7 +568,7 @@ static void place_car(PC_WORLD *w, float x, float y)
 
 static void test_world_boulder_shoves_parked_car(void)
 {
-    const PC_CONTROLS idle = {0.0f, 0.0f, false, 0, false};
+    const PC_CONTROLS idle = {.throttle = 0.0f};
     static PC_WORLD w;
     int step;
 
@@ -584,7 +584,7 @@ static void test_world_boulder_shoves_parked_car(void)
 /* A kinematic body pushes a parked car out of its way and never moves. */
 static void test_world_wall_pushes_car(void)
 {
-    const PC_CONTROLS idle = {0.0f, 0.0f, false, 0, false};
+    const PC_CONTROLS idle = {.throttle = 0.0f};
     static PC_WORLD w;
     float worst = 0.0f;
     int step;
@@ -621,7 +621,7 @@ static void test_world_wall_pushes_car(void)
 /* Speed left 1 s after coasting at 10 m/s into a body. */
 static float speed_after_hitting(int target)
 {
-    const PC_CONTROLS idle = {0.0f, 0.0f, false, 0, false};
+    const PC_CONTROLS idle = {.throttle = 0.0f};
     static PC_WORLD w;
     PC_VEC2 position = {60.0f, 0.0f};
     int step;
@@ -649,8 +649,8 @@ static void test_world_heavy_things_hit_harder(void)
 /* Analog throttle reaches the car unrounded, and copies share nothing. */
 static void test_world_analog_and_copies(void)
 {
-    const PC_CONTROLS half = {0.3f, 0.0f, false, 0, false};
-    const PC_CONTROLS full = {1.0f, 0.0f, false, 0, false};
+    const PC_CONTROLS half = {.throttle = 0.3f};
+    const PC_CONTROLS full = {.throttle = 1.0f};
     static PC_WORLD a, b;
     int step;
 
@@ -667,7 +667,7 @@ static void test_world_analog_and_copies(void)
 /* Runs the scene at a given frame rate until it has simulated "steps". */
 static void simulate(PC_WORLD *w, double fps, int steps)
 {
-    const PC_CONTROLS input = {1, 1, false, 0, false};
+    const PC_CONTROLS input = {.throttle = 1, .steering = 1};
     PC_TIMESTEP timestep = {0.0};
     int done = 0;
 

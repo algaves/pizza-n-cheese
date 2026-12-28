@@ -11,6 +11,9 @@ void _pc_read_keyboard(PC_CONTROLS *controls)
     controls->steering = keys[SDL_SCANCODE_D] - keys[SDL_SCANCODE_A];
     controls->handbrake = keys[SDL_SCANCODE_SPACE];
     controls->horn = keys[SDL_SCANCODE_H];
+    controls->walk_x = controls->steering;
+    controls->walk_y = controls->throttle;
+    controls->sprint = keys[SDL_SCANCODE_LSHIFT] || keys[SDL_SCANCODE_RSHIFT];
     /* Q and E, or the keypad's: - and = move between layouts. */
     controls->zoom =
         (keys[SDL_SCANCODE_E] || keys[SDL_SCANCODE_KP_PLUS]) -

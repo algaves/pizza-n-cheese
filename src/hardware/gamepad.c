@@ -117,10 +117,15 @@ void _pc_read_gamepad(PC_GAMEPAD_STATE *pad)
             SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
         pad->horn =
             SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_LEFT_STICK);
+        pad->walk_x = pad->steer;
+        pad->walk_y = -gamepad_axis(SDL_GAMEPAD_AXIS_LEFTY);
+        pad->sprint =
+            SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_SOUTH) ||
+            SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_EAST);
     } else if (joystick != NULL) {
         /*
-         * shortcut: only axis 0, buttons and the hat (zoom), as the rest position of other
-         * axes is unknown; map pedals and wheels with SDL_GAMECONTROLLERCONFIG.
+         * shortcut: only axes 0 and 1 (walking), buttons and the hat (zoom), as the rest
+         * position of other axes is unknown; map pedals and wheels with SDL_GAMECONTROLLERCONFIG.
          */
         pad->steer = normalize_axis(SDL_GetJoystickAxis(joystick, 0));
         pad->accelerator =
@@ -129,6 +134,9 @@ void _pc_read_gamepad(PC_GAMEPAD_STATE *pad)
             SDL_GetJoystickButton(joystick, FALLBACK_BRAKE) ? 1.0f : 0.0f;
         pad->handbrake = SDL_GetJoystickButton(joystick, FALLBACK_HANDBRAKE);
         pad->horn = SDL_GetJoystickButton(joystick, FALLBACK_HORN);
+        pad->walk_x = pad->steer;
+        pad->walk_y = -normalize_axis(SDL_GetJoystickAxis(joystick, 1));
+        pad->sprint = pad->handbrake; /* of no use on foot */
         {
             const Uint8 hat = SDL_GetJoystickHat(joystick, 0);
 

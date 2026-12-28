@@ -52,7 +52,7 @@ static void place_car(float x, float y, float angle, float speed)
 /* Steps until something is hit; false if nothing is in a second. */
 static bool step_to_hit(float throttle)
 {
-    const PC_CONTROLS input = {throttle, 0.0f, false, 0.0f, false};
+    const PC_CONTROLS input = {.throttle = throttle};
     int i;
 
     for (i = 0; i < STEPS_PER_S; i++) {
@@ -251,7 +251,7 @@ static void test_split_crash(void)
 
 static float crash_sideways(float gap, float speed)
 {
-    const PC_CONTROLS input = {0.0f, 0.0f, false, 0.0f, false};
+    const PC_CONTROLS input = {.throttle = 0.0f};
     int i;
 
     init_world();
@@ -331,7 +331,7 @@ static void test_cone(void)
 /* The boulder gets its speed back every step, and grinds the car on a wall. */
 static void test_pinned(void)
 {
-    const PC_CONTROLS input = {0.0f, 0.0f, false, 0.0f, false};
+    const PC_CONTROLS input = {.throttle = 0.0f};
     PC_VEC2 position = {62.0f, 200.0f};
     float after = 0.0f;
     int i, hits = 0;
@@ -394,7 +394,7 @@ static void test_bursts(void)
 /* How far it gets from a standstill in three seconds, in pixels. */
 static float drive_away(float engine)
 {
-    const PC_CONTROLS input = {1.0f, 0.0f, false, 0.0f, false};
+    const PC_CONTROLS input = {.throttle = 1.0f};
     int i;
 
     place_car(-300.0f, 700.0f, 0.0f, 0.0f);

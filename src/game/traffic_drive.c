@@ -225,7 +225,7 @@ void _pc_drive_traffic(PC_WORLD *w, const PC_TERRAIN_MAP *ground, float dt)
     _pc_relocate_traffic(w);
     for (i = 0; i < t->count; i++) {
         PC_TRAFFIC_CAR *car = &t->cars[i];
-        const PC_CONTROLS none = {0.0f, 0.0f, false, 0.0f, false};
+        const PC_CONTROLS none = {.throttle = 0.0f};
         PC_HANDLING handling, left; /* as the damage leaves it */
         PC_GROUND under;
         float offset, turned;

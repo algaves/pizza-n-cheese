@@ -13,6 +13,9 @@ typedef struct PC_CONTROLS {
     bool handbrake;
     float zoom; /* -1 (out) to 1 (in) */
     bool horn;  /* held */
+    /* On foot alone: the way to go on the screen, -1 to 1 right and up, */
+    float walk_x, walk_y;
+    bool sprint; /* held: he runs */
 } PC_CONTROLS;
 
 /*
@@ -29,7 +32,8 @@ float pc_apply_response_curve(float value, float expo);
 
 /*
  * Joins two devices: for each axis the value with the larger magnitude wins,
- * and either handbrake or horn counts. out may alias a or b.
+ * the longer way to walk wins, and any handbrake, horn or sprint counts. out
+ * may alias a or b.
  */
 void pc_combine_controls(PC_CONTROLS *out, const PC_CONTROLS *a,
                          const PC_CONTROLS *b);
@@ -42,11 +46,14 @@ typedef struct PC_GAMEPAD_STATE {
     bool handbrake;
     float zoom; /* -1 (out) to 1 (in) */
     bool horn;
+    float walk_x, walk_y; /* the left stick, right and up */
+    bool sprint;
 } PC_GAMEPAD_STATE;
 
 /*
  * Applies dead zones (0.15 on the stick, 0.05 on the triggers) and a 0.35
  * steering curve, dead zone first; zoom has the stick's dead zone. throttle is accelerator minus brake.
+ * The way to walk has the stick's dead zone, around its middle.
  */
 void pc_map_gamepad(PC_CONTROLS *out, const PC_GAMEPAD_STATE *pad);
 

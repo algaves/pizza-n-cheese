@@ -54,7 +54,7 @@ static PC_GROUND ground_of(PC_TERRAIN_TYPE type)
 static void drive(PC_VEHICLE *car, const PC_GROUND *ground, float throttle,
                   float steering, int steps)
 {
-    const PC_CONTROLS controls = {throttle, steering, false, 0, false};
+    const PC_CONTROLS controls = {.throttle = throttle, .steering = steering};
 
     while (steps-- > 0) {
         pc_drive_vehicle_on(car, &handling, ground, &controls, DT);

@@ -54,7 +54,8 @@ static void ask(void)
 
 static void test_seat(void)
 {
-    static const PC_CONTROLS ahead = {.throttle = 1.0f};
+    static const PC_CONTROLS ahead = {
+        .throttle = 1.0f, .walk_y = 1.0f, .sprint = true};
     const float *car = world.car.collider.center;
     const float *him = world.walker.person.place;
     PC_VEC2 at;
@@ -80,6 +81,38 @@ static void test_seat(void)
     CHECK(car[0] > at[0] + 10.0f);
     ask(); /* it moves */
     CHECK(!pc_is_on_foot(&world));
+}
+
+/* Where a second of walking that way takes him, from the van's side. */
+static float walk_for_a_second(float x, float y, PC_VEC2 way)
+{
+    const PC_CONTROLS held = {.walk_x = x, .walk_y = y};
+    const float *him = world.walker.person.place;
+    PC_VEC2 from;
+
+    load();
+    ask();
+    from[0] = him[0];
+    from[1] = him[1];
+    run(&held, SECOND);
+    CHECK(world.walker.person.move == PC_MOVE_WALK); /* no key to sprint */
+    way[0] = him[0] - from[0];
+    way[1] = him[1] - from[1];
+    return hypotf(way[0], way[1]);
+}
+
+/* The way held is the way gone, straight, while the view turns after him. */
+static void test_walking(void)
+{
+    PC_VEC2 way;
+    float straight, aslant;
+
+    /* The van heads east, so left on the screen is north, away from it. */
+    straight = walk_for_a_second(-1.0f, 0.0f, way);
+    CHECK(straight > 10.0f && way[1] < 0.0f && fabsf(way[0]) < 0.5f);
+    CHECK(world.view.angle != -90.0f);
+    aslant = walk_for_a_second(-1.0f, 1.0f, way);
+    CHECK(aslant < straight + 0.5f);
 }
 
 /* Every door has room to stand near enough. */
@@ -364,7 +397,8 @@ static int run_sequence(const PC_CONTROLS *controls)
 /* With a door to show: it takes its time, and nothing is driven meanwhile. */
 static void test_sequence(void)
 {
-    static const PC_CONTROLS ahead = {.throttle = 1.0f};
+    static const PC_CONTROLS ahead = {
+        .throttle = 1.0f, .walk_y = 1.0f, .sprint = true};
     const float *car = world.car.collider.center;
     float x;
 
@@ -425,6 +459,7 @@ int main(void)
     test_sequence();
     test_blocked_doors();
     test_seat();
+    test_walking();
     test_doors();
     test_walls();
     test_sea_walls();
