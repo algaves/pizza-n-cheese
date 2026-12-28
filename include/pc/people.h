@@ -171,7 +171,7 @@ typedef struct PC_CORNER {
 typedef struct PC_CROSSING {
     uint16_t walk;
     int16_t junction, controller; /* -1 without lights */
-    int8_t phase;    /* of the lanes it crosses; -1 without lights */
+    int8_t phase;    /* PC_PHASE of the road it crosses; -1 without lights */
     uint64_t turns;  /* bits: the junction's turns that drive over it */
     /* lanes[0]: first of those that end at it; lanes[1]: that start after. */
     uint16_t lanes[2], lane_count[2];

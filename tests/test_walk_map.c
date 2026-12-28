@@ -164,7 +164,10 @@ static void test_links(void)
                 const PC_TRACK *lane = &traffic->tracks[c->lanes[n] + k];
 
                 CHECK((n == 0 ? lane->junction : lane->from) == c->junction);
-                CHECK(n == 1 || c->phase < 0 || lane->phase == c->phase);
+                CHECK(n == 1 || c->phase < 0 || lane->phase == c->phase ||
+                      (c->phase == PC_PHASE_BOTH &&
+                       (lane->phase == PC_PHASE_FIRST ||
+                        lane->phase == PC_PHASE_SECOND)));
             }
         }
     }

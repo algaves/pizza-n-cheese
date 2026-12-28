@@ -241,6 +241,11 @@ const char *_pc_add_traffic(PC_WORLD *w, const PC_LEVEL *level,
     if (!pc_build_traffic_map(&t->map, network)) {
         return t->map.full;
     }
+    for (i = 0; i < level->split_count; i++) {
+        if (!_pc_split_phases(&t->map, level->splits[i])) {
+            return "a split is at no junction whose lights it can split";
+        }
+    }
     for (i = 0; i < level->traffic_count; i++) {
         PC_TRAFFIC_CAR *car = &t->cars[t->count];
 

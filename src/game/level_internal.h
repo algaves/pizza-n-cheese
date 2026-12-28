@@ -159,6 +159,7 @@ bool _pc_to_numbers(char *const *words, float *numbers, int count);
 bool _pc_is_heading(float degrees);
 const char *_pc_add_ramp(PC_LEVEL *level, char *const *words, int count);
 const char *_pc_add_span(PC_LEVEL *level, char *const *words, int count);
+const char *_pc_add_split(PC_LEVEL *level, char *const *words, int count);
 const char *_pc_add_parked(PC_LEVEL *level, char *const *words, int count);
 /* How many vehicles drive around. */
 const char *_pc_set_traffic(PC_LEVEL *level, char *const *words, int count);

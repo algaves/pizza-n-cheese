@@ -218,6 +218,22 @@ const char *_pc_add_ramp(PC_LEVEL *level, char *const *words, int count)
     return NULL;
 }
 
+const char *_pc_add_split(PC_LEVEL *level, char *const *words, int count)
+{
+    PC_VEC2 at;
+
+    if (count != 3 || !_pc_to_numbers(words + 1, at, 2)) {
+        return "expected: split <x> <y>";
+    }
+    if (level->split_count == PC_MAX_SPLITS) {
+        return "too many splits";
+    }
+    level->splits[level->split_count][0] = at[0];
+    level->splits[level->split_count++][1] = at[1];
+
+    return NULL;
+}
+
 const char *_pc_add_span(PC_LEVEL *level, char *const *words, int count)
 {
     PC_VEC2 at;

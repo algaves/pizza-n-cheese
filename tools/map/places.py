@@ -147,6 +147,14 @@ SPANS = {
     ("Cape Road", "Old Crust", "Wafer Field"),
 }
 
+# Junctions that split the green of the first street: the second one ends on it,
+# and enough turn left into it to keep who comes against them for whole greens.
+# Chosen by simulating them; not where lanes are short all round.
+SPLITS = [
+    ("Crust East", "Cardamom Street"),
+    ("Crust North", "Baker Street"),
+]
+
 # Strips along a curve that are no streets: surface, width, points.
 PATHS = [
     ("gravel", 18, [(-1690, -1660), (-1560, -1640), (-1440, -1610),

@@ -32,11 +32,17 @@ static int find_phase(const PC_TRAFFIC_MAP *map, const _PC_ARM *a)
 {
     const float half = a->path->width / 2.0f;
     PC_CROSSING all = {0};
+    int phase;
 
     _pc_find_crossing_lanes(map, a, -half, half, &all);
+    if (all.lane_count[0] == 0) {
+        return fabsf(a->u[0]) < fabsf(a->u[1]);
+    }
+    phase = map->tracks[all.lanes[0]].phase;
 
-    return all.lane_count[0] > 0 ? map->tracks[all.lanes[0]].phase
-                                 : fabsf(a->u[0]) < fabsf(a->u[1]);
+    /* The other way drives over it too, as it leaves the junction. */
+    return phase == PC_PHASE_FIRST || phase == PC_PHASE_SECOND ? PC_PHASE_BOTH
+                                                               : phase;
 }
 
 /* A corner on the median is the zebra's point there: kept once. */

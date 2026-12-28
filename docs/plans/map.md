@@ -75,6 +75,9 @@ lie lower (`elevation.md`).
 Every junction joins exactly two roads **at right angles**, so today's traffic code can drive it as
 it is. Streets bend between junctions, not in them.
 
+Where many turn left across who comes against them, the level splits the green between the two ways
+(`split <x> <y>`, from `SPLITS` in `places.py`): each has a second to itself.
+
 A bridge is any road over the sea. All are flat: none passes over another road.
 
 There are two kinds. Nine stand **on supports**, rows of posts in the water, and no boat passes. A

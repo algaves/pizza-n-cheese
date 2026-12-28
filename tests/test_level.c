@@ -299,6 +299,21 @@ static bool is_clear(const PC_BUILDING *b)
              b->top < 230.0f && b->top + b->height > -180.0f);
 }
 
+static void test_split_lines(void)
+{
+    static const char *const bad[] = {"split", "split 1", "split a b",
+                                      "split 1 2 3"};
+    char error[128];
+    size_t k;
+
+    for (k = 0; k < sizeof(bad) / sizeof(bad[0]); k++) {
+        CHECK(!pc_parse_level(&level, bad[k], error, sizeof(error)));
+    }
+    CHECK(pc_parse_level(&level, "split 10 -20", error, sizeof(error)));
+    CHECK(level.split_count == 1 && level.splits[0][0] == 10.0f &&
+          level.splits[0][1] == -20.0f);
+}
+
 /*
  * Parked vehicles parse, stand still when left alone and are pushed when
  * rammed.
@@ -441,6 +456,7 @@ int main(void)
     test_streets();
     test_buildings();
     test_named_buildings();
+    test_split_lines();
     test_parked();
     test_file();
 

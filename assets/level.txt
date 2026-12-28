@@ -2475,6 +2475,10 @@ span 1712 2140  # Shallot Way, Pearl Key to Caper Key
 span 2350 2082  # Shallot Way, Caper Key to Old Crust
 span 2975 2490  # Cape Road, Old Crust to Wafer Field
 
+# Junctions where each way of a street has its own green
+split -30 -2186  # Crust North, Baker Street
+split 2457 1390  # Crust East, Cardamom Street
+
 # Buildings: type, middle, angle (0 faces south, 90 west)
 building pizzeria 49 -261 angle 0
 building arena -2481 3227 angle 24

@@ -89,6 +89,10 @@
  *   span <x> <y>
  *       The bridge that this point is on is a clear span: nothing holds it up
  *       from the water, and boats pass under it. The others stand on supports.
+ *   split <x> <y>
+ *       At the junction with its middle here, which has lights, who comes
+ *       against a left turn has green a little before it, and who turns keeps
+ *       it a little after: see PC_PHASE. Not two that share a controller.
  */
 #ifndef PC_LEVEL_H
 #define PC_LEVEL_H
@@ -125,6 +129,7 @@
 #define PC_MAX_ROAD_POINTS 128
 #define PC_MAX_ROAD_SAMPLES 2560 /* some 18000 px; whole runs */
 #define PC_MAX_BRIDGES 8 /* of one road */
+#define PC_MAX_SPLITS 16 /* junctions */
 #define PC_MAX_SPANS 32  /* clear ones, in a level */
 #define PC_RAIL_WIDTH 6.0f /* pixels, outside the road's edge */
 #define PC_ROAD_SAMPLE_STEP 8.0f /* longest distance between two samples */
@@ -308,6 +313,8 @@ typedef struct PC_LEVEL {
     PC_ROAD roads[PC_MAX_ROADS];
     int span_count;
     PC_VEC2 spans[PC_MAX_SPANS]; /* a point on each bridge that is one */
+    int split_count;
+    PC_VEC2 splits[PC_MAX_SPLITS]; /* the middle of each junction */
     bool sea;
     int island_count, cover_count, prop_count;
     PC_SHAPE islands[PC_MAX_ISLANDS];
