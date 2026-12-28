@@ -1545,7 +1545,9 @@ texels inside a block, from its top left.
 
 **Cost:** a signal is 13 to 20 faces, a lamp 12 to 19 and a double one 23 to
 33, of which a globe takes 9 to 11: 8 slopes, a top of 6 triangles, and at most
-4 sides that hardly show. The rest are quads. All of a post but the lit parts is one opaque texture, so one draw call. The CPU renderer may draw a globe as its outer ring alone, flat
+4 sides that hardly show. The rest are quads. All but the lit parts is one
+opaque texture, so a lamp is one draw call; the lit lens comes between the face
+and the brows. The CPU renderer may draw a globe as its outer ring alone, flat
 at 47, with the corners' own `u` and `v`: 6 triangles. Higher, the arm's end
 would show beside it.
 
