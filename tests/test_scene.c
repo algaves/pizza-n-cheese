@@ -767,6 +767,61 @@ static void test_people(PC_GRAPHICS *g, const PC_IMAGE *target)
     state.world.view.angle = state.previous_view.angle = 0.0f;
 }
 
+/*
+ * A customer shows, each column of its own, and the box on its way; without
+ * the pictures nobody does. Who lies on a taken towel is not drawn.
+ */
+static void test_customer(PC_GRAPHICS *g, const PC_IMAGE *target)
+{
+    static PC_COLOR with[HEIGHT][WIDTH], without[HEIGHT][WIDTH];
+    const float x = -140.0f, y = -485.0f;
+    PC_CUSTOMER *c = &state.customers.all[0];
+    PC_TOSS *toss = &state.world.delivery.tosses[0];
+    PC_TEXTURE *art = state.catch_art[PC_PERSON_STUDENT];
+    PC_PERSON bather = {.alive = true, .kind = PC_PERSON_TWOPIECE, .spot = 7};
+    int column;
+
+    CHECK(art != NULL && state.catch_art[PC_PERSON_SHOPPER] != NULL);
+    CHECK(state.catch_art[PC_PERSON_TWOPIECE] == NULL); /* no sea here */
+    CHECK(state.flight_art != NULL && state.toss_art == NULL);
+    look_at(x, y);
+    pc_draw_stage(&stage, 1.0f, g);
+    copy_picture(target, without);
+    memset(c, 0, sizeof(*c));
+    c->person.alive = true;
+    c->person.kind = PC_PERSON_STUDENT;
+    c->person.place[0] = c->person.before[0] = x;
+    c->person.place[1] = c->person.before[1] = y;
+    c->towel = 7;
+    for (column = 0; column < 8; column++) {
+        c->column = column;
+        pc_draw_stage(&stage, 1.0f, g);
+        copy_picture(target, with);
+        CHECK(memcmp(with, without, sizeof(with)) != 0);
+        memcpy(without, with, sizeof(with));
+    }
+    CHECK(_pc_is_towel_taken(&state, &bather));
+    bather.spot = 8;
+    CHECK(!_pc_is_towel_taken(&state, &bather));
+
+    *toss = (PC_TOSS){.from = {x - 60.0f, y}, .to = {x, y}, .age = 20,
+                      .steps = 48};
+    pc_draw_stage(&stage, 1.0f, g);
+    copy_picture(target, with);
+    CHECK(memcmp(with, without, sizeof(with)) != 0);
+    toss->steps = 0;
+
+    state.catch_art[PC_PERSON_STUDENT] = NULL;
+    pc_draw_stage(&stage, 1.0f, g);
+    copy_picture(target, with);
+    CHECK(memcmp(with, without, sizeof(with)) != 0);
+    c->person.alive = false;
+    pc_draw_stage(&stage, 1.0f, g);
+    copy_picture(target, without);
+    CHECK(memcmp(with, without, sizeof(with)) == 0);
+    state.catch_art[PC_PERSON_STUDENT] = art;
+}
+
 /* An atlas of one colour, as large as asked. */
 static void set_plain_atlas(PC_GRAPHICS *g, PC_DAMAGE_LOOK look, int width,
                             PC_COLOR color)
@@ -1170,6 +1225,7 @@ int main(void)
         test_missing_pictures(g, target);
         test_lamps(g, target);
         test_people(g, target);
+        test_customer(g, target);
         test_sunk();
         test_blending(g, target);
         test_exhaust(g, target);

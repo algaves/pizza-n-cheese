@@ -109,6 +109,7 @@ static bool init_scene(PC_STAGE *s)
     scene->previous_view = scene->world.view;
     pc_init_smoke(&scene->smoke);
     pc_init_tracks(&scene->tracks);
+    scene->customers = (PC_CUSTOMERS){0};
     scene->water.count = 0;
     _pc_fill_wall_light(scene);
 
@@ -178,6 +179,7 @@ static void step_scene(PC_STAGE *s, const PC_CONTROLS *input, float dt)
     pc_step_sound_mix(&scene->sound, &scene->world, &scene->tracks, driven);
     _pc_step_smoke(scene);
     _pc_step_mark_fade(scene->mark_faded, &scene->world);
+    pc_step_customers(&scene->customers, &scene->world);
     _pc_step_ground(scene);
     _pc_step_water_picture(scene);
     if (scene->instrument.sources[0] != NULL) {

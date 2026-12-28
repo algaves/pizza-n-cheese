@@ -298,6 +298,7 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
             /* All over the vehicles' shadows, and under the vehicles. */
             _pc_draw_people_shadows(g, scene, &scope, false);
             _pc_draw_people(g, scene, &scope, false);
+            _pc_draw_customers(g, scene, &scope, false);
             _pc_draw_walker(g, scene, &scope);
         } else if (node->kind == _PC_DRIVE_EXHAUST ||
                    node->kind == _PC_DRIVE_ENGINE_SMOKE) {

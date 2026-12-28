@@ -140,7 +140,8 @@ function(list_web_assets out assets looks)
     find_people_pictures(people ${assets}/level.txt
         ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../src/game/level_statement.c
         ${assets}/sprites)
-    # And the player's own, either courier, who is in no cast.
+    # And the player's own, either courier, who is in no cast, and the
+    # customers', who need no walk.
     foreach(name person_shadow person_courier_woman person_courier_woman_run
             person_courier_woman_free person_courier_woman_free_run
             person_courier_woman_van
@@ -150,7 +151,9 @@ function(list_web_assets out assets looks)
             person_courier_man_free person_courier_man_free_run
             person_courier_man_van
             person_courier_man_stack person_courier_man_stack_run
-            person_courier_man_tower person_courier_man_tower_run)
+            person_courier_man_tower person_courier_man_tower_run
+            person_shopper_catch person_parasol_catch person_student_catch
+            person_sunhat_catch person_twopiece_catch person_strawhat_catch)
         if(EXISTS ${assets}/sprites/${name}.png)
             list(APPEND people ${name}.png)
         endif()
