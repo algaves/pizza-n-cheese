@@ -9,7 +9,8 @@ the numbers.
         -P art/render_markers.py -- [--out DIR] [--samples N] [--only NAME ...]
 
 DIR is assets/ by default. The symbols are small models that lean back to show
-their front, on a plate of domed enamel that takes their shadow. Uses the
+their front, on a plate of domed enamel that takes their shadow; an order's mark is a
+plain ring with a tinted inside. Uses the
 instrument's shapes and studio (render_hud.py). Needs Blender 4.3; no numpy, no
 downloads.
 """
@@ -239,6 +240,37 @@ def mark(b, kind, radius, line):
     plate(b, kind, radius - line - wide + 0.2)
 
 
+# An order's mark: a glossy ring, its inside tinted, no symbol.
+TINTS = {"door": (0xFF, 0xB9, 0x30), "beach": (0x00, 0x80, 0x8A),
+         "park": (0x3C, 0x8C, 0x28)}
+TINT = 0.28                         # how much of the ground the inside hides
+
+
+def circle_mark(b, kind):
+    hoop(b, "ink", 11.6, 12.0, -2, -0.4)
+    hoop(b, kind, 9.0, 11.7, -1, 2.0)
+    hoop(b, "cream", 8.4, 9.2, -1, 0.5)
+
+
+def tinted(image, ink, reach=0.72):
+    """A flat wash under the picture, to so much of its width."""
+    width, height, data = image
+    out, edge = bytearray(data), reach * width / 2
+    for y in range(height):
+        for x in range(width):
+            far = math.hypot(x + 0.5 - width / 2, y + 0.5 - height / 2)
+            under = TINT * min(1.0, max(0.0, edge - far + 0.5))
+            at = 4 * (y * width + x)
+            top = data[at + 3] / 255
+            alpha = top + under * (1 - top)
+            if alpha:
+                for k, tone in enumerate(ink):
+                    out[at + k] = round((data[at + k] * top + tone * under
+                                         * (1 - top)) / alpha)
+            out[at + 3] = round(255 * alpha)
+    return width, height, bytes(out)
+
+
 BADGE = 7.6                         # an arrow's symbol's radius, in its units
 
 
@@ -295,10 +327,9 @@ def count_money(b):
 # or turns.
 PICTURES = {
     "mark_base": ("icons", lambda b: mark(b, "base", 20.0, 0.8), 48, "still"),
-    "mark_door": ("icons", lambda b: mark(b, "door", 12.0, 0.7), 32, "still"),
-    "mark_beach": ("icons", lambda b: mark(b, "beach", 12.0, 0.7), 32,
-                   "still"),
-    "mark_park": ("icons", lambda b: mark(b, "park", 12.0, 0.7), 32, "still"),
+    "mark_door": ("icons", lambda b: circle_mark(b, "door"), 32, "still"),
+    "mark_beach": ("icons", lambda b: circle_mark(b, "beach"), 32, "still"),
+    "mark_park": ("icons", lambda b: circle_mark(b, "park"), 32, "still"),
     "arrow": ("hud", arrow, 32, "turns"),
     "arrow_base": ("hud", lambda b: arrow_symbol(b, "base"), 32, "still"),
     "arrow_door": ("hud", lambda b: arrow_symbol(b, "door"), 32, "still"),
@@ -365,6 +396,8 @@ def render(name, samples, path):
         images.append(studio.frame(
             (size, size), size * TEXELS * FINER.get(name, 1), samples, path))
     image = hud["mean"](images)
+    if name.startswith("mark_") and name[5:] in TINTS:
+        image = tinted(image, TINTS[name[5:]])
     return hud["spread"](edged(image) if kind == "edged" else image)
 
 
