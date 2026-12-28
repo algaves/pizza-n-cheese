@@ -31,8 +31,9 @@ degrees from straight overhead. The screen turns; the light stays with the world
 - Ground pictures are never rotated or flipped.
 - A vehicle atlas has the sun and reflections fixed to the world: one picture
   per heading.
-- Bodies turn, so sprites are lit from overhead or symmetrically. Only the cone
-  and the boulder have a slight north-west touch.
+- Bodies turn, so flat sprites are lit from overhead or symmetrically. The
+  crates' and the cone's sheets (see "Crates and cones") have a picture for each
+  heading's light instead.
 
 ## Palette
 
@@ -1208,8 +1209,8 @@ middle of the rear bumper: x -20.5 for `delivery_a`, -20.3 for `_b`, -18.5 for `
 ## Sprites
 
 Realistic, rendered from above by `art/render_props_real.py`, on a transparent
-background. The game casts a flat shadow of each body's outline 5 px to the
-south east.
+background. The game casts a flat shadow of the boulder's outline 5 px to the
+south east, and of any of these that is drawn flat.
 
 The collider spans 15/16 of a body's canvas, centred, so the picture is drawn
 16/15 as wide as the collider:
@@ -1220,6 +1221,8 @@ The collider spans 15/16 of a body's canvas, centred, so the picture is drawn
 | crate | 32 px | 256 * 256 | `art/render_props_real.py` |
 | boulder | 34 px | 256 * 256 | `art/render_props_real.py` |
 | heavy crate | 56 px | 256 * 256 | `art/render_props_real.py` |
+
+The cone's and the crates' are only the flat stand-ins of the pictures in "Crates and cones".
 
 Without the atlas the car is `car_image.png` (996 * 522), drawn at 1/24 of its
 size, about 41.5 px wide. Pictures are reduced at load; there are no mipmaps.
@@ -1555,6 +1558,115 @@ opaque texture, so a lamp is one draw call; the lit lens comes between the face
 and the brows. The CPU renderer may draw a globe as its outer ring alone, flat
 at 47, with the corners' own `u` and `v`: 6 triangles. Higher, the arm's end
 would show beside it.
+
+### Crates and cones
+
+The crate and the heavy crate are solids, drawn as the posts are; the cone is a sprite that changes
+with the side it is seen from and falls when it is hit (#176). Both lean from the same eye as the
+walls: a point at height `h` shows at `eye + (p - eye) * 540 / (540 - h)`. All of it is a picture:
+bodies, masses and colliders stay as they are. `art/crate_parts.py` has the numbers and prints the
+table below; `art/render_crates.py` makes the pictures. They are at the density they are drawn at:
+do not reduce them at load. Without them, draw `sprites/` flat, as before.
+
+| Picture `props/` | Texels | What |
+|---|---|---|
+| `crate.png`, opaque | 784 * 278: 8 * 2 blocks of 98 * 139 | its top and its side, once for each of 16 lights |
+| `heavy_crate.png`, opaque | 1360 * 452: 8 * 2 blocks of 170 * 226 | the same |
+| `cone_stand.png`, straight alpha | 1056 * 528: 16 * 8 cells of 66, 22 px | columns: lights. Rows 0 to 6: the cone without its base, leaning more each row; row 7: the base |
+| `cone_fall.png`, straight alpha | 1800 * 1200: 24 * 16 cells of 75, 25 px | 3 * 2 blocks of 8 * 8, one a pose: columns are lights, rows the side the eye is on |
+
+**Crates.** The crate is 32 px square and 26 high, the heavy one 56 and 36: the footprint is the
+collider, not the 16/15 of the flat pictures. The table is in the posts' form: a picture, its side,
+and corners `x,y,up@u,v`, clockwise from the top left as seen from outside, `x` along the body and
+`y` to the left of it, `u` and `v` in texels of a block. The four sides share one picture.
+
+- **Block:** `floor((angle - side) / 22.5 + 0.5) mod 16`, with the body's angle in degrees
+  clockwise from east, and `side` 0 for the top; column `block mod 8`, row `block / 8`. 16 lights
+  and not the posts' 8, because a crate spins.
+- **Which faces:** only those whose projected corners go round clockwise on the screen (`y` down).
+  A box hides no face of its own, so no order is needed: the top and at most two sides, 3 quads in
+  one draw call, 6 triangles.
+- **Pictures** have a border of one texel of their own colours: use the corners with no inset. A
+  side has 1.5 texels for each px up and 3 across, as it is seen aslant.
+
+**Shadow** of a crate: one flat polygon in the shade of today's outlines, the outline (convex hull)
+of the footprint and of the footprint moved by `0.594 * height` px both east and south: 15.4 px for
+the crate, 21.4 for the heavy one. At most 6 corners, on both renderers.
+
+**Order.** Crates and standing cones go over all vehicles and people, and under the engine's smoke,
+trees, posts and buildings: they lean away from the player, so they cover only what is behind them
+and never him. A fallen cone stays under the vehicles, as today, since its ends pass its collider.
+Among crates and standing cones, of each two draw last the one on the eye's side: of the 8 lines
+along the sides of both footprints take the one that keeps them farthest apart (or overlaps least);
+the eye is on one side of it, and what is on that side goes last. The distance of their middles is
+not enough beside the heavy crate.
+
+**The cone** is 10 px wide, as its collider, and 16 high. Its pictures are drawn with their middle
+on the body's, but for what follows, and turned.
+
+- **Standing**, two sprites of 22 px. First the base: row 7, its middle
+  projected as a point 1.2 px up (or its shade shows beside a far cone's foot), turned by the
+  body's `angle`, column `floor(angle / 22.5 + 0.5) mod 16`. Then the cone: with `away` the direction from the eye to the
+  body, in degrees clockwise from east, and `d` their distance, turned by `away`, column
+  `floor(away / 22.5 + 0.5) mod 16`, row `min(6, floor(d / 45.9))`.
+- **It falls** when it stands and its body moves faster than 18 px/s (2 m/s); slower, it slides
+  standing. Then note `turn = 90 * floor((course - angle) / 90 + 0.5)`, with `course` the direction
+  it moves in: it falls over the nearest side of its base, and its square does not turn. From then on its
+  heading is `angle + turn`, and it follows the body's spin.
+- **Fallen**, one sprite of 25 px turned by `heading`, the tip ahead. Block by the pose of the next
+  table (block mod 3 across, block / 3 down); in it, column `floor(heading / 45 + 0.5) mod 8` and
+  row `floor((away + 180 - heading) / 45 + 0.5) mod 8`.
+- **While it falls** draw it, and its shadow, `3.8 * (1 - steps / 25)` px ahead of the body along
+  `heading`, down to 0 at step 25: the first pose's base is then where it stood, and the lying cone
+  ends with its middle on the body's.
+- **Afterwards** it lies until the world starts again, or its body is put elsewhere: another hit
+  makes it slide and roll, not fall. The state is one of the scene, stepped with the world: the
+  steps since it fell, `turn` and `slid`.
+
+| Pose | Block | When, in steps of 1/120 s since it began to fall |
+|---|---|---|
+| falling, 28 degrees | 0 | 0 to 10 |
+| falling, 56 | 1 | 11 to 18 |
+| falling, 84 | 2 | 19 to 24 |
+| rolling, on the base's corner | 3 | from 25, while it moves faster than 5 px/s and `slid mod 10` is from 2.5 to 7.5 |
+| lying, seen from near | 4 | from 25, otherwise, with `d` under 140 px |
+| lying, seen from far | 5 | the same, from 140 px |
+
+`slid` is the way it has gone sideways, in px: add `abs(velocity across the heading) / 120` each
+step, but 0.6 at the most, or a fast one flickers between the two pictures. A quarter turn takes 10 px, so a cone that slides along its own axis does not roll, and one
+that goes across it tumbles over the corners of its base.
+
+**Shadow** of a cone: the outline of the six points of its pose in the table, `x,y,up` along the
+heading (standing: along the angle), each moved by `0.594 * up` px both east and south.
+
+    crate, block 98 * 139
+      top 0: -16,16,26@1,1 16,16,26@97,1 16,-16,26@97,97 -16,-16,26@1,97
+      side 0: 16,-16,26@1,99 16,16,26@97,99 16,16,0@97,138 16,-16,0@1,138
+      side 90: 16,16,26@1,99 -16,16,26@97,99 -16,16,0@97,138 16,16,0@1,138
+      side 180: -16,16,26@1,99 -16,-16,26@97,99 -16,-16,0@97,138 -16,16,0@1,138
+      side -90: -16,-16,26@1,99 16,-16,26@97,99 16,-16,0@97,138 -16,-16,0@1,138
+    heavy_crate, block 170 * 226
+      top 0: -28,28,36@1,1 28,28,36@169,1 28,-28,36@169,169 -28,-28,36@1,169
+      side 0: 28,-28,36@1,171 28,28,36@169,171 28,28,0@169,225 28,-28,0@1,225
+      side 90: 28,28,36@1,171 -28,28,36@169,171 -28,28,0@169,225 28,28,0@1,225
+      side 180: -28,28,36@1,171 -28,-28,36@169,171 -28,-28,0@169,225 -28,28,0@1,225
+      side -90: -28,-28,36@1,171 28,-28,36@169,171 28,-28,0@169,225 -28,-28,0@1,225
+    cone's shadow
+      standing:
+        -4.8,-4.8,0 4.8,-4.8,0 4.8,4.8,0 -4.8,4.8,0 0,-0.8,16 0,0.8,16
+      falling 1:
+        -8,-4.8,4.6 0.5,-4.8,0.1 0.5,4.8,0.1 -8,4.8,4.6 3.8,-0.8,16.5 3.8,0.8,16.5
+      falling 2:
+        -9.3,-4.8,8.1 -3.9,-4.8,0.2 -3.9,4.8,0.2 -9.3,4.8,8.1 6.6,-0.8,13.1 6.6,0.8,13.1
+      falling 3:
+        -8.5,-4.8,9.7 -7.5,-4.8,0.2 -7.5,4.8,0.2 -8.5,4.8,9.7 8,-0.8,6.6 8,0.8,6.6
+      rolling:
+        -7.5,-6.8,6.7 -9.9,0,0.3 -7.5,6.8,6.7 -5,0,13 7.3,-0.6,0.4 7.7,0.6,1.5
+      lying, near:
+        -6.5,-4.8,9.8 -9,-4.8,0.5 -9,4.8,0.5 -6.5,4.8,9.8 7.7,-0.8,0.9 7.7,0.8,0.9
+
+**Cost:** 6 triangles a crate, 4 a standing cone and 2 a fallen one, and up to 4 for each shadow.
+The four textures take 14 MB.
 
 ### Smoke
 

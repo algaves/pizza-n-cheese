@@ -77,6 +77,10 @@ static void note_contact(PC_WORLD *w, const PC_HIT *hit, const PC_BODY *before)
     if (who.type != PC_HIT_PARKED && who.type != PC_HIT_TRAFFIC) {
         return;
     }
+    /* They ram him and cut him off: or it would never end. */
+    if (who.type == PC_HIT_TRAFFIC && _pc_is_hunting(w, who.index)) {
+        return;
+    }
     i = find_victim(wanted, w->traffic.step, who);
     if (wanted->victims[i].seen == 0) {
         if (speed < LEAST_SPEED ||
