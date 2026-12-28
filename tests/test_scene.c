@@ -399,29 +399,24 @@ static void test_traffic(PC_GRAPHICS *g, const PC_IMAGE *target)
     state.world.traffic_damage[0].zones[PC_ZONE_FRONT] = 0.0f;
 }
 
-/*
- * Where a lamp of the lens shows, seen from over the foot: as in DESIGN.md, on
- * the slanted face, which is 44.33 up at along -15.55 and 57.67 at along 10.65.
- */
-static void get_lens_place(const PC_LIGHT *light, float along, float left,
-                           PC_VEC2 out)
+/* Where a point of the signal's upright face shows from eye. */
+static void get_lens_place(const PC_LIGHT *light, float up, float left,
+                           const PC_VEC2 eye, PC_VEC2 out)
 {
-    const _PC_PART part = {along, left,
-                           44.33f + (along + 15.55f) * (57.67f - 44.33f) / 26.2f};
+    const _PC_PART part = {-2.7f, left, up};
 
-    _pc_project_part(out, light->foot, light->angle, part, light->foot);
+    _pc_project_part(out, light->foot, light->angle, part, eye);
 }
 
 /* The lights alone, on white, from so near that a whole pixel is little. */
 static PC_COLOR light_pixel_at(PC_GRAPHICS *g, const PC_IMAGE *target,
-                               const PC_VEC2 at)
+                               const PC_VEC2 eye, const PC_VEC2 at)
 {
     const PC_COLOR white = {255, 255, 255, 255};
     _PC_SCOPE scope = {.zoom = 4.0f, .width = WIDTH, .height = HEIGHT};
 
-    /* The eye over the foot; no building is drawn, so this is all of it. */
-    memcpy(scope.car.position, state.world.traffic.map.lights[0].foot,
-           sizeof(scope.car.position));
+    /* No building is drawn, so this is all of it. */
+    memcpy(scope.car.position, eye, sizeof(scope.car.position));
     scope.center[0] = at[0];
     scope.center[1] = at[1];
     scope.radius = 100.0f;
@@ -438,11 +433,14 @@ static PC_COLOR light_pixel_at(PC_GRAPHICS *g, const PC_IMAGE *target,
     return pc_get_image_pixel(target, WIDTH / 2, HEIGHT / 2);
 }
 
-/* The lamp that the light shows, on its signal, whatever its heading. */
+/*
+ * The lamp that the light shows, on its signal, whatever its heading, to an
+ * eye before it; from behind none shows.
+ */
 static void test_lights(PC_GRAPHICS *g, const PC_IMAGE *target)
 {
-    static const float around[4][2] = {{2, 0}, {0, 2}, {-2, 0}, {0, -2}};
-    static const float middles[3] = {6.28f, -2.45f, -11.18f}; /* by PC_LAMP */
+    static const float around[4][2] = {{0, 0}, {0, 2}, {0, -2}, {-2, 0}};
+    static const float middles[3] = {56.8f, 47.0f, 37.2f}; /* by PC_LAMP */
     PC_TRAFFIC *t = &state.world.traffic;
     PC_LIGHT *light = &t->map.lights[0];
     PC_TEXTURE *lens = state.post_parts.lit;
@@ -456,8 +454,13 @@ static void test_lights(PC_GRAPHICS *g, const PC_IMAGE *target)
     pc_index_world(&state.world);
     for (heading = 0; heading < 16; heading++) {
         bool seen[3] = {false, false, false};
+        const _PC_PART front = {-400.0f, 24.0f, 0.0f};
+        const _PC_PART back = {400.0f, 24.0f, 0.0f};
+        PC_VEC2 eye, behind;
 
         light->angle = heading * 22.5f - 180.0f;
+        _pc_place_part(eye, light->foot, light->angle, front);
+        _pc_place_part(behind, light->foot, light->angle, back);
         for (t->step = 0; t->step < 2000; t->step += 120) {
             const PC_LAMP lamp =
                 pc_get_lamp(light->controller, light->phase, t->step);
@@ -465,19 +468,27 @@ static void test_lights(PC_GRAPHICS *g, const PC_IMAGE *target)
 
             for (i = 0; i < COUNT(around); i++) {
                 PC_VEC2 at;
-                PC_COLOR c;
+                PC_COLOR c, unlit;
 
                 get_lens_place(light, middles[lamp] + around[i][0],
-                               24.0f + around[i][1], at);
+                               24.0f + around[i][1], eye, at);
                 /* Under it is the unlit lamp, a dim tint of its colour. */
                 state.post_parts.lit = NULL;
-                c = light_pixel_at(g, target, at);
+                c = light_pixel_at(g, target, eye, at);
                 CHECK(c.r < 180 && c.r + c.g + c.b < 400);
                 state.post_parts.lit = lens;
-                c = light_pixel_at(g, target, at);
+                c = light_pixel_at(g, target, eye, at);
                 r += c.r;
                 green += c.g;
                 b += c.b;
+
+                get_lens_place(light, middles[lamp] + around[i][0],
+                               24.0f + around[i][1], behind, at);
+                state.post_parts.lit = NULL;
+                unlit = light_pixel_at(g, target, behind, at);
+                state.post_parts.lit = lens;
+                c = light_pixel_at(g, target, behind, at);
+                CHECK(memcmp(&c, &unlit, sizeof(c)) == 0);
             }
             seen[lamp] = true;
             CHECK(r > 600 || green > 600); /* it shines */
