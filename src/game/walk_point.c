@@ -10,8 +10,11 @@
 
 #define CLEAR 4.0f     /* px from what stands: a person's radius */
 #define MAX_TRACE 1024 /* points of one walk */
-#define SIDEWALK_WEIGHT 20 /* percent of a city's people */
-#define GREEN_WEIGHT 10
+/* In percent of the level's people: a third in the city, half that was in
+ * the suburbs' sidewalks and on the grass. walk_room.c knows GREEN_WEIGHT. */
+#define PAVED_WEIGHT 33
+#define SIDEWALK_WEIGHT 10
+#define GREEN_WEIGHT 5
 
 /*
  * Lamps and traffic lights stand at 5 px: 14 is behind them. Tree pots at 13:
@@ -65,7 +68,7 @@ uint8_t _pc_weigh_walk(const _PC_WALKER *b, float x, float y)
     pc_get_level_spot(&spot, b->level, b->network, x, y);
 
     return spot.sidewalk ? SIDEWALK_WEIGHT
-           : spot.paved  ? 100
+           : spot.paved  ? PAVED_WEIGHT
                          : GREEN_WEIGHT;
 }
 
