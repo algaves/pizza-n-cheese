@@ -38,7 +38,7 @@ static void step(int steps)
     int i;
 
     for (i = 0; i < steps; i++) {
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
     }
 }
 

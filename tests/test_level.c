@@ -222,7 +222,7 @@ static void test_buildings(void)
     pc_apply_level(&world, &level, &network);
     CHECK(world.building_count == 1);
     for (i = 0; i < 600; i++) {
-        pc_step_world(&world, &throttle);
+        pc_step_world(&world, &(PC_INPUT){.controls = throttle});
         farthest = fmaxf(farthest, world.car.collider.center[0]);
     }
     /* It reached the wall at 200 and no more than its own half length. */
@@ -241,7 +241,7 @@ static void test_buildings(void)
     pc_init_world(&world);
     pc_apply_level(&world, &level, &network);
     for (i = 0; i < 360; i++) {
-        pc_step_world(&world, &throttle);
+        pc_step_world(&world, &(PC_INPUT){.controls = throttle});
     }
     CHECK(world.car.collider.center[0] < 60.0f);
 }
@@ -345,14 +345,14 @@ static void test_parked(void)
         pc_translate_polygon(&world.bodies[i].shape, away);
     }
     for (i = 0; i < 600; i++) {
-        pc_step_world(&world, &input);
+        pc_step_world(&world, &(PC_INPUT){.controls = input});
     }
     CLOSE(body->shape.center[0], 100.0, 0.01);
     CLOSE(body->shape.center[1], 0.0, 0.01);
 
     input.throttle = 1.0f; /* the car starts west of it, facing east */
     for (i = 0; i < 240; i++) {
-        pc_step_world(&world, &input);
+        pc_step_world(&world, &(PC_INPUT){.controls = input});
     }
     CHECK(body->shape.center[0] > 101.0f);
     CHECK(world.car.collider.center[0] < body->shape.center[0]);
@@ -371,7 +371,7 @@ static void check_parked_room(void)
         at[i][1] = world.parked[i].shape.center[1];
     }
     for (i = 0; i < 600; i++) {
-        pc_step_world(&world, &still);
+        pc_step_world(&world, &(PC_INPUT){.controls = still});
     }
     for (i = 0; i < world.parked_count; i++) {
         CHECK(hypotf(world.parked[i].shape.center[0] - at[i][0],

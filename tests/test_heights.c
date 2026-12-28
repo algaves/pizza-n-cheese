@@ -54,7 +54,7 @@ static void step(int count)
     int i;
 
     for (i = 0; i < count; i++) {
-        pc_step_world(&world, &none);
+        pc_step_world(&world, &(PC_INPUT){.controls = none});
     }
 }
 
@@ -129,7 +129,7 @@ static void test_slow_drop(void)
     }
     x = world.car.collider.center[0];
     for (i = 0; i < 100; i++) {
-        pc_step_world(&world, &go);
+        pc_step_world(&world, &(PC_INPUT){.controls = go});
     }
     CHECK(world.car.collider.center[0] < x - 5.0f);
 }
@@ -154,7 +154,7 @@ static void test_climb(void)
     load(ISLAND "ramp 1395 0 0 200 90\n");
     put(1610.0f, 0.0f, -PC_SEA_DROP, 180.0f, 0.0f);
     for (i = 0; i < 600 && world.car.collider.center[0] > 1420.0f; i++) {
-        pc_step_world(&world, &go);
+        pc_step_world(&world, &(PC_INPUT){.controls = go});
     }
     CHECK(world.car.collider.center[0] <= 1420.0f);
     CHECK(world.car_z > -10.0f);
@@ -180,7 +180,7 @@ static void test_jump(void)
     put(1540.0f, 0.0f, pc_get_height(&world.heights, 1540.0f, 0.0f), 180.0f,
         250.0f);
     for (i = 0; i < 240; i++) {
-        pc_step_world(&world, &go);
+        pc_step_world(&world, &(PC_INPUT){.controls = go});
         highest = fmaxf(highest, world.car_z);
     }
     CHECK(highest > 4.0f);
@@ -192,7 +192,7 @@ static void test_jump(void)
     world.car.angular_velocity = 2.0;
     angle = (float)world.car.chassis.angle;
     for (steps = 0; steps < 400 && get_clearance() > 0.0f; steps++) {
-        pc_step_world(&world, &none);
+        pc_step_world(&world, &(PC_INPUT){.controls = none});
     }
     CHECK(steps > 100 && steps < 118); /* 4 m take 0.9 s */
     CHECK(fabsf((float)world.car.chassis.angle - angle) > 60.0f);
@@ -202,7 +202,7 @@ static void test_jump(void)
     put(1390.0f, 0.0f, 0.0f, 0.0f, 30.0f);
     highest = 0.0f;
     for (i = 0; i < 480; i++) {
-        pc_step_world(&world, &none);
+        pc_step_world(&world, &(PC_INPUT){.controls = none});
         highest = fmaxf(highest, get_clearance());
     }
     CHECK(highest < 2.0f); /* the tyres hold up to 2 px off the ground */
@@ -221,7 +221,7 @@ static void test_no_jerks(void)
     for (i = 0; i < 120; i++) {
         was[0] = world.car.collider.center[0];
         was[1] = world.car.collider.center[1];
-        pc_step_world(&world, &none);
+        pc_step_world(&world, &(PC_INPUT){.controls = none});
         CHECK(hypotf(world.car.collider.center[0] - was[0],
                      world.car.collider.center[1] - was[1]) < 2.5f);
     }
@@ -231,7 +231,7 @@ static void test_no_jerks(void)
     put(1410.0f, 130.0f, pc_get_height(&world.heights, 1410.0f, 130.0f),
         270.0f, 130.0f);
     for (i = 0; i < 360; i++) {
-        pc_step_world(&world, &none);
+        pc_step_world(&world, &(PC_INPUT){.controls = none});
         highest = fmaxf(highest, world.car_z);
     }
     CHECK(highest < 20.0f);
@@ -239,7 +239,7 @@ static void test_no_jerks(void)
     /* Beside it the wall is a wall. */
     put(1470.0f, 60.0f, -PC_SEA_DROP, 180.0f, 120.0f);
     for (i = 0; i < 360; i++) {
-        pc_step_world(&world, &none);
+        pc_step_world(&world, &(PC_INPUT){.controls = none});
         CHECK(world.car_z < -8.0f);
     }
 }
@@ -253,7 +253,7 @@ static void test_mound(void)
     CHECK(world.heights.ramps[0].sand);
     put(1560.0f, 0.0f, -PC_SEA_DROP, 180.0f, 0.0f);
     for (i = 0; i < 900 && world.car.collider.center[0] > 1380.0f; i++) {
-        pc_step_world(&world, &go);
+        pc_step_world(&world, &(PC_INPUT){.controls = go});
     }
     CHECK(world.car.collider.center[0] <= 1380.0f);
     CHECK(world.car_z > -8.0f);
@@ -262,7 +262,7 @@ static void test_mound(void)
     put(1470.0f, 130.0f, pc_get_height(&world.heights, 1470.0f, 130.0f),
         270.0f, 0.0f);
     for (i = 0; i < 900 && world.car.collider.center[1] > -100.0f; i++) {
-        pc_step_world(&world, &go);
+        pc_step_world(&world, &(PC_INPUT){.controls = go});
     }
     CHECK(world.car.collider.center[1] < 0.0f);
 }

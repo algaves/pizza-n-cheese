@@ -84,7 +84,7 @@ static void load(void)
     CHECK(pc_apply_level(&world, &level, &network) == NULL);
     put_car(1000.0f, -500.0f, 90.0f, 0.0f);
     pc_init_camera(&world.view, &world.car);
-    pc_step_world(&world, &idle);
+    pc_step_world(&world, &(PC_INPUT){.controls = idle});
     CHECK(world.people.count == 1);
     ready = world;
 }
@@ -141,7 +141,7 @@ static void hunt(const PC_PERSON *p, float speed)
     if (fabsf(v->velocity[0]) * v->ppu < fabsf(speed)) {
         v->velocity[0] = speed / v->ppu;
     }
-    pc_step_world(&world, &controls);
+    pc_step_world(&world, &(PC_INPUT){.controls = controls});
 }
 
 /* With the car standing far off, p is walking again soon. */
@@ -153,7 +153,7 @@ static void check_recovery(const PC_PERSON *p)
     for (i = 0; i < 20 * SECOND && p->state != PC_PERSON_WALKING &&
                 p->state != PC_PERSON_WAITING;
          i++) {
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
         CHECK(!is_run_over(p));
     }
     CHECK(i < 20 * SECOND);
@@ -227,7 +227,7 @@ static void test_straight(void)
 
             put_car(x + at * cosf(heading / _PC_DEGREES),
                     y + at * sinf(heading / _PC_DEGREES), heading, 100.0f);
-            pc_step_world(&world, &idle);
+            pc_step_world(&world, &(PC_INPUT){.controls = idle});
             ran = ran || p->state == PC_PERSON_FLEEING;
             CHECK(world.people.bump_count == 0);
             CHECK(p->state != PC_PERSON_FALLEN);
@@ -246,7 +246,7 @@ static void test_fall(void)
     int i, seen = 0;
 
     put_car(p->place[0] - 25.0f, p->place[1], 0.0f, 200.0f);
-    pc_step_world(&world, &idle);
+    pc_step_world(&world, &(PC_INPUT){.controls = idle});
     CHECK(p->state == PC_PERSON_FALLEN && p->move == PC_MOVE_TUMBLE);
     CHECK(world.people.bump_count == 1);
     CHECK(world.people.bumps[0].speed > 150.0f);
@@ -259,12 +259,12 @@ static void test_fall(void)
             CHECK(seen < COUNT(columns) && column == columns[seen]);
             seen++;
         }
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
     }
     CHECK(seen == COUNT(columns));
     CHECK(p->state == PC_PERSON_FLEEING && p->move == PC_MOVE_RUN);
     for (i = 0; i < 8 * SECOND && p->state != PC_PERSON_WALKING; i++) {
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
     }
     CHECK(p->state == PC_PERSON_WALKING);
 }
@@ -301,7 +301,7 @@ static void test_calm(void)
 
     for (i = 0; i < 4 * SECOND; i++) {
         put_car(x, -900.0f + 150.0f * (float)i / SECOND, 90.0f, 150.0f);
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
         CHECK(p->state == PC_PERSON_WALKING || p->state == PC_PERSON_STANDING ||
               p->state == PC_PERSON_WAITING);
     }
@@ -317,7 +317,7 @@ static void test_covered(void)
 
     put_car(x, y, 90.0f, 0.0f);
     for (i = 0; i < 30 * SECOND; i++) {
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
         CHECK(!is_run_over(p));
         farthest = fmaxf(farthest, hypotf(p->place[0] - x, p->place[1] - y));
     }
@@ -337,7 +337,7 @@ static void test_wary(void)
     p->along = map->walks[p->walk].length;
     pc_get_walk_point(map, p->walk, p->along, p->place, way);
     _pc_set_person_state(&world, p, PC_PERSON_WARY);
-    pc_step_world(&world, &idle);
+    pc_step_world(&world, &(PC_INPUT){.controls = idle});
     CHECK(p->state == PC_PERSON_WAITING);
 }
 

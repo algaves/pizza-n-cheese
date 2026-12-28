@@ -69,7 +69,7 @@ static int sink(PC_WORLD *w, int limit)
                              w->car.collider.center[1]);
     w->car_vz = 0.0f;
     for (i = 1; i <= limit; i++) {
-        pc_step_world(w, &none);
+        pc_step_world(w, &(PC_INPUT){.controls = none});
         if (w->sunk) {
             return i;
         }
@@ -142,7 +142,7 @@ static void test_player(void)
     CHECK(twin.car.collider.center[0] == first[0] &&
           twin.car.collider.center[1] == first[1]);
 
-    pc_step_world(&world, &none);
+    pc_step_world(&world, &(PC_INPUT){.controls = none});
     CHECK(!world.sunk);
 
     /* Never onto a vehicle: one stands where it would come back. */
@@ -180,7 +180,7 @@ static void test_player(void)
     CHECK(sink(&world, PC_SINK_STEPS - 1) == -1);
     put_player(1290.0f, 100.0f);
     for (i = 0; i < 3; i++) {
-        pc_step_world(&world, &none);
+        pc_step_world(&world, &(PC_INPUT){.controls = none});
     }
     CHECK(world.sea_steps == 0);
     put_player(1700.0f, 100.0f);
@@ -224,7 +224,7 @@ static void test_traffic(void)
         put_player(-1300.0f, 100.0f); /* watches it from the shallows */
         world.view.position[0] = -1300.0f;
         world.view.position[1] = 100.0f;
-        pc_step_world(&world, &none);
+        pc_step_world(&world, &(PC_INPUT){.controls = none});
         if (i == 10) {
             CHECK(car->state == PC_TRAFFIC_STUCK && car->held_count == 0);
         }
@@ -249,7 +249,7 @@ static void test_loose(void)
     crate->velocity[0] = 200.0f;
     for (i = 0; i < 600; i++) {
         x = crate->shape.center[0];
-        pc_step_world(&world, &none);
+        pc_step_world(&world, &(PC_INPUT){.controls = none});
     }
     CHECK(x > 1701.0f && x < 1900.0f);
     CLOSE(crate->shape.center[0], x, 0.01);

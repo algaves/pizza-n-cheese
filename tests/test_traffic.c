@@ -44,7 +44,7 @@ static void test_statement(void)
     pc_build_road_network(&network, &level);
     start(&world, 5);
     CHECK(world.traffic.count == 0);
-    pc_step_world(&world, &idle);
+    pc_step_world(&world, &(PC_INPUT){.controls = idle});
 }
 
 static void read_file(void)
@@ -114,7 +114,7 @@ static void test_following(void)
     for (i = 0; i < 180 * SECOND; i++) {
         const PC_TRAFFIC_CAR *car = &world.traffic.cars[0];
 
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
         worst = fmaxf(worst, get_offset(&world, car));
         fastest = fmaxf(fastest, get_speed(car));
         CHECK(count_hits(&world) == 0);
@@ -159,12 +159,12 @@ static void test_stopping(void)
             get_speed(car) > 85.0f) {
             break;
         }
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
     }
     CHECK(i < 60 * SECOND);
     block_way(330.0f);
     for (i = 0; i < 12 * SECOND; i++) {
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
         hits += count_hits(&world);
     }
     CHECK(hits == 0);
@@ -174,14 +174,14 @@ static void test_stopping(void)
     CHECK(hypotf(world.car.collider.center[0] - stood[0],
                  world.car.collider.center[1] - stood[1]) < 60.0f);
     for (i = 0; i < 10 * SECOND; i++) {
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
     }
     CHECK(hypotf(car->vehicle.collider.center[0] - stood[0],
                  car->vehicle.collider.center[1] - stood[1]) < 0.5f);
     world.car.chassis.position[0] += aside[0];
     pc_translate_polygon(&world.car.collider, aside);
     for (i = 0; i < 3 * SECOND; i++) {
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
     }
     CHECK(get_speed(car) > 30.0f);
 }
@@ -199,11 +199,11 @@ static void test_repeating(void)
         if (i == 10 * SECOND) {
             copy = world;
         }
-        pc_step_world(&world, &drive);
-        pc_step_world(&other, &drive);
+        pc_step_world(&world, &(PC_INPUT){.controls = drive});
+        pc_step_world(&other, &(PC_INPUT){.controls = drive});
     }
     for (i = 0; i < 10 * SECOND; i++) {
-        pc_step_world(&copy, &drive);
+        pc_step_world(&copy, &(PC_INPUT){.controls = drive});
     }
     for (i = 0; i < world.traffic.count; i++) {
         const PC_POLYGON *a = &world.traffic.cars[i].vehicle.collider;
@@ -285,8 +285,8 @@ static void test_moving_camera(void)
         /* With his health gone he would be towed onto a lane, among them. */
         memset(world.car_damage.zones, 0, sizeof(world.car_damage.zones));
         memset(other.car_damage.zones, 0, sizeof(other.car_damage.zones));
-        pc_step_world(&world, &drive);
-        pc_step_world(&other, &drive);
+        pc_step_world(&world, &(PC_INPUT){.controls = drive});
+        pc_step_world(&other, &(PC_INPUT){.controls = drive});
         hits += count_hits(&world);
         for (k = 0; k < PC_MAX_TRAFFIC; k++) {
             const float *at = world.traffic.cars[k].vehicle.collider.center;
@@ -321,7 +321,7 @@ static void test_moving_camera(void)
     }
     put_player(&other, 9000.0f, 9000.0f);
     for (i = 0; i < SECOND; i++) {
-        pc_step_world(&other, &idle);
+        pc_step_world(&other, &(PC_INPUT){.controls = idle});
     }
     CHECK(count_near(&other, -1e6f, 3000.0f) == 0);
 }

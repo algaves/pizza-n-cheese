@@ -243,8 +243,8 @@ static void test_large(void)
 
     again = world;
     for (i = 0; i < 1200; i++) {
-        pc_step_world(&world, &throttle);
-        pc_step_world(&again, &throttle);
+        pc_step_world(&world, &(PC_INPUT){.controls = throttle});
+        pc_step_world(&again, &(PC_INPUT){.controls = throttle});
     }
     CHECK(world.crowded == 0);
     for (i = 0; i < world.traffic.count; i++) {
@@ -270,7 +270,7 @@ static void test_too_much(void)
 
     tells(apply_grid(SAND, "street", 17, 480.0f), "lanes and turns");
     CHECK(world.traffic.count == 0 && world.traffic.map.track_count == 0);
-    pc_step_world(&world, &idle);
+    pc_step_world(&world, &(PC_INPUT){.controls = idle});
     tells(apply_grid(SAND, "street", 18, 440.0f), "junctions");
     tells(apply_grid(SAND, "avenue lanes 2", 15, 560.0f), "lights");
     tells(apply_grid(SAND, "street", 2, 5000.0f), "too long");
@@ -296,7 +296,7 @@ static void test_too_much(void)
     }
     world.props.count = i;
     pc_index_world(&world);
-    pc_step_world(&world, &idle);
+    pc_step_world(&world, &(PC_INPUT){.controls = idle});
     CHECK(world.crowded == 1);
 }
 

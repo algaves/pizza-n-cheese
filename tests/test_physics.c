@@ -395,7 +395,7 @@ static void test_camera_smooth(void)
         input.steering = (float)((step / 200) % 3 - 1);
         input.handbrake = step % 600 > 540;
         input.throttle = step < 1500 ? 1.0f : -1.0f;
-        pc_step_world(&w, &input);
+        pc_step_world(&w, &(PC_INPUT){.controls = input});
         turn = w.view.angle * 3.14159265f / 180.0f;
         c = cosf(turn);
         s = sinf(turn);
@@ -473,7 +473,7 @@ static void test_camera_keeps_car_visible(void)
 
         input.steering = (step / 300) % 3 - 1;
         input.handbrake = (step % 600) > 540;
-        pc_step_world(&w, &input);
+        pc_step_world(&w, &(PC_INPUT){.controls = input});
         distance = (float)hypot(w.car.collider.center[0] - w.view.position[0],
                                 w.car.collider.center[1] - w.view.position[1]) *
                    w.view.zoom;
@@ -548,7 +548,7 @@ static void test_world_random_drive(void)
             }
         }
         travelled = fmaxf(travelled, hypotf(car[0], car[1]));
-        pc_step_world(&w, &input);
+        pc_step_world(&w, &(PC_INPUT){.controls = input});
     }
     printf("random drive: overlap %.2f px, %d car contacts, %.0f px away\n",
            worst, car_hits, travelled);
@@ -575,7 +575,7 @@ static void test_world_boulder_shoves_parked_car(void)
     pc_init_world(&w);
     place_car(&w, 100.0f, 200.0f); /* in the boulder's way */
     for (step = 0; step < 360; step++) {
-        pc_step_world(&w, &idle);
+        pc_step_world(&w, &(PC_INPUT){.controls = idle});
     }
     CHECK(hypotf(w.car.collider.center[0] - 100.0f,
                  w.car.collider.center[1] - 200.0f) > 40.0f);
@@ -605,7 +605,7 @@ static void test_world_wall_pushes_car(void)
         PC_BODY car;
         PC_CONTACT contact;
 
-        pc_step_world(&w, &idle);
+        pc_step_world(&w, &(PC_INPUT){.controls = idle});
         pc_load_vehicle_body(&car, &w.car, &w.handling);
         if (pc_collide_bodies(&w.bodies[PC_WORLD_HEAVY_CRATE], &car, &contact)) {
             worst = fmaxf(worst, contact.depth[0]);
@@ -630,7 +630,7 @@ static float speed_after_hitting(int target)
     pc_set_polygon_position(&w.bodies[target].shape, position);
     w.car.velocity[0] = 10.0f * w.handling.pixels_per_meter / w.car.ppu;
     for (step = 0; step < 120; step++) {
-        pc_step_world(&w, &idle);
+        pc_step_world(&w, &(PC_INPUT){.controls = idle});
     }
     CHECK(w.bodies[target].shape.center[0] != position[0]);
 
@@ -658,8 +658,8 @@ static void test_world_analog_and_copies(void)
     b = a;
     CHECK(pc_get_world_map(&b).tiles == b.tiles);
     for (step = 0; step < 120; step++) {
-        pc_step_world(&a, &half);
-        pc_step_world(&b, &full);
+        pc_step_world(&a, &(PC_INPUT){.controls = half});
+        pc_step_world(&b, &(PC_INPUT){.controls = full});
     }
     CHECK(a.car.velocity[0] < 0.7f * b.car.velocity[0]);
 }
@@ -676,7 +676,7 @@ static void simulate(PC_WORLD *w, double fps, int steps)
         int pending = pc_advance_timestep(&timestep, 1000.0 / fps);
 
         while (pending-- > 0 && done < steps) {
-            pc_step_world(w, &input);
+            pc_step_world(w, &(PC_INPUT){.controls = input});
             done++;
         }
     }

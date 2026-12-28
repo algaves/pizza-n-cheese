@@ -77,7 +77,7 @@ static void test_flow(void)
     int i, k, hits = 0, longest = 0;
 
     for (i = 0; i < 180 * SECOND; i++) {
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
         for (k = 0; k < world.hit_count; k++) {
             hits += world.hits[k].a.type == PC_HIT_TRAFFIC ||
                     world.hits[k].b.type == PC_HIT_TRAFFIC;

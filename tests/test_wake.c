@@ -121,14 +121,14 @@ static void test_power_up(void)
     pc_set_polygon_position(&world.car.collider, at);
     world.car_z = -world.heights.drop;
     for (i = 0; i < 2 * PC_SINK_STEPS; i++) {
-        pc_step_world(&world, &go);
+        pc_step_world(&world, &(PC_INPUT){.controls = go});
         pc_step_tracks(&tracks, &world, &level, &network, &go);
     }
     CHECK(!world.sunk && world.sea_steps == 0 && world.throttle == 1.0f);
     CHECK(tracks.sinking[0].count == 0 && tracks.wave_count > 0);
     printf("top speed afloat: %.1f km/h\n", pc_get_player_speed(&world));
     world.sails = false;
-    pc_step_world(&world, &go);
+    pc_step_world(&world, &(PC_INPUT){.controls = go});
     pc_step_tracks(&tracks, &world, &level, &network, &go);
     CHECK(tracks.sinking[0].count == 1);
 }

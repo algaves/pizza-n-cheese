@@ -1,4 +1,4 @@
-/* Out of the van and back in: what PC_WORLD.asked does without a boat. */
+/* Out of the van and back in: what PC_INPUT.seat does without a boat. */
 #include <math.h>
 #include <string.h>
 
@@ -189,13 +189,12 @@ static void get_in(PC_WORLD *w)
     w->walker.start_steps = PC_START_STEPS;
 }
 
-void _pc_use_request(PC_WORLD *w)
+void _pc_use_seat(PC_WORLD *w, bool asked)
 {
     w->swapped = false;
-    if (!w->asked) {
+    if (!asked) {
         return;
     }
-    w->asked = false;
     if (w->walker.seat == PC_SEAT_ON_FOOT) {
         get_in(w);
     } else if (w->walker.seat == PC_SEAT_DRIVING && !_pc_use_boat(w)) {

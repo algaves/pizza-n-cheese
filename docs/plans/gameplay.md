@@ -119,7 +119,7 @@ people's states, frames and drawing serve him: not a body, never in the solver, 
 
 | | Rule |
 |---|---|
-| Key | F and the gamepad's top button, one request, `PC_WORLD.asked`. In the van: a boat in reach boards it, as now; else he gets out. On foot: a delivery van in reach, he gets in. |
+| Key | F and the gamepad's top button, one request, `PC_INPUT.seat`. In the van: a boat in reach boards it, as now; else he gets out. On foot: a delivery van in reach, he gets in. |
 | Getting out | Under 3 km/h, on the land, not aboard, afloat or in the air. He stands beside the driver's door (left, `y < 0`), or the other side if that is not free; with neither, nothing happens. He carries all the pizzas aboard: the picture shows a taller stack the more there are (1, 2 or 3, 4 or more), and `_free` with none. |
 | Getting in | Within `REACH` 24 px of the side of his van, or of a parked delivery vehicle. No other vehicle. The pizzas in hand go aboard, as many as fit. |
 | Another van | The parked one and `PC_WORLD.car` change places: `pc_set_player_van` for its kind, and his old van takes its slot of `PC_WORLD.parked`, so the count never changes. Fuel and damage stay with each van, and the pizzas that the player carries come along; those that do not fit stay in the old van: `parked_damage` has the damage; new `parked_fuel[]` and `parked_pizzas[]` the rest. Orders stay open while their pizzas wait in a van left behind. |
@@ -165,7 +165,7 @@ people's states, frames and drawing serve him: not a body, never in the solver, 
 
 - `PC_WORLD` gains `stops`, `delivery` (`state`, `pizzas`, `orders[PC_MAX_PIZZAS]` each with
   place, `limit` and `left` in steps, `money`, `delivered`, `random`, and `loaded`, `dropped`,
-  `lost`, `late` for the step in which they happen, as `sunk` is), `walker`, `asked`,
+  `lost`, `late` for the step in which they happen, as `sunk` is), `walker`,
   `parked_fuel` and `parked_pizzas`. Plain data: a copy is a whole world.
 - **Level format:** no new words; the map tool writes more `parked` lines. **Traffic:** only
   `traffic_people.c`. **Items, fuel, services:** the van's alone; unchanged but for the tank.
@@ -176,7 +176,7 @@ people's states, frames and drawing serve him: not a body, never in the solver, 
   the window's edge when it is out of sight, with the distance in metres. A closed order's goes.
 - `draw_instrument.c`: pizzas aboard and capacity, the money, and (#27) the time left of the
   guide's order on the counter under `shutter.png`, red in its last 10 s.
-- `draw_people.c` draws the walker as one more person; `drive_scene.c` sends F as `asked`.
+- `draw_people.c` draws the walker as one more person; `drive_scene.c` notes F as `PC_INPUT.seat`.
 
 **Art** (each in `DESIGN.md` first; until then plain shapes and the bitmap font): ground markers
 for base, door and beach; edge arrows; pizza and money icons; sounds for a load, a delivery, a

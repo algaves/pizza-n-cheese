@@ -291,6 +291,7 @@ add_library(pc_game STATIC
     src/game/spans.c
     src/game/world_hits.c
     src/game/world_init.c
+    src/game/world_input.c
     src/game/world_map.c
     src/game/world_step.c
     src/game/world_traffic.c src/game/world_water.c
@@ -517,6 +518,9 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_project_test(decks pc_demo)
     target_include_directories(test_decks PRIVATE src/game)
     add_dependencies(test_decks assets)
+    add_project_test(input pc_demo)
+    target_include_directories(test_input PRIVATE src/game)
+    add_dependencies(test_input assets)
     add_project_test(start pc_demo)
     add_dependencies(test_start city_assets)
     target_include_directories(test_start PRIVATE src/game)

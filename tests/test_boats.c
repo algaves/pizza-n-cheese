@@ -230,7 +230,7 @@ static void test_player(void)
     for (i = 0; i < 15 * SECOND; i++) {
         int k;
 
-        pc_step_world(&world, &throttle);
+        pc_step_world(&world, &(PC_INPUT){.controls = throttle});
         for (k = 0; k < world.hit_count; k++) {
             if (found.severity[0] == 0.0f && /* the first */
                 (world.hits[k].b.type == PC_HIT_BOAT ||
@@ -280,11 +280,7 @@ static void put_van(float x, float y)
 
 static void ask(void)
 {
-    static const PC_CONTROLS idle;
-
-    world.asked = true;
-    pc_step_world(&world, &idle);
-    CHECK(!world.asked);
+    pc_step_world(&world, &(PC_INPUT){.seat = true});
 }
 
 /* On a boat from the quay, out to sea, and back on land with the van. */
@@ -314,7 +310,7 @@ static void test_boarding(void)
     CLOSE(world.car.collider.center[0], -370.0, 2.0);
     CLOSE(world.car_z, -world.heights.drop, 1e-4);
     for (i = 0; i < 20 * SECOND; i++) {
-        pc_step_world(&world, &astern);
+        pc_step_world(&world, &(PC_INPUT){.controls = astern});
         CHECK(world.sea_steps == 0 && !world.sunk);
     }
     CHECK(world.car.collider.center[0] > -300.0f);
@@ -328,11 +324,11 @@ static void test_boarding(void)
     astern.throttle = 1.0f;
     for (i = 0; i < 60 * SECOND && world.car.collider.center[0] > -345.0f;
          i++) {
-        pc_step_world(&world, &astern);
+        pc_step_world(&world, &(PC_INPUT){.controls = astern});
     }
     CHECK(world.car.collider.center[0] <= -345.0f);
     for (i = 0; i < 40 * SECOND && pc_get_player_speed(&world) > 1.0f; i++) {
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
     }
     left = world.car.collider.center[0];
     ask();
@@ -342,7 +338,7 @@ static void test_boarding(void)
     CHECK(world.car.collider.count == 4 && world.handling.mass == mass);
     CHECK(world.car.collider.center[0] < -400.0f && world.car_z == 0.0f);
     for (i = 0; i < SECOND; i++) {
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
     }
     CHECK(world.car_z == 0.0f && world.sea_steps == 0);
 

@@ -42,7 +42,7 @@ static void step(float throttle, float steering, bool handbrake, int steps)
     int i;
 
     for (i = 0; i < steps; i++) {
-        pc_step_world(&world, &controls);
+        pc_step_world(&world, &(PC_INPUT){.controls = controls});
         pc_step_tracks(&tracks, &world, &level, &network, &controls);
     }
 }

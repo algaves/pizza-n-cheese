@@ -180,7 +180,7 @@ static bool stays_on(float x, float y, float angle, float steering, int steps,
         const float *car = world.car.collider.center;
         PC_ROAD_HIT road;
 
-        pc_step_world(&world, &drive);
+        pc_step_world(&world, &(PC_INPUT){.controls = drive});
         pc_find_road(&road, &network, car[0], car[1]);
         if (road.roads == 0 && is_water(car[0], car[1])) {
             printf("left at %.0f %.0f from %.0f %.0f, %.0f degrees\n", car[0],
@@ -241,7 +241,7 @@ static void test_standing(void)
 
     put_player(1000.0f, 640.0f, 0.0f, 0.0f);
     for (i = 0; i < 2 * PC_SINK_STEPS; i++) {
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
         CHECK(world.sea_steps == 0);
     }
     CLOSE(world.car.collider.center[0], 1000.0, 1.0);
@@ -256,7 +256,7 @@ static void test_traffic(void)
     memcpy(&world, &fresh, sizeof(world));
     CHECK(world.traffic.count == 30);
     for (i = 0; i < 90 * SECOND; i++) {
-        pc_step_world(&world, &idle);
+        pc_step_world(&world, &(PC_INPUT){.controls = idle});
         for (k = 0; k < world.hit_count; k++) {
             hits += world.hits[k].a.type == PC_HIT_TRAFFIC ||
                     world.hits[k].b.type == PC_HIT_TRAFFIC;
@@ -288,7 +288,7 @@ static float sail_north(int *hits)
     world.car_z = -world.heights.drop;
     for (i = 0; i < 12 * SECOND && world.car.collider.center[1] > 400.0f;
          i++) {
-        pc_step_world(&world, &drive);
+        pc_step_world(&world, &(PC_INPUT){.controls = drive});
         CHECK(world.car_z < -world.heights.drop / 2.0f);
         *hits += world.hit_count;
     }
