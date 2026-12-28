@@ -20,14 +20,23 @@ const PC_COLOR _pc_stop_colors[PC_STOP_MARKS] = {
     [PC_STOP_MARK_BASE] = {0xD4, 0x24, 0x1C, 255},
     [PC_STOP_MARK_DOOR] = {0xFF, 0xB9, 0x30, 255},
     [PC_STOP_MARK_BEACH] = {0x00, 0x80, 0x8A, 255},
+    [PC_STOP_MARK_PARK] = {0x3C, 0x8C, 0x28, 255},
 };
+
+PC_STOP_MARK _pc_get_order_mark(const PC_STOPS *stops, const PC_ORDER *order)
+{
+    return !order->beach                          ? PC_STOP_MARK_DOOR
+           : pc_get_order_stop(stops, order)->park ? PC_STOP_MARK_PARK
+                                                   : PC_STOP_MARK_BEACH;
+}
 
 bool _pc_load_delivery(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
 {
     static const PC_COLOR ink = {255, 255, 255, 255};
     static const PC_COLOR shadow = {0, 0, 0, 255};
     static const char *const marks[PC_STOP_MARKS] = {
-        "icons/mark_base.png", "icons/mark_door.png", "icons/mark_beach.png"};
+        "icons/mark_base.png", "icons/mark_door.png", "icons/mark_beach.png",
+        "icons/mark_park.png"};
     char path[1024];
     bool broken = false;
     int i;
@@ -42,6 +51,8 @@ bool _pc_load_delivery(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
         _pc_load_picture(g, "hud/arrow_door.png", 2, 1.0f, &broken);
     scene->symbol_art[PC_STOP_MARK_BEACH] =
         _pc_load_picture(g, "hud/arrow_beach.png", 2, 1.0f, &broken);
+    scene->symbol_art[PC_STOP_MARK_PARK] =
+        _pc_load_picture(g, "hud/arrow_park.png", 2, 1.0f, &broken);
     scene->toss_art =
         _pc_load_picture(g, "effects/pizza_toss.png", 2, 1.0f, &broken);
     scene->count_art[0] =
@@ -175,8 +186,7 @@ void _pc_draw_delivery_marks(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
             if (d->orders[i].open) {
                 draw_mark(g, scene, scope,
                           pc_get_order_stop(stops, &d->orders[i]),
-                          d->orders[i].beach ? PC_STOP_MARK_BEACH
-                                             : PC_STOP_MARK_DOOR,
+                          _pc_get_order_mark(stops, &d->orders[i]),
                           which);
             }
         }

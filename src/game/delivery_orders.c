@@ -1,6 +1,6 @@
 /*
  * Who orders: a place for each pizza, not too near and not too far; about one
- * in five is on a beach.
+ * in five is on a beach, and one in five in a park or square.
  */
 #include <math.h>
 
@@ -9,11 +9,11 @@
 
 #define NEAR 600.0f /* px in a straight line from the pizzeria */
 #define FAR 3000.0f
-#define BEACH_ONE_IN 5
+#define OPEN_ONE_IN 5 /* of each: beaches, parks */
 
-/* The places on the beaches that are in reach of the pizzeria. */
-static int find_beaches(const PC_STOPS *stops, const float *from, float near,
-                        float far, int *found)
+/* The beaches' places, or the parks', that are in reach of the pizzeria. */
+static int find_open(const PC_STOPS *stops, const float *from, float near,
+                     float far, bool park, int *found)
 {
     int i, count = 0;
 
@@ -21,7 +21,8 @@ static int find_beaches(const PC_STOPS *stops, const float *from, float near,
         const float away = hypotf(stops->beaches[i].at[0] - from[0],
                                   stops->beaches[i].at[1] - from[1]);
 
-        if (away >= near && away <= far) {
+        if (stops->beaches[i].park == park && away >= near &&
+            away <= far) {
             found[count++] = i;
         }
     }
@@ -33,8 +34,11 @@ void _pc_draw_orders(PC_WORLD *w)
     PC_DELIVERY *d = &w->delivery;
     const PC_STOPS *stops = &w->stops;
     const float *from = stops->bases[d->base].at;
-    int found[PC_MAX_ADDRESSES], sand[PC_MAX_BEACH_ORDERS];
-    int beaches, taken = 0, houses = 0;
+    int found[PC_MAX_ADDRESSES];
+    int sand[PC_MAX_BEACH_ORDERS], green[PC_MAX_BEACH_ORDERS];
+    /* The houses, the beaches and the parks. */
+    int *const lists[3] = {found, sand, green};
+    int counts[3], taken[3] = {0, 0, 0};
     float near = NEAR, far = FAR;
     int count, i;
 
@@ -56,19 +60,19 @@ void _pc_draw_orders(PC_WORLD *w)
     }
     d->order_count = d->pizzas < count ? d->pizzas : count;
     d->pizzas = d->order_count;
-    beaches = find_beaches(stops, from, near, far, sand);
+    counts[0] = count;
+    counts[1] = find_open(stops, from, near, far, false, sand);
+    counts[2] = find_open(stops, from, near, far, true, green);
     for (i = 0; i < d->order_count; i++) { /* each taken once */
-        const bool beach =
-            taken < beaches &&
-            _pc_get_random(&d->random) % BEACH_ONE_IN == 0;
-        int *list = beach ? sand : found;
-        int *next = beach ? &taken : &houses;
-        const int which =
-            *next + (int)(_pc_get_random(&d->random) %
-                          ((beach ? beaches : count) - *next));
+        const int roll = (int)(_pc_get_random(&d->random) % OPEN_ONE_IN);
+        int k = roll == 0 ? 1 : roll == 1 ? 2 : 0;
+        int which;
 
-        d->orders[i] =
-            (PC_ORDER){.address = list[which], .beach = beach, .open = true};
-        list[which] = list[(*next)++];
+        k = taken[k] < counts[k] ? k : 0;
+        which = taken[k] + (int)(_pc_get_random(&d->random) %
+                                 (counts[k] - taken[k]));
+        d->orders[i] = (PC_ORDER){
+            .address = lists[k][which], .beach = k != 0, .open = true};
+        lists[k][which] = lists[k][taken[k]++];
     }
 }
