@@ -130,17 +130,25 @@ software. The program prints which one it got. Change the default with
 ## Controls
 
 Keyboard: W throttle, S brake/reverse, A/D steer, Space handbrake (on foot, WASD walks toward the way pressed on the screen and Shift sprints), Q/E or the mouse wheel zoom, H horn (inside a delivery circle it throws the pizza), R repair, F gets out of the van and back in (beside a boat, on and off it), B to try sailing on water, M mute, U km/h or mph, F11 or
-Alt+Enter fullscreen, Esc quit. The top left shows the frames per second and
+Alt+Enter fullscreen, Esc pause. The top left shows the frames per second and
 the milliseconds each frame takes to make. WASD and Space are read by position, so they stay in place on any layout.
 
 The window can be resized: the view scales with it, so the same area is seen,
 larger, and a wider window sees more to the sides. In a browser the game
 fills the tab and F11 is the browser's own fullscreen (Alt+Enter does nothing there).
 
-The game opens with a window where you choose your courier, a woman (chosen at
+The game opens with its main menu: PLAY, OPTIONS, CONTROLS and QUIT (no QUIT
+in a browser). Esc or P pauses the drive (RESUME, OPTIONS, CONTROLS, MAIN MENU),
+and the world waits, silent, behind every window. In the windows, W and S or the
+arrows move, A and D change a value, Enter accepts, Esc or Backspace go back,
+and every key, arrow, knob and scale can be clicked. OPTIONS has the volumes
+(master, engines, effects), km/h or mph, sound on or off and window or full
+screen; they are not saved.
+
+The first PLAY opens a window where you choose your courier, a woman (chosen at
 first) or a man: A and D, the arrows, the stick or the directional pad, or a
 click on a portrait; ENTER, the gamepad's bottom face button or a click on ENTER
-starts. The world waits behind it.
+starts.
 
 The game then starts with you on foot beside the van. Press F by it to get in (it
 answers after a second), and F again, standing still, to get out. On foot the
@@ -166,7 +174,11 @@ it is on screen. The sounds are in `assets/sounds/`.
 
 Gamepad: left stick steers (on foot it walks any way, and the lower or right face button sprints), right trigger accelerates, left trigger brakes and
 reverses, the bottom face button (A) or the right shoulder button is the
-handbrake, pressing the left stick sounds the horn, the top face button (Y) does as the F key, and the right stick zooms. The keyboard and the gamepad are combined: on each axis the larger
+handbrake, pressing the left stick sounds the horn, the top face button (Y) does as the F key, and the right stick zooms.
+The left face button (X) repairs, the left shoulder button tries sailing, Back
+mutes, pressing the right stick changes km/h and mph, and Start pauses. In the
+windows the directional pad or the left stick move, the bottom face button (A)
+accepts and the right one (B) goes back. The keyboard and the gamepad are combined: on each axis the larger
 input wins, and either handbrake or horn counts. The first gamepad is used; without one,
 the first joystick, read raw: axis 0 steers (axes 0 and 1 walk, button 2 sprints), buttons 0 to 3 accelerate,
 brake, handbrake and horn, and the hat zooms. No gamepad has been tested with this version on real

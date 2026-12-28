@@ -2,6 +2,9 @@
 
 #include <stdio.h>
 
+#include "pc/graphics.h"
+#include "pc/window.h"
+
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
 #endif
@@ -62,4 +65,26 @@ bool pc_is_window_fullscreen(const PC_WINDOW *window)
 SDL_Window *_pc_get_window_handle(PC_WINDOW *window)
 {
     return window->handle;
+}
+
+static SDL_Window *get_window(const PC_GRAPHICS *g)
+{
+    return SDL_GetRenderWindow(_pc_get_graphics_renderer((PC_GRAPHICS *)g));
+}
+
+bool pc_is_graphics_fullscreen(const PC_GRAPHICS *g)
+{
+    SDL_Window *window = get_window(g);
+
+    return window != NULL &&
+           (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) != 0;
+}
+
+void pc_set_graphics_fullscreen(PC_GRAPHICS *g, bool fullscreen)
+{
+    SDL_Window *window = get_window(g);
+
+    if (window != NULL && !SDL_SetWindowFullscreen(window, fullscreen)) {
+        fprintf(stderr, "Cannot change fullscreen: %s\n", SDL_GetError());
+    }
 }

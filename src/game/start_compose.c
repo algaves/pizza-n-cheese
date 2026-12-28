@@ -73,7 +73,8 @@ PC_IMAGE *_pc_compose_start(const PC_START *start, const char *rules,
                         pc_get_image_height(c.image));
     _pc_put_start_piece(&c, SHADOW, 63, 38, 354, 294);
     _pc_put_start_piece(&c, WINDOW, 63, 33, 354, 294);
-    _pc_put_start_bulbs(&c, 63, 33, 354, 294, 225);
+    _pc_put_bulbs(c.image, start->pieces[GLOW], start->pieces[BULB],
+                  c.left + 63, c.top + 33, 354, 294, 225);
     _pc_put_start_piece(&c, PLATE, 128, 33, 225, 24);
     put_courier(&c, false);
     put_courier(&c, true);

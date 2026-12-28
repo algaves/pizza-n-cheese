@@ -7,10 +7,11 @@
  * load, pc_start_stage. Each frame: pc_read_controls, pc_advance_timestep,
  * that many pc_step_stage, view reset to identity, pc_draw_stage,
  * pc_present_graphics (the scene clears, the app presents). Keys go to
- * stage.events. Esc, closing the window or a stage that stops running end the
- * program; F11 and Alt+Enter switch fullscreen (not on the web, where F11 is the
- * browser's). Neither Esc nor those keys are
- * sent to the scene.
+ * stage.events: keycodes under 128, the arrows as w, a, s and d, and the
+ * gamepad's buttons and stick as the keys of app_buttons.c. Closing the window
+ * or a stage that stops running end the program; F11 and Alt+Enter switch
+ * fullscreen (not on the web, where F11 is the browser's) and are not sent to
+ * the scene.
  */
 #ifndef PC_APP_H
 #define PC_APP_H

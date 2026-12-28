@@ -72,6 +72,19 @@ void _pc_step_start(PC_DRIVE_SCENE *scene, const PC_CONTROLS *input);
 void _pc_handle_start(PC_DRIVE_SCENE *scene, const PC_EVENT *event);
 void _pc_draw_start(PC_GRAPHICS *g, PC_DRIVE_SCENE *scene);
 
+static inline bool _pc_is_window_open(const PC_DRIVE_SCENE *scene)
+{
+    return scene->menu.window != PC_MENU_NONE || scene->start.open;
+}
+
+/* Over what is open now, which back returns to. */
+void _pc_open_menu(PC_MENU *menu, PC_MENU_WINDOW window);
+/* A key, a click or the wheel, while a window of the menu is open. */
+void _pc_handle_menu(PC_DRIVE_SCENE *scene, const PC_EVENT *event);
+void _pc_draw_menu(PC_GRAPHICS *g, PC_DRIVE_SCENE *scene);
+/* Frees its pictures; the window stays open. */
+void _pc_unload_menu(PC_DRIVE_SCENE *scene);
+
 void _pc_draw_shadows(PC_GRAPHICS *g, const PC_STAGE *s,
                       const _PC_SCOPE *scope);
 /* The player's own; nothing aboard. */

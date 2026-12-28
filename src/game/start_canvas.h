@@ -23,8 +23,5 @@ typedef struct _PC_CANVAS {
 void _pc_put_start_piece(const _PC_CANVAS *c, int piece, int x, int y,
                          int width, int height);
 void _pc_put_start_about(const _PC_CANVAS *c, int piece, float x, float y);
-/* Around the window, leaving the nameplate's width at the top. */
-void _pc_put_start_bulbs(const _PC_CANVAS *c, int left, int top, int width,
-                         int height, int nameplate);
 
 #endif

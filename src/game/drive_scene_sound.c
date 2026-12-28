@@ -11,6 +11,7 @@
 
 #define EAR 80.0f    /* px a unit of the listener's space */
 #define DEPTH -4.0f  /* units: under it, the pan does not jump */
+#define BOULDER_GAIN 0.4f
 
 /* What each loop voice plays when it starts, silent. */
 static int get_first_sample(int slot)
@@ -137,12 +138,37 @@ static void place(PC_VOICE *voice, const PC_DRIVE_SCENE *scene, bool placed,
     pc_set_voice_position(voice, p);
 }
 
+/* The gains of engines and of all else, silent while a window is open. */
+static void get_volumes(const PC_DRIVE_SCENE *scene, float *engines,
+                        float *effects)
+{
+    const PC_MENU *menu = &scene->menu;
+    const float master = _pc_is_window_open(scene)
+                             ? 0.0f
+                             : (10 - menu->quieter[0]) / 10.0f;
+
+    *engines = master * (10 - menu->quieter[1]) / 10.0f;
+    *effects = master * (10 - menu->quieter[2]) / 10.0f;
+}
+
+static bool is_engine_loop(int i)
+{
+    return i < PC_LOOP_ROLL ||
+           (i >= PC_LOOP_TRAFFIC_ENGINE && i < PC_LOOP_TRAFFIC_TYRES);
+}
+
 void _pc_send_sound(PC_DRIVE_SCENE *scene)
 {
+    float engines, effects;
     PC_SOUND_DEVICE *d = &scene->speakers;
     PC_SOUND_MIX *m = &scene->sound;
     int i;
 
+    get_volumes(scene, &engines, &effects);
+    pc_set_voice_gain(scene->boulder_voice, BOULDER_GAIN * effects);
+    for (i = 0; _pc_is_window_open(scene) && i < PC_SHOT_VOICES; i++) {
+        pc_set_voice_gain(d->shots[i], 0.0f); /* those already playing */
+    }
     for (i = 0; i < PC_SOUND_LOOPS; i++) {
         const PC_SOUND_SLOT *slot = &m->loops[i];
         PC_VOICE *voice = d->loops[i];
@@ -156,7 +182,9 @@ void _pc_send_sound(PC_DRIVE_SCENE *scene)
         }
         /* A missing file is silent: not the voice's last sound. */
         pc_set_voice_gain(voice, d->samples[slot->sample] != NULL
-                                     ? slot->gain
+                                     ? slot->gain * (is_engine_loop(i)
+                                                         ? engines
+                                                         : effects)
                                      : 0.0f);
         pc_set_voice_pitch(voice, slot->pitch);
         place(voice, scene, slot->placed, slot->at);
@@ -179,10 +207,15 @@ void _pc_send_sound(PC_DRIVE_SCENE *scene)
         const PC_SOUND_SHOT *shot = &m->shots[i];
         PC_VOICE *voice = d->shots[shot->voice];
 
-        if (d->samples[shot->sample] == NULL) {
+        if (d->samples[shot->sample] == NULL ||
+            _pc_is_window_open(scene)) {
             continue;
         }
-        pc_set_voice_gain(voice, shot->gain);
+        pc_set_voice_gain(voice,
+                          shot->gain * (shot->sample >= PC_SOUND_ENGINE_START &&
+                                                shot->sample < PC_SOUND_DOOR_OPEN
+                                            ? engines
+                                            : effects));
         pc_set_voice_pitch(voice, shot->pitch);
         place(voice, scene, shot->placed, shot->at);
         pc_play_voice(voice, d->samples[shot->sample], false);

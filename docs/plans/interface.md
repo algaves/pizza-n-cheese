@@ -2,8 +2,8 @@
 
 67 pieces, two portraits, one lettering and the logo make every menu, window and
 input. No picture belongs to one window, and no piece has a word on it. The style
-is in `DESIGN.md`, "Interface". Of the windows, only "Courier" is in the game
-(`start_window.c`); the others were composed with a script, by the rules below.
+is in `DESIGN.md`, "Interface". "Courier" is `start_window.c`, the others are
+`menu_*.c` (see "In the game").
 
 | File | What it is |
 |---|---|
@@ -126,6 +126,24 @@ move the focus, and what has the focus is chosen: its key and lamp are lit and i
 portrait has light behind it. ENTER, or the gamepad's lower face button, starts. The
 one chosen says which sprites the player has on foot: `courier_woman_free` or
 `courier_man_free`, and with the box `courier_woman` or `courier_man`.
+
+## In the game
+
+The game opens on the main menu. PLAY goes to the courier's window the first
+time, and later back to the drive as it was. In play Esc, P or Start pause.
+
+| | Keyboard | Gamepad |
+|---|---|---|
+| Move | W, S, A, D, arrows | cross, left stick |
+| Accept | Enter | lower face button |
+| Back (main menu: ask to quit) | Esc, Backspace | right face button |
+| Pause and resume | Esc, P | Start |
+
+Differences from the layouts below: SOUND is ON or OFF, as there is no retro
+sound set; the controls' list has 14 rows (run, repair, sound, sail, units,
+pause and full screen after those drawn); the words are composed into the
+window's picture. On the web there is no QUIT and no SCREEN. The options are not
+saved.
 
 ## The windows
 

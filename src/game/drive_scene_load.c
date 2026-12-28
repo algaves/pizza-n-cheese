@@ -131,6 +131,7 @@ void pc_unload_drive_scene(void *state)
 
     _pc_unload_sound(scene);
     _pc_unload_start(scene);
+    _pc_unload_menu(scene);
     pc_destroy_voice(scene->boulder_voice);
     pc_destroy_sample(scene->boulder_sample);
     pc_destroy_texture(scene->car_texture);

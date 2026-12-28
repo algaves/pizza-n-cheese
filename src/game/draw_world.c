@@ -233,7 +233,7 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
     int width, height, count, i;
 
     _pc_send_sound(scene);
-    if (scene->start.open) { /* still: nothing is between two steps */
+    if (_pc_is_window_open(scene)) { /* still: nothing is between two steps */
         alpha = 1.0f;
     }
     pc_mix_camera(&scene->previous_view, &scene->world.view, alpha, &camera);
@@ -353,7 +353,9 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
     }
     _pc_draw_delivery_guide(g, scene, &scope);
     _pc_draw_wanted(g, scene, &scope);
-    if (scene->start.open) {
+    if (scene->menu.window != PC_MENU_NONE) {
+        _pc_draw_menu(g, scene);
+    } else if (scene->start.open) {
         _pc_draw_start(g, scene);
     }
 }
