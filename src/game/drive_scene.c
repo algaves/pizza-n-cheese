@@ -5,6 +5,7 @@
 #include <stdio.h>
 
 #include "drive_scene_internal.h"
+#include "mark_fade.h"
 #include "relief_internal.h"
 
 /* Full volume within this distance, then falling as its inverse. */
@@ -176,6 +177,7 @@ static void step_scene(PC_STAGE *s, const PC_CONTROLS *input, float dt)
                    &scene->roads, driven);
     pc_step_sound_mix(&scene->sound, &scene->world, &scene->tracks, driven);
     _pc_step_smoke(scene);
+    _pc_step_mark_fade(scene->mark_faded, &scene->world);
     _pc_step_ground(scene);
     _pc_step_water_picture(scene);
     if (scene->instrument.sources[0] != NULL) {
