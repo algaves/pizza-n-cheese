@@ -89,7 +89,8 @@ static bool load_tall_tree(PC_TREE_ART *art, PC_GRAPHICS *g, const char *name,
         take_tree(&art->shadow, g, load_part(name, "_shadow", broken), 1.0f,
                   broken);
     }
-    return art->trunk != NULL;
+    /* Even if an upload failed: the flat ones would overwrite these. */
+    return true;
 }
 
 bool _pc_load_trees(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
