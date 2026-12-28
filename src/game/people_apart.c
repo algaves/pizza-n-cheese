@@ -91,8 +91,9 @@ void _pc_part_people(PC_WORLD *w, const _PC_MOVERS *land,
             (!bather && p->blocked >= _PC_BLOCKED)) { /* it goes through */
             continue;
         }
-        for (k = 0; k < PC_MAX_PEOPLE; k++) {
-            const PC_PERSON *q = &people->all[k];
+        for (k = 0; k <= PC_MAX_PEOPLE; k++) { /* the player on foot too */
+            const PC_PERSON *q =
+                k < PC_MAX_PEOPLE ? &people->all[k] : &w->walker.person;
             const float dx = q->place[0] - p->place[0];
             const float dy = q->place[1] - p->place[1];
             const float room =

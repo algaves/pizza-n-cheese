@@ -18,6 +18,9 @@
 #define ROWS 5          /* of those who stand, */
 #define PLACES 5        /* and in each */
 #define FAR 90.0f       /* px: nobody goes so far to stand */
+#define DOOR 20.0f      /* px that they keep off where pizzas are taken, */
+#define DOOR_AHEAD 50.0f /* from how far they go round it, */
+#define DOOR_WORTH 3.0f  /* and a px of that over one off each other */
 
 float _pc_get_lane_aside(const PC_PERSON *p)
 {
@@ -29,9 +32,29 @@ typedef struct NEIGHBOR {
     float ahead, right, pace;
 } NEIGHBOR;
 
+/* The pizzeria's door that p is about to pass, or NULL. */
+static const float *find_door(const PC_WORLD *w, const PC_PERSON *p,
+                              const PC_VEC2 way)
+{
+    int i;
+
+    for (i = 0; i < w->stops.base_count; i++) {
+        const float *door = w->stops.bases[i].door;
+        const float dx = door[0] - p->place[0], dy = door[1] - p->place[1];
+        const float ahead = (dx * way[0] + dy * way[1]) * (float)p->way;
+
+        if (ahead > -DOOR && ahead < DOOR_AHEAD &&
+            fabsf(dy * way[0] - dx * way[1]) < DOOR_AHEAD) {
+            return door;
+        }
+    }
+    return NULL;
+}
+
 /*
  * Those near p and not behind it, up to max. ahead is along the way that p
  * goes, right to the right of the walk's direction, from the walk's middle.
+ * The player on foot is one of them.
  */
 static int find_neighbors(const PC_WORLD *w, int index, NEIGHBOR *out, int max)
 {
@@ -40,8 +63,9 @@ static int find_neighbors(const PC_WORLD *w, int index, NEIGHBOR *out, int max)
     PC_VEC2 at, way;
 
     pc_get_walk_point(&w->people.map, p->walk, p->along, at, way);
-    for (i = 0; i < PC_MAX_PEOPLE && count < max; i++) {
-        const PC_PERSON *q = &w->people.all[i];
+    for (i = 0; i <= PC_MAX_PEOPLE && count < max; i++) {
+        const PC_PERSON *q =
+            i < PC_MAX_PEOPLE ? &w->people.all[i] : &w->walker.person;
         const float dx = q->place[0] - p->place[0];
         const float dy = q->place[1] - p->place[1];
         NEIGHBOR n;
@@ -84,17 +108,31 @@ int _pc_choose_asides(const PC_WORLD *w, int index, float *asides)
     const float own = _pc_get_lane_aside(p);
     NEIGHBOR near[16];
     const int near_count = find_neighbors(w, index, near, 16);
-    float costs[_PC_ASIDES];
+    float costs[_PC_ASIDES], door_right = 0.0f;
+    const float *door;
+    PC_VEC2 at, way;
     int i, k;
 
+    pc_get_walk_point(&w->people.map, p->walk, p->along, at, way);
+    door = find_door(w, p, way);
+    if (door != NULL) {
+        door_right = (door[1] - at[1]) * way[0] - (door[0] - at[0]) * way[1];
+    }
     for (i = 0; i < _PC_ASIDES; i++) {
-        const float line =
-            i == 0 ? own : (RIGHT + LANE * lanes[i]) * (float)p->way;
+        /* The last one: past a door, as far from it as the pavement goes. */
+        const float line = i == 0 ? own
+                           : door != NULL && i == _PC_ASIDES - 1
+                               ? (door_right > 0.0f ? -FAR : FAR)
+                               : (RIGHT + LANE * lanes[i]) * (float)p->way;
         const float aside =
             _pc_fit_aside(&w->people.map, p->walk, p->along, line);
-        const float cost = get_crowd(near, near_count, aside) +
-                           SWERVE * fabsf(aside - own) +
-                           CHANGE * (fabsf(aside - p->aside) > 0.1f);
+        const float cost =
+            get_crowd(near, near_count, aside) +
+            SWERVE * fabsf(aside - own) +
+            CHANGE * (fabsf(aside - p->aside) > 0.1f) +
+            (door != NULL ? DOOR_WORTH *
+                                fmaxf(DOOR - fabsf(door_right - aside), 0.0f)
+                          : 0.0f);
 
         for (k = i; k > 0 && costs[k - 1] > cost; k--) { /* the best first */
             costs[k] = costs[k - 1];
@@ -128,12 +166,21 @@ uint8_t _pc_get_pace(const PC_WORLD *w, int index)
     return pace < speed ? (uint8_t)fmaxf(pace, speed * 0.5f) : 0;
 }
 
-/* Pixels from the place to the nearest other who stands, or is going to. */
+/*
+ * Pixels from the place to the nearest other who stands, or is going to, or
+ * less if it is before a pizzeria's door.
+ */
 static float get_nearest(const PC_WORLD *w, int index, const PC_VEC2 place)
 {
     float nearest = WIDE;
     int i;
 
+    for (i = 0; i < w->stops.base_count; i++) {
+        const float *door = w->stops.bases[i].door;
+
+        nearest = fminf(nearest, hypotf(door[0] - place[0],
+                                        door[1] - place[1]) + WIDE - DOOR);
+    }
     for (i = 0; i < PC_MAX_PEOPLE; i++) {
         const PC_PERSON *q = &w->people.all[i];
         PC_VEC2 at, way;

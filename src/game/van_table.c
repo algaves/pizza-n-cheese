@@ -12,13 +12,13 @@ static const struct {
     PC_VAN van;
 } vans[] = {
     {PC_FLEET_DELIVERY_A,
-     {3, 6000.0f, 110000.0f, 0.9f, 1.0f, 0.5f, 300.0f, 1.0f, 12}},
+     {3, 6000.0f, 110000.0f, 0.9f, 1.0f, 0.5f, 300.0f, 1.0f, 14}},
     {PC_FLEET_DELIVERY_B,
      {5, 6000.0f, 90000.0f, 1.2f, 0.95f, 0.5f, 420.0f, 0.7f, 11}},
     {PC_FLEET_DELIVERY_C,
      {8, 6300.0f, 100000.0f, 1.5f, 0.9f, 0.7f, 240.0f, 1.0f, 10}},
     {PC_FLEET_DELIVERY_D,
-     {2, 6000.0f, 130000.0f, 0.8f, 1.05f, 0.45f, 300.0f, 1.2f, 13}},
+     {2, 6000.0f, 130000.0f, 0.8f, 1.05f, 0.45f, 300.0f, 1.2f, 16}},
 };
 
 static const PC_VAN *find_van(PC_FLEET_KIND kind)

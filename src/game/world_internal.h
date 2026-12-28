@@ -191,6 +191,9 @@ void _pc_lose_in_crashes(PC_WORLD *w);
 void _pc_lose_all(PC_WORLD *w);
 /* Back to a pizzeria once no order is open. */
 void _pc_close_round(PC_DELIVERY *d);
+/* delivery_drive.c. Pixels to drive from one place on a lane to another. */
+float _pc_get_drive(const PC_TRAFFIC_MAP *map, const float *from,
+                    const float *to);
 /* delivery_round.c. The drawn orders into a round, each with its time. */
 void _pc_set_round(PC_WORLD *w);
 /* delivery_pay.c. A step of every open order's clock. */

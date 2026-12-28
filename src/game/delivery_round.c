@@ -1,6 +1,7 @@
 /*
  * The round: the orders nearest first from the pizzeria, then nearest from the
- * last, and the time that each is given. Lengths are straight lines.
+ * last, in straight lines, and the time that each is given, by the drive to it:
+ * the streets can make that five times as long.
  */
 #include <math.h>
 
@@ -8,8 +9,7 @@
 
 #include "world_internal.h"
 
-/* The drive is some 1.6 times the straight line: the pace is that of the line. */
-#define PACE 70.0f  /* px/s along the round, 28 km/h */
+#define PACE 115.0f /* px/s along the streets, 46 km/h */
 #define SPARE 13.0f /* seconds more for each order up to and with it */
 #define ON_SAND 48.0f /* px/s: the walk from the van to the open and back, */
 #define BOARD 4.0f    /* s: and getting out and in */
@@ -41,7 +41,8 @@ void _pc_set_round(PC_WORLD *w)
         next = d->orders[nearest];
         d->orders[nearest] = d->orders[i];
         d->orders[i] = next;
-        length += get_away(w, from, i);
+        length += _pc_get_drive(&w->traffic.map, from,
+                                pc_get_order_stop(&w->stops, &next)->at);
         from = pc_get_order_stop(&w->stops, &next)->at;
         if (next.beach) { /* those after it wait for that walk too */
             const PC_STOP *sand = pc_get_order_stop(&w->stops, &next);
