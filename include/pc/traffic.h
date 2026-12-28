@@ -93,7 +93,8 @@ typedef enum PC_TRAFFIC_STATE {
     PC_TRAFFIC_DRIVING,   /* along its route */
     PC_TRAFFIC_KNOCKED,   /* hit or pushed off: it brakes until it stands */
     PC_TRAFFIC_REJOINING, /* back to the nearest track, slowly */
-    PC_TRAFFIC_STUCK      /* broken down, or it found no way back */
+    PC_TRAFFIC_STUCK,     /* broken down, or it found no way back */
+    PC_TRAFFIC_CHASING    /* police off its lane, after the player */
 } PC_TRAFFIC_STATE;
 
 /* What a vehicle of an emergency event is doing: see pc/events.h. */
@@ -110,6 +111,7 @@ typedef struct PC_TRAFFIC_CAR {
     PC_CONTROLS controls; /* the last step's */
     PC_FLEET_KIND kind;
     uint8_t duty; /* PC_DUTY */
+    bool homing;  /* chasing: straight at the player, not back to its lane */
     /*
      * Pixels right of its track that it drives now, and wants to: to pass
      * others on duty, or to make way.

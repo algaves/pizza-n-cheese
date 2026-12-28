@@ -221,6 +221,10 @@ Level line `events on` (absent: none, so old tests do not change).
   nearly at once (within 2 s, and 1 s more after each failed try). Who stands gets one over the nearest junction. The
   lights are `<name>_lights_a.png` and `_b.png`, atlases as the body's, not `beacon.png`. Police cars of one chase blink by
   turns. The per-car temper and the horn for people were left out.
+- **After the player (#153):** three offences within 30 s (a vehicle hit by his own speed, a person knocked down)
+  bring a police car from out of sight, three more a second one. They follow the lanes to him and leave them near him.
+  He escapes after 15 s with none within 600 px, or pays a fine of 30 once he has stood beside one for 2 s. No other
+  event runs meanwhile. The numbers are at the top of `offences.c`, `wanted.c` and `pursuit_drive.c`.
 - **Art:** in `assets/sprites/` (`police*`, `fire_engine*`; format in `DESIGN.md`, "Vehicles"), with their rows in
   `pc_fleet`. Only one cell of a lights atlas is loaded; none are drawn on a wreck, or on a dented ambulance.
 - **Audio needed:** seamless loops `siren_ambulance.ogg`, `siren_fire.ogg`, `siren_police.ogg` and

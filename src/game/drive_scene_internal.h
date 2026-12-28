@@ -169,6 +169,12 @@ void _pc_draw_tosses(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, float alpha,
 /* draw_guide.c: the arrow and the counts, in window pixels, over everything. */
 void _pc_draw_delivery_guide(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                              const _PC_SCOPE *scope);
+/* A line of its text, with a shadow; s is the size. */
+void _pc_draw_guide_text(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, float x,
+                         float y, float s, const char *text);
+/* draw_wanted.c: that the police are after him, over the counts. */
+void _pc_draw_wanted(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                     const _PC_SCOPE *scope);
 bool _pc_load_items(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
 void _pc_unload_items(PC_DRIVE_SCENE *scene);
 void _pc_draw_items(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,

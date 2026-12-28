@@ -34,8 +34,7 @@ static float get_away(const PC_WORLD *w, int car)
     return hypotf(at[0] - w->view.position[0], at[1] - w->view.position[1]);
 }
 
-/* The farthest vehicle out of sight that is not on duty yet, or -1. */
-static int find_spare(const PC_WORLD *w)
+int _pc_find_spare(const PC_WORLD *w)
 {
     float farthest = HIDDEN;
     int i, found = -1;
@@ -98,7 +97,7 @@ static bool start_event(PC_WORLD *w)
         return false;
     }
     for (i = 0; i < count; i++) {
-        slots[i] = find_spare(w);
+        slots[i] = _pc_find_spare(w);
         if (slots[i] < 0) {
             break;
         }
@@ -124,7 +123,7 @@ static bool start_event(PC_WORLD *w)
     return true;
 }
 
-/* The arrest is over, seen or not: they drive on as anyone does, or whoever
+/* It is over, seen or not: they drive on as anyone does, or whoever
  * stays to watch keeps their lane shut. Their looks are taken back later. */
 static void let_go(PC_WORLD *w)
 {
@@ -150,11 +149,19 @@ static bool may_leave(const PC_WORLD *w, int slot)
     const uint32_t step = w->traffic.step;
     const float away = get_away(w, slot);
 
+    if (now->kind == PC_EMERGENCY_PURSUIT) {
+        return w->events.wanted.on
+                   ? away > HIDDEN && _pc_is_wreck(w, slot)
+                   : away > HIDDEN || car->sea_steps >= PC_SINK_STEPS;
+    }
     if (car->sea_steps >= PC_SINK_STEPS || away > GONE) { /* not to be seen */
         return true;
     }
     if (away <= HIDDEN) {
         return false;
+    }
+    if (w->events.wanted.on) { /* the police is needed elsewhere */
+        return true;
     }
     if (now->caught) {
         return step - now->caught_at > SHOWN;
@@ -173,8 +180,9 @@ void _pc_step_events(PC_WORLD *w)
     if (!e->on || w->traffic.count == 0) {
         return;
     }
+    _pc_step_wanted(w);
     if (now->kind == PC_EMERGENCY_NONE) {
-        if (step >= e->next_step) {
+        if (step >= e->next_step && !e->wanted.on) {
             const bool started = start_event(w);
 
             e->tries = started ? 0 : e->tries + 1;
@@ -185,7 +193,10 @@ void _pc_step_events(PC_WORLD *w)
     if (now->kind == PC_EMERGENCY_CHASE) {
         _pc_step_chase(w);
     }
-    if (now->caught && step - now->caught_at > SHOWN) {
+    /* The player's own chase ends any other event, and lasts while it is on. */
+    if (now->kind == PC_EMERGENCY_PURSUIT
+            ? !e->wanted.on
+            : e->wanted.on || (now->caught && step - now->caught_at > SHOWN)) {
         let_go(w);
     }
     for (i = 0; i < now->car_count; i++) {
@@ -200,7 +211,7 @@ void _pc_step_events(PC_WORLD *w)
         }
         left += now->borrowed[i];
     }
-    if (left == 0) {
+    if (left == 0 && !(now->kind == PC_EMERGENCY_PURSUIT && e->wanted.on)) {
         now->kind = PC_EMERGENCY_NONE;
         e->next_step =
             step + LEAST_PAUSE + _pc_get_random(&e->random) % PAUSE_MORE;

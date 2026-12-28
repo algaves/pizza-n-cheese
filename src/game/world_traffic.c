@@ -189,6 +189,7 @@ static void place_car(PC_WORLD *w, int index, int lane, float along)
     car->state_steps = car->reversing = car->still = car->stood = 0;
     car->sea_steps = 0;
     car->aside = car->aim = 0.0f;
+    car->homing = false;
     pc_get_track_point(map, lane, along, at, way);
     _pc_stand_vehicle(v, car->kind, at, way);
     _pc_start_route(map, car, lane, along);

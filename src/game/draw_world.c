@@ -352,6 +352,7 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
         _pc_draw_instrument(g, scene, pose.position, pose.angle, camera.angle);
     }
     _pc_draw_delivery_guide(g, scene, &scope);
+    _pc_draw_wanted(g, scene, &scope);
     if (scene->start.open) {
         _pc_draw_start(g, scene);
     }
