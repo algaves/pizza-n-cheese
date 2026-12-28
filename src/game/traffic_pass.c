@@ -80,12 +80,14 @@ float _pc_look_past(PC_WORLD *w, int index, const _PC_PIECE *pieces, int count)
             cosf(angle) +
         (w->car.collider.center[1] - car->vehicle.collider.center[1]) *
             sinf(angle);
+    /* One on a call brings the line on which it passed others: too narrow. */
+    const bool anew = car->duty != PC_DUTY_NONE && ahead > length + PULL_ROOM;
     const _PC_PIECE *there = NULL;
     float away = _PC_NO_HIT;
 
     if (!is_left(w) || (fabsf(car->aim) > ASIDE && ahead < -length - 6.0f)) {
         car->aim = 0.0f;
-    } else if (fabsf(car->aim) <= ASIDE) {
+    } else if (anew || fabsf(car->aim) <= ASIDE) {
         car->aim = 0.0f;
         away = find_van(w, car, pieces, count, &there);
         if (away > 0.0f && away < SEEN && away - length >= PULL_ROOM) {
@@ -113,6 +115,19 @@ bool _pc_is_by_left_van(const PC_WORLD *w, int index)
                                 w->car.collider.center[1] - at[1]) < SEEN;
 }
 
+bool _pc_may_go_round(const PC_WORLD *w, int index)
+{
+    const PC_TRAFFIC_MAP *map = &w->traffic.map;
+    const PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
+    const int lane =
+        car->route[0] < map->lane_count ? car->route[0] : car->route[1];
+
+    return car->duty == PC_DUTY_NONE ||
+           (car->duty == PC_DUTY_RESPONDER && _pc_is_by_left_van(w, index) &&
+            _pc_get_pass(map, lane, -1) == 0.0f &&
+            _pc_get_pass(map, lane, 1) == 0.0f);
+}
+
 bool _pc_is_boxed_in(const PC_WORLD *w, int index)
 {
     const PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
@@ -124,8 +139,8 @@ bool _pc_is_boxed_in(const PC_WORLD *w, int index)
     const _PC_PIECE *there;
     int count;
 
-    if (car->duty != PC_DUTY_NONE || car->stood <= BOXED || fabsf(car->aside) > OUT ||
-        !is_left(w)) {
+    if (car->stood <= BOXED || fabsf(car->aside) > OUT || !is_left(w) ||
+        !_pc_may_go_round(w, index)) {
         return false;
     }
     count = _pc_get_path(&w->traffic.map, car, SEEN, pieces);

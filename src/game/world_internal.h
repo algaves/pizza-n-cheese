@@ -318,6 +318,11 @@ float _pc_choose_pass_side(const PC_WORLD *w, int index, float away,
 bool _pc_is_boxed_in(const PC_WORLD *w, int index);
 /* True if it is near the van that the player left standing. */
 bool _pc_is_by_left_van(const PC_WORLD *w, int index);
+/*
+ * True if it may go round that van as _pc_look_past does: who is not on duty,
+ * and one on a call where there is no other lane to pass over.
+ */
+bool _pc_may_go_round(const PC_WORLD *w, int index);
 
 /* Fills the PC_MAP_SIDE by PC_MAP_SIDE terrain grid of the demo. */
 void _pc_init_tiles(uint8_t *tiles);

@@ -181,7 +181,10 @@ static void think(PC_WORLD *w, int index)
             yielding = _PC_NO_HIT;
         }
         yielding = fminf(yielding, _pc_get_arrival_speed(w, index));
-        car->target_speed = fminf(yielding, _pc_choose_duty_speed(w, index));
+        car->target_speed =
+            fminf(yielding, _pc_may_go_round(w, index)
+                                ? choose_speed(w, index)
+                                : _pc_choose_duty_speed(w, index));
     } else if (_pc_must_make_way(w, index)) {
         car->target_speed = 0.0f;
         car->aim = get_curb_line(w, car);
