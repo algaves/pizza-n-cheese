@@ -26,12 +26,22 @@ static void draw_sign(const _PC_DIAL *d, int slot, PC_HUD picture, int bulbs)
     }
 }
 
+static bool is_cooking(const PC_DELIVERY *job)
+{
+    return job->state != PC_JOB_NONE &&
+           job->oven_age < job->oven_steps + PC_OVEN_READY_STEPS;
+}
+
+int _pc_count_signs(const PC_WORLD *w)
+{
+    return (w->sail_steps > 0) + is_cooking(&w->delivery);
+}
+
 void _pc_draw_signs(const _PC_DIAL *d, const PC_WORLD *w)
 {
     const PC_DELIVERY *job = &w->delivery;
     const bool sails = w->sail_steps > 0;
-    const bool cooks = job->state != PC_JOB_NONE &&
-                       job->oven_age < job->oven_steps + PC_OVEN_READY_STEPS;
+    const bool cooks = is_cooking(job);
     /* Which began first, by how long each has been there. */
     const bool cook_first =
         cooks && (!sails || job->oven_age > PC_SAIL_STEPS - w->sail_steps);

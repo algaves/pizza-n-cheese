@@ -124,28 +124,35 @@ void pc_destroy_font(PC_FONT *font)
 void pc_draw_font_text(PC_GRAPHICS *g, const PC_FONT *font, int x, int y,
                        const char *text)
 {
+    pc_draw_scaled_font_text(g, font, (float)x, (float)y, 1.0f, text);
+}
+
+void pc_draw_scaled_font_text(PC_GRAPHICS *g, const PC_FONT *font, float x,
+                              float y, float scale, const char *text)
+{
     const float w = (float)pc_get_texture_width(font->texture);
     const float h = (float)pc_get_texture_height(font->texture);
     const int digit = font->glyphs['0' - _PC_FIRST_GLYPH].width;
 
     for (; *text != '\0'; text++) {
         const int code = (unsigned char)*text - _PC_FIRST_GLYPH;
-        int advance, left;
+        int advance;
+        float left;
 
         if (code < 0 || code >= _PC_GLYPHS) {
             continue;
         }
         advance = *text >= '0' && *text <= '9' ? digit
                                                : font->glyphs[code].width;
-        left = x + (advance - font->glyphs[code].width) / 2;
+        left = x + (float)((advance - font->glyphs[code].width) / 2) * scale;
         pc_copy_texture_part(
             g, font->texture, font->glyphs[code].x / w,
             font->glyphs[code].y / h,
             (font->glyphs[code].x + font->glyphs[code].width) / w,
             (font->glyphs[code].y + font->glyphs[code].height) / h,
-            (float)left, (float)y, (float)(left + font->glyphs[code].width),
-            (float)(y + font->glyphs[code].height));
-        x += advance;
+            left, y, left + (float)font->glyphs[code].width * scale,
+            y + (float)font->glyphs[code].height * scale);
+        x += (float)advance * scale;
     }
 }
 

@@ -17,17 +17,45 @@
 #define COUNT_UP 188.0f /* a count's middle from the window's lower edge, */
 #define PIZZAS_IN 150.0f /* and each picture's from its right one */
 #define MONEY_IN 80.0f
-#define TEXT_HALF 9    /* of the font's height */
+#define TEXT_HALF 9.0f /* of the font's height */
 #define PX_PER_M 9.0f
 #define STEPS_PER_S 120
 
+/* Of the 640 x 480 screen, as the instrument. */
+static float get_scale(const _PC_SCOPE *scope)
+{
+    return fminf(scope->width / 640.0f, scope->height / 480.0f);
+}
+
 static void draw_text(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene, float x,
-                      float y, const char *text)
+                      float y, float s, const char *text)
 {
     if (scene->fonts[0] != NULL && scene->fonts[1] != NULL) {
-        pc_draw_font_text(g, scene->fonts[1], (int)x + 2, (int)y + 2, text);
-        pc_draw_font_text(g, scene->fonts[0], (int)x, (int)y, text);
+        pc_draw_scaled_font_text(g, scene->fonts[1], x + 2.0f * s,
+                                 y + 2.0f * s, s, text);
+        pc_draw_scaled_font_text(g, scene->fonts[0], x, y, s, text);
     }
+}
+
+/* Beside the arrow, toward the middle; above it if that is taken. */
+static void draw_distance(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                          const _PC_SCOPE *scope, float x, float y, float dx,
+                          float dy, bool moved, const char *text)
+{
+    const float s = get_scale(scope);
+    const float width = scene->fonts[0] != NULL
+                            ? pc_get_font_width(scene->fonts[0], text) * s
+                            : 0.0f;
+    float left = x - (dx > 0.0f ? 64.0f : -20.0f) * s;
+    float top = y - (dy > 0.0f ? 40.0f : -20.0f) * s;
+
+    if (moved || _pc_clear_text(scene, scope, s, left, top, width,
+                                2.0f * TEXT_HALF * s) != left) {
+        top = y - 44.0f * s;
+        left = _pc_clear_text(scene, scope, s, x - width / 2.0f, top, width,
+                              2.0f * TEXT_HALF * s);
+    }
+    draw_text(g, scene, left, top, s, text);
 }
 
 static void draw_picture(PC_GRAPHICS *g, const PC_TEXTURE *texture, float x,
@@ -44,7 +72,7 @@ static void draw_picture(PC_GRAPHICS *g, const PC_TEXTURE *texture, float x,
 static void draw_arrow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                        const _PC_SCOPE *scope, const PC_VEC2 target)
 {
-    const float s = fminf(scope->width / 640.0f, scope->height / 480.0f);
+    const float s = get_scale(scope);
     const float middle_x = scope->width / 2.0f;
     const float middle_y = scope->height / 2.0f;
     const PC_DELIVERY *job = &scene->world.delivery;
@@ -54,7 +82,7 @@ static void draw_arrow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                                   ? PC_STOP_MARK_BEACH
                                   : PC_STOP_MARK_DOOR;
     float x = target[0], y = target[1];
-    float dx, dy, k, angle;
+    float dx, dy, k, edge, angle;
     PC_VEC2 from;
     char text[16];
 
@@ -64,8 +92,9 @@ static void draw_arrow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     }
     dx = x - middle_x;
     dy = y - middle_y;
-    k = fminf((middle_x - EDGE * s) / fmaxf(fabsf(dx), 1e-3f),
-              (middle_y - EDGE * s) / fmaxf(fabsf(dy), 1e-3f));
+    edge = fminf((middle_x - EDGE * s) / fmaxf(fabsf(dx), 1e-3f),
+                 (middle_y - EDGE * s) / fmaxf(fabsf(dy), 1e-3f));
+    k = _pc_clear_ray(scene, scope, s, dx, dy, edge, ARROW_SIDE / 2.0f * s);
     x = middle_x + k * dx;
     y = middle_y + k * dy;
     angle = atan2f(dy, dx);
@@ -86,8 +115,7 @@ static void draw_arrow(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     pc_get_player_place(&scene->world, from);
     snprintf(text, sizeof(text), "%.0f M",
              hypotf(target[0] - from[0], target[1] - from[1]) / PX_PER_M);
-    draw_text(g, scene, x - (dx > 0.0f ? 64.0f : -20.0f) * s,
-              y - (dy > 0.0f ? 40.0f : -20.0f) * s, text);
+    draw_distance(g, scene, scope, x, y, dx, dy, k < edge, text);
 }
 
 /* A count: its picture, or its word, and the number to the picture's right. */
@@ -95,17 +123,17 @@ static void draw_count(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                        const _PC_SCOPE *scope, int which, float in,
                        const char *number)
 {
-    const float s = fminf(scope->width / 640.0f, scope->height / 480.0f);
+    const float s = get_scale(scope);
     const float x = scope->width - in * s;
     const float y = scope->height - COUNT_UP * s;
 
     draw_picture(g, scene->count_art[which], x, y, COUNT_SIDE * s, 0.0f);
     if (scene->count_art[which] == NULL) {
-        draw_text(g, scene, x - 24.0f * s, y - TEXT_HALF - 20.0f,
+        draw_text(g, scene, x - 24.0f * s, y - (TEXT_HALF + 20.0f) * s, s,
                   which == 0 ? "PIZZAS" : "MONEY");
     }
-    draw_text(g, scene, x + (COUNT_SIDE / 2.0f + 3.0f) * s, y - TEXT_HALF,
-              number);
+    draw_text(g, scene, x + (COUNT_SIDE / 2.0f + 3.0f) * s,
+              y - TEXT_HALF * s, s, number);
 }
 
 void _pc_draw_delivery_guide(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
@@ -134,6 +162,8 @@ void _pc_draw_delivery_guide(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         const int left = (d->orders[order].left + STEPS_PER_S - 1) / STEPS_PER_S;
 
         snprintf(text, sizeof(text), "TIME %d:%02d", left / 60, left % 60);
-        draw_text(g, scene, 12.0f, scope->height - 32.0f, text);
+        const float s = get_scale(scope);
+
+        draw_text(g, scene, 12.0f * s, scope->height - 32.0f * s, s, text);
     }
 }

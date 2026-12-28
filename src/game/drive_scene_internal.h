@@ -133,6 +133,17 @@ void _pc_draw_delivery_marks(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                              const _PC_SCOPE *scope);
 /* Of the plain shapes, when a picture is missing. */
 extern const PC_COLOR _pc_stop_colors[PC_STOP_MARKS];
+/* draw_signs.c: how many signs are beside the instrument. */
+int _pc_count_signs(const PC_WORLD *w);
+/*
+ * guide_clear.c: what the guide's arrow keeps off, in the window's lower right:
+ * the counts, the instrument and the signs. s is the screen's scale.
+ */
+float _pc_clear_ray(const PC_DRIVE_SCENE *scene, const _PC_SCOPE *scope,
+                    float s, float dx, float dy, float k, float reach);
+/* The left side for a text, moved left of what it would cover. */
+float _pc_clear_text(const PC_DRIVE_SCENE *scene, const _PC_SCOPE *scope,
+                     float s, float left, float top, float width, float height);
 /* draw_guide.c: the arrow and the counts, in window pixels, over everything. */
 void _pc_draw_delivery_guide(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
                              const _PC_SCOPE *scope);

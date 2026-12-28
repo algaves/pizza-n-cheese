@@ -1,8 +1,8 @@
 /*
  * A bitmap font: <name>.png with the glyphs and <name>.txt with "height N" and
  * one "code x y width height" line for each printable ASCII character (see
- * art/convert_font.py). Text is in window pixels, at the glyphs' own size:
- * the view does not apply.
+ * art/convert_font.py). Text is in window pixels, at the glyphs' own size
+ * unless scaled: the view does not apply.
  */
 #ifndef PC_FONT_H
 #define PC_FONT_H
@@ -26,6 +26,12 @@ void pc_destroy_font(PC_FONT *font);
  */
 void pc_draw_font_text(struct PC_GRAPHICS *g, const PC_FONT *font, int x, int y,
                        const char *text);
+/*
+ * The same, scale times as large. On the CPU renderer a font drawn both so and
+ * at its own size is slow (pc_copy_texture_part).
+ */
+void pc_draw_scaled_font_text(struct PC_GRAPHICS *g, const PC_FONT *font,
+                              float x, float y, float scale, const char *text);
 /* In pixels, as pc_draw_font_text advances. */
 int pc_get_font_width(const PC_FONT *font, const char *text);
 /* From a line's top to the middle of its "H": where the font's middle is. */
