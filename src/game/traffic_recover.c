@@ -23,6 +23,7 @@
 #define FULL_LOCK 25.0f     /* degrees to where it goes, for all the steering */
 #define REJOIN_SPEED 30.0f  /* pixels/s */
 #define CHASE_BACK 80.0f    /* the same for police that chase the player */
+#define HUNT_BACK 130.0f    /* and in the van */
 #define REJOIN_AIM 45.0f    /* pixels ahead, at least */
 #define AVOIDED 45.0f       /* pixels/s: slower ahead, it passes beside, */
 #define ASIDE 40.0f         /* if it may go as fast so many degrees aside */
@@ -45,6 +46,7 @@
  */
 #define SQUEEZED 240
 #define BETWEEN 2.0f /* pixels from both */
+#define HUNTING 150 /* after the player it backs away from whatever stops it */
 
 static void change_state(PC_TRAFFIC_CAR *car, PC_TRAFFIC_STATE state)
 {
@@ -108,6 +110,9 @@ static bool must_back_away(const PC_WORLD *w, int index)
 
     if (_pc_is_halted(w, index)) {
         return false;
+    }
+    if (_pc_is_hunting(w, index) && car->stood > HUNTING) {
+        return true;
     }
     if (car->stood > FACED && (fabsf(car->aside) > PASSING ||
                                (turning && car->duty != PC_DUTY_NONE))) {
@@ -214,6 +219,8 @@ float _pc_look_along(const PC_WORLD *w, int index, const _PC_PIECE *piece)
     const PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
     const PC_FLEET_VEHICLE *size = &pc_fleet[car->kind];
     const float half = size->length / 2.0f;
+    const float braking =
+        _pc_is_hunting(w, index) ? _pc_get_braking(w, index) : _PC_BRAKING;
     float speed = _pc_look_ahead(w, index, piece, 1), from;
     PC_HIT_REF refs[_PC_MAX_OBSTACLES];
     int i;
@@ -237,7 +244,8 @@ float _pc_look_along(const PC_WORLD *w, int index, const _PC_PIECE *piece)
                                 &body.shape, &hit);
             if (hit != NULL && covers(piece, half, size->width, &body.shape)) {
                 speed = fminf(speed,
-                              _pc_get_braking_speed(0.0f, at - half - 4.0f));
+                              _pc_get_firm_speed(braking, 0.0f,
+                                                 at - half - 4.0f));
             }
         }
     }
@@ -278,7 +286,10 @@ void _pc_rejoin(PC_WORLD *w, int index, float offset, PC_CONTROLS *controls)
 
     _pc_drive_toward(
         w, index, to, aim,
-        car->state == PC_TRAFFIC_CHASING ? CHASE_BACK : REJOIN_SPEED, controls);
+        car->state != PC_TRAFFIC_CHASING ? REJOIN_SPEED
+        : _pc_is_hunting(w, index)       ? HUNT_BACK
+                                         : CHASE_BACK,
+        controls);
 }
 
 void _pc_drive_toward(PC_WORLD *w, int index, const PC_VEC2 to, float reach,

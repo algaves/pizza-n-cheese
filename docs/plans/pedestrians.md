@@ -225,6 +225,11 @@ Level line `events on` (absent: none, so old tests do not change).
   bring a police car from out of sight, three more a second one. They follow the lanes to him and leave them near him.
   He escapes after 15 s with none within 600 px, or pays a fine of 30 once he has stood beside one for 2 s. No other
   event runs meanwhile. The numbers are at the top of `offences.c`, `wanted.c` and `pursuit_drive.c`.
+- **More aggressive (#172):** after the van a police car accelerates faster than every delivery vehicle, takes curves
+  faster, and from 160 px rams him again and again, some 40 px/s faster than he, cuts him off and slows before him
+  (`pursuit_ram.c`). It does not push one who stands or lets go of the pedals. A scripted driver who flees for 150 s
+  from 48 places in each of the four vehicles got away 106 times of 192 (145 before),
+  and was caught 57 (25 before).
 - **Art:** in `assets/sprites/` (`police*`, `fire_engine*`; format in `DESIGN.md`, "Vehicles"), with their rows in
   `pc_fleet`. Only one cell of a lights atlas is loaded; none are drawn on a wreck, or on a dented ambulance.
 - **Audio needed:** seamless loops `siren_ambulance.ogg`, `siren_fire.ogg`, `siren_police.ogg` and

@@ -7,6 +7,8 @@
 
 #define STRETCH 100.0f /* pixels of the line looked over at a time */
 #define SIDE_ROOM 3.0f /* pixels beside it */
+#define RAM 40.0f      /* pixels/s, if he goes so fast: */
+#define FLEEING 60.0f
 #define LOW 4.0f       /* pixels under the land: no way for it */
 
 void _pc_get_player_motion(const PC_WORLD *w, PC_VEC2 at, PC_VEC2 going)
@@ -20,6 +22,21 @@ void _pc_get_player_motion(const PC_WORLD *w, PC_VEC2 at, PC_VEC2 going)
         going[0] = car.velocity[0];
         going[1] = car.velocity[1];
     }
+}
+
+bool _pc_is_hunting(const PC_WORLD *w, int index)
+{
+    return w->events.wanted.on &&
+           w->traffic.cars[index].duty == PC_DUTY_PURSUER &&
+           !pc_is_on_foot(w) && _pc_is_in_reach(w);
+}
+
+float _pc_get_ram(const PC_WORLD *w)
+{
+    const float his = fabsf(pc_get_player_speed(w)) / 3.6f *
+                      w->handling.pixels_per_meter;
+
+    return w->throttle == 0.0f ? 0.0f : RAM * fminf(his / FLEEING, 1.0f);
 }
 
 /* True if the land goes on all the way: only his car has a height. */

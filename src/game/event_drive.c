@@ -5,9 +5,13 @@
 
 #define BOOST 1.6f          /* times the speed that the road allows, */
 #define FUGITIVE_BOOST 1.5f
-#define SIDEWAYS 55.0f      /* pixels/s^2: but no more than this in a curve */
+#define HUNTING_BOOST 3.0f  /* after the player, */
+#define HUNTING_SPEED 350.0f /* pixels/s at most: to stop within its sight */
+#define HUNTING_GRIP 1.6f   /* times SIDEWAYS and CHANGING */
+#define SIDEWAYS 55.0f      /* pixels/s^2: no more than this in a curve */
 #define CHANGING 35.0f      /* the same while it goes from line to line */
 #define PASSING 120.0f      /* pixels/s beside those that stand */
+#define HUNTING_PASS 190.0f /* the same after the player */
 #define SQUEEZING 45.0f     /* pixels/s with less than TIGHT to them */
 #define TIGHT 3.5f          /* pixels at each side */
 #define PULL_OUT 25.0f      /* pixels/s: from behind one that stands */
@@ -75,15 +79,20 @@ void _pc_leave_way(PC_WORLD *w, int index)
 }
 
 /* What its way allows, without anything on it. */
-static float get_free_speed(const PC_TRAFFIC_CAR *car, const _PC_PIECE *pieces,
-                            int count)
+static float get_free_speed(const PC_WORLD *w, int index,
+                            const _PC_PIECE *pieces, int count)
 {
-    const float boost =
-        car->duty == PC_DUTY_FUGITIVE ? FUGITIVE_BOOST : BOOST;
+    const PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
+    const bool hunting = _pc_is_hunting(w, index);
+    const float boost = hunting                          ? HUNTING_BOOST
+                        : car->duty == PC_DUTY_FUGITIVE ? FUGITIVE_BOOST
+                                                        : BOOST;
     /* It needs some of what the tires hold to change its line. */
     const float sideways =
-        fabsf(car->aim - car->aside) > 2.0f ? CHANGING : SIDEWAYS;
-    float speed = _PC_DUTY_SPEED;
+        (fabsf(car->aim - car->aside) > 2.0f ? CHANGING : SIDEWAYS) *
+        (hunting ? HUNTING_GRIP : 1.0f);
+    const float braking = _pc_get_braking(w, index);
+    float speed = hunting ? HUNTING_SPEED : _PC_DUTY_SPEED;
     int i;
 
     for (i = 0; i < count; i++) {
@@ -98,8 +107,7 @@ static float get_free_speed(const PC_TRAFFIC_CAR *car, const _PC_PIECE *pieces,
             own = fminf(own,
                         sqrtf(sideways * p->length / fmaxf(turn, 1e-4f)));
         }
-        speed = fminf(speed, _pc_get_firm_speed(_PC_DUTY_BRAKING, own,
-                                                p->start));
+        speed = fminf(speed, _pc_get_firm_speed(braking, own, p->start));
     }
     return speed;
 }
@@ -158,8 +166,9 @@ float _pc_choose_duty_speed(PC_WORLD *w, int index)
 {
     PC_TRAFFIC_CAR *car = &w->traffic.cars[index];
     _PC_PIECE pieces[_PC_MAX_PIECES];
-    const int count = _pc_get_path(&w->traffic.map, car, _PC_SIGHT, pieces);
-    const float free_speed = get_free_speed(car, pieces, count);
+    const int count = _pc_get_path(
+        &w->traffic.map, car, _pc_get_sight(w, index), pieces);
+    const float free_speed = get_free_speed(w, index, pieces, count);
     float speed = look_aside(w, index, pieces, count, car->aside, &manner);
 
     car->aim = choose_line(w, index, pieces, count, free_speed);
@@ -177,7 +186,8 @@ float _pc_choose_duty_speed(PC_WORLD *w, int index)
     if (fabsf(car->aside) > 2.0f || fabsf(car->aim) > 2.0f) {
         _PC_MANNER wide = manner;
 
-        speed = fminf(speed, PASSING);
+        speed = fminf(speed,
+                      _pc_is_hunting(w, index) ? HUNTING_PASS : PASSING);
         /* Slowly where it is narrow: they may move aside too. */
         wide.side = TIGHT;
         wide.kept = wide.kept_player = wide.kept_duty = 0.0f;

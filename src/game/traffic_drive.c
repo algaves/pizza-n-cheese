@@ -21,6 +21,7 @@
 #define CREEP 3.0f        /* pixels/s: asked for less, it stops */
 #define HOLD 6.0f         /* pixels/s: slower, the handbrake holds it */
 #define AIM 14.0f         /* pixels ahead of its middle where it steers to, */
+#define IMPATIENT 60      /* steps standing, after the player */
 #define PULL_OVER 7.0f    /* pixels to the curb, for a siren */
 #define CURB_CLEAR 26.0f /* pixels beside its way: with people there it does not */
 #define AIM_TIME 0.2f     /* and s of travel more: shorter follows closer */
@@ -171,8 +172,14 @@ static void think(PC_WORLD *w, int index)
             _pc_release_all(car);
         }
     } else if (car->duty != PC_DUTY_NONE) {
-        const float yielding = _pc_yield(w, index);
+        float yielding = _pc_yield(w, index);
 
+        /* On its turn, or tired of waiting, it takes what is free. */
+        if (_pc_is_hunting(w, index) &&
+            (car->route[0] >= w->traffic.map.lane_count ||
+             car->stood > IMPATIENT)) {
+            yielding = _PC_NO_HIT;
+        }
         car->target_speed = fminf(yielding, _pc_choose_duty_speed(w, index));
     } else if (_pc_must_make_way(w, index)) {
         car->target_speed = 0.0f;
@@ -249,6 +256,9 @@ void _pc_drive_traffic(PC_WORLD *w, const PC_TERRAIN_MAP *ground, float dt)
             car->still = car->stood = 0;
         }
         _pc_get_traffic_handling(&handling, car->kind);
+        if (_pc_is_hunting(w, i)) {
+            _pc_tune_pursuit(&handling);
+        }
         pc_apply_damage(&left, &handling, &w->traffic_damage[i]);
         car->controls = none;
         drive_car(w, i, &left, offset);

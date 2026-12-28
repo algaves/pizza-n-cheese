@@ -150,7 +150,7 @@ float _pc_yield(PC_WORLD *w, int index)
     PC_TRAFFIC_CAR *car = &t->cars[index];
     const float speed =
         fmaxf(car->vehicle.velocity[0] * car->vehicle.ppu, 0.0f);
-    const float braking = _pc_get_braking(car);
+    const float braking = _pc_get_braking(w, index);
     float kept = LEAST_KEPT;
     _PC_REQUEST r;
 
