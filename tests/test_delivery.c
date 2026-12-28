@@ -6,6 +6,7 @@
 #include "pc/van.h"
 #include "pc/world.h"
 
+#include "mark_fade.h"
 #include "world_internal.h"
 
 static PC_LEVEL level;
@@ -205,6 +206,57 @@ static void test_open(bool park)
     }
 }
 
+/* The mark goes while the player is in its ring, and comes back. */
+static void test_mark_fade(void)
+{
+    static const PC_CONTROLS held = {.handbrake = true};
+    uint8_t faded[PC_MAX_PIZZAS] = {0};
+    const PC_DELIVERY *d = &world.delivery;
+    const PC_STOP *stop;
+    PC_VEC2 outside;
+    int i;
+
+    stop = pc_get_order_stop(&world.stops, order_open(0));
+    outside[0] = stop->at[0] + 100.0f;
+    outside[1] = stop->at[1];
+    stand(&world, stop->at, 1);
+    for (i = 1; i <= _PC_FADE_STEPS + 5; i++) {
+        _pc_step_mark_fade(faded, &world);
+        CHECK(faded[0] == (i < _PC_FADE_STEPS ? i : _PC_FADE_STEPS));
+    }
+    stand(&world, outside, 1);
+    for (i = 0; i < _PC_FADE_STEPS; i++) {
+        _pc_step_mark_fade(faded, &world);
+    }
+    CHECK(faded[0] == 0);
+
+    /* Hidden, the horn throws all the same, and the closed order resets. */
+    stand(&world, stop->at, 1);
+    for (i = 0; i < _PC_FADE_STEPS; i++) {
+        _pc_step_mark_fade(faded, &world);
+    }
+    honk(&world, stop->at);
+    CHECK(d->delivered == 1);
+    _pc_step_mark_fade(faded, &world);
+    CHECK(faded[0] == 0);
+
+    /* On foot it is the door's ring, not the lane's. */
+    order_open(0);
+    world.walker.seat = PC_SEAT_ON_FOOT;
+    wait_at(&world, stop->at, 1);
+    _pc_step_mark_fade(faded, &world);
+    CHECK(faded[0] == 0);
+    wait_at(&world, stop->door, 1);
+    for (i = 0; i < _PC_FADE_STEPS; i++) {
+        _pc_step_mark_fade(faded, &world);
+    }
+    CHECK(faded[0] == _PC_FADE_STEPS);
+    for (i = 0; i < 300; i++) {
+        pc_step_world(&world, &(PC_INPUT){.controls = held});
+    }
+    CHECK(d->delivered == 1);
+}
+
 /* Some rounds have a place in a park or square. */
 static void test_park_drawn(void)
 {
@@ -324,6 +376,7 @@ int main(void)
     test_open(false);
     test_open(true);
     test_park_drawn();
+    test_mark_fade();
     test_late();
     test_loss();
     test_oven();
