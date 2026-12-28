@@ -1,7 +1,7 @@
 # Sound of the vehicles
 
 What is heard of the engines, the tyres, the bodywork, the horns and the water, and how the game plays it
-(issue #31). The 77 files in `assets/sounds/` are done, made by `art/audio/make_sounds.sh`; the code is written
+(issue #31). The 79 files in `assets/sounds/` are done, made by `art/audio/make_sounds.sh`; the code is written
 (`pc/vehicle_sound.h`), but for the deliveries' 17 (see "Deliveries").
 The user chose their character by ear, from three, in a mixed demo: do not retune it while integrating.
 "Measured" says how; "expected" is a judgement. Code is cited by name, checked on 2026-12-26.

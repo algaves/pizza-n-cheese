@@ -172,7 +172,7 @@ static void put_player(float x, float y, float angle, float speed)
 static bool stays_on(float x, float y, float angle, float steering, int steps,
                      int *rails)
 {
-    const PC_CONTROLS drive = {1.0f, steering, false, 0.0f, false};
+    const PC_CONTROLS drive = {.throttle = 1.0f, .steering = steering};
     int i, k;
 
     put_player(x, y, angle, 430.0f);
@@ -280,7 +280,7 @@ static void test_traffic(void)
 /* How far north the sailing van gets from south of the straight bridge. */
 static float sail_north(int *hits)
 {
-    const PC_CONTROLS drive = {1.0f, 0.0f, false, 0.0f, false};
+    const PC_CONTROLS drive = {.throttle = 1.0f};
     int i;
 
     put_player(1000.0f, 800.0f, -90.0f, 0.0f);

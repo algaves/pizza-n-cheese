@@ -219,7 +219,7 @@ static const char *apply_grid(const char *before, const char *kind, int n,
 
 static void test_large(void)
 {
-    const PC_CONTROLS throttle = {1.0f, 0.0f, false, 0, false};
+    const PC_CONTROLS throttle = {.throttle = 1.0f};
     PC_TERRAIN_MAP map;
     int i, wrong = 0, roads = 0;
 

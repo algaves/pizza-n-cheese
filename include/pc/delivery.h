@@ -66,6 +66,7 @@ typedef struct PC_DELIVERY {
     int oven_age, oven_steps;
     uint32_t random;            /* of the orders alone */
     bool loaded, dropped, late, lost; /* in the last step */
+    bool on_beach;                    /* where the dropped one was */
 } PC_DELIVERY;
 
 static inline const PC_STOP *pc_get_order_stop(const PC_STOPS *stops,

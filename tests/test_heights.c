@@ -118,7 +118,7 @@ static void test_wall_from_below(void)
 /* A slow roll off a wall lands half over it, and can drive on. */
 static void test_slow_drop(void)
 {
-    static const PC_CONTROLS go = {1.0f, 0.0f, false, 0.0f, false};
+    static const PC_CONTROLS go = {.throttle = 1.0f};
     float x;
     int i;
 
@@ -148,7 +148,7 @@ static void test_pier(void)
 /* From just past its foot, up a ramp again. */
 static void test_climb(void)
 {
-    static const PC_CONTROLS go = {1.0f, 0.0f, false, 0.0f, false};
+    static const PC_CONTROLS go = {.throttle = 1.0f};
     int i;
 
     load(ISLAND "ramp 1395 0 0 200 90\n");
@@ -170,8 +170,8 @@ static float get_clearance(void)
 
 static void test_jump(void)
 {
-    static const PC_CONTROLS go = {1.0f, 0.0f, false, 0.0f, false};
-    static const PC_CONTROLS none = {0.0f, 0.0f, false, 0.0f, false};
+    static const PC_CONTROLS go = {.throttle = 1.0f};
+    static const PC_CONTROLS none = {.throttle = 0.0f};
     float highest = 0.0f, angle;
     int i, steps;
 
@@ -211,7 +211,7 @@ static void test_jump(void)
 /* What a driver would feel as a jerk, a launch or a lift. */
 static void test_no_jerks(void)
 {
-    static const PC_CONTROLS none = {0.0f, 0.0f, false, 0.0f, false};
+    static const PC_CONTROLS none = {.throttle = 0.0f};
     float highest = -PC_SEA_DROP, was[2];
     int i;
 
@@ -246,7 +246,7 @@ static void test_no_jerks(void)
 
 static void test_mound(void)
 {
-    static const PC_CONTROLS go = {1.0f, 0.0f, false, 0.0f, false};
+    static const PC_CONTROLS go = {.throttle = 1.0f};
     int i;
 
     load(ISLAND "ramp 1395 0 0 150 100 sand\n");

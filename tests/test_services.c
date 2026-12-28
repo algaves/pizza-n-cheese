@@ -10,8 +10,8 @@ static PC_LEVEL level;
 static PC_ROAD_NETWORK network;
 static PC_WORLD world;
 
-static const PC_CONTROLS idle, go = {1.0f, 0.0f, false, 0.0f, false},
-                          back = {-1.0f, 0.0f, false, 0.0f, false};
+static const PC_CONTROLS idle, go = {.throttle = 1.0f},
+                          back = {.throttle = -1.0f};
 
 static void load(const char *text)
 {

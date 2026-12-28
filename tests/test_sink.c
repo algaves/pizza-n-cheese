@@ -76,7 +76,7 @@ static void test_cuts(void)
 /* Half sunk it cannot drive out, and out in time it comes back whole. */
 static void test_controls(void)
 {
-    static const PC_CONTROLS none = {0}, go = {1.0f, 1.0f, false, 0.0f, false};
+    static const PC_CONTROLS none = {0}, go = {.throttle = 1.0f, .steering = 1.0f};
 
     load(ISLAND);
     put(1700.0f, 0.0f);
