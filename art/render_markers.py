@@ -1,8 +1,8 @@
 """Renders the guide of a round (DESIGN.md "Delivery markers"): in
-assets/icons/ mark_base.png, mark_door.png and mark_beach.png, which lie on the
-ground at a stop, always upright on the screen; in assets/hud/ arrow.png, which
-turns to the target, with arrow_base.png, arrow_door.png and arrow_beach.png to
-lay over it, never turned, and count_pizza.png and count_money.png for beside
+assets/icons/ mark_base.png, mark_door.png, mark_beach.png and mark_park.png,
+which lie on the ground at a stop, always upright on the screen; in assets/hud/ arrow.png, which
+turns to the target, with arrow_base.png, arrow_door.png and arrow_beach.png and
+arrow_park.png to lay over it, never turned, and count_pizza.png and count_money.png for beside
 the numbers.
 
     blender -b --factory-startup --python-exit-code 1 \\
@@ -33,10 +33,11 @@ bands, ring = parts["bands"], hud["ring"]
 WORLD_SKY, TENT = vehicle["build_sky"], hud["build_sky"]
 MATERIALS = hud["MATERIALS"]
 MATERIALS.update({
-    # The three kinds.
+    # The four kinds.
     "base": ((0.52, 0.010, 0.006), 0.0, 0.25, 1.0, 0.0),
     "door": ((1.0, 0.40, 0.012), 0.0, 0.25, 1.0, 0.0),
     "beach": ((0.0, 0.17, 0.20), 0.0, 0.25, 1.0, 0.0),
+    "park": ((0.045, 0.23, 0.020), 0.0, 0.25, 1.0, 0.0),
     "cream": ((0.95, 0.85, 0.65), 0.0, 0.25, 1.0, 0.0),
     "print": ((0.72, 0.014, 0.008), 0.0, 0.25, 1.0, 0.0),
     "kraft": ((0.52, 0.28, 0.10), 0.0, 0.5, 0.2, 0.0),
@@ -187,10 +188,23 @@ def parasol(b, at, size):
               bands(rows + 1, columns + 1, False), m.place, sharp=70.0)
 
 
+def tree(b, at, size):
+    """A round crown of three heaps on its trunk, on a mound of grass."""
+    m = Model(b, at, size, 70.0)
+    m.place = m.place @ Matrix.Translation((0, 0, -9.0))
+    m.lathe("wood", [(2.0, 0), (1.4, 2.0), (1.3, 8.0)], sides=24)
+    m.lathe("park", [(6.0, -0.2), (5.0, 0.8), (2.8, 1.6), (0.05, 2.0)])
+    for x, z, radius in ((-3.9, 8.6, 4.6), (3.9, 9.0, 4.8), (0.0, 12.4, 6.0)):
+        m.lathe("cream", [(radius * math.sin(math.pi * i / 12) + 0.02,
+                           -radius * math.cos(math.pi * i / 12))
+                          for i in range(13)], move(x, 0, z))
+
+
 # Each kind's symbol, and where its middle lies on a plate of radius 10.
 KINDS = {"base": (pizza_box, 0.8, (-0.5, -1.0)),
          "door": (house, 0.98, (-0.2, -0.3)),
-         "beach": (parasol, 0.86, (0.0, -0.4))}
+         "beach": (parasol, 0.86, (0.0, -0.4)),
+         "park": (tree, 0.86, (0.0, -0.4))}
 
 
 # --- The pictures, in units: px, but for the arrow's, of 1.5 px each.
@@ -283,16 +297,18 @@ PICTURES = {
     "mark_door": ("icons", lambda b: mark(b, "door", 12.0, 0.7), 32, "still"),
     "mark_beach": ("icons", lambda b: mark(b, "beach", 12.0, 0.7), 32,
                    "still"),
+    "mark_park": ("icons", lambda b: mark(b, "park", 12.0, 0.7), 32, "still"),
     "arrow": ("hud", arrow, 32, "turns"),
     "arrow_base": ("hud", lambda b: arrow_symbol(b, "base"), 32, "still"),
     "arrow_door": ("hud", lambda b: arrow_symbol(b, "door"), 32, "still"),
     "arrow_beach": ("hud", lambda b: arrow_symbol(b, "beach"), 32, "still"),
+    "arrow_park": ("hud", lambda b: arrow_symbol(b, "park"), 32, "still"),
     "count_pizza": ("hud", count_pizza, 24, "edged"),
     "count_money": ("hud", count_money, 24, "edged"),
 }
 
 # The marks of an order are also drawn large, from the van: more texels.
-FINER = {"mark_door": 2, "mark_beach": 2}
+FINER = {"mark_door": 2, "mark_beach": 2, "mark_park": 2}
 
 
 def edged(image, reach=3.4):

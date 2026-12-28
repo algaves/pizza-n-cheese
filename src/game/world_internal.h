@@ -201,6 +201,11 @@ void _pc_pay_order(PC_DELIVERY *d, int order, int price);
  * NULL.
  */
 const char *_pc_add_beach_stops(PC_WORLD *w);
+/* A place in the open, if a lane reaches it; false if there is no room left. */
+bool _pc_add_open_stop(PC_WORLD *w, const PC_VEC2 spot, bool park);
+/* park_find.c. After the beaches'. What did not fit, or NULL. */
+const char *_pc_add_park_stops(PC_WORLD *w, const PC_LEVEL *level,
+                               const PC_ROAD_NETWORK *network);
 /* walker_seat.c. Does what PC_WORLD.asked wants. */
 void _pc_use_request(PC_WORLD *w);
 /* True if the request was a boat's: boarded, or aboard and left or not. */
