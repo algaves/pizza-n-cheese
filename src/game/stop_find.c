@@ -7,7 +7,13 @@
 #define MAX_WALK 120.0f /* px from the door to the lane's middle */
 #define HALF 40.0f      /* of the stop, each side of the door */
 #define SIDE 24.0f      /* the lane must pass this near the door's line */
-#define OUTSIDE 7.0f   /* px from the wall to who stands at the door */
+/*
+ * From the wall to who stands at the door: out from under the awning and the
+ * roof, but on the pavement, this short of the lane's middle.
+ */
+#define OUTSIDE 28.0f
+#define LEAST_OUTSIDE 7.0f
+#define OFF_LANE 24.0f
 #define STEP 8.0f       /* px between the points of a lane that are tried */
 #define ACROSS 130.0f   /* px past that lane: a boulevard's other side */
 
@@ -65,7 +71,11 @@ static bool find_stop(PC_STOP *out, const PC_TRAFFIC_MAP *map,
         }
     }
     s->to = best + STEP;
-    pc_get_service_place(s, s->from + OUTSIDE, 0.0f, out->door);
+    pc_get_service_place(
+        s,
+        s->from + fmaxf(fminf(OUTSIDE, best - s->from - OFF_LANE),
+                        LEAST_OUTSIDE),
+        0.0f, out->door);
 
     return best < INFINITY;
 }

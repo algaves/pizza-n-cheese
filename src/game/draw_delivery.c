@@ -148,7 +148,10 @@ void _pc_draw_delivery_marks(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
     const PC_STOPS *stops = &scene->world.stops;
     int i;
 
-    if (d->state == PC_JOB_TO_BASE) {
+    /* The oven or the stack, then on a box of its own, marks the pizzeria. */
+    if (d->state == PC_JOB_TO_BASE &&
+        (d->oven_age < d->oven_steps ? scene->oven_art[0]
+                                     : scene->stack_art) == NULL) {
         for (i = 0; i < stops->base_count; i++) {
             draw_mark(g, scene, scope, &stops->bases[i], PC_STOP_MARK_BASE);
         }

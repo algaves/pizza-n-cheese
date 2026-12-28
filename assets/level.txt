@@ -3167,8 +3167,8 @@ parked familiar -2220 3393 114
 parked suv -2153 3427 114
 parked delivery_b -53 -313 270
 parked delivery_d -75 -287 270
-parked delivery_c 1388 744 182
-parked delivery_a 1221 756 182
+parked delivery_c 1388 730 182
+parked delivery_a 1213 756 182
 parked delivery_b -1991 3015 100
 parked delivery_d -2134 2919 100
 parked delivery_c 3247 -3397 0
@@ -3584,9 +3584,6 @@ prop palm 2119 1141
 prop palm 2012 854
 prop palm 1929 826
 prop palm 1466 763
-prop palm 1451 970
-prop palm 1379 971
-prop palm 1235 974
 prop palm 991 777
 prop palm 1010 985
 prop palm 919 786
@@ -3609,11 +3606,8 @@ prop basil -1082 -525
 prop basil -704 -539
 prop basil -420 -339
 prop basil -318 -531
-prop basil -37 -352
 prop basil -36 -548
-prop basil 41 -344
 prop basil 71 -537
-prop basil 136 -328
 prop basil 170 -521
 prop basil 726 -311
 prop basil 719 -507
@@ -3844,7 +3838,6 @@ prop fir 566 2891
 prop fir -3647 3007
 prop basil -3360 3031
 prop basil -2617 3016
-prop basil -2073 3003
 prop basil -1818 3034
 prop fir -1595 3045
 prop basil -400 2964
@@ -3989,11 +3982,9 @@ prop fir 2970 -3836
 prop basil 3179 -3781
 prop fir 3168 -3699
 prop fir 3134 -3633
-prop basil 3218 -3584
 prop fir 4017 -3580
 prop basil 3977 -3526
 prop fir 4080 -3506
-prop fir 3170 -3393
 prop basil 3000 -3214
 prop basil 2765 -2775
 prop fir 2963 -2802
@@ -4084,7 +4075,6 @@ prop basil -430 -721
 prop basil -479 -675
 prop basil -295 -559
 prop basil 181 -554
-prop basil 144 -237
 prop basil 407 74
 prop basil -115 -337
 prop basil -95 -204
@@ -4183,9 +4173,6 @@ prop basil -265 -53
 prop basil -226 -93
 prop basil -175 -125
 prop basil -114 -147
-prop basil -47 -159
-prop basil 21 -159
-prop basil 88 -147
 prop basil 149 -125
 prop basil 200 -93
 prop basil 239 -53
