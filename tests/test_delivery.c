@@ -369,19 +369,25 @@ static void test_oven(void)
     CHECK(d->oven_age < 4);
 }
 
-/* Takes the load at the first pizzeria and drives off with it. */
-static void set_out(PC_WORLD *w)
+/* In the van and gone from the first pizzeria: the round is given out. */
+static void leave_base(PC_WORLD *w)
 {
     PC_VEC2 away;
 
-    load(w);
-    wait_at(w, w->stops.bases[0].door, 2);
     w->walker.seat = PC_SEAT_DRIVING;
     w->walker.person.alive = false;
     away[0] = w->stops.bases[0].at[0] + 200.0f;
     away[1] = w->stops.bases[0].at[1];
     stand(w, away, 2);
     CHECK(w->delivery.state == PC_JOB_DELIVERING);
+}
+
+/* Takes the load at the first pizzeria and drives off with it. */
+static void set_out(PC_WORLD *w)
+{
+    load(w);
+    wait_at(w, w->stops.bases[0].door, 2);
+    leave_base(w);
 }
 
 /* Throws the first open order that there is. */
@@ -440,6 +446,50 @@ static void test_smaller_van(bool back)
     CHECK(d->state == PC_JOB_LOADING);
     CHECK(d->pizzas == 2 && d->order_count == 0);
     CHECK(world.parked_pizzas[slot] == 0);
+    leave_base(&world);
+    CHECK(d->order_count == 2 && d->orders[0].open && d->orders[1].open);
+}
+
+/* As the last, handed over on foot; then the swap while still at the door. */
+static void test_smaller_van_on_foot(bool loading)
+{
+    const PC_DELIVERY *d = &world.delivery;
+    int i, slot = -1;
+
+    load(&world);
+    for (i = 0; i < world.parked_count; i++) {
+        if (world.parked_damage[i].kind == PC_FLEET_DELIVERY_D) {
+            slot = i;
+        }
+    }
+    CHECK(slot >= 0);
+    if (slot < 0) {
+        return;
+    }
+    wait_at(&world, world.stops.bases[0].door, 2);
+    if (loading) {
+        _pc_swap_van(&world, slot);
+    }
+    leave_base(&world);
+    if (!loading) {
+        _pc_swap_van(&world, slot);
+    }
+    CHECK(d->order_count == (loading ? 2 : 3));
+    for (i = 0; i < 2; i++) {
+        const int order = pc_get_delivery_order(d);
+
+        CHECK(order >= 0);
+        if (order >= 0) {
+            wait_at(&world,
+                    pc_get_order_stop(&world.stops, &d->orders[order])->door,
+                    200);
+        }
+    }
+    CHECK(d->pizzas == 0 && d->delivered == 2);
+    CHECK(d->state == (loading ? PC_JOB_TO_BASE : PC_JOB_DELIVERING));
+    world.delivery.oven_age = world.delivery.oven_steps;
+    wait_at(&world, world.stops.bases[0].door, 2);
+    CHECK(d->state == PC_JOB_LOADING && d->pizzas == 2);
 }
 
 int main(void)
@@ -455,5 +505,7 @@ int main(void)
     test_oven();
     test_smaller_van(false);
     test_smaller_van(true);
+    test_smaller_van_on_foot(false);
+    test_smaller_van_on_foot(true);
     return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }
