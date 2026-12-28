@@ -133,7 +133,6 @@ static void begin(PC_WORLD *w, PC_SEAT seat, int side)
     walker->phase = walker->step = walker->door = 0;
     walker->column = -1;
     walker->speed = 0.0f;
-    walker->held = false;
     walker->boxes = walker->carrying;
     walker->z = w->car_z;
 }

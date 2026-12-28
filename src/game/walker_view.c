@@ -29,7 +29,14 @@ void _pc_update_view(PC_WORLD *w, float dt)
         return;
     }
     stand_in(w, &him);
-    pc_update_camera(&w->view, &him, dt);
+    /* On foot the view does not turn: a key is always the same way. */
+    {
+        const float angle = w->view.angle;
+
+        pc_update_camera(&w->view, &him, dt);
+        w->view.angle = angle;
+        w->view.spin = 0.0f;
+    }
 }
 
 void pc_snap_view(PC_WORLD *w)
