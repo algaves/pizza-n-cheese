@@ -1371,7 +1371,7 @@ own.
   (16, 24, 51): its corners are at along -2 and 34, left 15 and 33, and up 41.8
   at along -2 and 60.2 at along 34. The picture's right is along, its top left.
   The face is always seen. The lens goes over it at the same four corners. The
-  lamps' middles are at along 24.9 (red, the highest and farthest), 16 and 7.1.
+  lamps' middles are at along 24.5 (red, the highest and farthest), 15.7 and 7.
 
 **Trees**, all upright over the foot; the canopy hides the pot from right above:
 
@@ -1391,7 +1391,7 @@ turned. Posts: 4 * 4 headings as before, turned.
 |---|---|---|---|
 | `tree_<name>_shadow.png` | 512 * 128 | 96 px, 128 texels | (24, 24) east, south |
 | `signal_shadow.png` | 560 * 560 | 140 px, 140 texels | (17, 23) along, left |
-| `lamp_shadow.png` | 448 * 448 | 112 px, 112 texels | (0, 20) along, left |
+| `lamp_shadow.png` | 448 * 448 | 112 px, 112 texels | (0, 15) along, left |
 | `lamp_double_shadow.png` | 592 * 592 | 148 px, 148 texels | (0, 0) |
 
 - **Order:** shadows, then feet and pots, under the vehicles; over them the
