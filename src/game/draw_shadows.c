@@ -135,4 +135,5 @@ void _pc_draw_shadows(PC_GRAPHICS *g, const PC_STAGE *s,
         _pc_draw_player_shadow(g, scene, scope);
     }
     _pc_draw_tree_bases(g, scene, scope);
+    _pc_draw_post_feet(g, scene, scope);
 }
