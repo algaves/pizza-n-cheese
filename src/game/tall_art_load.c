@@ -9,7 +9,7 @@
 #include "pc/image.h"
 
 #include "drive_scene_internal.h"
-#include "tall_art_internal.h"
+#include "prop_art_internal.h"
 
 static PC_TEXTURE *load(PC_GRAPHICS *g, const char *name, bool *broken)
 {

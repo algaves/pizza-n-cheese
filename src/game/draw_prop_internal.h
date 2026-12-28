@@ -47,6 +47,28 @@ void _pc_draw_strip(PC_GRAPHICS *g, const PC_TEXTURE *texture,
                     float width);
 
 /*
+ * A flat post's cell, in world pixels, along the traffic's way and to its left
+ * (see DESIGN.md): its size, and its middle from the foot.
+ */
+typedef struct _PC_POST {
+    float width, height, along, left;
+} _PC_POST;
+
+/*
+ * draw_flat_posts.c: the cell of the heading, of 4 by 4, if it is in sight;
+ * nothing without its texture.
+ */
+void _pc_draw_post(PC_GRAPHICS *g, const PC_TEXTURE *atlas, _PC_POST place,
+                   const PC_VEC2 foot, float degrees, const _PC_SCOPE *scope);
+/* One without height, or its shadow. */
+void _pc_draw_flat_lamp(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                        bool shadow, const PC_PROP *lamp,
+                        const _PC_SCOPE *scope);
+void _pc_draw_flat_signal(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
+                          bool shadow, const PC_LIGHT *light, int lit,
+                          const _PC_SCOPE *scope);
+
+/*
  * draw_tall_posts.c: everything over the foot. The pole is drawn from the
  * height base, over what hides it below.
  */
@@ -67,6 +89,12 @@ void _pc_draw_signal_head(PC_GRAPHICS *g, const PC_POST_PARTS *art,
  */
 float _pc_get_hidden_height(const PC_DRIVE_SCENE *scene, const PC_VEC2 point,
                             const PC_VEC2 eye);
+/*
+ * True if a post goes under the buildings: its head is hidden, or all of its
+ * pole. Else base is up to where the pole is, to be left out.
+ */
+bool _pc_is_post_behind(const PC_DRIVE_SCENE *scene, const PC_VEC2 foot,
+                        const PC_VEC2 head, const PC_VEC2 eye, float *base);
 
 /* Where a tree's canopy is drawn, its cell's side, and the pictures'. */
 void _pc_place_canopy(const PC_TREE_ART *art, const PC_PROP *tree,

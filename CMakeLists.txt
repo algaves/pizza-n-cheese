@@ -331,7 +331,7 @@ add_library(pc_demo STATIC
     src/game/draw_damage.c
     src/game/draw_door.c
     src/game/door_art_load.c
-    src/game/draw_lights.c
+    src/game/draw_lights.c src/game/draw_flat_posts.c
     src/game/draw_tall_posts.c src/game/draw_signal_head.c
     src/game/post_hidden.c src/game/prop_view.c
     src/game/draw_roof.c
@@ -373,6 +373,7 @@ add_library(pc_demo STATIC
     src/game/drive_scene_ground.c
     src/game/drive_scene_sound.c
     src/game/prop_art_load.c src/game/tall_art_load.c
+    src/game/tree_art_load.c
     src/game/station_art_load.c src/game/draw_station.c
     src/game/draw_items.c
     src/game/person_art_load.c src/game/draw_people.c

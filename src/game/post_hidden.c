@@ -12,6 +12,9 @@
 #define DEG_TO_RAD 0.017453293f
 #define MARGIN 3.0f /* for the eaves and the widths */
 #define STEP 2.0f   /* between the points that are tried */
+/* A building that hides a post's head up to here takes the whole post. */
+#define HEAD_UP 45.0f
+#define POLE_TOP 39.0f
 
 static bool is_inside(const PC_BUILDING *b, const PC_VEC2 point)
 {
@@ -67,4 +70,19 @@ float _pc_get_hidden_height(const PC_DRIVE_SCENE *scene, const PC_VEC2 point,
                        hide(&scene->level.buildings[found[i]], point, eye));
     }
     return height;
+}
+
+bool _pc_is_post_behind(const PC_DRIVE_SCENE *scene, const PC_VEC2 foot,
+                        const PC_VEC2 head, const PC_VEC2 eye, float *base)
+{
+    bool behind;
+
+    *base = _pc_get_hidden_height(scene, foot, eye);
+    /* With no pole left the arm would hang in the air over the roof. */
+    behind = *base >= POLE_TOP ||
+             _pc_get_hidden_height(scene, head, eye) > HEAD_UP;
+    if (behind) {
+        *base = 0.0f; /* it is drawn whole: the buildings cover it */
+    }
+    return behind;
 }

@@ -20,9 +20,6 @@ static void draw_pole(PC_GRAPHICS *g, const PC_POST_PARTS *art,
     const float v[2] = {0.0f, 1.0f - base / POLE_TOP};
     PC_VEC2 points[2];
 
-    if (base >= POLE_TOP) {
-        return;
-    }
     _pc_project_prop(points[0], foot, POLE_TOP, eye);
     _pc_project_prop(points[1], foot, base, eye);
     _pc_draw_strip(g, art->pole, (const PC_VEC2 *)points, v, 2, STRIP);

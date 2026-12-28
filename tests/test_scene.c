@@ -1121,7 +1121,7 @@ int main(void)
         test_picture(g, target);
         test_traffic(g, target);
         test_lights(g, target);
-    test_hidden_posts();
+        test_hidden_posts();
         test_trees(g, target);
         test_missing_pictures(g, target);
         test_lamps(g, target);
