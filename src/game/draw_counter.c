@@ -15,7 +15,7 @@ static void put_cell(const _PC_DIAL *d, PC_HUD picture, float x, float from,
                  (from + width) / ATLAS, 1.0f);
 }
 
-void _pc_draw_counter(const _PC_DIAL *d, const PC_WORLD *w)
+void _pc_draw_time_left(const _PC_DIAL *d, const PC_WORLD *w)
 {
     const int order = pc_get_delivery_order(&w->delivery);
     PC_HUD digits;

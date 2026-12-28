@@ -7,8 +7,37 @@
 #include <stdio.h>
 
 #include "app_internal.h"
+#include "sdl_internal.h"
 #include "pc/input.h"
 #include "pc/system.h"
+
+/* What is done once, not held: the key that the button stands for, or 0. */
+static int get_button_key(Uint8 button)
+{
+    switch (button) {
+    case SDL_GAMEPAD_BUTTON_NORTH:
+        return 'f';
+    case SDL_GAMEPAD_BUTTON_SOUTH:
+        return '\r';
+    case SDL_GAMEPAD_BUTTON_DPAD_LEFT:
+        return 'a';
+    case SDL_GAMEPAD_BUTTON_DPAD_RIGHT:
+        return 'd';
+    default:
+        return 0;
+    }
+}
+
+static void press_key(int code)
+{
+    PC_EVENT pushed = {0};
+
+    if (code != 0) {
+        pushed.type = PC_EVENT_KEY_DOWN;
+        pushed.code = code;
+        pc_push_event(&_pc_program.stage.events, &pushed);
+    }
+}
 
 /* The textures went with the device: load everything the app loaded again. */
 static bool reload_app(void)
@@ -52,17 +81,23 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event)
                            : event->wheel.y;
         pc_push_event(&_pc_program.stage.events, &pushed);
     }
-    /* The top face button is the F key: what is done once, not held. */
-    if (event->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN &&
-        event->gbutton.button == SDL_GAMEPAD_BUTTON_NORTH) {
+    if (event->type == SDL_EVENT_MOUSE_BUTTON_DOWN &&
+        event->button.button == SDL_BUTTON_LEFT) {
+        SDL_Event at = *event; /* in the renderer's pixels */
         PC_EVENT pushed = {0};
 
-        pushed.type = PC_EVENT_KEY_DOWN;
-        pushed.code = 'f';
+        SDL_ConvertEventToRenderCoordinates(
+            _pc_get_graphics_renderer(_pc_program.graphics), &at);
+        pushed.type = PC_EVENT_CLICK;
+        pushed.code = (int32_t)at.button.x;
+        pushed.value = at.button.y;
         pc_push_event(&_pc_program.stage.events, &pushed);
     }
+    if (event->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
+        press_key(get_button_key(event->gbutton.button));
+    }
     if (event->type == SDL_EVENT_KEY_DOWN || event->type == SDL_EVENT_KEY_UP) {
-        const SDL_Keycode key = event->key.key;
+        SDL_Keycode key = event->key.key;
 
         if (key == SDLK_ESCAPE) {
             return SDL_APP_SUCCESS;
@@ -77,6 +112,14 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event)
             }
 #endif
             return SDL_APP_CONTINUE;
+        }
+        /* These have keycodes of 128 or more, or none below: stand in. */
+        if (key == SDLK_LEFT) {
+            key = 'a';
+        } else if (key == SDLK_RIGHT) {
+            key = 'd';
+        } else if (key == SDLK_KP_ENTER) {
+            key = '\r';
         }
         if (!event->key.repeat && key != SDLK_UNKNOWN && key < 128) {
             PC_EVENT pushed = {0};

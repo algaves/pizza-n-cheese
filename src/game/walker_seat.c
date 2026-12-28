@@ -28,12 +28,18 @@ static bool is_animated(const PC_WORLD *w, int kind)
     return (w->walker.doors & (1u << kind)) != 0;
 }
 
+/* The one chosen at the start. */
+static PC_PERSON_KIND courier(const PC_WORLD *w)
+{
+    return w->walker.man ? PC_PERSON_COURIER_MAN : PC_PERSON_COURIER_WOMAN;
+}
+
 static void stand_up(PC_WORLD *w, const PC_VEC2 at)
 {
     PC_PERSON *p = &w->walker.person;
 
     memset(p, 0, sizeof(*p));
-    p->kind = PC_PERSON_COURIER_WOMAN;
+    p->kind = courier(w);
     p->alive = true;
     p->state = PC_PERSON_WALKING;
     p->move = PC_MOVE_STAND;
@@ -56,7 +62,7 @@ bool pc_get_out(PC_WORLD *w)
     if (pc_is_on_foot(w) || !is_standing(w)) {
         return false;
     }
-    p->kind = PC_PERSON_COURIER_WOMAN; /* whose radius the room is for */
+    p->kind = courier(w); /* whose radius the room is for */
     _pc_find_movers(w, &movers);
     for (side = 0; side < 2; side++) {
         _pc_get_door_point((PC_FLEET_KIND)w->car_damage.kind, side,
@@ -90,7 +96,7 @@ static void get_out(PC_WORLD *w)
     if (!is_standing(w)) {
         return;
     }
-    w->walker.person.kind = PC_PERSON_COURIER_WOMAN;
+    w->walker.person.kind = courier(w);
     _pc_find_movers(w, &movers);
     side = _pc_choose_door(w, &movers, &w->car.collider, kind, 0);
     if (side < 0) {

@@ -10,6 +10,7 @@
 #include "pc/color.h"
 
 struct PC_GRAPHICS;
+struct PC_IMAGE;
 
 typedef struct PC_FONT PC_FONT;
 
@@ -25,5 +26,16 @@ void pc_destroy_font(PC_FONT *font);
  */
 void pc_draw_font_text(struct PC_GRAPHICS *g, const PC_FONT *font, int x, int y,
                        const char *text);
+/* In pixels, as pc_draw_font_text advances. */
+int pc_get_font_width(const PC_FONT *font, const char *text);
+/* From a line's top to the middle of its "H": where the font's middle is. */
+float pc_get_font_middle(const PC_FONT *font);
+/*
+ * One line of the font <name> as a picture, cut to the height of its capitals
+ * and reduced by scale, at most 1: for large lettering shown smaller. NULL on
+ * failure.
+ */
+struct PC_IMAGE *pc_create_text_image(const char *name, PC_COLOR color,
+                                      const char *text, float scale);
 
 #endif

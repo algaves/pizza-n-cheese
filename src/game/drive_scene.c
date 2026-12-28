@@ -102,6 +102,7 @@ static bool init_scene(PC_STAGE *s)
                 scene->world.boats.ashore);
     }
     scene->world.walker.doors = _pc_get_doors(scene);
+    scene->world.walker.man = scene->start.man;
     if (pc_get_out(&scene->world)) { /* he starts beside the van */
         pc_snap_view(&scene->world);
     }
@@ -151,6 +152,14 @@ static void step_scene(PC_STAGE *s, const PC_CONTROLS *input, float dt)
     const PC_CONTROLS *driven; /* what the van hears of them */
 
     (void)dt; /* always PC_STEP_MS, as pc_step_world's */
+    if (scene->start.open) { /* the world waits behind it */
+        _pc_step_start(scene, input);
+        _pc_step_ground(scene); /* the window may be resized */
+        if (scene->instrument.sources[0] != NULL) {
+            _pc_fit_instrument(scene, scene->ground.graphics);
+        }
+        return;
+    }
     scene->previous_view = scene->world.view;
     pc_step_world(&scene->world, input);
     if (scene->world.sunk) { /* a cut: nothing is between the two places */
@@ -197,6 +206,8 @@ static void handle_event(PC_STAGE *s, const PC_EVENT *event)
     if (event->type == PC_EVENT_KEY_DOWN && event->code == 'm') {
         scene->muted = !scene->muted;
         pc_set_audio_muted(scene->audio, scene->muted);
+    } else if (scene->start.open) {
+        _pc_handle_start(scene, event);
     } else if (event->type == PC_EVENT_KEY_DOWN && event->code == 'u') {
         scene->instrument.miles = !scene->instrument.miles;
     } else if (event->type == PC_EVENT_KEY_DOWN && event->code == 'r') {

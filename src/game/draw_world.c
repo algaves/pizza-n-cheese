@@ -233,6 +233,9 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
     int width, height, count, i;
 
     _pc_send_sound(scene);
+    if (scene->start.open) { /* still: nothing is between two steps */
+        alpha = 1.0f;
+    }
     pc_mix_camera(&scene->previous_view, &scene->world.view, alpha, &camera);
     zoom = _pc_get_view_zoom(g, &camera, &radius);
     if (zoom <= 0.0f) {
@@ -343,4 +346,7 @@ void _pc_draw_drive_scene(const PC_STAGE *s, float alpha, void *context)
         _pc_draw_instrument(g, scene, pose.position, pose.angle, camera.angle);
     }
     _pc_draw_delivery_guide(g, scene, &scope);
+    if (scene->start.open) {
+        _pc_draw_start(g, scene);
+    }
 }

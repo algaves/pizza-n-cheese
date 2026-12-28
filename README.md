@@ -137,7 +137,12 @@ The window can be resized: the view scales with it, so the same area is seen,
 larger, and a wider window sees more to the sides. In a browser the game
 fills the tab and F11 is the browser's own fullscreen (Alt+Enter does nothing there).
 
-The game starts with you on foot beside the van. Press F by it to get in (it
+The game opens with a window where you choose your courier, a woman (chosen at
+first) or a man: A and D, the arrows, the stick or the directional pad, or a
+click on a portrait; ENTER, the gamepad's bottom face button or a click on ENTER
+starts. The world waits behind it.
+
+The game then starts with you on foot beside the van. Press F by it to get in (it
 answers after a second), and F again, standing still, to get out. On foot the
 same keys walk and turn you: keep the throttle held to run. Walls, buildings and
 deep water stop you, a beach's wall does not, the traffic waits for you, and a

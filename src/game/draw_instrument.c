@@ -108,7 +108,7 @@ void _pc_draw_instrument(PC_GRAPHICS *g, const PC_DRIVE_SCENE *scene,
         _pc_put_dial(&d, PC_HUD_MPH, 0.0f, 1.0f);
     }
     draw_zones(&d, &w->car_damage);
-    _pc_draw_counter(&d, w);
+    _pc_draw_time_left(&d, w);
     _pc_turn_dial(&d, PC_HUD_NEEDLE, -53.0f, 53.0f, 8.0f, 30.0f,
                   -100.0f + 200.0f * w->fuel);
     _pc_turn_dial(&d, PC_HUD_NEEDLE, 53.0f, 53.0f, 8.0f, 30.0f,

@@ -116,7 +116,7 @@ bool pc_load_drive_scene(void *state, PC_GRAPHICS *g, PC_AUDIO *audio)
             _pc_load_oven(scene, g) &&
             _pc_load_buildings(scene, g) &&
             _pc_load_people(scene, g) && _pc_load_boats(scene, g) &&
-            _pc_load_instrument(scene, g))) {
+            _pc_load_instrument(scene, g) && _pc_load_start(scene, g))) {
         return false;
     }
     _pc_place_posts(scene);
@@ -130,6 +130,7 @@ void pc_unload_drive_scene(void *state)
     int i;
 
     _pc_unload_sound(scene);
+    _pc_unload_start(scene);
     pc_destroy_voice(scene->boulder_voice);
     pc_destroy_sample(scene->boulder_sample);
     pc_destroy_texture(scene->car_texture);

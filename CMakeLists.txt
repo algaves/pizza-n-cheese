@@ -150,6 +150,7 @@ set_project_warnings(pc_entity)
 # the two share each other's opaque types (src/hardware/sdl_internal.h).
 add_library(pc_hardware STATIC
     src/drawable/font.c
+    src/drawable/font_image.c
     src/drawable/image.c
     src/drawable/image_reduce.c
     src/drawable/shape.c
@@ -356,6 +357,11 @@ add_library(pc_demo STATIC
     src/game/draw_trees.c
     src/game/draw_walls.c
     src/game/draw_world.c
+    src/game/start_window.c
+    src/game/start_bulbs.c
+    src/game/start_compose.c
+    src/game/start_draw.c
+    src/game/ui_piece.c
     src/game/drive_scene.c
     src/game/drive_scene_bake.c
     src/game/drive_scene_load.c
@@ -492,6 +498,11 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_project_test(decks pc_demo)
     target_include_directories(test_decks PRIVATE src/game)
     add_dependencies(test_decks assets)
+    add_project_test(start pc_demo)
+    add_dependencies(test_start city_assets)
+    target_include_directories(test_start PRIVATE src/game)
+    set_target_properties(test_start PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}/city)
     add_project_test(vehicle_sound pc_game)
     target_include_directories(test_vehicle_sound PRIVATE src/game)
     target_compile_definitions(test_vehicle_sound PRIVATE

@@ -60,6 +60,18 @@ bool _pc_get_visible_pose(const PC_NODE *node, const _PC_SCOPE *scope,
 /* Turns and moves the polygon from its own pose to the given one. */
 void _pc_draw_posed_polygon(PC_GRAPHICS *g, const PC_POLYGON *shape,
                             const PC_POSE *pose, PC_COLOR color);
+/* The courier's atlases, those of scene->start.man; false if one is broken. */
+bool _pc_load_walker(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
+void _pc_unload_walker(PC_DRIVE_SCENE *scene);
+
+/* The start window. Loading does nothing while it is closed. */
+bool _pc_load_start(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g);
+void _pc_unload_start(PC_DRIVE_SCENE *scene);
+/* Instead of the world's step, and of its events, while it is open. */
+void _pc_step_start(PC_DRIVE_SCENE *scene, const PC_CONTROLS *input);
+void _pc_handle_start(PC_DRIVE_SCENE *scene, const PC_EVENT *event);
+void _pc_draw_start(PC_GRAPHICS *g, PC_DRIVE_SCENE *scene);
+
 void _pc_draw_shadows(PC_GRAPHICS *g, const PC_STAGE *s,
                       const _PC_SCOPE *scope);
 /* The player's own; nothing aboard. */

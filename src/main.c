@@ -6,6 +6,7 @@ bool pc_configure_app(PC_APP *app)
 {
     static PC_DRIVE_SCENE scene;
 
+    scene.start.open = true; /* first, choose the courier */
     app->title = "Pizza 'n' Cheese";
     app->scene = &pc_drive_scene;
     app->state = &scene;

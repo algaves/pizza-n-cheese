@@ -11,7 +11,7 @@
 
 #include "drive_scene_internal.h"
 
-/* a walk is 4.2 MB, a run 2.1, a beach 12.8; the courier's are among them */
+/* a walk is 4.2 MB, a run 2.1, a beach 12.8 */
 #define MOST_BYTES (115L * 1000000L)
 
 /* False if the picture is broken; a missing one is not drawn. */
@@ -36,29 +36,50 @@ static bool load_picture(PC_TEXTURE **texture, PC_GRAPHICS *g,
     return *texture != NULL;
 }
 
-/* The player's own, apart from the level's cast. */
-static bool load_walker(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g, long *bytes)
+/* The player's own, apart from the level's cast: the chosen courier's. */
+bool _pc_load_walker(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
 {
-    static const char *const names[2] = {"person_courier_woman_free",
-                                         "person_courier_woman"};
+    static const char *const names[2][2] = {
+        {"person_courier_woman_free", "person_courier_woman"},
+        {"person_courier_man_free", "person_courier_man"}};
     static const char *const suffixes[2] = {"", "_run"};
+    long bytes = 0;
     int i, atlas;
 
+    _pc_unload_walker(scene);
     for (i = 0; i < 2; i++) {
         for (atlas = 0; atlas < 2; atlas++) {
-            if (!load_picture(&scene->walker_art[i][atlas], g, names[i],
-                              suffixes[atlas], bytes)) {
+            if (!load_picture(&scene->walker_art[i][atlas], g,
+                              names[scene->start.man][i], suffixes[atlas],
+                              &bytes)) {
                 fprintf(stderr, "A picture of the courier is broken\n");
                 return false;
             }
         }
     }
-    if (!load_picture(&scene->walker_van, g, names[1], "_van", bytes)) {
+    if (!load_picture(&scene->walker_van, g, names[scene->start.man][1],
+                      "_van", &bytes)) {
         fprintf(stderr, "A picture of the courier is broken\n");
         return false;
     }
     return strcmp(pc_get_graphics_name(g), "software") == 0 ||
-           load_picture(&scene->walker_shadow, g, "person_shadow", "", bytes);
+           load_picture(&scene->walker_shadow, g, "person_shadow", "", &bytes);
+}
+
+void _pc_unload_walker(PC_DRIVE_SCENE *scene)
+{
+    int i, atlas;
+
+    for (i = 0; i < 2; i++) {
+        for (atlas = 0; atlas < 2; atlas++) {
+            pc_destroy_texture(scene->walker_art[i][atlas]);
+        }
+    }
+    memset(scene->walker_art, 0, sizeof(scene->walker_art));
+    pc_destroy_texture(scene->walker_van);
+    scene->walker_van = NULL;
+    pc_destroy_texture(scene->walker_shadow);
+    scene->walker_shadow = NULL;
 }
 
 bool _pc_load_people(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
@@ -72,7 +93,7 @@ bool _pc_load_people(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
     bool bathers = false;
     int i, atlas;
 
-    if (!load_walker(scene, g, &bytes)) {
+    if (!_pc_load_walker(scene, g)) {
         return false;
     }
     if (level->people_count == 0) {
@@ -124,14 +145,5 @@ void _pc_unload_people(PC_DRIVE_SCENE *scene)
     }
     pc_destroy_texture(scene->person_shadow);
     scene->person_shadow = NULL;
-    for (kind = 0; kind < 2; kind++) {
-        for (atlas = 0; atlas < 2; atlas++) {
-            pc_destroy_texture(scene->walker_art[kind][atlas]);
-        }
-    }
-    memset(scene->walker_art, 0, sizeof(scene->walker_art));
-    pc_destroy_texture(scene->walker_van);
-    scene->walker_van = NULL;
-    pc_destroy_texture(scene->walker_shadow);
-    scene->walker_shadow = NULL;
+    _pc_unload_walker(scene);
 }
