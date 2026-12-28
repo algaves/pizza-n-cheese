@@ -168,6 +168,7 @@ once door_open 2 shot delivery open 1
 once door_close 2 shot delivery close 1
 once doorbell 2 chime delivery door_bell 1
 once hand_bell 2 chime delivery hand_bell 1
+once pizza_toss 2 shot delivery toss 1
 quality=0 # long and played low, or plain notes
 find_start sea_open water "" ./water sea_open.wav sea 8.7
 find_start sea_shore water "" ./water sea_shore.wav shore 11.3
