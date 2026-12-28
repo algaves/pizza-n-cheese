@@ -1961,7 +1961,8 @@ two steps, by a half-faded copy.
 | `icons/mark_door.png` | 256 x 256 | 32 px cell, ring 24 px across | on the ground at an order's door |
 | `icons/mark_beach.png` | 256 x 256 | 32 px cell, ring 24 px across | on the ground at a beach order |
 | `icons/mark_park.png` | 256 x 256 | 32 px cell, ring 24 px across | on the ground at a park's or square's order |
-| `effects/pizza_toss.png` | 96 x 96 | the box fills 94%; scaled by the engine | the box in flight, closed, from straight above; `art/render_toss.py` |
+| `effects/pizza_flight.png` | 1536 x 768 | see "The box in flight" | the box thrown from the van; `art/render_toss.py` |
+| `effects/pizza_toss.png` | 96 x 96 | the box fills 94%; spun and scaled by the engine | the earlier flat box; shown only while `pizza_flight.png` is missing or not drawn yet |
 | `hud/arrow.png` | 128 x 128 | 48 x 48 px times the instrument's scale `s` | at the window's edge; points to +x, turned to the target |
 | `hud/arrow_base.png`, `arrow_door.png`, `arrow_beach.png`, `arrow_park.png` | 128 x 128 | the same | the symbol, over the arrow, never turned |
 | `hud/count_pizza.png`, `count_money.png` | 96 x 96 | 24 x 24 px times `s` | beside the numbers: a pizza box, a gold coin with a slice |
@@ -1971,6 +1972,80 @@ two steps, by a half-faded copy.
 - An order that closes takes its mark and arrow away.
 - Without a picture the plain shape is drawn.
 - Over the counts, once there is one, the pizzas delivered since the start: the words "DELIVERED n".
+
+### The box in flight
+
+`effects/pizza_flight.png` (#175): the closed box as a solid, an ivory lid with the pizza
+and a red line round it, its sides and the kraft tray under it. It spins once on the way
+and sways, up to 46 degrees, so that its sides come into view. Indexed, straight alpha;
+4.7 MB once loaded.
+
+- **Sheet:** 16 columns by 8 rows of 96 x 96 texels. The box's middle is the cell's.
+- **Row, heading:** row `r` is a flight towards `r * 45` degrees clockwise from east *in the
+  world*: `r = round(heading / 45) mod 8`. Draw the cell as a quad in world axes, turned
+  only by what is left, `heading - 45 r`, 22.5 degrees at most. The sun stays right, and the
+  camera's turn is the quad's own.
+- **Column, way gone:** `min(15, floor(16 t))`, `t` from 0 at the van to 1 in the hands. No
+  other spin: the engine's own is for the flat picture alone. Column 0 is level and square
+  to the way, and follows 15, so a long flight may go round twice, `floor(32 t) mod 16`:
+  use it from 100 steps on.
+- **Size:** the cell is 1.5 times the box's side. The side is 7 px, as in the hands, at both
+  ends and 17.5 half way: `7 * (1 + 6 t (1 - t))`, times the height's scale. So the cell is
+  10.5 to 26.3 px. It must not land larger than 7, or it shrinks when it is caught.
+- **Where it ends:** in the customer's hands, 6.5 px from the feet towards the thrower. The
+  step in which it lands it is not drawn any more, and the customer shows column 4.
+- **Shadow:** `sprites/person_shadow.png`, 10 px, on the ground under it, (2.5, 2.5) px south
+  east at the ends and up to 6 px more half way. On the CPU renderer the plain diamond.
+- **CPU renderer:** an upright copy, never turned, the row from the heading *on the screen*,
+  as with people.
+
+### The customers
+
+Somebody waits at every order and catches the box (#175). By `art/render_catch.py`:
+
+    blender -b --factory-startup -P art/render_catch.py -- [NAME ...]
+
+`sprites/person_<name>_catch.png`: 512 x 1024, 8 columns by 16 rows, in the format of
+"People" (64 texel cells of 24 px, pivot between the feet, the same rows, light, renderers
+and shadow). The sheets stand alone: nobody needs their walk to be a customer.
+
+| Who | Where | Why |
+|---|---|---|
+| `shopper`, without his bags | doors | at home, his empty hands show; magenta reads on paving |
+| `parasol`, without parasol or bag | doors | small and white-haired, unlike him; lavender |
+| `student`, without her backpack | doors, parks | young; yellow reads on grass and paving |
+| `sunhat` | parks | dressed to be outdoors; coral and turquoise |
+| `twopiece`, `strawhat` | beaches | in swimwear; both sunbathe in the shipped level, so one can get up from the towel |
+
+An order keeps its customer, chosen from its place and not at random each time. 2 MB each
+once loaded, 12 MB for all six; a level without beach orders does not need the last two. The
+web page must preload them by name, as the couriers'.
+
+The person looks at the thrower: the heading is from the feet to the van, or to the courier
+on foot, and while a box is in the air it is the flight's plus 180 degrees, and stays so.
+
+| Column | Frame | Shown |
+|---|---|---|
+| 0 | waiting | while the order is open |
+| 1 | waving, the right arm out | in turn with 0, 0.3 s each, four times, when the van comes within 200 px and every 4 s while it is near |
+| 2 | ready: knees bent, both hands out | from the throw |
+| 3 | reaching up, on the toes | the last 16 steps of the flight |
+| 4 | caught, the box at arm's length | from the step it lands, for 10 steps |
+| 5 | its weight taken, knees bent, leaning back | 20 steps |
+| 6 | holding it, looking at the pizza | 1.5 s |
+| 7 | holding it, looking up at the player | then, in turn with 6, 1.5 s each |
+
+- **Timing:** 2 and 3 are counted back from the landing, so they fit the shortest flight, 48
+  steps. The throw, its length and the pay do not change.
+- **The box's middle**, px ahead of the feet for everybody whatever their size: 6.5 in column
+  4, 5.4 in 5 and 5.8 in 6 and 7. It is level and square to the heading, 7 px a side.
+- **Where:** the feet at the order's place (the door's, or the towel's middle; there leave
+  the sunbather out). The box flies to 6.5 px before them.
+- **Before and after:** the order closes at the throw, but its customer stays, holding the
+  box, until out of sight. There is no picture of leaving with it.
+- **On foot:** the courier hands it over with 2 as he comes within 30 px, then 5, 6 and 7;
+  nothing flies. He should stop 12 px short of the customer, so that they do not overlap.
+- **Missing picture:** nobody is drawn, and the box still lands.
 
 ## Icons
 
