@@ -210,7 +210,7 @@ static void test_open(bool park)
 static void test_mark_fade(void)
 {
     static const PC_CONTROLS held = {.handbrake = true};
-    uint8_t faded[PC_MAX_PIZZAS] = {0};
+    uint8_t faded[PC_MAX_PIZZAS] = {0}, bases[PC_MAX_BASES] = {0};
     const PC_DELIVERY *d = &world.delivery;
     const PC_STOP *stop;
     PC_VEC2 outside;
@@ -221,40 +221,51 @@ static void test_mark_fade(void)
     outside[1] = stop->at[1];
     stand(&world, stop->at, 1);
     for (i = 1; i <= _PC_FADE_STEPS + 5; i++) {
-        _pc_step_mark_fade(faded, &world);
+        _pc_step_mark_fade(faded, bases, &world);
         CHECK(faded[0] == (i < _PC_FADE_STEPS ? i : _PC_FADE_STEPS));
     }
     stand(&world, outside, 1);
     for (i = 0; i < _PC_FADE_STEPS; i++) {
-        _pc_step_mark_fade(faded, &world);
+        _pc_step_mark_fade(faded, bases, &world);
     }
     CHECK(faded[0] == 0);
 
     /* Hidden, the horn throws all the same, and the closed order resets. */
     stand(&world, stop->at, 1);
     for (i = 0; i < _PC_FADE_STEPS; i++) {
-        _pc_step_mark_fade(faded, &world);
+        _pc_step_mark_fade(faded, bases, &world);
     }
     honk(&world, stop->at);
     CHECK(d->delivered == 1);
-    _pc_step_mark_fade(faded, &world);
+    _pc_step_mark_fade(faded, bases, &world);
     CHECK(faded[0] == 0);
 
     /* On foot it is the door's ring, not the lane's. */
     order_open(0);
     world.walker.seat = PC_SEAT_ON_FOOT;
     wait_at(&world, stop->at, 1);
-    _pc_step_mark_fade(faded, &world);
+    _pc_step_mark_fade(faded, bases, &world);
     CHECK(faded[0] == 0);
     wait_at(&world, stop->door, 1);
     for (i = 0; i < _PC_FADE_STEPS; i++) {
-        _pc_step_mark_fade(faded, &world);
+        _pc_step_mark_fade(faded, bases, &world);
     }
     CHECK(faded[0] == _PC_FADE_STEPS);
     for (i = 0; i < 300; i++) {
         pc_step_world(&world, &(PC_INPUT){.controls = held});
     }
     CHECK(d->delivered == 1);
+
+    /* The pizzeria's too, while the round goes back to it. */
+    CHECK(d->state == PC_JOB_TO_BASE);
+    wait_at(&world, world.stops.bases[0].door, 1);
+    for (i = 0; i < _PC_FADE_STEPS; i++) {
+        _pc_step_mark_fade(faded, bases, &world);
+    }
+    CHECK(bases[0] == _PC_FADE_STEPS);
+    wait_at(&world, outside, 1);
+    _pc_step_mark_fade(faded, bases, &world);
+    CHECK(bases[0] == _PC_FADE_STEPS - 1);
 }
 
 /* Some rounds have a place in a park or square. */

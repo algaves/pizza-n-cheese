@@ -1,4 +1,4 @@
-/* How far each order's mark has faded, with the player in its ring. */
+/* How far each mark has faded, with the player in its ring. */
 #include <math.h>
 
 #include "mark_fade.h"
@@ -15,7 +15,18 @@ const float *_pc_place_order_mark(const PC_WORLD *w, const PC_ORDER *order,
     return on_foot ? stop->door : stop->at;
 }
 
-void _pc_step_mark_fade(uint8_t faded[PC_MAX_PIZZAS], const PC_WORLD *w)
+static void step(uint8_t *faded, const float *place, const float *at,
+                 float side)
+{
+    if (hypotf(place[0] - at[0], place[1] - at[1]) <= RING * side) {
+        *faded += *faded < _PC_FADE_STEPS;
+    } else {
+        *faded -= *faded > 0;
+    }
+}
+
+void _pc_step_mark_fade(uint8_t faded[PC_MAX_PIZZAS],
+                        uint8_t base_faded[PC_MAX_BASES], const PC_WORLD *w)
 {
     const PC_DELIVERY *d = &w->delivery;
     PC_VEC2 place;
@@ -33,10 +44,13 @@ void _pc_step_mark_fade(uint8_t faded[PC_MAX_PIZZAS], const PC_WORLD *w)
             continue;
         }
         at = _pc_place_order_mark(w, &d->orders[i], &side);
-        if (hypotf(place[0] - at[0], place[1] - at[1]) <= RING * side) {
-            faded[i] += faded[i] < _PC_FADE_STEPS;
-        } else {
-            faded[i] -= faded[i] > 0;
+        step(&faded[i], place, at, side);
+    }
+    for (i = 0; i < PC_MAX_BASES; i++) {
+        if (d->state != PC_JOB_TO_BASE || i >= w->stops.base_count) {
+            base_faded[i] = 0;
+            continue;
         }
+        step(&base_faded[i], place, w->stops.bases[i].door, _PC_BASE_SIDE);
     }
 }

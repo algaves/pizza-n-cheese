@@ -17,13 +17,13 @@ bool _pc_load_delivery(PC_DRIVE_SCENE *scene, PC_GRAPHICS *g)
     int i;
 
     for (i = 0; i < PC_STOP_MARKS; i++) {
-        scene->mark_art[i] = _pc_load_picture(g, marks[i], 1, 1.0f, &broken);
+        scene->mark_art[i] = _pc_load_picture(g, marks[i], 2, 1.0f, &broken);
     }
     /* The CPU renderer tints slowly: it fades by a second picture. */
     if (strcmp(pc_get_graphics_name(g), "software") == 0) {
-        for (i = PC_STOP_MARK_DOOR; i < PC_STOP_MARKS; i++) {
+        for (i = 0; i < PC_STOP_MARKS; i++) {
             scene->mark_faded_art[i] =
-                _pc_load_picture(g, marks[i], 1, 0.5f, &broken);
+                _pc_load_picture(g, marks[i], 2, 0.5f, &broken);
         }
     }
     scene->arrow_art = _pc_load_picture(g, "hud/arrow.png", 1, 1.0f, &broken);
