@@ -157,6 +157,10 @@ add_library(pc_hardware STATIC
     src/drawable/sprite.c
     src/drawable/texture.c
     src/hardware/audio.c
+    src/hardware/bindings.c
+    src/hardware/bindings_file.c
+    src/hardware/bindings_name.c
+    src/hardware/bindings_press.c
     src/hardware/gamepad.c
     src/hardware/graphics.c
     src/hardware/graphics_draw.c
@@ -374,7 +378,8 @@ add_library(pc_demo STATIC
     src/game/start_draw.c
     src/game/ui_piece.c
     src/game/menu_items.c src/game/menu_input.c src/game/menu_layouts.c
-    src/game/menu_lines.c src/game/menu_controls.c
+    src/game/menu_lines.c src/game/menu_controls.c src/game/menu_rows.c
+    src/game/menu_pads.c
     src/game/menu_click.c src/game/menu_options.c src/game/menu_pieces.c
     src/game/menu_compose.c src/game/menu_words.c src/game/menu_draw.c
     src/game/drive_scene.c
@@ -472,9 +477,13 @@ if(BUILD_TESTING AND NOT EMSCRIPTEN)
     add_test(NAME arguments COMMAND test_arguments)
     add_executable(test_buttons tests/test_buttons.c src/hardware/app_buttons.c)
     target_include_directories(test_buttons PRIVATE include src/hardware)
-    target_link_libraries(test_buttons PRIVATE pc_entity SDL3::Headers)
+    target_link_libraries(test_buttons PRIVATE pc_entity pc_hardware
+        SDL3::Headers)
     set_project_warnings(test_buttons)
     add_test(NAME buttons COMMAND test_buttons)
+    add_project_test(bindings pc_hardware)
+    target_include_directories(test_bindings PRIVATE src/hardware)
+    target_link_libraries(test_bindings PRIVATE SDL3::Headers)
     add_project_test(scene pc_demo)
     target_include_directories(test_scene PRIVATE src/game)
     # It loads the pictures, and draws places of the tests' city: a folder of

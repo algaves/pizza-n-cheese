@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "pc/bindings.h"
 #include "pc/drive_scene.h"
 #include "pc/image.h"
 
@@ -52,6 +53,32 @@ static void click(int x, int y)
     send(PC_EVENT_CLICK, x + 80, y + 60.0f);
 }
 
+/* In CONTROLS: what asks for a key, and the foot's two entries. */
+static void test_rows(void)
+{
+    char name[8];
+
+    state.menu.row = 0;
+    state.menu.scroll = 0;
+    keys("sd\r"); /* BRAKE has one key */
+    CHECK(pc_get_awaited_binding() == PC_BIND_BRAKE);
+    keys("s\x1b"); /* deaf while it waits */
+    CHECK(state.menu.window == PC_MENU_CONTROLS && state.menu.row == 1);
+    pc_cancel_binding();
+    keys("sd\r"); /* STEER's second */
+    CHECK(pc_get_awaited_binding() == PC_BIND_RIGHT);
+    pc_cancel_binding();
+    click(70, 98); /* a row asks too */
+    CHECK(pc_get_awaited_binding() == PC_BIND_ACCELERATE);
+    CHECK(strcmp(pc_get_key_name(PC_BIND_ACCELERATE, name, sizeof(name)),
+                 "W") == 0);
+    pc_cancel_binding();
+    click(375, 284); /* DEFAULT */
+    CHECK(state.menu.row == _PC_CONTROL_ROWS && state.menu.focus == 1);
+    keys("a");
+    CHECK(state.menu.focus == 0); /* BACK */
+}
+
 static void start(PC_MENU_WINDOW window)
 {
     memset(&state, 0, sizeof(state));
@@ -66,6 +93,22 @@ static void stop(void)
 {
     pc_stop_stage(&stage);
     pc_unload_drive_scene(&state);
+}
+
+/* A lower button that is also an action is only Enter in a window. */
+static void test_button_in_window(void)
+{
+    start(PC_MENU_NONE);
+    keys("\x1b");
+    send(PC_EVENT_KEY_DOWN, 'f', (float)'\r'); /* RESUME */
+    CHECK(state.menu.window == PC_MENU_NONE && !state.input.seat);
+    step(1);
+    keys("\x1b");
+    send(PC_EVENT_KEY_DOWN, 'm', (float)'\r');
+    CHECK(state.menu.window == PC_MENU_NONE && !state.muted);
+    send(PC_EVENT_KEY_DOWN, 'm', (float)'\r'); /* in play: the action */
+    CHECK(state.muted);
+    stop();
 }
 
 static void test_pause(void)
@@ -100,13 +143,17 @@ static void test_pause(void)
     CHECK(state.menu.window == PC_MENU_PAUSE && state.menu.focus == 1);
     keys("s\r");
     CHECK(state.menu.window == PC_MENU_CONTROLS);
-    keys("ssssssssssss");
-    CHECK(state.menu.scroll == _PC_CONTROL_ROWS - _PC_CONTROL_SHOWN);
+    keys("ssssssssssss"); /* the list follows the focus */
+    CHECK(state.menu.row == 12);
+    CHECK(state.menu.scroll == 12 - _PC_CONTROL_SHOWN + 1);
+    keys("\r"); /* PAUSE is fixed */
+    CHECK(pc_get_awaited_binding() < 0);
     send(PC_EVENT_ZOOM, 0, 1.0f);
-    CHECK(state.menu.scroll == _PC_CONTROL_ROWS - _PC_CONTROL_SHOWN - 1);
+    CHECK(state.menu.scroll == 12 - _PC_CONTROL_SHOWN);
     click(427, 92); /* the arrow up */
-    CHECK(state.menu.scroll == _PC_CONTROL_ROWS - _PC_CONTROL_SHOWN - 2);
-    keys("\r"); /* BACK */
+    CHECK(state.menu.scroll == 12 - _PC_CONTROL_SHOWN - 1);
+    test_rows();
+    keys("\b");
     CHECK(state.menu.window == PC_MENU_PAUSE);
     keys("s\r"); /* MAIN MENU, then PLAY goes on with the game */
     CHECK(state.menu.window == PC_MENU_MAIN);
@@ -252,6 +299,9 @@ static void capture(const char *folder, int width, int height)
     save(folder, "controls", width);
     keys("sssssss");
     save(folder, "controls_end", width);
+    keys("\r");
+    save(folder, "controls_waiting", width);
+    pc_cancel_binding();
     keys("\b\b");
     CHECK(state.menu.window == PC_MENU_QUIT);
     keys("\rad\r"); /* to PLAY, somewhere along the glass */
@@ -270,6 +320,7 @@ int main(int argc, char **argv)
     graphics = pc_create_image_graphics(target);
     CHECK(graphics != NULL);
     test_pause();
+    test_button_in_window();
     test_options();
     test_main_and_quit();
     test_resize();

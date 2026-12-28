@@ -264,6 +264,8 @@ typedef struct PC_MENU {
     int depth;
     int focus;   /* of the window's entries */
     int scroll;  /* of the controls' rows */
+    int row, side; /* theirs in focus, and which of its two keys */
+    unsigned revision; /* of the bindings that the picture shows */
     int channel; /* whose volume the knob shows: master, engines, effects */
     int quieter[3]; /* their steps below 10 */
     bool quit_asked;

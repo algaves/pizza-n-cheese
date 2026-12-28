@@ -10,6 +10,7 @@
 
 #include <string.h>
 
+#include "pc/bindings.h"
 #include "pc/system.h"
 
 #include "start_internal.h"
@@ -25,6 +26,7 @@ typedef enum _PC_ACTION {
     ACT_YES,
     ACT_NO,
     ACT_BACK,
+    ACT_DEFAULT, /* the controls' */
     ACT_MASTER, /* the three volumes, in the order of PC_MENU.quieter */
     ACT_ENGINES,
     ACT_EFFECTS,
@@ -65,6 +67,15 @@ void _pc_change_menu(PC_DRIVE_SCENE *scene, _PC_ACTION action, int way);
 void _pc_focus_menu(PC_MENU *menu, int focus);
 void _pc_scroll_menu(PC_MENU *menu, int by);
 
+/* menu_rows.c */
+void _pc_press_controls(PC_DRIVE_SCENE *scene, int key);
+void _pc_click_controls(PC_MENU *menu, float x, float y);
+
+/* menu_controls.c: the binding of a row's first or second key, or -1. */
+int _pc_get_row_binding(int row, int side);
+int _pc_get_row_top(int shown); /* in dots, of the rows in sight */
+int _pc_get_second_cap(int row);
+
 /* What the pieces are put on, in dots, and the words, over the window. */
 typedef struct _PC_COMPOSING {
     PC_MENU *menu;
@@ -84,9 +95,26 @@ typedef struct _PC_LINES {
 
 void _pc_add_line(_PC_LINES *lines, const char *format, ...);
 
+/* What a row of the controls shows for the gamepad. */
+typedef enum _PC_PAD {
+    PAD_BOUND,   /* the button that its binding has */
+    PAD_NONE,
+    PAD_TRIGGER, /* the word is its side */
+    PAD_STICK,   /* the word is its side */
+    PAD_BUTTON   /* START */
+} _PC_PAD;
+
+/* menu_pads.c: that column, its row's top at y. */
+void _pc_add_pad(_PC_LINES *lines, _PC_PAD pad, int binding, const char *word,
+                 int y);
+
+
 void _pc_add_key(_PC_LINES *lines, int left, int top, int width, bool lit,
                  const char *label);
 void _pc_add_focus(_PC_LINES *lines, int left, int top, int width);
+/* The name of a binding's key, cut to size - 1 letters, its middle at (x, y). */
+void _pc_add_hint(_PC_LINES *lines, double x, double y, PC_BINDING binding,
+                  size_t size);
 /* A piece by its middle, d dots from (x, y) at the angle a, in degrees. */
 void _pc_add_around(_PC_LINES *lines, const char *piece, int x, int y,
                     double d, double a, int frame);
@@ -98,7 +126,7 @@ extern const char *const _pc_menu_layouts[PC_MENU_QUIT + 1];
 /* What of the window changes: focus, values and scroll. */
 void _pc_write_menu(_PC_LINES *lines, const PC_DRIVE_SCENE *scene,
                     PC_MENU_WINDOW window);
-void _pc_write_controls(_PC_LINES *lines, int scroll);
+void _pc_write_controls(_PC_LINES *lines, const PC_MENU *menu);
 
 /* A piece of assets/ui, loaded once; NULL if there is none so named. */
 PC_IMAGE *_pc_get_menu_piece(PC_MENU *menu, const char *name);
